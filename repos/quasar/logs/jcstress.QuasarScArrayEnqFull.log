@@ -1,0 +1,943 @@
+Java Concurrency Stress Tests
+---------------------------------------------------------------------------------
+Rev: 1120d412dd0a09d0, built by shade with 11.0.18 at 2023-02-27T10:17:22Z
+
+Burning up to figure out the exact CPU count....... done!
+
+Probing the target OS:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Trying to set global affinity with taskset
+----- [OK] Trying to set per-thread affinity with syscalls
+
+Initializing and probing the target VM:
+ (all failures are non-fatal, but may affect testing accuracy)
+
+----- [OK] Unlocking diagnostic VM options
+----- [OK] Disabling performance data collection
+----- [OK] Checking for C1 availability
+----- [OK] Checking for C2 availability
+----- [OK] Checking for biased locking support
+----- [OK] Trimming down the VM heap size to 256M
+----- [OK] Enabling Java heap pre-touch
+----- [OK] Trimming down the number of parallel GC threads
+----- [OK] Trimming down the number of concurrent GC threads
+----- [OK] Trimming down the number of G1 concurrent refinement GC threads
+----- [OK] Trimming down the number of compiler threads
+----- [OK] Testing @Contended works on all results and infra objects
+----- [OK] Unlocking debug information for non-safepoints
+----- [OK] Unlocking C2 local code motion randomizer
+----- [OK] Unlocking C2 global code motion randomizer
+----- [OK] Unlocking C2 iterative global value numbering randomizer
+----- [OK] Unlocking C2 conditional constant propagation randomizer
+----- [OK] Checking if C2 randomizers accept stress seed
+----- [OK] Testing allocation profiling
+----- [OK] Testing Thread.onSpinWait
+----- [OK] Testing PrintAssembly
+----- [OK] Testing compiler directives
+
+Probing what VM configurations are available:
+ (failures are non-fatal, but may miss some interesting cases)
+ (split compilation is requested and compiler directives are available)
+
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking]
+----- [OK] [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+----- [OK] [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP]
+
+Detecting CPU topology and computing scheduling classes:
+  Linux, using /sys/devices/system/cpu, /sys/devices/system/node
+  1 package, 2 cores per package, 1 thread per core
+
+  CPU topology:
+    CPU  #0: package #0, core #0, thread #0
+    CPU  #1: package #0, core #1, thread #1
+
+  Scheduling classes for matching tests:
+    2 actors:
+      (PG 0, CG 0), (PG 0, CG 1)
+
+  Test configuration:
+    Test preset mode: "quick"
+    Hardware CPUs in use: 2
+    Spinning style: Thread.onSpinWait()
+    Test selection: "QuasarScArrayEnqFull"
+    Forks per test: 1 normal, 1 stress
+    Iterations per fork: 5
+    Time per iteration: 200 ms
+    Test stride: 40 strides x 256 tests, but taking no more than 64 Mb
+    Test result blob: "jcstress-results-2026-11-18-15-51-54.bin.gz"
+    Test results: "./repos/quasar/out/jcstress/results/"
+
+  Attached the non-interactive output stream.
+  Printing the progress line at most every 15000 milliseconds.
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     61,731    0.91%   Acceptable  linearizable
+   false, true  6,010,594   88.56%   Acceptable  linearizable
+   true, false    662,097    9.76%   Acceptable  linearizable
+    true, true     52,669    0.78%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:37; at Wed, 2026-11-18 15:52:37)
+(Sampling Rate: 4.63 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 1 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=266959655]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     58,670    0.85%   Acceptable  linearizable
+   false, true  6,116,753   88.78%   Acceptable  linearizable
+   true, false    664,972    9.65%   Acceptable  linearizable
+    true, true     49,096    0.71%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:36; at Wed, 2026-11-18 15:52:37)
+(Sampling Rate: 4.65 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 2 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     31,492    0.41%   Acceptable  linearizable
+   false, true    886,941   11.66%   Acceptable  linearizable
+   true, false  5,240,715   68.90%   Acceptable  linearizable
+    true, true  1,447,143   19.03%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:34; at Wed, 2026-11-18 15:52:36)
+(Sampling Rate: 5.00 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 3 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     18,408    0.35%   Acceptable  linearizable
+   false, true    175,012    3.30%   Acceptable  linearizable
+   true, false  5,099,239   96.17%   Acceptable  linearizable
+    true, true      9,632    0.18%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:33; at Wed, 2026-11-18 15:52:37)
+(Sampling Rate: 4.59 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 4 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      7,220    0.11%   Acceptable  linearizable
+   false, true     84,085    1.29%   Acceptable  linearizable
+   true, false  6,404,939   98.53%   Acceptable  linearizable
+    true, true      4,127    0.06%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:31; at Wed, 2026-11-18 15:52:37)
+(Sampling Rate: 4.60 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 5 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     36,742    0.44%   Acceptable  linearizable
+   false, true    977,803   11.63%   Acceptable  linearizable
+   true, false  5,819,485   69.24%   Acceptable  linearizable
+    true, true  1,570,981   18.69%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:29; at Wed, 2026-11-18 15:52:36)
+(Sampling Rate: 4.86 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 6 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     48,040    0.73%   Acceptable  linearizable
+   false, true  5,680,894   86.85%   Acceptable  linearizable
+   true, false    760,321   11.62%   Acceptable  linearizable
+    true, true     52,076    0.80%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:28; at Wed, 2026-11-18 15:52:36)
+(Sampling Rate: 4.82 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 7 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      6,032    0.09%   Acceptable  linearizable
+   false, true    718,907   10.15%   Acceptable  linearizable
+   true, false  4,319,545   60.98%   Acceptable  linearizable
+    true, true  2,039,567   28.79%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:27; at Wed, 2026-11-18 15:52:37)
+(Sampling Rate: 4.80 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 8 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,805    0.11%   Acceptable  linearizable
+   false, true     97,256    1.82%   Acceptable  linearizable
+   true, false  5,225,893   97.99%   Acceptable  linearizable
+    true, true      4,057    0.08%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:25; at Wed, 2026-11-18 15:52:37)
+(Sampling Rate: 4.67 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 9 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,339    0.09%   Acceptable  linearizable
+   false, true    536,794    8.57%   Acceptable  linearizable
+   true, false  4,320,304   68.96%   Acceptable  linearizable
+    true, true  1,402,414   22.39%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:24; at Wed, 2026-11-18 15:52:37)
+(Sampling Rate: 4.63 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 10 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1512757893]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     13,436    0.22%   Acceptable  linearizable
+   false, true    791,550   12.76%   Acceptable  linearizable
+   true, false  4,069,959   65.61%   Acceptable  linearizable
+    true, true  1,328,466   21.42%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:23; at Wed, 2026-11-18 15:52:37)
+(Sampling Rate: 4.57 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 11 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1503674475]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     10,420    0.15%   Acceptable  linearizable
+   false, true    611,223    8.75%   Acceptable  linearizable
+   true, false  5,165,364   73.98%   Acceptable  linearizable
+    true, true  1,194,644   17.11%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:21; at Wed, 2026-11-18 15:52:37)
+(Sampling Rate: 4.57 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 12 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=207249520]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,274    0.08%   Acceptable  linearizable
+   false, true     73,994    1.80%   Acceptable  linearizable
+   true, false  4,032,015   98.00%   Acceptable  linearizable
+    true, true      5,168    0.13%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:20; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.39 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 13 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     15,603    0.35%   Acceptable  linearizable
+   false, true    548,913   12.41%   Acceptable  linearizable
+   true, false  3,201,338   72.40%   Acceptable  linearizable
+    true, true    655,797   14.83%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:19; at Wed, 2026-11-18 15:52:37)
+(Sampling Rate: 4.30 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 14 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     34,091    0.70%   Acceptable  linearizable
+   false, true  4,122,931   84.44%   Acceptable  linearizable
+   true, false    689,794   14.13%   Acceptable  linearizable
+    true, true     35,635    0.73%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:17; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.22 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 15 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,229    0.09%   Acceptable  linearizable
+   false, true    319,243    8.69%   Acceptable  linearizable
+   true, false  2,618,767   71.28%   Acceptable  linearizable
+    true, true    732,892   19.95%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:16; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.06 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 16 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     60,335    1.02%   Acceptable  linearizable
+   false, true  5,151,176   87.21%   Acceptable  linearizable
+   true, false    653,403   11.06%   Acceptable  linearizable
+    true, true     41,537    0.70%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:14; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.05 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 17 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      4,349    0.08%   Acceptable  linearizable
+   false, true     58,350    1.12%   Acceptable  linearizable
+   true, false  5,122,557   98.71%   Acceptable  linearizable
+    true, true      4,395    0.08%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:13; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.03 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 18 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      4,925    0.08%   Acceptable  linearizable
+   false, true    718,361   11.30%   Acceptable  linearizable
+   true, false  3,546,155   55.78%   Acceptable  linearizable
+    true, true  2,087,570   32.84%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:11; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.05 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 19 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=639105254]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     12,253    0.14%   Acceptable  linearizable
+   false, true  2,114,642   24.33%   Acceptable  linearizable
+   true, false  5,025,750   57.82%   Acceptable  linearizable
+    true, true  1,539,086   17.71%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:10; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.13 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 20 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C1
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=211055326]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      5,194    0.09%   Acceptable  linearizable
+   false, true    379,626    6.66%   Acceptable  linearizable
+   true, false  4,698,703   82.41%   Acceptable  linearizable
+    true, true    618,128   10.84%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:08; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.11 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 21 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     15,704    0.32%   Acceptable  linearizable
+   false, true    163,491    3.31%   Acceptable  linearizable
+   true, false  4,757,200   96.22%   Acceptable  linearizable
+    true, true      7,496    0.15%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:07; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.07 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 22 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=615625066]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     56,228    1.00%   Acceptable  linearizable
+   false, true    687,488   12.26%   Acceptable  linearizable
+   true, false  4,048,343   72.17%   Acceptable  linearizable
+    true, true    817,432   14.57%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:05; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.05 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 23 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C1
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     27,265    0.42%   Acceptable  linearizable
+   false, true    858,244   13.20%   Acceptable  linearizable
+   true, false  4,318,455   66.43%   Acceptable  linearizable
+    true, true  1,296,407   19.94%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:04; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 4.06 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 24 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=1457297816]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      7,440    0.17%   Acceptable  linearizable
+   false, true    548,928   12.71%   Acceptable  linearizable
+   true, false  2,778,120   64.32%   Acceptable  linearizable
+    true, true    984,763   22.80%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:03; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 3.99 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 25 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: Interpreter
+    producer: C2
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=230827769]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false     32,708    0.70%   Acceptable  linearizable
+   false, true  4,107,020   87.99%   Acceptable  linearizable
+   true, false    505,385   10.83%   Acceptable  linearizable
+    true, true     22,298    0.48%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: in 00:00:01; at Wed, 2026-11-18 15:52:38)
+(Sampling Rate: 3.95 M/sec)
+(JVMs: 0 starting, 1 running, 0 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 26 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:+UseBiasedLocking, -XX:+StressLCM, -XX:+StressGCM, -XX:+StressIGVN, -XX:+StressCCP, -XX:StressSeed=2061854462]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,056    0.07%   Acceptable  linearizable
+   false, true    102,381    2.49%   Acceptable  linearizable
+   true, false  3,995,522   97.35%   Acceptable  linearizable
+    true, true      3,252    0.08%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: now)
+(Sampling Rate: 3.89 M/sec)
+(JVMs: 0 starting, 1 running, 1 finishing)
+(CPUs: 2 configured, 2 allocated)
+(Results: 28 planned; 27 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Scheduling class:
+    consumer: package group 0, core group 0
+    producer: package group 0, core group 1
+
+  CPU allocation: 
+    consumer: CPU #0 (package #0, core #0, thread #0)
+    producer: CPU #1 (package #0, core #1, thread #1)
+
+  Compilation: split
+    consumer: C2
+    producer: Interpreter
+
+  JVM args: [-Xmx256m, -XX:-UseBiasedLocking]
+  Fork: #1
+
+        RESULT    SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      3,637    0.08%   Acceptable  linearizable
+   false, true     67,071    1.42%   Acceptable  linearizable
+   true, false  4,634,287   98.43%   Acceptable  linearizable
+    true, true      3,376    0.07%  Interesting  poll()==null and enq()==false: not linearizable
+
+(ETA: now)
+(Sampling Rate: 3.86 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+(ETA: now)
+(Sampling Rate: 3.77 M/sec)
+(JVMs: 0 starting, 0 running, 0 finishing)
+(CPUs: 2 configured, 0 allocated)
+(Results: 28 planned; 28 passed, 0 failed, 0 soft errs, 0 hard errs)
+
+
+
+RUN RESULTS:
+  Interesting tests: 1 matching test results.
+
+.......... [OK] hunt.QuasarScArrayEnqFull
+
+  Results across all configurations:
+
+        RESULT      SAMPLES     FREQ       EXPECT  DESCRIPTION
+  false, false      592,626    0.36%   Acceptable  linearizable
+   false, true   42,709,671   26.09%   Acceptable  linearizable
+   true, false  102,378,627   62.54%   Acceptable  linearizable
+    true, true   18,010,104   11.00%  Interesting  poll()==null and enq()==false: not linearizable
+
+
+  Failed tests: No matches.
+
+  Error tests: No matches.
+
+  All remaining tests: No matches.
+
+  HTML report generated at ./repos/quasar/out/jcstress/results/index.html

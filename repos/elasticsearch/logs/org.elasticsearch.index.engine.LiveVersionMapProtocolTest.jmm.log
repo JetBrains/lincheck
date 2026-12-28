@@ -1,0 +1,116 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Iteration finished: 500 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 500         
+    #consistent      = 500    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 165
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1588.94
+#Events per event struct (avg) = 1604.14
+#Events in exec graph    (max) = 2407
+#Events in event struct  (max) = 2416
+#Events ratio (struct / graph) = 1.010
+HUNT_CASE class=org.elasticsearch.index.engine.LiveVersionMapProtocolTest case=index-vs-lookup checker=JMM status=PASS millis=28919
+[INFO] Iteration finished: 500 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 500         
+    #consistent      = 500    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 165
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1711.45
+#Events per event struct (avg) = 1726.65
+#Events in exec graph    (max) = 2530
+#Events in event struct  (max) = 2539
+#Events ratio (struct / graph) = 1.009
+HUNT_CASE class=org.elasticsearch.index.engine.LiveVersionMapProtocolTest case=index-vs-upsert checker=JMM status=PASS millis=26049
+[INFO] Iteration finished: 297 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 297         
+    #consistent      = 263    
+    #inconsistent    = 34
+    #blocked         = 0
+#Discarded early     = 79
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 34
+    #coher.  phase   = 34
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1131.43
+#Events per event struct (avg) = 1496.56
+#Events in exec graph    (max) = 1221
+#Events in event struct  (max) = 1772
+#Events ratio (struct / graph) = 1.323
+HUNT_CASE class=org.elasticsearch.index.engine.LiveVersionMapProtocolTest case=upsert-twice-vs-refresh checker=JMM status=PASS millis=15608
+[INFO] Iteration finished: 500 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 500         
+    #consistent      = 498    
+    #inconsistent    = 2
+    #blocked         = 0
+#Discarded early     = 469
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 2514.73
+#Events per event struct (avg) = 2564.15
+#Events in exec graph    (max) = 3358
+#Events in event struct  (max) = 3394
+#Events ratio (struct / graph) = 1.020
+HUNT_CASE class=org.elasticsearch.index.engine.LiveVersionMapProtocolTest case=index-vs-other-uid checker=JMM status=PASS millis=45563
+[INFO] Iteration finished: 500 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 500         
+    #consistent      = 492    
+    #inconsistent    = 8
+    #blocked         = 0
+#Discarded early     = 429
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 1
+#Final  violations   = 0
+#SeqCst violations   = 7
+    #coher.  phase   = 7
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1072.01
+#Events per event struct (avg) = 1562.38
+#Events in exec graph    (max) = 1147
+#Events in event struct  (max) = 2045
+#Events ratio (struct / graph) = 1.457
+HUNT_CASE class=org.elasticsearch.index.engine.LiveVersionMapProtocolTest case=index-vs-lookup-vs-refresh checker=JMM status=PASS millis=17368
+HUNT_RESULT class=org.elasticsearch.index.engine.LiveVersionMapProtocolTest method=jmm status=PASS millis=133773

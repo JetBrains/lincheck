@@ -1,0 +1,122 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| numIdle() |           |
+| clear()   |           |
+| --------------------- |
+| borrow(0) | borrow(0) |
+| clear()   | numIdle() |
+| --------------------- |
+| clear()   |           |
+| --------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 2 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| addObject() |             |
+| addObject() |             |
+| ------------------------- |
+| addObject() | addObject() |
+| numIdle()   | addObject() |
+| ------------------------- |
+| clear()     |             |
+| ------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 3 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| addObject() |             |
+| borrow(0)   |             |
+| ------------------------- |
+| numIdle()   | addObject() |
+| numIdle()   | addObject() |
+| ------------------------- |
+| ret(1)      |             |
+| ------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 4 / 8 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| addObject()   |          |
+| borrow(0)     |          |
+| ------------------------ |
+| invalidate(1) | ret(0)   |
+| ret(1)        | clear()  |
+| ------------------------ |
+| ret(0)        |          |
+| ------------------------ |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 5 / 8 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| numIdle()     |           |
+| borrow(0)     |           |
+| ------------------------- |
+| invalidate(0) | borrow(1) |
+| ret(1)        | clear()   |
+| ------------------------- |
+| borrow(1)     |           |
+| ------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 6 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| invalidate(0) |               |
+| borrow(0)     |               |
+| ----------------------------- |
+| ret(0)        | clear()       |
+| borrow(0)     | invalidate(0) |
+| ----------------------------- |
+| addObject()   |               |
+| ----------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 7 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| numIdle()   |             |
+| addObject() |             |
+| ------------------------- |
+| ret(0)      | addObject() |
+| clear()     | addObject() |
+| ------------------------- |
+| clear()     |             |
+| ------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 8 / 8 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| numIdle()     |           |
+| ret(0)        |           |
+| ------------------------- |
+| invalidate(0) | numIdle() |
+| numIdle()     | numIdle() |
+| ------------------------- |
+| ret(0)        |           |
+| ------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+HUNT_RESULT class=GenericObjectPoolTest method=classic status=PASS millis=98770

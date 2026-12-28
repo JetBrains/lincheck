@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "LifoBlockingLimiter over a SimpleLimiter of limit 1 whose only token is held by a first request; T1 asks for a second token while T2 releases the first one.",
+  "threads": [
+    {"id": "T1", "name": "second request"},
+    {"id": "T2", "name": "first request, finishing"}
+  ],
+  "state": [
+    {"key": "permits", "label": "delegate semaphore permits", "kind": "value"},
+    {"key": "inflight", "label": "delegate in-flight count", "kind": "value"},
+    {"key": "backlogCounter", "label": "backlogCounter", "kind": "value"},
+    {"key": "backlog", "label": "backlog", "kind": "text"},
+    {"key": "latch", "label": "T1 holder: latch / listener", "kind": "value"}
+  ],
+  "initial": {"permits": 1, "inflight": 0, "backlogCounter": 0, "backlog": "empty", "latch": "—"},
+  "steps": [
+    {"thread": "init", "op": "acquireFirst()", "action": "the delegate's tryAcquire takes the only permit and createListener raises the in-flight count",
+     "src": "SimpleLimiter.java:56, AbstractLimiter.java:161", "set": {"permits": 0, "inflight": 1}, "result": "true"},
+    {"thread": "T1", "op": "acquireSecond()", "action": "asks the delegate first: no permit, so the delegate rejects",
+     "src": "LifoBlockingLimiter.java:182, SimpleLimiter.java:56-57", "reads": "permits → 0"},
+    {"thread": "T1", "op": "acquireSecond()", "action": "checks the backlog size before enqueueing",
+     "src": "LifoBlockingLimiter.java:188", "reads": "backlogCounter → 0 (below 100)"},
+    {"thread": "T2", "op": "releaseFirst()", "action": "the delegate's listener lowers the in-flight count and releases the permit",
+     "src": "AbstractLimiter.java:165, SimpleLimiter.java:101-102", "set": {"permits": 1, "inflight": 0}},
+    {"thread": "T2", "op": "releaseFirst()", "action": "unblock() looks for a waiter to hand the token to: the backlog is empty, so it does nothing",
+     "src": "LifoBlockingLimiter.java:226-227", "reads": "backlog → empty", "result": "true"},
+    {"thread": "T1", "op": "acquireSecond()", "action": "raises backlogCounter, creates its holder and adds it to the backlog under the lock",
+     "src": "LifoBlockingLimiter.java:194-200", "set": {"backlogCounter": 1, "backlog": "T1 holder", "latch": "closed / empty"}},
+    {"thread": "T1", "op": "acquireSecond()", "action": "waits on the holder's latch; T2's only unblock() is over, so nobody will count it down, while a permit is free",
+     "src": "LifoBlockingLimiter.java:202, 130", "mark": "bad"},
+    {"thread": "T1", "op": "acquireSecond()", "action": "when the backlog timeout ends: removes its holder and returns the holder's listener, still empty (in the test the timeout is an hour and Lincheck reports the hang)",
+     "src": "LifoBlockingLimiter.java:205-210, 221", "set": {"backlogCounter": 0, "backlog": "empty"}, "result": "Optional.empty() (hung in the test)", "mark": "bad"}
+  ],
+  "outcome": "The second request waited out its whole timeout and was rejected, although the first request had returned the only token before the second one started to wait. In either sequential order the second request gets the token: at once if the release comes first, or from unblock() if it was already waiting."
+}

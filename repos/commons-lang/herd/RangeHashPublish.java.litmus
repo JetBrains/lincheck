@@ -1,0 +1,20 @@
+Java RangeHashPublish
+
+{
+h = 0; p = 0;
+0:H=h; 0:P=p;
+1:H=h; 1:P=p;
+}
+
+Thread0 {
+  H.set(1026);
+  P.set(1);
+}
+
+Thread1 {
+  int p = P.get();
+  int h = H.get();
+}
+
+exists
+(1:p=1 /\ 1:h=0)

@@ -1,0 +1,7 @@
+github:JunkFood02/Seal@5a4f5fb920e668424b4ffffa321d36f269c2e019
+androidx.room:room-common:2.6.1
+io.insert-koin:koin-core-jvm:4.0.0
+org.jetbrains.compose.runtime:runtime-desktop:1.8.0
+org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.2
+org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0 (lib-first; https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.9.0/kotlinx-coroutines-core-jvm-1.9.0.jar, the version pinned by gradle/libs.versions.toml)
+io.github.junkfood02.youtubedl-android:library:0.17.3 (sources read only, for the stubs: https://repo1.maven.org/maven2/io/github/junkfood02/youtubedl-android/library/0.17.3/library-0.17.3-sources.jar)

@@ -1,0 +1,35 @@
+{
+  "finding": "F2",
+  "caption": "ExtensionContent with one installed extension \"sniffer\" on disk; two front-end requests run on the two worker threads of the native API server: getExtensions (load()) and the end of an update of \"sniffer\" (refresh(\"/sniffer\")).",
+  "threads": [
+    {"id": "T1", "name": "API worker 1: load()"},
+    {"id": "T2", "name": "API worker 2: refresh(\"/sniffer\")"}
+  ],
+  "state": [
+    {"key": "list", "label": "EXTENSION_INFO_LIST", "kind": "array"},
+    {"key": "lock", "label": "ExtensionContent class lock", "kind": "value"},
+    {"key": "match", "label": "T2 match", "kind": "value"}
+  ],
+  "initial": {"list": ["sniffer (old entry)"], "lock": "free", "match": "-"},
+  "steps": [
+    {"thread": "T1", "op": "load()", "action": "load() is not synchronized: clears the live list without the lock",
+     "src": "ExtensionContent.java:36", "set": {"list": []}},
+    {"thread": "T1", "op": "load()", "action": "lists the extension directory, then is suspended before it reads the manifest",
+     "src": "ExtensionContent.java:40"},
+    {"thread": "T2", "op": "refresh(\"/sniffer\")", "action": "takes the class lock and reads the manifest into a new entry",
+     "src": "ExtensionContent.java:80-81", "set": {"lock": "T2"}},
+    {"thread": "T2", "op": "refresh(\"/sniffer\")", "action": "looks for /sniffer in the list to replace it",
+     "src": "ExtensionContent.java:84-92", "reads": "size → 0: the list is empty", "set": {"match": "false"}},
+    {"thread": "T2", "op": "refresh(\"/sniffer\")", "action": "no match: appends its entry; the extension is not local, so no config is saved",
+     "src": "ExtensionContent.java:93-95", "set": {"list": ["sniffer (entry of refresh)"]}},
+    {"thread": "T2", "op": "refresh(\"/sniffer\")", "action": "rebuilds the derived sets and leaves the lock",
+     "src": "ExtensionContent.java:104", "set": {"lock": "free"}},
+    {"thread": "T1", "op": "load()", "action": "reads the manifest and appends its own entry for the same extension",
+     "src": "ExtensionContent.java:43-45", "set": {"list": ["sniffer (entry of refresh)", "sniffer (entry of load)"]}, "mark": "bad"},
+    {"thread": "T1", "op": "load()", "action": "reads the config and rebuilds the derived sets, which hide the duplicate",
+     "src": "ExtensionContent.java:52-69"},
+    {"thread": "after", "op": "extensions()", "action": "iterates the list as the download hooks do",
+     "src": "HttpDownAppCallback.java:64-66", "result": "sniffer,sniffer", "mark": "bad"}
+  ],
+  "outcome": "The one installed extension is listed twice. In either sequential order it is listed once: refresh(path) replaces the entry that load() built, or load() rebuilds the list from the one directory on disk."
+}

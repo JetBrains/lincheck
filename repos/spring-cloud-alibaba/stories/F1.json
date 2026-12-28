@@ -1,0 +1,142 @@
+{
+  "finding": "F1",
+  "caption": "A spring-cloud-alibaba NacosRefreshHistory (a plain LinkedList) holding one record, 2; T1, the Nacos config listener, records change 3 while T2, the nacosconfig endpoint's JSON writer, loops over the list.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "config listener"
+    },
+    {
+      "id": "T2",
+      "name": "endpoint writer"
+    }
+  ],
+  "state": [
+    {
+      "key": "chain",
+      "label": "linked nodes",
+      "kind": "text"
+    },
+    {
+      "key": "size",
+      "label": "size",
+      "kind": "value"
+    },
+    {
+      "key": "modCount",
+      "label": "modCount",
+      "kind": "value"
+    },
+    {
+      "key": "iterator",
+      "label": "T2's iterator",
+      "kind": "text"
+    },
+    {
+      "key": "output",
+      "label": "T2's output",
+      "kind": "array"
+    }
+  ],
+  "initial": {
+    "chain": "—",
+    "size": 0,
+    "modCount": 0,
+    "iterator": "—",
+    "output": []
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "addRefreshRecord(\"2\")",
+      "action": "addFirst links the first node",
+      "src": "NacosRefreshHistory.java:72; LinkedList.java:130-138",
+      "set": {
+        "chain": "2",
+        "size": 1,
+        "modCount": 1
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "addRefreshRecord(\"3\")",
+      "action": "starts the add: gets its date format and starts writing the time stamp; the list is not touched yet",
+      "src": "NacosRefreshHistory.java:72"
+    },
+    {
+      "thread": "T2",
+      "op": "records()",
+      "action": "creates the iterator: it remembers modCount and takes node 2 as the next node",
+      "src": "LinkedList.java:879, 883",
+      "reads": "modCount → 1",
+      "set": {
+        "iterator": "expects modCount 1, next = node 2, index 0"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "records()",
+      "action": "the first next() finds the expected modCount and moves past node 2",
+      "src": "LinkedList.java:892-897",
+      "reads": "modCount → 1",
+      "set": {
+        "iterator": "expects modCount 1, returned node 2, index 1"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "addRefreshRecord(\"3\")",
+      "action": "finishes record 3; addFirst links node 3 in front of node 2 and counts it",
+      "src": "NacosRefreshHistory.java:72; LinkedList.java:130-138",
+      "set": {
+        "chain": "3 → 2",
+        "size": 2,
+        "modCount": 2
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "addRefreshRecord(\"3\")",
+      "action": "size 2 is not above 20, so nothing is removed",
+      "src": "NacosRefreshHistory.java:74",
+      "reads": "size → 2",
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "records()",
+      "action": "the loop receives record 2",
+      "src": "LinkedList.java:899",
+      "set": {
+        "output": [
+          "2"
+        ]
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "records()",
+      "action": "hasNext() compares the index with the new size and asks for another element",
+      "src": "LinkedList.java:888",
+      "reads": "index 1 < size 2"
+    },
+    {
+      "thread": "T2",
+      "op": "records()",
+      "action": "next() finds a modCount the iterator did not expect and throws",
+      "src": "LinkedList.java:892, 968-970",
+      "reads": "modCount → 2, expected 1",
+      "result": "ConcurrentModificationException",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "size()",
+      "action": "the history now holds both records",
+      "src": "LinkedList.java:329-330",
+      "result": "2"
+    }
+  ],
+  "outcome": "The endpoint's loop threw ConcurrentModificationException. A loop before the add returns [2] and one after it [3, 2]; the add changed modCount between two steps of the iterator, because the history shares its LinkedList without a lock."
+}

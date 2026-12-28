@@ -1,0 +1,139 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------------- |
+|  Thread 1  |   Thread 2    |
+| -------------------------- |
+| setRate(2) | trySampling() |
+| -------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+---- FAILURE: classic(FindingSamplingEnableNpeTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------------------------------------- |
+|     Thread 1     |                Thread 2                |
+| --------------------------------------------------------- |
+| setRate(2): void | trySampling(): NullPointerException #1 |
+| --------------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                  Thread 1                                                   |                Thread 2                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| setRate(2)                                                                                                  |                                        |
+|   sampler.setRate(2)                                                                                        |                                        |
+|     AgentConfigChangeWatcher.ConfigChangeEvent.<init>("2", MODIFY): ConfigChangeEvent#1                     |                                        |
+|     watcher.notify(ConfigChangeEvent#1)                                                                     |                                        |
+|       value.getEventType(): MODIFY                                                                          |                                        |
+|       DELETE.equals(MODIFY): false                                                                          |                                        |
+|       value.getNewValue(): "2"                                                                              |                                        |
+|       activeSetting("2")                                                                                    |                                        |
+|         LOGGER.isDebugEnable(): false                                                                       |                                        |
+|         samplingRate.set(2)                                                                                 |                                        |
+|         samplingService.handleSamplingRateChanged()                                                         |                                        |
+|           samplingRateWatcher ➜ SamplingRateWatcher#1                                                       |                                        |
+|           samplingRateWatcher.getSamplingRate(): 2                                                          |                                        |
+|           on ➜ false                                                                                        |                                        |
+|           on = true                                                                                         |                                        |
+|           resetSamplingFactor()                                                                             |                                        |
+|             AtomicInteger.<init>(0): AtomicInteger#2                                                        |                                        |
+|             switch                                                                                          |                                        |
+|                                                                                                             | trySampling(): NullPointerException #1 |
+|             samplingFactorHolder = AtomicInteger#2                                                          |                                        |
+|           service ➜ ManualScheduler#1                                                                       |                                        |
+|           RunnableWithExceptionProtection.<init>(Lambda#1, Lambda#2): RunnableWithExceptionProtection#1     |                                        |
+|           service.scheduleAtFixedRate(RunnableWithExceptionProtection#1, 0, 3, SECONDS): ManualFuture#1     |                                        |
+|           scheduledFuture = ManualFuture#1                                                                  |                                        |
+|           samplingRateWatcher ➜ SamplingRateWatcher#1                                                       |                                        |
+|           samplingRateWatcher.getSamplingRate(): 2                                                          |                                        |
+|           LOGGER.debug("Agent sampling mechanism started. Sample {} traces in 3 seconds.", Array<Object>#1) |                                        |
+|   result: void                                                                                              |                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot invoke "java.util.concurrent.atomic.AtomicInteger.get()" because "<local11>" is null
+	at org.apache.skywalking.apm.agent.core.sampling.SamplingService.trySampling(SamplingService.java:92)
+	at FindingSamplingEnableNpeTest.trySampling(FindingSamplingEnableNpeTest.kt:18)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                      Thread 1                                                                                      |                                                                     Thread 2                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| setRate(2)                                                                                                                                                                         |                                                                                                                                                   |
+|   sampler.setRate(2) at FindingSamplingEnableNpeTest.setRate(FindingSamplingEnableNpeTest.kt:15)                                                                                   |                                                                                                                                                   |
+|     AgentConfigChangeWatcher.ConfigChangeEvent.<init>("2", MODIFY): ConfigChangeEvent#1 at Sampler.setRate(SamplingHarness.kt:77)                                                  |                                                                                                                                                   |
+|       Object.<init>(): ConfigChangeEvent#1 at AgentConfigChangeWatcher.ConfigChangeEvent.<init>(AgentConfigChangeWatcher.java:53)                                                  |                                                                                                                                                   |
+|     watcher.notify(ConfigChangeEvent#1) at Sampler.setRate(SamplingHarness.kt:77)                                                                                                  |                                                                                                                                                   |
+|       value.getEventType(): MODIFY at SamplingRateWatcher.notify(SamplingRateWatcher.java:58)                                                                                      |                                                                                                                                                   |
+|       DELETE.equals(MODIFY): false at SamplingRateWatcher.notify(SamplingRateWatcher.java:58)                                                                                      |                                                                                                                                                   |
+|       value.getNewValue(): "2" at SamplingRateWatcher.notify(SamplingRateWatcher.java:61)                                                                                          |                                                                                                                                                   |
+|       activeSetting("2") at SamplingRateWatcher.notify(SamplingRateWatcher.java:61)                                                                                                |                                                                                                                                                   |
+|         LOGGER.isDebugEnable(): false at SamplingRateWatcher.activeSetting(SamplingRateWatcher.java:41)                                                                            |                                                                                                                                                   |
+|         samplingRate.set(2) at SamplingRateWatcher.activeSetting(SamplingRateWatcher.java:45)                                                                                      |                                                                                                                                                   |
+|         samplingService.handleSamplingRateChanged() at SamplingRateWatcher.activeSetting(SamplingRateWatcher.java:50)                                                              |                                                                                                                                                   |
+|           samplingRateWatcher ➜ SamplingRateWatcher#1 at SamplingService.handleSamplingRateChanged(SamplingService.java:120)                                                       |                                                                                                                                                   |
+|           samplingRateWatcher.getSamplingRate(): 2 at SamplingService.handleSamplingRateChanged(SamplingService.java:120)                                                          |                                                                                                                                                   |
+|             samplingRate.get(): 2 at SamplingRateWatcher.getSamplingRate(SamplingRateWatcher.java:75)                                                                              |                                                                                                                                                   |
+|           on ➜ false at SamplingService.handleSamplingRateChanged(SamplingService.java:121)                                                                                        |                                                                                                                                                   |
+|           on = true at SamplingService.handleSamplingRateChanged(SamplingService.java:122)                                                                                         |                                                                                                                                                   |
+|           resetSamplingFactor() at SamplingService.handleSamplingRateChanged(SamplingService.java:123)                                                                             |                                                                                                                                                   |
+|             AtomicInteger.<init>(0): AtomicInteger#2 at SamplingService.resetSamplingFactor(SamplingService.java:113)                                                              |                                                                                                                                                   |
+|             switch                                                                                                                                                                 |                                                                                                                                                   |
+|                                                                                                                                                                                    | trySampling(): NullPointerException #1                                                                                                            |
+|                                                                                                                                                                                    |   sampler.getService(): SamplingService#1 at FindingSamplingEnableNpeTest.trySampling(FindingSamplingEnableNpeTest.kt:18)                         |
+|                                                                                                                                                                                    |   SamplingService#1.trySampling("op"): threw NullPointerException at FindingSamplingEnableNpeTest.trySampling(FindingSamplingEnableNpeTest.kt:18) |
+|                                                                                                                                                                                    |     on ➜ true at SamplingService.trySampling(SamplingService.java:91)                                                                             |
+|                                                                                                                                                                                    |     samplingFactorHolder ➜ null at SamplingService.trySampling(SamplingService.java:92)                                                           |
+|                                                                                                                                                                                    |     AtomicInteger.get(): threw NullPointerException at SamplingService.trySampling(SamplingService.java:92)                                       |
+|                                                                                                                                                                                    |   result: NullPointerException #1                                                                                                                 |
+|             samplingFactorHolder = AtomicInteger#2 at SamplingService.resetSamplingFactor(SamplingService.java:113)                                                                |                                                                                                                                                   |
+|           service ➜ ManualScheduler#1 at SamplingService.handleSamplingRateChanged(SamplingService.java:124)                                                                       |                                                                                                                                                   |
+|           RunnableWithExceptionProtection.<init>(Lambda#1, Lambda#2): RunnableWithExceptionProtection#1 at SamplingService.handleSamplingRateChanged(SamplingService.java:124)     |                                                                                                                                                   |
+|             Object.<init>(): RunnableWithExceptionProtection#1 at RunnableWithExceptionProtection.<init>(RunnableWithExceptionProtection.java:25)                                  |                                                                                                                                                   |
+|           service.scheduleAtFixedRate(RunnableWithExceptionProtection#1, 0, 3, SECONDS): ManualFuture#1 at SamplingService.handleSamplingRateChanged(SamplingService.java:124)     |                                                                                                                                                   |
+|             periodic = RunnableWithExceptionProtection#1 at ManualScheduler.scheduleAtFixedRate(SamplingHarness.kt:29)                                                             |                                                                                                                                                   |
+|             ManualFuture.<init>(): ManualFuture#1 at ManualScheduler.scheduleAtFixedRate(SamplingHarness.kt:30)                                                                    |                                                                                                                                                   |
+|               Object.<init>(): ManualFuture#1 at ManualFuture.<init>(SamplingHarness.kt:47)                                                                                        |                                                                                                                                                   |
+|           scheduledFuture = ManualFuture#1 at SamplingService.handleSamplingRateChanged(SamplingService.java:124)                                                                  |                                                                                                                                                   |
+|           samplingRateWatcher ➜ SamplingRateWatcher#1 at SamplingService.handleSamplingRateChanged(SamplingService.java:126)                                                       |                                                                                                                                                   |
+|           samplingRateWatcher.getSamplingRate(): 2 at SamplingService.handleSamplingRateChanged(SamplingService.java:128)                                                          |                                                                                                                                                   |
+|             samplingRate.get(): 2 at SamplingRateWatcher.getSamplingRate(SamplingRateWatcher.java:75)                                                                              |                                                                                                                                                   |
+|           LOGGER.debug("Agent sampling mechanism started. Sample {} traces in 3 seconds.", Array<Object>#1) at SamplingService.handleSamplingRateChanged(SamplingService.java:126) |                                                                                                                                                   |
+|   result: void                                                                                                                                                                     |                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingSamplingEnableNpeTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSamplingEnableNpeTest method=classic status=FAIL millis=7163

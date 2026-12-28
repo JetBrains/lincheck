@@ -1,0 +1,242 @@
+{
+ "slug": "fastjson",
+ "repo": "alibaba/fastjson",
+ "source": "maven",
+ "commit": "72553ed7c60f560018445cf23efbf6e1eaa89ce6",
+ "artifacts": [
+  "com.alibaba:fastjson:1.2.84"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.alibaba.fastjson.serializer.JavaBeanSerializer",
+   "kind": "lazy init",
+   "mechanism": "volatile long[] hashArray published empty, then filled by System.arraycopy; volatile short[] hashArrayMapping built from it; no lock",
+   "tested": "tests/JavaBeanSerializerTest.kt, tests/FindingBeanSerializerMappingTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.parser.deserializer.JavaBeanDeserializer",
+   "kind": "lazy init",
+   "mechanism": "plain long[] hash tables and short[] index tables (smartMatch and by-hash) filled, then published by plain stores; plain extraFieldDeserializers (ConcurrentHashMap published plainly)",
+   "tested": "tests/JavaBeanDeserializerTest.kt, tests/FindingSmartMatchWrongFieldTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.JSONPath",
+   "kind": "lazy init",
+   "mechanism": "plain Segment[] segments + plain hasRefSegment, check-then-init without a lock; instances shared by the static pathCache ConcurrentHashMap",
+   "tested": "tests/FindingJsonPathEvalTest.kt, tests/FindingJsonPathSlotLitmusTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.util.IdentityHashMap",
+   "kind": "cache",
+   "mechanism": "plain Entry[] buckets; put prepends an Entry (final key/hash/next, plain value) without a lock; lost puts accepted (line 88)",
+   "tested": "tests/IdentityHashMapTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.parser.ParserConfig#deserializers",
+   "kind": "cache",
+   "mechanism": "check-then-act on IdentityHashMap; duplicate creation accepted (ParserConfig.java:1124)",
+   "tested": "no: the map is tested; a duplicate deserializer is harmless"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.parser.ParserConfig#addAccept/addDeny",
+   "kind": "registry",
+   "mechanism": "copy-on-write plain long[] acceptHashCodes/denyHashCodes + volatile acceptNameSet, no lock",
+   "tested": "no: configuration-time API with no contract for concurrent calls"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.parser.ParserConfig#checkAutoType",
+   "kind": "other",
+   "mechanism": "reads the accept/deny arrays, then IdentityHashMap.findClass over all 8192 buckets",
+   "tested": "no: an 8192-iteration loop per call is beyond the checkers' loop bounds"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.parser.ParserConfig#autoTypeCheckHandlers",
+   "kind": "listeners",
+   "mechanism": "check-then-act lazy CopyOnWriteArrayList in a volatile field",
+   "tested": "no: configuration-time"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.parser.ParserConfig#safeMode/autoTypeSupport",
+   "kind": "other",
+   "mechanism": "plain boolean flags",
+   "tested": "no: configuration flags set before use"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.serializer.SerializeConfig#serializers",
+   "kind": "cache",
+   "mechanism": "check-then-act on IdentityHashMap, put-then-get (issue #1279)",
+   "tested": "no: the map is tested; budget (4 structures)"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.serializer.SerializeConfig#addFilter/config",
+   "kind": "registry",
+   "mechanism": "plain lists and flags",
+   "tested": "no: configuration-time"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.parser.SymbolTable",
+   "kind": "cache",
+   "mechanism": "racy plain String[] cache of immutable strings",
+   "tested": "no: correct by reading"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.serializer.FieldSerializer#runtimeInfo",
+   "kind": "lazy init",
+   "mechanism": "plain field holding a RuntimeSerializerInfo with final fields",
+   "tested": "no: final-field holder, safe by reading"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.parser.deserializer.DefaultFieldDeserializer#fieldValueDeserilizer",
+   "kind": "lazy init",
+   "mechanism": "plain field recomputed on a miss",
+   "tested": "no: benign racy cache"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.util.TypeUtils",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMap mappings + static volatile lazily loaded reflection handles",
+   "tested": "no: static state (addendum B3)"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.serializer.AnnotationSerializer",
+   "kind": "lazy init",
+   "mechanism": "static volatile lazily loaded reflection handles",
+   "tested": "no: static state"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.serializer.ASMSerializerFactory / com.alibaba.fastjson.parser.deserializer.ASMDeserializerFactory",
+   "kind": "id generator",
+   "mechanism": "AtomicLong seed for class names + class generation in ASMClassLoader",
+   "tested": "no: class generation; methods too large to instrument (MethodTooLargeException)"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.util.ThreadLocalCache / SerializeWriter / JSONLexerBase",
+   "kind": "pool",
+   "mechanism": "ThreadLocal char/byte buffers",
+   "tested": "no: thread-confined"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.JSON",
+   "kind": "other",
+   "mechanism": "plain static configuration fields + static ConcurrentHashMap mixInsMapper",
+   "tested": "no: static configuration"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.TypeReference",
+   "kind": "cache",
+   "mechanism": "static ConcurrentMap classTypeCache for intern",
+   "tested": "no: delegates to ConcurrentHashMap; static state"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.util.AntiCollisionHashMap",
+   "kind": "map",
+   "mechanism": "HashMap copy, no synchronization",
+   "tested": "no: not thread-safe and not described as such"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.serializer.SerializeFilterable",
+   "kind": "listeners",
+   "mechanism": "filter lists created lazily as plain ArrayLists",
+   "tested": "no: configuration-time (issue #2528)"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.alibaba.fastjson.serializer.JavaBeanSerializer",
+   "test": "tests/JavaBeanSerializerTest.kt",
+   "operations": "getFieldSerializer(long) for id, userName, user_name, x",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.parser.deserializer.JavaBeanDeserializer",
+   "test": "tests/JavaBeanDeserializerTest.kt",
+   "operations": "smartMatch(user_name, ID, x), getFieldDeserializer(long)",
+   "classic": "not run",
+   "sc": "PASS",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.JSONPath",
+   "test": "tests/FindingJsonPathEvalTest.kt",
+   "operations": "eval of a shared JSONPath(\"$.a\") during its lazy init",
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.alibaba.fastjson.util.IdentityHashMap",
+   "test": "tests/IdentityHashMapTest.kt",
+   "operations": "put(k), get(k) (null or the right value)",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "Two first concurrent lookups break JavaBeanSerializer.getFieldSerializer(long) for good: JSONPath then returns null for a property name of that bean class until the JVM restarts",
+   "structure": "com.alibaba.fastjson.serializer.JavaBeanSerializer",
+   "class": "BUG-SC",
+   "test": "tests/FindingBeanSerializerMappingTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "A thread that reads hashArray == null (JavaBeanSerializer.java:653) publishes a new empty array (this.hashArray = new long[index], line 672) and fills it only afterwards (line 673); both threads do it. The thread building hashArrayMapping re-reads the field for every name (lines 691, 703): in the classic trace Thread 1 publishes its empty array between Thread 2's searches, Thread 2's search for \"Id\" fails (binarySearch -3), slot 1 keeps the -1 of Arrays.fill (line 687) and line 710 publishes [0, -1]. Line 681 never rebuilds the mapping, so every later lookup of \"Id\" returns null (lines 713-718): warm(id) || warm(Id), then field(id) = id, field(Id) = null. JSONPath.getPropertyValue uses it through getFieldValue(..., false) (JSONPath.java:3873), and the serializer is cached in SerializeConfig, so e.g. $.user_name on a bean with userName returns null for good.",
+   "contract": "Evident: hashArray/hashArrayMapping are volatile (JavaBeanSerializer.java:52-53); serializers are cached per class and shared; JSONPath instances are shared through JSONPath.compile's static cache (JSONPath.java:698-712) and the wiki's JSONPath page recommends caching them ('建议缓存JSONPath对象'); issue #124: '谢谢你反馈了这个并发问题，问题已经修正，将会在1.1.42版本中修复'.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (searched getFieldSerializer, hashArrayMapping, smartMatch, JSONPath concurrency/NPE: only unrelated #2548, #1978, #2026, #1028, #4385, #4191, #3452); unchanged at master c942c83",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "JavaBeanDeserializer.smartMatch publishes its index table through a plain field: a concurrent parse drops a loosely matched JSON key (-1) or parses its value into property 0 (default 0)",
+   "structure": "com.alibaba.fastjson.parser.deserializer.JavaBeanDeserializer",
+   "class": "BUG-JMM-WEAK",
+   "test": "tests/FindingSmartMatchWrongFieldTest.kt",
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "explanation": "smartMatch allocates short[] mapping (JavaBeanDeserializer.java:1326), fills it with -1 (1327), stores the indexes (1331) and stores the array into the plain field smartMatchHashArrayMapping (1334); another thread reads the field and the slot (1337). The jmm graph: Thread 2 reads the new array and slot 0 from Arrays.fill (-1), so smartMatch(\"user_name\") returns null while Thread 1 gets userName; parseField (line 893) then skips the key under the default IgnoreNotMatch (lines 1183-1184, JSON.java:85). The allocation default 0 would return property 0 (id). getFieldDeserializer(long) (lines 144-178, used by JSONPath.set) has the same code; ASM deserializers reach smartMatch through parseRest (ASMDeserializerFactory.java:1141).",
+   "contract": "Evident: JSON.parseObject(text, Class) is a static API used by every thread with the shared ParserConfig.global deserializer cache; issue #124 (author fixes reported concurrency bugs); the library's comments accept only lost cache entries, '不影响正确性' (IdentityHashMap.java:88, ParserConfig.java:1124).",
+   "herd": "herd/SmartMatchMappingPublish.java.litmus: JAM21 Sometimes; herd/SmartMatchMappingPublish.litmus (Arm, Arrays.fill interpreted: DMB ISHST from the void return, templateTable_aarch64.cpp:2202-2206; index and publishing stores unordered; reader address dependency): Sometimes (-1); herd/SmartMatchMappingPublish-compiled.litmus (no barrier): Sometimes (0); x86 TSO keeps the stores in order (Never), so no jcstress run",
+   "upstream": "not found (same searches as F1); unchanged at master c942c83",
+   "confidence": "medium"
+  },
+  {
+   "key": "F3",
+   "title": "JSONPath.eval throws NullPointerException under the JMM while another thread lazily initialises the shared path (plain segments field re-read as null)",
+   "structure": "com.alibaba.fastjson.JSONPath",
+   "class": "JMM-SPEC-ONLY",
+   "test": "tests/FindingJsonPathEvalTest.kt",
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "explanation": "init() checks and sets the plain field segments without a lock (JSONPath.java:79, 87); eval re-reads it at every loop test and element (lines 119-120). The jmm graph reads segments = Segment[]#185 three times, evaluates slot 0, then reads the initial null at line 119: read-read incoherence of one plain field, NPE 'Cannot read the array length because \"<local12>\" is null'. The second shape, a null slot of the array copied by explain() (lines 1999-2001) and published plainly at line 87, is JAM21 Sometimes and on Arm Never with the barriers of the interpreter's native arraycopy (DMB ISH) and C2's arraycopy into a fresh array (MemBarStoreStore), Sometimes only for a C1-compiled explain(); FindingJsonPathSlotLitmusTest counts the jmm outcomes ({2|2: 17, NPE|2: 6, 2|NPE: 6}; sc 9, all 2|2) but cannot tell the two shapes apart.",
+   "contract": "As F1: JSONPath instances are shared through JSONPath.compile and the wiki recommends caching them.",
+   "herd": "herd/JsonPathSegmentsReread.java.litmus: JAM21 Sometimes; herd/JsonPathSegmentsReread.litmus: Arm Never (CoRR); herd/JsonPathSlotPublish.java.litmus: JAM21 Sometimes; herd/JsonPathSlotPublish.litmus (DMB ISHST/ISH: interpreter, C2): Never; herd/JsonPathSlotPublish-c1.litmus (no barrier): Sometimes",
+   "upstream": "not checked separately (the F1 searches found no such NPE report)",
+   "confidence": "high (reported execution spec-only); low for the C1 slot variant"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1 (new, related to L21): java.util.Arrays is not instrumented (jvm-agent TransformationProfile.kt:762-765, lincheck#717) and only Arrays.fill's writes and sort/parallelSort/parallelPrefix are modelled (ManagedStrategy.kt:1824-1828, 2159-2162), so the read-only Arrays.binarySearch reads physical memory under sc/jmm: a search of an array that another thread is filling never returns the not-yet-filled outcome (outcomes [1, -9], expected [-9, -3, 1]; the control with a direct element read explores all three), and a branch on its result diverges on replay ('Expected to replay event with label [0, 316] Write(short[]@54[1], 1) but got Read^req(PropertyNamingStrategy[]@26[3])' at JavaBeanSerializer.java:698, 'Wow! You've caught a bug in Lincheck', then TIMEOUT in JavaBeanSerializerTest)",
+   "effect": "false negative; internal error (replay divergence)",
+   "test": "tests/ToolGapArraysBinarySearchTest.kt"
+  }
+ ]
+}

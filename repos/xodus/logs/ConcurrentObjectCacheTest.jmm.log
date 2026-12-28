@@ -1,0 +1,603 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 3) |           |
+| --------------------- |
+| get(2)    | put(2, 1) |
+| get(3)    | put(2, 1) |
+| --------------------- |
+| get(1)    |           |
+| --------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 3) |           |
+| --------------------- |
+| get(2)    | put(2, 1) |
+| get(3)    |           |
+| --------------------- |
+| get(1)    |           |
+| --------------------- |
+
+
+= Scenario 2 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| get(2)    |
+| get(3)    |
+| get(1)    |
+| --------- |
+
+
+= Scenario 3 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 3) |           |
+| --------------------- |
+| get(2)    | put(2, 1) |
+| get(3)    |           |
+| --------------------- |
+
+
+= Scenario 4 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| get(2)    |
+| get(3)    |
+| --------- |
+
+
+= Scenario 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 3) |           |
+| --------------------- |
+| get(2)    | put(2, 1) |
+| --------------------- |
+
+
+= Scenario 6 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| get(2)    |
+| --------- |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| put(2, 1) |
+| --------- |
+
+
+= Scenario 8 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| get(2)   | put(2, 1) |
+| -------------------- |
+
+
+= Scenario 9 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| --------- |
+
+
+= Scenario 10 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 11 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| --------- |
+
+
+= Scenario 12 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 1) |
+| --------- |
+
+
+= Scenario 13 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| -------- |
+
+
+= Scenario 14 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 1) |
+| --------- |
+
+
+= Scenario 15 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| get(2)    |
+| --------- |
+| put(2, 1) |
+| --------- |
+
+
+= Scenario 16 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| put(2, 1) |
+| --------- |
+| get(2)    |
+| --------- |
+
+
+= Scenario 17 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| --------- |
+| put(2, 1) |
+| --------- |
+| get(2)    |
+| --------- |
+
+
+= Scenario 18 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| --------- |
+| get(2)    |
+| --------- |
+| put(2, 1) |
+| --------- |
+
+= Invalid execution results =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| put(2, 3): void |                 |
+| --------------------------------- |
+| get(2): null    | put(2, 1): void |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                         Thread 1                                          |                    Thread 2                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------ |
+| put(2, 3)                                                                                 |                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------ |
+| get(2): null                                                                              |                                                |
+|   cache ➜ NonAdjustableConcurrentObjectCache#1                                            |                                                |
+|   cache.getObject(2): null                                                                |                                                |
+|     generationSize ➜ 7                                                                    |                                                |
+|     mask ➜ 7                                                                              |                                                |
+|     HashUtil.indexFor(2, 7, 7): 2                                                         |                                                |
+|     numberOfGenerations ➜ 2                                                               |                                                |
+|     loop(2 iterations) at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:121) |                                                |
+|       <iteration 1>                                                                       |                                                |
+|       <iteration 2>                                                                       |                                                |
+|         numberOfGenerations ➜ 2                                                           |                                                |
+|         cache ➜ Array<CacheEntry>#1                                                       |                                                |
+|         switch                                                                            |                                                |
+|                                                                                           | put(2, 1)                                      |
+|                                                                                           |   cache ➜ NonAdjustableConcurrentObjectCache#1 |
+|                                                                                           |   cache.cacheObject(2, 1): null                |
+|                                                                                           |   switch                                       |
+|         Array<CacheEntry>#1[5] ➜ CacheEntry#8                                             |                                                |
+|         ConcurrentObjectCache.CacheEntry.access$000(CacheEntry#8): 2                      |                                                |
+|         numberOfGenerations.equals(2): true                                               |                                                |
+|     ConcurrentObjectCache.CacheEntry.access$200(CacheEntry#8): null                       |                                                |
+|   result: null                                                                            |                                                |
+|                                                                                           |   result: void                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                Thread 1                                                                 |                                                                 Thread 2                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| put(2, 3)                                                                                                                               |                                                                                                                                          |
+|   cache ➜ NonAdjustableConcurrentObjectCache#1 at ConcurrentObjectCacheTest.put(ConcurrentObjectCacheTest.kt:23)                        |                                                                                                                                          |
+|   cache.cacheObject(2, 3): null at ConcurrentObjectCacheTest.put(ConcurrentObjectCacheTest.kt:23)                                       |                                                                                                                                          |
+|     generationSize ➜ 7 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)                                              |                                                                                                                                          |
+|     mask ➜ 7 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)                                                        |                                                                                                                                          |
+|     HashUtil.indexFor(2, 7, 7): 2 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)                                   |                                                                                                                                          |
+|     numberOfGenerations ➜ 2 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)                                         |                                                                                                                                          |
+|     loop(3 iterations) at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                              |                                                                                                                                          |
+|       <iteration 1> at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                                 |                                                                                                                                          |
+|         numberOfGenerations ➜ 2 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                     |                                                                                                                                          |
+|         cache ➜ Array<CacheEntry>#1 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)                                 |                                                                                                                                          |
+|         Array<CacheEntry>#1[4] ➜ null at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)                               |                                                                                                                                          |
+|       <iteration 2> at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                                 |                                                                                                                                          |
+|         numberOfGenerations ➜ 2 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                     |                                                                                                                                          |
+|         cache ➜ Array<CacheEntry>#1 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)                                 |                                                                                                                                          |
+|         Array<CacheEntry>#1[5] ➜ null at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)                               |                                                                                                                                          |
+|       <iteration 3> at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                                 |                                                                                                                                          |
+|         numberOfGenerations ➜ 2 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                     |                                                                                                                                          |
+|     cache ➜ Array<CacheEntry>#1 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:78)                                     |                                                                                                                                          |
+|     key = 2 at ConcurrentObjectCache.CacheEntry.<init>(ConcurrentObjectCache.java:148)                                                  |                                                                                                                                          |
+|     value = 3 at ConcurrentObjectCache.CacheEntry.<init>(ConcurrentObjectCache.java:149)                                                |                                                                                                                                          |
+|     Array<CacheEntry>#1[5] = CacheEntry#7 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:78)                           |                                                                                                                                          |
+|   result: void                                                                                                                          |                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(2): null                                                                                                                            |                                                                                                                                          |
+|   cache ➜ NonAdjustableConcurrentObjectCache#1 at ConcurrentObjectCacheTest.get(ConcurrentObjectCacheTest.kt:26)                        |                                                                                                                                          |
+|   cache.getObject(2): null at ConcurrentObjectCacheTest.get(ConcurrentObjectCacheTest.kt:26)                                            |                                                                                                                                          |
+|     generationSize ➜ 7 at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:120)                                               |                                                                                                                                          |
+|     mask ➜ 7 at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:120)                                                         |                                                                                                                                          |
+|     HashUtil.indexFor(2, 7, 7): 2 at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:120)                                    |                                                                                                                                          |
+|     numberOfGenerations ➜ 2 at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:120)                                          |                                                                                                                                          |
+|     loop(2 iterations) at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:121)                                               |                                                                                                                                          |
+|       <iteration 1> at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:121)                                                  |                                                                                                                                          |
+|         numberOfGenerations ➜ 2 at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:121)                                      |                                                                                                                                          |
+|         cache ➜ Array<CacheEntry>#1 at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)                                  |                                                                                                                                          |
+|         Array<CacheEntry>#1[4] ➜ null at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)                                |                                                                                                                                          |
+|       <iteration 2> at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:121)                                                  |                                                                                                                                          |
+|         numberOfGenerations ➜ 2 at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:121)                                      |                                                                                                                                          |
+|         cache ➜ Array<CacheEntry>#1 at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)                                  |                                                                                                                                          |
+|         switch                                                                                                                          |                                                                                                                                          |
+|                                                                                                                                         | put(2, 1)                                                                                                                                |
+|                                                                                                                                         |   cache ➜ NonAdjustableConcurrentObjectCache#1 at ConcurrentObjectCacheTest.put(ConcurrentObjectCacheTest.kt:23)                         |
+|                                                                                                                                         |   cache.cacheObject(2, 1): null at ConcurrentObjectCacheTest.put(ConcurrentObjectCacheTest.kt:23)                                        |
+|                                                                                                                                         |     generationSize ➜ 7 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)                                               |
+|                                                                                                                                         |     mask ➜ 7 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)                                                         |
+|                                                                                                                                         |     HashUtil.indexFor(2, 7, 7): 2 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)                                    |
+|                                                                                                                                         |     numberOfGenerations ➜ 2 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)                                          |
+|                                                                                                                                         |     loop(2 iterations) at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                               |
+|                                                                                                                                         |       <iteration 1> at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                                  |
+|                                                                                                                                         |         numberOfGenerations ➜ 2 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                      |
+|                                                                                                                                         |         cache ➜ Array<CacheEntry>#1 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)                                  |
+|                                                                                                                                         |         Array<CacheEntry>#1[4] ➜ null at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)                                |
+|                                                                                                                                         |       <iteration 2> at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                                  |
+|                                                                                                                                         |         numberOfGenerations ➜ 2 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)                                      |
+|                                                                                                                                         |         cache ➜ Array<CacheEntry>#1 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)                                  |
+|                                                                                                                                         |         Array<CacheEntry>#1[5] ➜ CacheEntry#7 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)                        |
+|                                                                                                                                         |         ConcurrentObjectCache.CacheEntry.access$000(CacheEntry#7): 2 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:72) |
+|                                                                                                                                         |           x0.key ➜ 2 at ConcurrentObjectCache.CacheEntry.access$000(ConcurrentObjectCache.java:140)                                      |
+|                                                                                                                                         |         numberOfGenerations.equals(2): true at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:72)                          |
+|                                                                                                                                         |     cache ➜ Array<CacheEntry>#1 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:73)                                      |
+|                                                                                                                                         |     key = 2 at ConcurrentObjectCache.CacheEntry.<init>(ConcurrentObjectCache.java:148)                                                   |
+|                                                                                                                                         |     value = 1 at ConcurrentObjectCache.CacheEntry.<init>(ConcurrentObjectCache.java:149)                                                 |
+|                                                                                                                                         |     Array<CacheEntry>#1[5] = CacheEntry#8 at ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:73)                            |
+|                                                                                                                                         |   switch                                                                                                                                 |
+|         Array<CacheEntry>#1[5] ➜ CacheEntry#8 at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)                        |                                                                                                                                          |
+|         ConcurrentObjectCache.CacheEntry.access$000(CacheEntry#8): 2 at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:123) |                                                                                                                                          |
+|           x0.key ➜ 2 at ConcurrentObjectCache.CacheEntry.access$000(ConcurrentObjectCache.java:140)                                     |                                                                                                                                          |
+|         numberOfGenerations.equals(2): true at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:123)                          |                                                                                                                                          |
+|     ConcurrentObjectCache.CacheEntry.access$200(CacheEntry#8): null at ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:124)  |                                                                                                                                          |
+|       x0.value ➜ null at ConcurrentObjectCache.CacheEntry.access$200(ConcurrentObjectCache.java:140)                                    |                                                                                                                                          |
+|   result: null                                                                                                                          |                                                                                                                                          |
+|                                                                                                                                         |   result: void                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ConcurrentObjectCacheTest#1
+    hb: T-1:0
+  T0:3: Actor Start put(2, 3)
+    hb: T-1:0
+  T0:4: Read^req Plain ConcurrentObjectCacheTest#1.cache final at ConcurrentObjectCacheTest.put(ConcurrentObjectCacheTest.kt:23)
+    hb: T-1:0
+  T0:5: Read^rsp Plain ConcurrentObjectCacheTest#1.cache final read=NonAdjustableConcurrentObjectCache#2 at ConcurrentObjectCacheTest.put(ConcurrentObjectCacheTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.generationSize final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    hb: T-1:0
+  T0:7: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.generationSize final read=7 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.mask final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    hb: T-1:0
+  T0:9: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.mask final read=7 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    hb: T-1:0
+  T0:11: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final read=2 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)
+    hb: T-1:0
+  T0:13: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final read=2 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    hb: T-1:0
+  T0:15: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final read=CacheEntry[]#3 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain CacheEntry[]#3[4] at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    hb: T-1:0
+  T0:17: Read^rsp Plain CacheEntry[]#3[4] read=null at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)
+    hb: T-1:0
+  T0:19: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final read=2 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    hb: T-1:0
+  T0:21: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final read=CacheEntry[]#3 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain CacheEntry[]#3[5] at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    hb: T-1:0
+  T0:23: Read^rsp Plain CacheEntry[]#3[5] read=null at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)
+    hb: T-1:0
+  T0:25: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final read=2 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:78)
+    hb: T-1:0
+  T0:27: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final read=CacheEntry[]#3 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:78)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Alloc CacheEntry#4
+    hb: T-1:0
+  T0:29: Write Plain CacheEntry#4.ConcurrentObjectCache$CacheEntry.key final write=Integer#5(2) at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache$CacheEntry.<init>(ConcurrentObjectCache.java:148)
+    hb: T-1:0
+  T0:30: Write Plain CacheEntry#4.ConcurrentObjectCache$CacheEntry.value write=Integer#6(3) at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache$CacheEntry.<init>(ConcurrentObjectCache.java:149)
+    hb: T-1:0
+  T0:31: Freeze CacheEntry#4.ConcurrentObjectCache$CacheEntry.key
+    hb: T-1:0
+  T0:32: Write Plain CacheEntry[]#3[5] write=CacheEntry#4 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:78)
+    hb: T-1:0
+  T0:33: Actor End put(2, 3)
+    hb: T-1:0
+  T0:34: ThreadFinish [0]
+    hb: T-1:0
+  T0:35: ThreadFork [1]
+    hb: T-1:0
+  T0:36: Actor Start get(2)
+    hb: T-1:0
+  T0:37: Read^req Plain ConcurrentObjectCacheTest#1.cache final at ConcurrentObjectCacheTest.get(ConcurrentObjectCacheTest.kt:26)
+    hb: T-1:0
+  T0:38: Read^rsp Plain ConcurrentObjectCacheTest#1.cache final read=NonAdjustableConcurrentObjectCache#2 at ConcurrentObjectCacheTest.get(ConcurrentObjectCacheTest.kt:26)
+    rf: T0:2
+    hb: T-1:0
+  T0:39: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.generationSize final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:120)
+    hb: T-1:0
+  T0:40: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.generationSize final read=7 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:120)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.mask final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:120)
+    hb: T-1:0
+  T0:42: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.mask final read=7 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:120)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:120)
+    hb: T-1:0
+  T0:44: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final read=2 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:120)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:121)
+    hb: T-1:0
+  T0:46: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final read=2 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)
+    hb: T-1:0
+  T0:48: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final read=CacheEntry[]#3 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain CacheEntry[]#3[4] at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)
+    hb: T-1:0
+  T0:50: Read^rsp Plain CacheEntry[]#3[4] read=null at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:121)
+    hb: T-1:0
+  T0:52: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final read=2 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)
+    hb: T-1:0
+  T0:54: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final read=CacheEntry[]#3 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Plain CacheEntry[]#3[5] at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)
+    hb: T-1:0
+  T0:56: Read^rsp Plain CacheEntry[]#3[5] read=CacheEntry#7 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.getObject(ConcurrentObjectCache.java:122)
+    rf: T1:31
+    hb: T-1:0
+  T0:57: Read^req Plain CacheEntry#7.ConcurrentObjectCache$CacheEntry.key final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache$CacheEntry.access$000(ConcurrentObjectCache.java:140)
+    hb: T-1:0
+  T0:58: Read^rsp Plain CacheEntry#7.ConcurrentObjectCache$CacheEntry.key final read=Integer#5(2) at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache$CacheEntry.access$000(ConcurrentObjectCache.java:140)
+    rf: T1:28
+    hb: T-1:0
+  T0:59: Read^req Plain CacheEntry#7.ConcurrentObjectCache$CacheEntry.value at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache$CacheEntry.access$200(ConcurrentObjectCache.java:140)
+    hb: T-1:0
+  T0:60: Read^rsp Plain CacheEntry#7.ConcurrentObjectCache$CacheEntry.value read=null at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache$CacheEntry.access$200(ConcurrentObjectCache.java:140)
+    rf: T1:27
+    hb: T-1:0
+  T0:61: Actor End get(2)
+    hb: T-1:0
+  T0:62: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:35
+    hb: T-1:0, T0:35
+  T1:2: Actor Start put(2, 1)
+    hb: T-1:0, T0:35
+  T1:3: Read^req Plain ConcurrentObjectCacheTest#1.cache final at ConcurrentObjectCacheTest.put(ConcurrentObjectCacheTest.kt:23)
+    hb: T-1:0, T0:35
+  T1:4: Read^rsp Plain ConcurrentObjectCacheTest#1.cache final read=NonAdjustableConcurrentObjectCache#2 at ConcurrentObjectCacheTest.put(ConcurrentObjectCacheTest.kt:23)
+    rf: T0:2
+    hb: T-1:0, T0:35
+  T1:5: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.generationSize final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    hb: T-1:0, T0:35
+  T1:6: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.generationSize final read=7 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:7: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.mask final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    hb: T-1:0, T0:35
+  T1:8: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.mask final read=7 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:9: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    hb: T-1:0, T0:35
+  T1:10: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final read=2 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:69)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:11: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)
+    hb: T-1:0, T0:35
+  T1:12: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final read=2 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:13: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    hb: T-1:0, T0:35
+  T1:14: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final read=CacheEntry[]#3 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:15: Read^req Plain CacheEntry[]#3[4] at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    hb: T-1:0, T0:35
+  T1:16: Read^rsp Plain CacheEntry[]#3[4] read=null at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:17: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)
+    hb: T-1:0, T0:35
+  T1:18: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations final read=2 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:70)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:19: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    hb: T-1:0, T0:35
+  T1:20: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final read=CacheEntry[]#3 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:21: Read^req Plain CacheEntry[]#3[5] at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    hb: T-1:0, T0:35
+  T1:22: Read^rsp Plain CacheEntry[]#3[5] read=CacheEntry#4 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:71)
+    rf: T0:32
+    hb: T-1:0, T0:35
+  T1:23: Read^req Plain CacheEntry#4.ConcurrentObjectCache$CacheEntry.key final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache$CacheEntry.access$000(ConcurrentObjectCache.java:140)
+    hb: T-1:0, T0:35
+  T1:24: Read^rsp Plain CacheEntry#4.ConcurrentObjectCache$CacheEntry.key final read=Integer#5(2) at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache$CacheEntry.access$000(ConcurrentObjectCache.java:140)
+    rf: T0:29
+    hb: T-1:0, T0:35
+  T1:25: Read^req Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:73)
+    hb: T-1:0, T0:35
+  T1:26: Read^rsp Plain NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache final read=CacheEntry[]#3 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:73)
+    rf: T-1:0
+    hb: T-1:0, T0:35
+  T1:27: Alloc CacheEntry#7
+    hb: T-1:0, T0:35
+  T1:28: Write Plain CacheEntry#7.ConcurrentObjectCache$CacheEntry.key final write=Integer#5(2) at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache$CacheEntry.<init>(ConcurrentObjectCache.java:148)
+    hb: T-1:0, T0:35
+  T1:29: Write Plain CacheEntry#7.ConcurrentObjectCache$CacheEntry.value write=Integer#8(1) at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache$CacheEntry.<init>(ConcurrentObjectCache.java:149)
+    hb: T-1:0, T0:35
+  T1:30: Freeze CacheEntry#7.ConcurrentObjectCache$CacheEntry.key
+    hb: T-1:0, T0:35
+  T1:31: Write Plain CacheEntry[]#3[5] write=CacheEntry#7 at jetbrains/exodus/core/dataStructures/ConcurrentObjectCache.cacheObject(ConcurrentObjectCache.java:73)
+    hb: T-1:0, T0:35
+  T1:32: Actor End put(2, 1)
+    hb: T-1:0, T0:35
+  T1:33: ThreadFinish [1]
+    hb: T-1:0, T0:35
+Coherence (adjacent atomic writes, including initialization):
+  CacheEntry#4.ConcurrentObjectCache$CacheEntry.key: T0:28
+  CacheEntry#4.ConcurrentObjectCache$CacheEntry.value: T0:28
+  CacheEntry#7.ConcurrentObjectCache$CacheEntry.key: T1:27
+  CacheEntry#7.ConcurrentObjectCache$CacheEntry.value: T1:27
+  CacheEntry[]#3[4]: T-1:0
+  CacheEntry[]#3[5]: T-1:0
+  ConcurrentObjectCacheTest#1.cache: T0:2
+  NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.cache: T-1:0
+  NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.generationSize: T-1:0
+  NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.mask: T-1:0
+  NonAdjustableConcurrentObjectCache#2.ConcurrentObjectCache.numberOfGenerations: T-1:0
+Additional coherence edges involving plain writes:
+  CacheEntry#4.ConcurrentObjectCache$CacheEntry.key: T0:28 -> T0:29
+  CacheEntry#4.ConcurrentObjectCache$CacheEntry.value: T0:28 -> T0:30
+  CacheEntry#7.ConcurrentObjectCache$CacheEntry.key: T1:27 -> T1:28
+  CacheEntry#7.ConcurrentObjectCache$CacheEntry.value: T1:27 -> T1:29
+  CacheEntry[]#3[5]: T-1:0 -> T0:32, T-1:0 -> T1:31, T0:32 -> T1:31
+
+---- FAILURE: jmm(ConcurrentObjectCacheTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ConcurrentObjectCacheTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ConcurrentObjectCacheTest method=jmm status=FAIL millis=18295

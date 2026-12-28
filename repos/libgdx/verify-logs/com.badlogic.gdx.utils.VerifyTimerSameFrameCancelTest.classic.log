@@ -1,0 +1,353 @@
+Exception in thread "Timer" com.badlogic.gdx.utils.GdxRuntimeException: Task failed: com.badlogic.gdx.utils.Timer
+	at com.badlogic.gdx.utils.Timer$TimerThread.run(Timer.java:299)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.lang.IllegalStateException: FrameApp: posts refused (ends the real timer thread)
+	at com.badlogic.gdx.utils.FrameApp.postRunnable(TimerSupport.kt:31)
+	at com.badlogic.gdx.utils.Timer$TimerThread.addPostedTask(Timer.java:328)
+	at com.badlogic.gdx.utils.Timer.update(Timer.java:162)
+	at com.badlogic.gdx.utils.Timer$TimerThread.run(Timer.java:297)
+	... 1 more
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+---- FAILURE: classic(com.badlogic.gdx.utils.VerifyTimerSameFrameCancelTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Concurrent test failed =
+
+java.lang.IllegalStateException: task B ran in the frame after task A had cancelled it (runs=1)
+	at com.badlogic.gdx.utils.VerifyTimerSameFrameCancelTest.classic$lambda$8(VerifyTimerSameFrameCancelTest.kt:97)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------- |
+|                                                       Main Thread                                                       |
+| ----------------------------------------------------------------------------------------------------------------------- |
+| FrameApp.<init>(false, 1, null): FrameApp#1 [recursive call x 2 times]                                                  |
+| INSTANCE.reset(FrameApp#1)                                                                                              |
+| Timer.<init>(): Timer#1                                                                                                 |
+| CountingTask.<init>(): CountingTask#1                                                                                   |
+| VerifyTimerSameFrameCancelTest$classic$1$a$1.<init>(CountingTask#1): a$1                                                |
+| timer.scheduleTask(a$1, 0.0): a$1 [recursive call x 2 times]                                                            |
+| timer.scheduleTask(CountingTask#1, 0.0): CountingTask#1 [recursive call x 2 times]                                      |
+| INSTANCE.tick()                                                                                                         |
+| app.frame()                                                                                                             |
+| b.runs ➜ 1                                                                                                              |
+| b.runs ➜ 1                                                                                                              |
+| IllegalStateException.<init>("task B ran in the frame after task A had cancelled it (runs=1)"): IllegalStateException#1 |
+| ----------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                   Main Thread                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FrameApp.<init>(false, 1, null): FrameApp#1 at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:84) [recursive call x 2 times]                                                  |
+|   Object.<init>(): FrameApp#1 at FrameApp.<unknown method>(TimerSupport.kt:26)                                                                                                                                   |
+|   Array.<init>(): Array#1 at FrameApp.<unknown method>(TimerSupport.kt:27) [recursive call x 3 times]                                                                                                            |
+|     Object.<init>(): Array#1 at Array.<init>(Array.java:62)                                                                                                                                                      |
+|     arraySupplier.get(16): Array<Object>#1 at Array.<init>(Array.java:64)                                                                                                                                        |
+|   Array.<init>(): Array#2 at FrameApp.<unknown method>(TimerSupport.kt:28) [recursive call x 3 times]                                                                                                            |
+|     Object.<init>(): Array#2 at Array.<init>(Array.java:62)                                                                                                                                                      |
+|     arraySupplier.get(16): Array<Object>#2 at Array.<init>(Array.java:64)                                                                                                                                        |
+| INSTANCE.reset(FrameApp#1) at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:85)                                                                                              |
+|   Gdx.app = FrameApp#1 at TimerFixture.<unknown method>(TimerSupport.kt:115)                                                                                                                                     |
+|   t.instances.clear() at TimerFixture.<unknown method>(TimerSupport.kt:116)                                                                                                                                      |
+|     items ➜ Array<Object>#3 at Array.clear(Array.java:454)                                                                                                                                                       |
+|     size ➜ 0 at Array.clear(Array.java:454)                                                                                                                                                                      |
+|     Arrays.fill(Array<Object>#3, 0, 0, null) at Array.clear(Array.java:454)                                                                                                                                      |
+|     size = 0 at Array.clear(Array.java:455)                                                                                                                                                                      |
+|   t.postedTasks.clear() at TimerFixture.<unknown method>(TimerSupport.kt:117)                                                                                                                                    |
+|     items ➜ Array<Object>#4 at Array.clear(Array.java:454)                                                                                                                                                       |
+|     size ➜ 0 at Array.clear(Array.java:454)                                                                                                                                                                      |
+|     Arrays.fill(Array<Object>#4, 0, 0, null) at Array.clear(Array.java:454)                                                                                                                                      |
+|     size = 0 at Array.clear(Array.java:455)                                                                                                                                                                      |
+|   t.runTasks.clear() at TimerFixture.<unknown method>(TimerSupport.kt:118)                                                                                                                                       |
+|     items ➜ Array<Object>#5 at Array.clear(Array.java:454)                                                                                                                                                       |
+|     size ➜ 0 at Array.clear(Array.java:454)                                                                                                                                                                      |
+|     Arrays.fill(Array<Object>#5, 0, 0, null) at Array.clear(Array.java:454)                                                                                                                                      |
+|     size = 0 at Array.clear(Array.java:455)                                                                                                                                                                      |
+| Timer.<init>(): Timer#1 at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:86)                                                                                                 |
+|   Object.<init>(): Timer#1 at Timer.<init>(Timer.java:58)                                                                                                                                                        |
+|   Array.<init>(false, 8): Array#6 at Timer.<init>(Timer.java:55) [recursive call x 2 times]                                                                                                                      |
+|     ArraySupplier.object(): Lambda#1 at Array.<init>(Array.java:55)                                                                                                                                              |
+|     Object.<init>(): Array#6 at Array.<init>(Array.java:62)                                                                                                                                                      |
+|     arraySupplier.get(8): Array<Object>#6 at Array.<init>(Array.java:64)                                                                                                                                         |
+|   start() at Timer.<init>(Timer.java:59)                                                                                                                                                                         |
+|     MONITORENTER at Timer.start(Timer.java:108)                                                                                                                                                                  |
+|     thread(): TimerThread#1 at Timer.start(Timer.java:109)                                                                                                                                                       |
+|       MONITORENTER at Timer.thread(Timer.java:46)                                                                                                                                                                |
+|       Timer.thread ➜ TimerThread#1 at Timer.thread(Timer.java:47)                                                                                                                                                |
+|       Timer.thread ➜ TimerThread#1 at Timer.thread(Timer.java:47)                                                                                                                                                |
+|       Gdx.files ➜ null at Timer.thread(Timer.java:47)                                                                                                                                                            |
+|       Timer.thread ➜ TimerThread#1 at Timer.thread(Timer.java:51)                                                                                                                                                |
+|       MONITOREXIT at Timer.thread(Timer.java:51)                                                                                                                                                                 |
+|     instances.contains(Timer#1, true): false at Timer.start(Timer.java:111)                                                                                                                                      |
+|       items ➜ Array<Object>#3 at Array.contains(Array.java:268)                                                                                                                                                  |
+|       size ➜ 0 at Array.contains(Array.java:269)                                                                                                                                                                 |
+|       loop(1 iterations) at Array.contains(Array.java:271)                                                                                                                                                       |
+|         <iteration 1> at Array.contains(Array.java:271)                                                                                                                                                          |
+|     instances.add(Timer#1) at Timer.start(Timer.java:112)                                                                                                                                                        |
+|       items ➜ Array<Object>#3 at Array.add(Array.java:118)                                                                                                                                                       |
+|       size ➜ 0 at Array.add(Array.java:119)                                                                                                                                                                      |
+|       size ➜ 0 at Array.add(Array.java:120)                                                                                                                                                                      |
+|       size = 1 at Array.add(Array.java:120)                                                                                                                                                                      |
+|       Array<Object>#3[0] = Timer#1 at Array.add(Array.java:120)                                                                                                                                                  |
+|     stopTimeMillis ➜ 0 at Timer.start(Timer.java:113)                                                                                                                                                            |
+|     NOTIFY at Timer.start(Timer.java:117)                                                                                                                                                                        |
+|     MONITOREXIT at Timer.start(Timer.java:118)                                                                                                                                                                   |
+| CountingTask.<init>(): CountingTask#1 at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:87)                                                                                   |
+|   Timer$Task.<init>(): CountingTask#1 at CountingTask.<init>(TimerSupport.kt:73)                                                                                                                                 |
+|     Object.<init>(): CountingTask#1 at Timer.Task.<init>(Timer.java:210)                                                                                                                                         |
+|     Gdx.app ➜ FrameApp#1 at Timer.Task.<init>(Timer.java:211)                                                                                                                                                    |
+| VerifyTimerSameFrameCancelTest$classic$1$a$1.<init>(CountingTask#1): a$1 at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:88)                                                |
+|   Timer$Task.<init>(): a$1 at VerifyTimerSameFrameCancelTest$classic$1$a$1.<init>(VerifyTimerSameFrameCancelTest.kt:88)                                                                                          |
+|     Object.<init>(): a$1 at Timer.Task.<init>(Timer.java:210)                                                                                                                                                    |
+|     Gdx.app ➜ FrameApp#1 at Timer.Task.<init>(Timer.java:211)                                                                                                                                                    |
+| timer.scheduleTask(a$1, 0.0): a$1 at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:93) [recursive call x 2 times]                                                            |
+|   MONITORENTER at Timer.scheduleTask(Timer.java:80)                                                                                                                                                              |
+|   MONITORENTER at Timer.scheduleTask(Timer.java:81)                                                                                                                                                              |
+|   MONITORENTER at Timer.scheduleTask(Timer.java:82)                                                                                                                                                              |
+|   System.nanoTime(): 1337 at Timer.scheduleTask(Timer.java:85)                                                                                                                                                   |
+|   thread ➜ TimerThread#1 at Timer.scheduleTask(Timer.java:87)                                                                                                                                                    |
+|   thread.pauseTimeMillis ➜ 0 at Timer.scheduleTask(Timer.java:87)                                                                                                                                                |
+|   tasks.add(a$1) at Timer.scheduleTask(Timer.java:91)                                                                                                                                                            |
+|     items ➜ Array<Object>#6 at Array.add(Array.java:118)                                                                                                                                                         |
+|     size ➜ 0 at Array.add(Array.java:119)                                                                                                                                                                        |
+|     size ➜ 0 at Array.add(Array.java:120)                                                                                                                                                                        |
+|     size = 1 at Array.add(Array.java:120)                                                                                                                                                                        |
+|     Array<Object>#6[0] = a$1 at Array.add(Array.java:120)                                                                                                                                                        |
+|   MONITOREXIT at Timer.scheduleTask(Timer.java:92)                                                                                                                                                               |
+|   MONITOREXIT at Timer.scheduleTask(Timer.java:93)                                                                                                                                                               |
+|   NOTIFY at Timer.scheduleTask(Timer.java:94)                                                                                                                                                                    |
+|   MONITOREXIT at Timer.scheduleTask(Timer.java:95)                                                                                                                                                               |
+| timer.scheduleTask(CountingTask#1, 0.0): CountingTask#1 at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:94) [recursive call x 2 times]                                      |
+|   MONITORENTER at Timer.scheduleTask(Timer.java:80)                                                                                                                                                              |
+|   MONITORENTER at Timer.scheduleTask(Timer.java:81)                                                                                                                                                              |
+|   MONITORENTER at Timer.scheduleTask(Timer.java:82)                                                                                                                                                              |
+|   task.timer ➜ null at Timer.scheduleTask(Timer.java:83)                                                                                                                                                         |
+|   task.timer = Timer#1 at Timer.scheduleTask(Timer.java:84)                                                                                                                                                      |
+|   System.nanoTime(): 1337 at Timer.scheduleTask(Timer.java:85)                                                                                                                                                   |
+|   thread ➜ TimerThread#1 at Timer.scheduleTask(Timer.java:87)                                                                                                                                                    |
+|   thread.pauseTimeMillis ➜ 0 at Timer.scheduleTask(Timer.java:87)                                                                                                                                                |
+|   task.executeTimeMillis = 0 at Timer.scheduleTask(Timer.java:88)                                                                                                                                                |
+|   task.intervalMillis = 0 at Timer.scheduleTask(Timer.java:89)                                                                                                                                                   |
+|   task.repeatCount = 0 at Timer.scheduleTask(Timer.java:90)                                                                                                                                                      |
+|   tasks.add(CountingTask#1) at Timer.scheduleTask(Timer.java:91)                                                                                                                                                 |
+|     items ➜ Array<Object>#6 at Array.add(Array.java:118)                                                                                                                                                         |
+|     size ➜ 1 at Array.add(Array.java:119)                                                                                                                                                                        |
+|     size ➜ 1 at Array.add(Array.java:120)                                                                                                                                                                        |
+|     size = 2 at Array.add(Array.java:120)                                                                                                                                                                        |
+|     Array<Object>#6[1] = CountingTask#1 at Array.add(Array.java:120)                                                                                                                                             |
+|   MONITOREXIT at Timer.scheduleTask(Timer.java:92)                                                                                                                                                               |
+|   MONITOREXIT at Timer.scheduleTask(Timer.java:93)                                                                                                                                                               |
+|   NOTIFY at Timer.scheduleTask(Timer.java:94)                                                                                                                                                                    |
+|   MONITOREXIT at Timer.scheduleTask(Timer.java:95)                                                                                                                                                               |
+| INSTANCE.tick() at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:95)                                                                                                         |
+|   MONITORENTER at TimerFixture.<unknown method>(TimerSupport.kt:127)                                                                                                                                             |
+|   t.pauseTimeMillis ➜ 0 at TimerFixture.<unknown method>(TimerSupport.kt:128)                                                                                                                                    |
+|   System.nanoTime(): 1337 at TimerFixture.<unknown method>(TimerSupport.kt:130)                                                                                                                                  |
+|   t.instances.size ➜ 1 at TimerFixture.<unknown method>(TimerSupport.kt:131)                                                                                                                                     |
+|   loop(2 iterations) at TimerFixture.<unknown method>(TimerSupport.kt:131)                                                                                                                                       |
+|     <iteration 1> at TimerFixture.<unknown method>(TimerSupport.kt:131)                                                                                                                                          |
+|       t.instances.get(0): Timer#1 at TimerFixture.<unknown method>(TimerSupport.kt:131)                                                                                                                          |
+|         size ➜ 1 at Array.get(Array.java:173)                                                                                                                                                                    |
+|         items ➜ Array<Object>#3 at Array.get(Array.java:174)                                                                                                                                                     |
+|         Array<Object>#3[0] ➜ Timer#1 at Array.get(Array.java:174)                                                                                                                                                |
+|       Timer#1.update(TimerThread#1, 1000, 5000): 5000 at TimerFixture.<unknown method>(TimerSupport.kt:131)                                                                                                      |
+|         MONITORENTER at Timer.update(Timer.java:0)                                                                                                                                                               |
+|         tasks.size ➜ 2 at Timer.update(Timer.java:145)                                                                                                                                                           |
+|         loop(3 iterations) at Timer.update(Timer.java:145)                                                                                                                                                       |
+|           <iteration 1> at Timer.update(Timer.java:145)                                                                                                                                                          |
+|             tasks.get(0): a$1 at Timer.update(Timer.java:146)                                                                                                                                                    |
+|               size ➜ 2 at Array.get(Array.java:173)                                                                                                                                                              |
+|               items ➜ Array<Object>#6 at Array.get(Array.java:174)                                                                                                                                               |
+|               Array<Object>#6[0] ➜ a$1 at Array.get(Array.java:174)                                                                                                                                              |
+|             MONITORENTER at Timer.update(Timer.java:147)                                                                                                                                                         |
+|             task.executeTimeMillis ➜ 0 at Timer.update(Timer.java:148)                                                                                                                                           |
+|             task.repeatCount ➜ 0 at Timer.update(Timer.java:152)                                                                                                                                                 |
+|             task.timer = null at Timer.update(Timer.java:153)                                                                                                                                                    |
+|             tasks.removeIndex(0): a$1 at Timer.update(Timer.java:154)                                                                                                                                            |
+|               size ➜ 2 at Array.removeIndex(Array.java:359)                                                                                                                                                      |
+|               items ➜ Array<Object>#6 at Array.removeIndex(Array.java:360)                                                                                                                                       |
+|               Array<Object>#6[0] ➜ a$1 at Array.removeIndex(Array.java:361)                                                                                                                                      |
+|               size ➜ 2 at Array.removeIndex(Array.java:362)                                                                                                                                                      |
+|               size = 1 at Array.removeIndex(Array.java:362)                                                                                                                                                      |
+|               ordered ➜ false at Array.removeIndex(Array.java:363)                                                                                                                                               |
+|               size ➜ 1 at Array.removeIndex(Array.java:366)                                                                                                                                                      |
+|               Array<Object>#6[1] ➜ CountingTask#1 at Array.removeIndex(Array.java:366)                                                                                                                           |
+|               Array<Object>#6[0] = CountingTask#1 at Array.removeIndex(Array.java:366)                                                                                                                           |
+|               size ➜ 1 at Array.removeIndex(Array.java:367)                                                                                                                                                      |
+|               Array<Object>#6[1] = null at Array.removeIndex(Array.java:367)                                                                                                                                     |
+|             thread.addPostedTask(a$1) at Timer.update(Timer.java:162)                                                                                                                                            |
+|               MONITORENTER at Timer.TimerThread.addPostedTask(Timer.java:327)                                                                                                                                    |
+|               postedTasks.isEmpty(): true at Timer.TimerThread.addPostedTask(Timer.java:328)                                                                                                                     |
+|                 size ➜ 0 at Array.isEmpty(Array.java:450)                                                                                                                                                        |
+|               task.app.postRunnable(TimerThread$1) at Timer.TimerThread.addPostedTask(Timer.java:328)                                                                                                            |
+|                 MONITORENTER at FrameApp.<unknown method>(TimerSupport.kt:32)                                                                                                                                    |
+|                 runnables.add(TimerThread$1) at FrameApp.<unknown method>(TimerSupport.kt:32)                                                                                                                    |
+|                   items ➜ Array<Object>#1 at Array.add(Array.java:118)                                                                                                                                           |
+|                   size ➜ 0 at Array.add(Array.java:119)                                                                                                                                                          |
+|                   size ➜ 0 at Array.add(Array.java:120)                                                                                                                                                          |
+|                   size = 1 at Array.add(Array.java:120)                                                                                                                                                          |
+|                   Array<Object>#1[0] = TimerThread$1 at Array.add(Array.java:120)                                                                                                                                |
+|                 MONITOREXIT at FrameApp.<unknown method>(TimerSupport.kt:32)                                                                                                                                     |
+|               postedTasks.add(a$1) at Timer.TimerThread.addPostedTask(Timer.java:329)                                                                                                                            |
+|                 items ➜ Array<Object>#4 at Array.add(Array.java:118)                                                                                                                                             |
+|                 size ➜ 0 at Array.add(Array.java:119)                                                                                                                                                            |
+|                 size ➜ 0 at Array.add(Array.java:120)                                                                                                                                                            |
+|                 size = 1 at Array.add(Array.java:120)                                                                                                                                                            |
+|                 Array<Object>#4[0] = a$1 at Array.add(Array.java:120)                                                                                                                                            |
+|               MONITOREXIT at Timer.TimerThread.addPostedTask(Timer.java:330)                                                                                                                                     |
+|             MONITOREXIT at Timer.update(Timer.java:163)                                                                                                                                                          |
+|           <iteration 2> at Timer.update(Timer.java:145)                                                                                                                                                          |
+|             tasks.get(0): CountingTask#1 at Timer.update(Timer.java:146)                                                                                                                                         |
+|               size ➜ 1 at Array.get(Array.java:173)                                                                                                                                                              |
+|               items ➜ Array<Object>#6 at Array.get(Array.java:174)                                                                                                                                               |
+|               Array<Object>#6[0] ➜ CountingTask#1 at Array.get(Array.java:174)                                                                                                                                   |
+|             MONITORENTER at Timer.update(Timer.java:147)                                                                                                                                                         |
+|             task.executeTimeMillis ➜ 0 at Timer.update(Timer.java:148)                                                                                                                                           |
+|             task.repeatCount ➜ 0 at Timer.update(Timer.java:152)                                                                                                                                                 |
+|             task.timer = null at Timer.update(Timer.java:153)                                                                                                                                                    |
+|             tasks.removeIndex(0): CountingTask#1 at Timer.update(Timer.java:154)                                                                                                                                 |
+|               size ➜ 1 at Array.removeIndex(Array.java:359)                                                                                                                                                      |
+|               items ➜ Array<Object>#6 at Array.removeIndex(Array.java:360)                                                                                                                                       |
+|               Array<Object>#6[0] ➜ CountingTask#1 at Array.removeIndex(Array.java:361)                                                                                                                           |
+|               size ➜ 1 at Array.removeIndex(Array.java:362)                                                                                                                                                      |
+|               size = 0 at Array.removeIndex(Array.java:362)                                                                                                                                                      |
+|               ordered ➜ false at Array.removeIndex(Array.java:363)                                                                                                                                               |
+|               size ➜ 0 at Array.removeIndex(Array.java:366)                                                                                                                                                      |
+|               Array<Object>#6[0] ➜ CountingTask#1 at Array.removeIndex(Array.java:366)                                                                                                                           |
+|               Array<Object>#6[0] = CountingTask#1 at Array.removeIndex(Array.java:366)                                                                                                                           |
+|               size ➜ 0 at Array.removeIndex(Array.java:367)                                                                                                                                                      |
+|               Array<Object>#6[0] = null at Array.removeIndex(Array.java:367)                                                                                                                                     |
+|             thread.addPostedTask(CountingTask#1) at Timer.update(Timer.java:162)                                                                                                                                 |
+|               MONITORENTER at Timer.TimerThread.addPostedTask(Timer.java:327)                                                                                                                                    |
+|               postedTasks.isEmpty(): false at Timer.TimerThread.addPostedTask(Timer.java:328)                                                                                                                    |
+|                 size ➜ 1 at Array.isEmpty(Array.java:450)                                                                                                                                                        |
+|               postedTasks.add(CountingTask#1) at Timer.TimerThread.addPostedTask(Timer.java:329)                                                                                                                 |
+|                 items ➜ Array<Object>#4 at Array.add(Array.java:118)                                                                                                                                             |
+|                 size ➜ 1 at Array.add(Array.java:119)                                                                                                                                                            |
+|                 size ➜ 1 at Array.add(Array.java:120)                                                                                                                                                            |
+|                 size = 2 at Array.add(Array.java:120)                                                                                                                                                            |
+|                 Array<Object>#4[1] = CountingTask#1 at Array.add(Array.java:120)                                                                                                                                 |
+|               MONITOREXIT at Timer.TimerThread.addPostedTask(Timer.java:330)                                                                                                                                     |
+|             MONITOREXIT at Timer.update(Timer.java:163)                                                                                                                                                          |
+|           <iteration 3> at Timer.update(Timer.java:145)                                                                                                                                                          |
+|         MONITOREXIT at Timer.update(Timer.java:165)                                                                                                                                                              |
+|     <iteration 2> at TimerFixture.<unknown method>(TimerSupport.kt:131)                                                                                                                                          |
+|   MONITOREXIT at TimerFixture.<unknown method>(TimerSupport.kt:127)                                                                                                                                              |
+| app.frame() at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:96)                                                                                                             |
+|   MONITORENTER at FrameApp.<unknown method>(TimerSupport.kt:37)                                                                                                                                                  |
+|   executed.clear() at FrameApp.<unknown method>(TimerSupport.kt:38)                                                                                                                                              |
+|     items ➜ Array<Object>#2 at Array.clear(Array.java:454)                                                                                                                                                       |
+|     size ➜ 0 at Array.clear(Array.java:454)                                                                                                                                                                      |
+|     Arrays.fill(Array<Object>#2, 0, 0, null) at Array.clear(Array.java:454)                                                                                                                                      |
+|     size = 0 at Array.clear(Array.java:455)                                                                                                                                                                      |
+|   executed.addAll(Array#1) at FrameApp.<unknown method>(TimerSupport.kt:39) [recursive call x 2 times]                                                                                                           |
+|     array.items ➜ Array<Object>#1 at Array.addAll(Array.java:151)                                                                                                                                                |
+|     array.size ➜ 1 at Array.addAll(Array.java:151)                                                                                                                                                               |
+|     items ➜ Array<Object>#2 at Array.addAll(Array.java:165)                                                                                                                                                      |
+|     size ➜ 0 at Array.addAll(Array.java:166)                                                                                                                                                                     |
+|     size ➜ 0 at Array.addAll(Array.java:168)                                                                                                                                                                     |
+|     System.arraycopy(Array<Object>#1, 0, Array<Object>#2, 0, 1) at Array.addAll(Array.java:168)                                                                                                                  |
+|     size = 1 at Array.addAll(Array.java:169)                                                                                                                                                                     |
+|   runnables.clear() at FrameApp.<unknown method>(TimerSupport.kt:40)                                                                                                                                             |
+|     items ➜ Array<Object>#1 at Array.clear(Array.java:454)                                                                                                                                                       |
+|     size ➜ 1 at Array.clear(Array.java:454)                                                                                                                                                                      |
+|     Arrays.fill(Array<Object>#1, 0, 1, null) at Array.clear(Array.java:454)                                                                                                                                      |
+|     size = 0 at Array.clear(Array.java:455)                                                                                                                                                                      |
+|   MONITOREXIT at FrameApp.<unknown method>(TimerSupport.kt:37)                                                                                                                                                   |
+|   executed.size ➜ 1 at FrameApp.<unknown method>(TimerSupport.kt:42)                                                                                                                                             |
+|   loop(2 iterations) at FrameApp.<unknown method>(TimerSupport.kt:42)                                                                                                                                            |
+|     <iteration 1> at FrameApp.<unknown method>(TimerSupport.kt:42)                                                                                                                                               |
+|       executed.get(0): TimerThread$1 at FrameApp.<unknown method>(TimerSupport.kt:42)                                                                                                                            |
+|         size ➜ 1 at Array.get(Array.java:173)                                                                                                                                                                    |
+|         items ➜ Array<Object>#2 at Array.get(Array.java:174)                                                                                                                                                     |
+|         Array<Object>#2[0] ➜ TimerThread$1 at Array.get(Array.java:174)                                                                                                                                          |
+|       TimerThread$1.run() at FrameApp.<unknown method>(TimerSupport.kt:42)                                                                                                                                       |
+|         MONITORENTER at Timer.TimerThread.runPostedTasks(Timer.java:316)                                                                                                                                         |
+|         runTasks.addAll(Array#4) at Timer.TimerThread.runPostedTasks(Timer.java:317) [recursive call x 2 times]                                                                                                  |
+|           array.items ➜ Array<Object>#4 at Array.addAll(Array.java:151)                                                                                                                                          |
+|           array.size ➜ 2 at Array.addAll(Array.java:151)                                                                                                                                                         |
+|           items ➜ Array<Object>#5 at Array.addAll(Array.java:165)                                                                                                                                                |
+|           size ➜ 0 at Array.addAll(Array.java:166)                                                                                                                                                               |
+|           size ➜ 0 at Array.addAll(Array.java:168)                                                                                                                                                               |
+|           System.arraycopy(Array<Object>#4, 0, Array<Object>#5, 0, 2) at Array.addAll(Array.java:168)                                                                                                            |
+|           size = 2 at Array.addAll(Array.java:169)                                                                                                                                                               |
+|         postedTasks.clear() at Timer.TimerThread.runPostedTasks(Timer.java:318)                                                                                                                                  |
+|           items ➜ Array<Object>#4 at Array.clear(Array.java:454)                                                                                                                                                 |
+|           size ➜ 2 at Array.clear(Array.java:454)                                                                                                                                                                |
+|           Arrays.fill(Array<Object>#4, 0, 2, null) at Array.clear(Array.java:454)                                                                                                                                |
+|           size = 0 at Array.clear(Array.java:455)                                                                                                                                                                |
+|         MONITOREXIT at Timer.TimerThread.runPostedTasks(Timer.java:319)                                                                                                                                          |
+|         runTasks.items ➜ Array<Object>#5 at Timer.TimerThread.runPostedTasks(Timer.java:320)                                                                                                                     |
+|         runTasks.size ➜ 2 at Timer.TimerThread.runPostedTasks(Timer.java:321)                                                                                                                                    |
+|         loop(3 iterations) at Timer.TimerThread.runPostedTasks(Timer.java:321)                                                                                                                                   |
+|           <iteration 1> at Timer.TimerThread.runPostedTasks(Timer.java:321)                                                                                                                                      |
+|             Array<Object>#5[0] ➜ a$1 at Timer.TimerThread.runPostedTasks(Timer.java:322)                                                                                                                         |
+|             items[i].run() at Timer.TimerThread.runPostedTasks(Timer.java:322)                                                                                                                                   |
+|               $b.cancel() at VerifyTimerSameFrameCancelTest$classic$1$a$1.run(VerifyTimerSameFrameCancelTest.kt:90)                                                                                              |
+|                 MONITORENTER at Timer.Task.cancel(Timer.java:221)                                                                                                                                                |
+|                 Timer.thread(): TimerThread#1 at Timer.Task.cancel(Timer.java:222)                                                                                                                               |
+|                   MONITORENTER at Timer.thread(Timer.java:46)                                                                                                                                                    |
+|                   Timer.thread ➜ TimerThread#1 at Timer.thread(Timer.java:47)                                                                                                                                    |
+|                   Timer.thread ➜ TimerThread#1 at Timer.thread(Timer.java:47)                                                                                                                                    |
+|                   Gdx.files ➜ null at Timer.thread(Timer.java:47)                                                                                                                                                |
+|                   Timer.thread ➜ TimerThread#1 at Timer.thread(Timer.java:51)                                                                                                                                    |
+|                   MONITOREXIT at Timer.thread(Timer.java:51)                                                                                                                                                     |
+|                 TimerThread#1.removePostedTask(CountingTask#1) at Timer.Task.cancel(Timer.java:222)                                                                                                              |
+|                   MONITORENTER at Timer.TimerThread.removePostedTask(Timer.java:334)                                                                                                                             |
+|                   postedTasks.items ➜ Array<Object>#4 at Timer.TimerThread.removePostedTask(Timer.java:335)                                                                                                      |
+|                   postedTasks.size ➜ 0 at Timer.TimerThread.removePostedTask(Timer.java:336)                                                                                                                     |
+|                   loop(1 iterations) at Timer.TimerThread.removePostedTask(Timer.java:336)                                                                                                                       |
+|                     <iteration 1> at Timer.TimerThread.removePostedTask(Timer.java:336)                                                                                                                          |
+|                   MONITOREXIT at Timer.TimerThread.removePostedTask(Timer.java:338)                                                                                                                              |
+|                 timer ➜ null at Timer.Task.cancel(Timer.java:223)                                                                                                                                                |
+|                 reset() at Timer.Task.cancel(Timer.java:230)                                                                                                                                                     |
+|                   MONITORENTER at Timer.Task.reset(Timer.java:0)                                                                                                                                                 |
+|                   executeTimeMillis = 0 at Timer.Task.reset(Timer.java:235)                                                                                                                                      |
+|                   timer = null at Timer.Task.reset(Timer.java:236)                                                                                                                                               |
+|                   MONITOREXIT at Timer.Task.reset(Timer.java:237)                                                                                                                                                |
+|                 MONITOREXIT at Timer.Task.cancel(Timer.java:231)                                                                                                                                                 |
+|           <iteration 2> at Timer.TimerThread.runPostedTasks(Timer.java:321)                                                                                                                                      |
+|             Array<Object>#5[1] ➜ CountingTask#1 at Timer.TimerThread.runPostedTasks(Timer.java:322)                                                                                                              |
+|             items[i].run() at Timer.TimerThread.runPostedTasks(Timer.java:322)                                                                                                                                   |
+|               runs ➜ 0 at CountingTask.run(TimerSupport.kt:76)                                                                                                                                                   |
+|               runs = 1 at CountingTask.run(TimerSupport.kt:76)                                                                                                                                                   |
+|           <iteration 3> at Timer.TimerThread.runPostedTasks(Timer.java:321)                                                                                                                                      |
+|         runTasks.clear() at Timer.TimerThread.runPostedTasks(Timer.java:323)                                                                                                                                     |
+|           items ➜ Array<Object>#5 at Array.clear(Array.java:454)                                                                                                                                                 |
+|           size ➜ 2 at Array.clear(Array.java:454)                                                                                                                                                                |
+|           Arrays.fill(Array<Object>#5, 0, 2, null) at Array.clear(Array.java:454)                                                                                                                                |
+|           size = 0 at Array.clear(Array.java:455)                                                                                                                                                                |
+|     <iteration 2> at FrameApp.<unknown method>(TimerSupport.kt:42)                                                                                                                                               |
+| b.runs ➜ 1 at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:97)                                                                                                              |
+| b.runs ➜ 1 at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:97)                                                                                                              |
+| IllegalStateException.<init>("task B ran in the frame after task A had cancelled it (runs=1)"): IllegalStateException#1 at VerifyTimerSameFrameCancelTest.<unknown method>(VerifyTimerSameFrameCancelTest.kt:97) |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:109)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:40)
+	at com.badlogic.gdx.utils.VerifyTimerSameFrameCancelTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.badlogic.gdx.utils.VerifyTimerSameFrameCancelTest method=classic status=FAIL millis=13268

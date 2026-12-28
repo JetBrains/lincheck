@@ -1,0 +1,106 @@
+{
+  "finding": "F2",
+  "caption": "A fresh LazyBoolean whose supplier always answers true; two threads call getAsBoolean() for the first time at once.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "getAsBoolean()"
+    },
+    {
+      "id": "T2",
+      "name": "getAsBoolean()"
+    }
+  ],
+  "state": [
+    {
+      "key": "initialized",
+      "label": "initialized (volatile)",
+      "kind": "value"
+    },
+    {
+      "key": "value",
+      "label": "value (volatile)",
+      "kind": "value"
+    },
+    {
+      "key": "lock",
+      "label": "lock owner",
+      "kind": "value"
+    },
+    {
+      "key": "local2",
+      "label": "T2's local copy of value",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "initialized": false,
+    "value": false,
+    "lock": "free",
+    "local2": "-"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "getAsBoolean()",
+      "action": "finds the value uncomputed, copies the field and takes the lock",
+      "src": "LazyBoolean.java:38-41",
+      "reads": "initialized → false, value → false",
+      "set": {
+        "lock": "T1"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "getAsBoolean()",
+      "action": "finds the value uncomputed, copies the field into its local and waits for the lock",
+      "src": "LazyBoolean.java:38-41",
+      "reads": "initialized → false, value → false",
+      "set": {
+        "local2": false
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "getAsBoolean()",
+      "action": "still uncomputed under the lock: runs the supplier and stores its answer",
+      "src": "LazyBoolean.java:43-46",
+      "set": {
+        "value": true,
+        "initialized": true
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "getAsBoolean()",
+      "action": "unlocks and returns the computed value",
+      "src": "LazyBoolean.java:49-52",
+      "set": {
+        "lock": "free"
+      },
+      "result": "true"
+    },
+    {
+      "thread": "T2",
+      "op": "getAsBoolean()",
+      "action": "gets the lock; the value is computed, so it skips the supplier",
+      "src": "LazyBoolean.java:41-44",
+      "reads": "initialized → true",
+      "set": {
+        "lock": "T2"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "getAsBoolean()",
+      "action": "unlocks and returns its local copy, taken before the value existed",
+      "src": "LazyBoolean.java:49-52",
+      "set": {
+        "lock": "free"
+      },
+      "mark": "bad",
+      "result": "false"
+    }
+  ],
+  "outcome": "T2 returned false although the supplier only ever answers true. In any sequential order the second call finds the computed value and returns true."
+}

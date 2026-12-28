@@ -1,0 +1,126 @@
+{
+  "finding": "F3",
+  "caption": "DefaultDownloadOrchestrator with no download for p.app, its jobs on Dispatchers.Unconfined; T1 enqueues the download and then looks at it while T2 pauses it (cancel).",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "enqueue, then the job it launches"
+    },
+    {
+      "id": "T2",
+      "name": "Pause button (cancel)"
+    }
+  ],
+  "state": [
+    {
+      "key": "stage",
+      "label": "_downloads[p.app].stage",
+      "kind": "value"
+    },
+    {
+      "key": "job",
+      "label": "activeJobs[p.app]",
+      "kind": "value"
+    },
+    {
+      "key": "transfer",
+      "label": "transfer o_r_a.apk (downloader)",
+      "kind": "value"
+    },
+    {
+      "key": "t2job",
+      "label": "T2's job (removed at line 671)",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "stage": "absent",
+    "job": null,
+    "transfer": "none",
+    "t2job": ""
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "enqueue(spec)",
+      "action": "finds no entry under stateMutex and publishes the download as Queued",
+      "src": "DefaultDownloadOrchestrator.kt:101-119",
+      "set": {
+        "stage": "Queued"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "enqueue(spec)",
+      "action": "launches the job, which starts at once and sets the stage to Downloading",
+      "src": "DefaultDownloadOrchestrator.kt:121-126, 184-189, 200-206",
+      "set": {
+        "stage": "Downloading"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "enqueue(spec)",
+      "action": "the job asks the downloader for the transfer, which has not registered yet",
+      "src": "DefaultDownloadOrchestrator.kt:246-253"
+    },
+    {
+      "thread": "T2",
+      "op": "cancel(p.app)",
+      "action": "takes the job out of activeJobs: there is none yet, so nothing is cancelled",
+      "src": "DefaultDownloadOrchestrator.kt:671-672",
+      "reads": "activeJobs[p.app] → null",
+      "set": {
+        "t2job": "null"
+      },
+      "mark": "stale"
+    },
+    {
+      "thread": "T2",
+      "op": "cancel(p.app)",
+      "action": "reads the entry and asks the downloader to stop the transfer; none is registered",
+      "src": "DefaultDownloadOrchestrator.kt:674, 679",
+      "reads": "stage → Downloading; cancelDownload → false"
+    },
+    {
+      "thread": "T2",
+      "op": "cancel(p.app)",
+      "action": "has no job to wait for and writes Paused under stateMutex",
+      "src": "DefaultDownloadOrchestrator.kt:705-712",
+      "set": {
+        "stage": "Paused"
+      },
+      "result": "true (found the download)"
+    },
+    {
+      "thread": "T1",
+      "op": "enqueue(spec)",
+      "action": "the job registers its transfer, which now runs, and suspends waiting for data",
+      "src": "KomiSupport.kt:187-190 (fake); the real registration: DesktopDownloader.kt:169-171",
+      "set": {
+        "transfer": "running"
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "enqueue(spec)",
+      "action": "records the job in activeJobs and returns",
+      "src": "DefaultDownloadOrchestrator.kt:143-146",
+      "set": {
+        "job": "running job"
+      },
+      "result": "true"
+    },
+    {
+      "thread": "T1",
+      "op": "state()",
+      "action": "looks at the download: marked Paused, transfer running",
+      "src": "KomiSupport.kt:433-436",
+      "reads": "stage → Paused; transfer → running",
+      "result": "Paused/transferring",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "cancel found the download, so the enqueue came first, and the look started after cancel returned; it should see Paused with no transfer. It sees Paused/transferring: the pause cancelled no job and stopped no transfer, and the download goes on (with AlwaysInstall, to installation)."
+}

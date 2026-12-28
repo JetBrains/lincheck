@@ -1,0 +1,31 @@
+{
+  "finding": "F3",
+  "caption": "MyInMemoryRouteDefinitionRepository holding route-1; T1 runs a route refresh (getRouteDefinitions) while T2 saves route-2.",
+  "threads": [
+    {"id": "T1", "name": "route refresh"},
+    {"id": "T2", "name": "route loader"}
+  ],
+  "state": [
+    {"key": "routes", "label": "routes (synchronized LinkedHashMap)", "kind": "text"},
+    {"key": "modCount", "label": "modCount of the LinkedHashMap", "kind": "value"},
+    {"key": "copy", "label": "T1's routesSafeCopy", "kind": "text"},
+    {"key": "iter", "label": "T1's iterator", "kind": "text"}
+  ],
+  "initial": {"routes": "empty", "modCount": 0, "copy": "-", "iter": "-"},
+  "steps": [
+    {"thread": "init", "op": "save(route-1)", "action": "puts the first route under the map's lock",
+     "src": "MyInMemoryRouteDefinitionRepository.java:41", "set": {"routes": "route-1", "modCount": 1}},
+    {"thread": "T1", "op": "getRouteDefinitions()", "action": "the LinkedHashMap copy constructor reads the size under the lock, then takes an iterator over the entry set, which does not lock",
+     "src": "MyInMemoryRouteDefinitionRepository.java:65", "reads": "size → 1", "set": {"copy": "empty", "iter": "expects modCount 1"}},
+    {"thread": "T1", "op": "getRouteDefinitions()", "action": "the iterator's first next() returns route-1, which is copied",
+     "src": "MyInMemoryRouteDefinitionRepository.java:65", "set": {"copy": "route-1", "iter": "at route-1, expects modCount 1"}},
+    {"thread": "T2", "op": "save(route-2)", "action": "routes.put runs under the lock: appends route-2 after route-1 and increments modCount",
+     "src": "MyInMemoryRouteDefinitionRepository.java:41", "set": {"routes": "route-1 → route-2", "modCount": 2}},
+    {"thread": "T1", "op": "getRouteDefinitions()", "action": "hasNext() sees route-2; next() finds modCount 2 instead of 1 and throws",
+     "src": "MyInMemoryRouteDefinitionRepository.java:65 (LinkedHashMap.java:756)", "reads": "modCount → 2", "mark": "bad",
+     "result": "ConcurrentModificationException"},
+    {"thread": "after", "op": "getRouteDefinitions()", "action": "a later refresh copies both routes",
+     "src": "MyInMemoryRouteDefinitionRepository.java:65-66", "set": {"copy": "route-1 → route-2"}, "result": "route-1;route-2;"}
+  ],
+  "outcome": "The refresh threw ConcurrentModificationException. Before or after the save it returns [route-1] or [route-1, route-2]: the 'safe copy' iterates over the live map without holding its lock, so the concurrent put invalidated the iterator."
+}

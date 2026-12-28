@@ -1,0 +1,7 @@
+X86_64 TrafficMonitorStaleTotals
+"shadowsocks TrafficMonitor on x86-64: plain stores of current.txTotal then dirty; plain loads of dirty then current.txTotal (plain MOVs). Run with: herd7 -model x86tso-mixed.cat"
+{ [tx]=0; [dirty]=0; }
+ P0                | P1                ;
+ movl $5,(tx)      | mov (dirty),%eax  ;
+ movl $1,(dirty)   | mov (tx),%ebx     ;
+exists (1:rax=1 /\ 1:rbx=0)

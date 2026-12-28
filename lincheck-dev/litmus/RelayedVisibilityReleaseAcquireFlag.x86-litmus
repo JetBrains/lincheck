@@ -1,0 +1,10 @@
+X86_64 RelayedVisibilityReleaseAcquireFlag
+"the same with a release write and an acquire read of the flag"
+{
+[x]=0; [f]=0;
+}
+ P0             | P1             | P2             ;
+ movl $1,(x)    | movl (x),%ebx  | movl (f),%ebx  ;
+                | movl $1,(f)    | movl (x),%edx  ;
+locations [1:rbx; 2:rbx; 2:rdx;]
+exists (1:rbx=1 /\ 2:rbx=1 /\ 2:rdx=0)

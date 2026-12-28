@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F17 apache/pulsar · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=pulsar">apache/pulsar</a>
+  <span class="pager">
+    <a href="F61.html" id="prev" title="Previous (F61) — key ←">←&nbsp;F61</a>
+    <a href="F60.html" id="next" title="Next (F60) — key →">F60&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F17</span>Pulsar <code>ConcurrentBitSet.get</code> can throw <code>ArrayIndexOutOfBoundsException</code> while another thread&#x27;s <code>set</code> grows the bit set</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=torn-state">Inconsistent snapshot</a>
+    <a class="tag" href="../index.html#model=relaxed-arm">Relaxed memory, Arm</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 2 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/apache/pulsar">apache/pulsar</a> <span class="muted">★ 15,364 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.apache.pulsar:pulsar-common:5.0.1</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.apache.pulsar.common.util.collections.ConcurrentBitSet</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/pulsar/herd/BitSetGetGrow.java.litmus">BitSetGetGrow.java.litmus</a><a class="mono small" href="../../repos/pulsar/herd/BitSetGetGrowLockSeen.java.litmus">BitSetGetGrowLockSeen.java.litmus</a><a class="mono small" href="../../repos/pulsar/herd/BitSetGetGrow-arm.litmus">BitSetGetGrow-arm.litmus</a><a class="mono small" href="../../repos/pulsar/herd/BitSetGetGrowLockSeen-arm.litmus">BitSetGetGrowLockSeen-arm.litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">FindingBitSetGetDuringGrowTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingBitSetGetDuringGrowTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">BitSetGetDuringGrowLitmusTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingBitSetGetDuringGrowTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">BitSetGetDuringGrowLitmusTest.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/pulsar/FindingBitSetGetDuringGrowTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>set(64)</td><td class='t1'>get(64)</td></tr></tbody></table></div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/pulsar/logs/FindingBitSetGetDuringGrowTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>[ERROR] java.lang.ArrayIndexOutOfBoundsException
+[ERROR] java.lang.ArrayIndexOutOfBoundsException
+Wow! You&#x27;ve caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+Exception stacktrace:
+java.lang.ArrayIndexOutOfBoundsException
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBitSetGetDuringGrowTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start set(64)
+    hb: T-1:0
+  T0:5: Read^req Plain FindingBitSetGetDuringGrowTest#1.bits final at FindingBitSetGetDuringGrowTest.set(FindingBitSetGetDuringGrowTest.kt:16)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingBitSetGetDuringGrowTest#1.bits final read=ConcurrentBitSet#2 at FindingBitSetGetDuringGrowTest.set(FindingBitSetGetDuringGrowTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:67)
+    hb: T-1:0
+  T0:8: Read^rsp Plain ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain StampedLock.U final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0
+  T0:10: Read^rsp Plain StampedLock.U final read=Unsafe#4 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain StampedLock.STATE final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0
+  T0:12: Read^rsp Plain StampedLock.STATE final read=16 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Opaque StampedLock#3.state at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    hb: T-1:0
+  T0:14: Read^rsp Opaque StampedLock#3.state read=256 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:475)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain StampedLock.U final at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:16: Read^rsp Plain StampedLock.U final read=Unsafe#4 at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain StampedLock.STATE final at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:18: Read^rsp Plain StampedLock.STATE final read=16 at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile StampedLock#3.state compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile StampedLock#3.state read=256 compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Write Volatile StampedLock#3.state write=384 compareAndSet(256, 384) at java/util/concurrent/locks/StampedLock.casState(StampedLock.java:423)
+    hb: T-1:0
+  T0:22: Read^req Plain StampedLock.U final at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:477)
+    hb: T-1:0
+  T0:23: Read^rsp Plain StampedLock.U final read=Unsafe#4 at java/util/concurrent/locks/StampedLock.writeLock(StampedLock.java:477)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Plain ConcurrentBitSet#2.BitSet.wordsInUse at java/util/BitSet.expandTo(BitSet.java:354)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ConcurrentBitSet#2.BitSet.wordsInUse read=0 at java/util/BitSet.expandTo(BitSet.java:354)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:337)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:337)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:339)
+    hb: T-1:0
+  T0:29: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:339)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    hb: T-1:0
+  T0:31: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Alloc long[]#6
+    hb: T-1:0
+  T0:33: Write Plain ConcurrentBitSet#2.BitSet.words write=long[]#6 at java/util/BitSet.ensureCapacity(BitSet.java:340)
+    hb: T-1:0
+  T0:34: Write Plain ConcurrentBitSet#2.BitSet.sizeIsSticky write=false at java/util/BitSet.ensureCapacity(BitSet.java:341)
+    hb: T-1:0
+  T0:35: Write Plain ConcurrentBitSet#2.BitSet.wordsInUse write=2 at java/util/BitSet.expandTo(BitSet.java:356)
+    hb: T-1:0
+  T0:36: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:37: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#6 at java/util/BitSet.set(BitSet.java:452)
+    rf: T0:33
+    hb: T-1:0
+  T0:38: Read^req Plain long[]#6[1] at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:39: Read^rsp Plain long[]#6[1] read=0 at java/util/BitSet.set(BitSet.java:452)
+    rf: T0:32
+    hb: T-1:0
+  T0:40: Write Plain long[]#6[1] write=1 at java/util/BitSet.set(BitSet.java:452)
+    hb: T-1:0
+  T0:41: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0
+  T0:42: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0
+  T0:44: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0
+  T0:46: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Plain ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:71)
+    hb: T-1:0
+  T0:48: Read^rsp Plain ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.set(ConcurrentBitSet.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.unlockWrite(StampedLock.java:653)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile StampedLock#3.state read=384 at java/util/concurrent/locks/StampedLock.unlockWrite(StampedLock.java:653)
+    rf: T0:21
+    hb: T-1:0
+  T0:51: Write Volatile StampedLock#3.state write=512 at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:461)
+    hb: T-1:0
+  T0:52: Read^req Volatile StampedLock#3.head at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:462)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile StampedLock#3.head read=null at java/util/concurrent/locks/StampedLock.releaseWrite(StampedLock.java:462)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Actor End set(64)
+    hb: T-1:0
+  T0:55: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start get(64)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingBitSetGetDuringGrowTest#1.bits final at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:17)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingBitSetGetDuringGrowTest#1.bits final read=ConcurrentBitSet#2 at FindingBitSetGetDuringGrowTest.get(FindingBitSetGetDuringGrowTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain ConcurrentBitSet#2.rwLock final at org/apache/pulsar/common/util/collections/ConcurrentBitSet.get(ConcurrentBitSet.java:52)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain ConcurrentBitSet#2.rwLock final read=StampedLock#3 at org/apache/pulsar/common/util/collections/ConcurrentBitSet.get(ConcurrentBitSet.java:52)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile StampedLock#3.state at java/util/concurrent/locks/StampedLock.tryOptimisticRead(StampedLock.java:623)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile StampedLock#3.state read=384 at java/util/concurrent/locks/StampedLock.tryOptimisticRead(StampedLock.java:623)
+    rf: T0:21
+    hb: T-1:0, T0:21
+  T1:9: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:122)
+    hb: T-1:0, T0:21
+  T1:10: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:11: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:123)
+    hb: T-1:0, T0:21
+  T1:12: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:123)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:13: Read^req Plain BitSet.$assertionsDisabled final at java/util/BitSet.checkInvariants(BitSet.java:124)
+    hb: T-1:0, T0:21
+  T1:14: Read^rsp Plain BitSet.$assertionsDisabled final read=true at java/util/BitSet.checkInvariants(BitSet.java:124)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:15: Read^req Plain ConcurrentBitSet#2.BitSet.wordsInUse at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:21
+  T1:16: Read^rsp Plain ConcurrentBitSet#2.BitSet.wordsInUse read=2 at java/util/BitSet.get(BitSet.java:631)
+    rf: T0:35
+    hb: T-1:0, T0:21
+  T1:17: Read^req Plain ConcurrentBitSet#2.BitSet.words at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:21
+  T1:18: Read^rsp Plain ConcurrentBitSet#2.BitSet.words read=long[]#5 at java/util/BitSet.get(BitSet.java:631)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:19: Read^req Plain long[]#5[1] at java/util/BitSet.get(BitSet.java:631)
+    hb: T-1:0, T0:21
+  T1:20: Actor End get(64)
+    hb: T-1:0, T0:21
+  T1:21: ThreadFinish [1]
+    hb: T-1:0, T0:21
+Coherence (adjacent atomic writes, including initialization):
+  BitSet.$assertionsDisabled: T-1:0
+  ConcurrentBitSet#2.BitSet.sizeIsSticky: T-1:0
+  ConcurrentBitSet#2.BitSet.words: T-1:0
+  ConcurrentBitSet#2.BitSet.wordsInUse: T-1:0
+  ConcurrentBitSet#2.rwLock: T-1:0
+  FindingBitSetGetDuringGrowTest#1.bits: T0:2
+  StampedLock#3.head: T-1:0
+  StampedLock#3.state: T-1:0 -&gt; T0:21 -&gt; T0:51
+  StampedLock.STATE: T-1:0
+  StampedLock.U: T-1:0
+  long[]#6[1]: T0:32
+Additional coherence edges involving plain writes:
+  ConcurrentBitSet#2.BitSet.sizeIsSticky: T-1:0 -&gt; T0:34
+  ConcurrentBitSet#2.BitSet.words: T-1:0 -&gt; T0:33
+  ConcurrentBitSet#2.BitSet.wordsInUse: T-1:0 -&gt; T0:35
+  long[]#6[1]: T0:32 -&gt; T0:40
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/pulsar/logs/BitSetGetDuringGrowLitmusTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>[ERROR] java.lang.ArrayIndexOutOfBoundsException
+[ERROR] java.lang.ArrayIndexOutOfBoundsException
+[ERROR] java.lang.ArrayIndexOutOfBoundsException
+[ERROR] java.lang.ArrayIndexOutOfBoundsException
+exhausted=true completed=126
+values={true=122, AIOOBE=2, false=2}
+exceptions={}
+#Total invocations   = 162         
+    #consistent      = 126    
+    #inconsistent    = 36
+    #blocked         = 0
+#Discarded early     = 24
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 12
+#Final  violations   = 0
+#SeqCst violations   = 24
+    #coher.  phase   = 24
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 199.64
+#Events per event struct (avg) = 217.16
+#Events in exec graph    (max) = 269
+#Events in event struct  (max) = 293
+#Events ratio (struct / graph) = 1.088
+java.lang.IllegalStateException: get(64) threw: {true=122, AIOOBE=2, false=2}</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/pulsar/tests/FindingBitSetGetDuringGrowTest.kt</span><a class="raw" href="../../repos/pulsar/tests/FindingBitSetGetDuringGrowTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Apache Pulsar 5.0.1 — ConcurrentBitSet (a java.util.BitSet behind a StampedLock).</span>
+<span class="c1">// Suspicion (relaxed memory only): get(i) runs BitSet.get in optimistic mode, i.e. without a lock:</span>
+<span class="c1">//     return (wordIndex &lt; wordsInUse) &amp;&amp; ((words[wordIndex] &amp; (1L &lt;&lt; bitIndex)) != 0);</span>
+<span class="c1">// A concurrent set(j) that grows the bit set stores `words` (the larger array) and then `wordsInUse`,</span>
+<span class="c1">// both with plain writes. A reader that sees the new `wordsInUse` but the old `words` indexes the old,</span>
+<span class="c1">// shorter array: ArrayIndexOutOfBoundsException, thrown before validate(stamp) is ever reached.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.pulsar.common.util.collections.ConcurrentBitSet</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingBitSetGetDuringGrowTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">bits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentBitSet</span><span class="p">()</span><span class="w">        </span><span class="c1">// BitSet(): one word of capacity, no bit set</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="n">i</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bits</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">i</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bits</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+
+<span class="w">    </span><span class="c1">// set(64) needs a second word: it replaces `words` by a two-element array and sets `wordsInUse` to 2.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingBitSetGetDuringGrowTest</span><span class="o">::</span><span class="k">set</span><span class="p">,</span><span class="w"> </span><span class="m">64</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingBitSetGetDuringGrowTest</span><span class="o">::</span><span class="k">get</span><span class="p">,</span><span class="w"> </span><span class="m">64</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/pulsar/tests/BitSetGetDuringGrowLitmusTest.kt</span><a class="raw" href="../../repos/pulsar/tests/BitSetGetDuringGrowLitmusTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Apache Pulsar 5.0.1 — ConcurrentBitSet: litmus form of FindingBitSetGetDuringGrowTest with the complete</span>
+<span class="c1">// outcome set. One thread sets bit 64 of a fresh bit set (which grows it), another reads bit 64.</span>
+<span class="c1">// The documented outcomes of get(64) are "true" and "false"; "AIOOBE" means get threw</span>
+<span class="c1">// ArrayIndexOutOfBoundsException. sc(): every SC execution; jmm(): every execution of the relaxed JMM.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.apache.pulsar.common.util.collections.ConcurrentBitSet</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.concurrent.thread</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">BitSetGetDuringGrowLitmusTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">):</span><span class="w"> </span><span class="n">Exploration</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">invocations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">20</span><span class="n">_000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">bits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentBitSet</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="nv">seen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"not run"</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">writer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">bits</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">64</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">seen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">bits</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">64</span><span class="p">).</span><span class="na">toString</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">IndexOutOfBoundsException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"AIOOBE"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">writer</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">        </span><span class="n">seen</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Exploration</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">);</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">stats</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"failure or exception"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="s">"AIOOBE"</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"get(64) threw: </span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">values</span><span class="p">.</span><span class="na">groupingBy</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="p">}.</span><span class="na">eachCount</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"not exhausted"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">verify</span><span class="p">(</span><span class="n">run</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">))</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">verify</span><span class="p">(</span><span class="n">run</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">))</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F17</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

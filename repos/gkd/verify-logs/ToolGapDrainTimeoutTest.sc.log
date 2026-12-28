@@ -1,0 +1,47 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[+116392 ms] end of exploration: failure=TimeoutFailure | total=1 consistent=1 inconsistent=0 blocked=0 restarted=0 maxEvents=3939 avgEvents=3939
+#Total invocations   = 1         
+    #consistent      = 1    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 3939.00
+#Events per event struct (avg) = 3962.00
+#Events in exec graph    (max) = 3939
+#Events in event struct  (max) = 3962
+#Events ratio (struct / graph) = 1.006
+== thread dump of the timed-out invocation (dropped by the report):
+Thread Lincheck-FunctionLambdaBlock-0 (WAITING):
+	at java.base@17.0.21.1/jdk.internal.misc.Unsafe.park(Native Method)
+	at java.base@17.0.21.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	at app//org.jetbrains.lincheck.strategy.managed.ManagedThreadScheduler.awaitTurn(ManagedThreadScheduler.kt:130)
+	at app//org.jetbrains.lincheck.strategy.managed.ManagedStrategy.switchCurrentThread(ManagedStrategy.kt:503)
+	at app//org.jetbrains.lincheck.strategy.managed.ManagedStrategy.wait(ManagedStrategy.kt:1235)
+	at sun.nio.ch.lincheck.Injections.wait(Injections.java:662)
+	at app//LogDirectory.awaitStopped(Support.kt:48)
+	at app//SupportKt.program(Support.kt:180)
+	at app//SupportKt.program$default(Support.kt:147)
+	at app//ToolGapDrainTimeoutTest.probe$lambda$1(ToolGapDrainTimeoutTest.kt:36)
+	at app//ToolGapDrainTimeoutTest$$Lambda$48/0x000079ca5803d7c0.invoke(Unknown Source)
+	at app//org.jetbrains.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:46)
+	at app//org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+	at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$123/0x000079ca581b6328.run(Unknown Source)
+	at java.base@17.0.21.1/java.lang.Thread.run(Unknown Source)
+HUNT_RESULT class=ToolGapDrainTimeoutTest method=sc status=PASS millis=118898

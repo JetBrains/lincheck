@@ -1,0 +1,283 @@
+{
+ "slug": "leakcanary",
+ "repo": "square/leakcanary",
+ "source": "mixed",
+ "commit": "7534888044a4acff60a220f5ab951df7b77ca769",
+ "artifacts": [
+  "com.squareup.leakcanary:leakcanary-object-watcher:3.0-alpha-9",
+  "github:square/leakcanary@7534888044a4acff60a220f5ab951df7b77ca769 (shark-hprof, shark-graph)",
+  "com.squareup.okio:okio-jvm:3.18.2"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "leakcanary.ReferenceQueueRetainedObjectTracker",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap<String, KeyedWeakReference>, volatile retained mark, ReferenceQueue polling; get-then-mark in moveToRetained, clear-then-remove clears",
+   "tested": "tests/RetainedObjectTrackerTest.kt, tests/FindingTrackerClearWindowTest.kt"
+  },
+  {
+   "fqn": "leakcanary.ObjectWatcher",
+   "kind": "registry",
+   "mechanism": "delegates to ReferenceQueueRetainedObjectTracker; Executor for the retained check; CopyOnWriteArraySet of listeners",
+   "tested": "tests/ObjectWatcherTest.kt, tests/ObjectWatcherRacesTest.kt"
+  },
+  {
+   "fqn": "leakcanary.KeyedWeakReference",
+   "kind": "other",
+   "mechanism": "@Volatile retainedUptimeMillis; static @Volatile heapDumpUptimeMillis",
+   "tested": "through the tracker tests"
+  },
+  {
+   "fqn": "leakcanary.DelayedDeletableObjectReporter",
+   "kind": "scheduler",
+   "mechanism": "no state: forwards to a TriggeredDeletableObjectReporter and a DelayedExecutor (also DefaultDelayDeletableObjectReporter)",
+   "tested": "no: delegation only"
+  },
+  {
+   "fqn": "shark.HprofHeapGraph",
+   "kind": "cache",
+   "mechanism": "synchronized LruCache of parsed records + RandomAccessHprofReader; read-only index",
+   "tested": "tests/HprofHeapGraphReadTest.kt, tests/HprofHeapGraphSharedIndexTest.kt"
+  },
+  {
+   "fqn": "shark.RandomAccessHprofReader",
+   "kind": "pool",
+   "mechanism": "ConcurrentLinkedQueue of (okio.Buffer, HprofRecordReader) pairs; buffer cleared before it goes back",
+   "tested": "through the HprofHeapGraph tests"
+  },
+  {
+   "fqn": "shark.internal.LruCache",
+   "kind": "cache",
+   "mechanism": "access-ordered LinkedHashMap, every method synchronized(this)",
+   "tested": "through the HprofHeapGraph tests (cache size 1)"
+  },
+  {
+   "fqn": "shark.GraphContext",
+   "kind": "map",
+   "mechanism": "ConcurrentHashMap; getOrPut = get, compute outside any lock, putIfAbsent; compute",
+   "tested": "tests/GraphContextTest.kt"
+  },
+  {
+   "fqn": "shark.ByteArraySourceProvider",
+   "kind": "other",
+   "mechanism": "read-only array, @Volatile closed",
+   "tested": "through the HprofHeapGraph tests"
+  },
+  {
+   "fqn": "shark.CancelableSourceProvider",
+   "kind": "other",
+   "mechanism": "no state; asks the CancelSignal before each read",
+   "tested": "through the HprofHeapGraph tests (CancelSignal { null })"
+  },
+  {
+   "fqn": "shark.FileSourceProvider",
+   "kind": "pool",
+   "mechanism": "positional FileChannel reads, scratch arrays in a capped ArrayBlockingQueue (offer/poll)",
+   "tested": "no: native file I/O"
+  },
+  {
+   "fqn": "shark.ConstantMemoryMetricsDualSourceProvider",
+   "kind": "counter",
+   "mechanism": "two independent AtomicLongs, documented as not a consistent snapshot",
+   "tested": "no: independent atomics"
+  },
+  {
+   "fqn": "shark.internal.HprofInMemoryIndex",
+   "kind": "lazy init",
+   "mechanism": "read-only after indexHprof; by lazy (synchronized) localObjectIdsByThreadAndFrame",
+   "tested": "no: read only; the lazy is kotlin.SynchronizedLazyImpl (kotlin.* not instrumented)"
+  },
+  {
+   "fqn": "shark.SharkLog",
+   "kind": "other",
+   "mechanism": "one static @Volatile logger",
+   "tested": "no: a single volatile field"
+  },
+  {
+   "fqn": "shark.dive.app.HeapDumpSession",
+   "kind": "scheduler",
+   "mechanism": "single-thread executor + AtomicReference<ReadInFlight> cancel signal",
+   "tested": "no: real executor thread and coroutines (desktop app)"
+  },
+  {
+   "fqn": "shark.dive.app.DiveStars",
+   "kind": "registry",
+   "mechanism": "synchronized per-file maps, coroutines Mutex around file writes (also DiveVerdicts, DiveNotes)",
+   "tested": "no: file system and coroutines"
+  },
+  {
+   "fqn": "shark.dive.SessionLog",
+   "kind": "other",
+   "mechanism": "synchronized file writer",
+   "tested": "no: file I/O"
+  },
+  {
+   "fqn": "shark.dive.agent.AgentServer",
+   "kind": "other",
+   "mechanism": "ServerSocket, a thread per connection, AtomicInteger calls in flight drained with Thread.sleep",
+   "tested": "no: sockets, threads, sleep"
+  },
+  {
+   "fqn": "leakcanary.internal.HeapDumpTrigger",
+   "kind": "scheduler",
+   "mechanism": "Android Handler + @Volatile fields",
+   "tested": "no: Android runtime"
+  },
+  {
+   "fqn": "leakcanary.internal.HeapDumpControl",
+   "kind": "cache",
+   "mechanism": "@Volatile lateinit latest decision + synchronized update",
+   "tested": "no: Android runtime"
+  },
+  {
+   "fqn": "leakcanary.internal.activity.db.ScopedLeaksDb",
+   "kind": "other",
+   "mechanism": "synchronized(lock) open count, @Volatile lateinit helper, plain closed per opener",
+   "tested": "no: Android SQLite, static singleton"
+  },
+  {
+   "fqn": "leakcanary.internal.activity.db.HeapAnalysisTable",
+   "kind": "listeners",
+   "mechanism": "CopyOnWriteArrayList, main-thread notification",
+   "tested": "no: Android SQLite"
+  },
+  {
+   "fqn": "leakcanary.internal.RealHeapAnalysisJob",
+   "kind": "state machine",
+   "mechanism": "AtomicBoolean executed, AtomicReference canceled (CAS, first reason wins)",
+   "tested": "no: Android heap dump and files; two independent single-CAS flags"
+  },
+  {
+   "fqn": "leakcanary.ScreenOffTrigger",
+   "kind": "state machine",
+   "mechanism": "AtomicReference current job (BackgroundTrigger: @Volatile flag)",
+   "tested": "no: Android broadcast receivers and lifecycle"
+  },
+  {
+   "fqn": "leakcanary.JobContext",
+   "kind": "map",
+   "mechanism": "ConcurrentHashMap store",
+   "tested": "no: delegation to a JDK map"
+  },
+  {
+   "fqn": "leakcanary.ToastEventListener",
+   "kind": "other",
+   "mechanism": "CountDownLatch released from the main thread (also org.leakcanary.internal.LeakUiAppClient)",
+   "tested": "no: Android main thread and IPC"
+  },
+  {
+   "fqn": "leakcanary.LeakCanaryProcess",
+   "kind": "lazy init",
+   "mechanism": "racy @Volatile Boolean? cache of an idempotent computation",
+   "tested": "no: Android process lookup; idempotent"
+  },
+  {
+   "fqn": "leakcanary.AndroidLeakFixes",
+   "kind": "other",
+   "mechanism": "synchronized on Android framework objects (also leakcanary.internal.ReferenceCleaner)",
+   "tested": "no: Android framework reflection"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "leakcanary.ReferenceQueueRetainedObjectTracker",
+   "test": "tests/RetainedObjectTrackerTest.kt",
+   "operations": "watch, markRetained, isRetained, isStronglyReachable, tick, clearTrackedBefore, clearAll, notifications (8 random scenarios)",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "leakcanary.ReferenceQueueRetainedObjectTracker",
+   "test": "tests/FindingTrackerClearWindowTest.kt",
+   "operations": "watch(0), markRetained(0); clearTrackedBefore(0) || isRetained(0), isStronglyReachable(0); notifications()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "leakcanary.ObjectWatcher",
+   "test": "tests/ObjectWatcherTest.kt",
+   "operations": "watch, runCheck, retainedObjectCount, hasRetainedObjects, hasWatchedObjects, tick, clearObjectsWatchedBefore, clearWatchedObjects, notifications (8 random scenarios)",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "leakcanary.ObjectWatcher",
+   "test": "tests/ObjectWatcherRacesTest.kt",
+   "operations": "(1) clearObjectsWatchedBefore(0) || runCheck: passed; (2) clearObjectsWatchedBefore(0) || retainedObjectCount, hasWatchedObjects: fails (F1)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "shark.HprofHeapGraph",
+   "test": "tests/HprofHeapGraphReadTest.kt",
+   "operations": "value(k), nextValue(k); graph indexed per invocation. With okio 2.2.2: classic TIMEOUT, sc/jmm FAIL from the uninstrumented okio.Buffer (G1). With okio-jvm 3.18.2 (values below): jmm crash in SnapshotTracker (G2), sc/classic TIMEOUT",
+   "classic": "TIMEOUT",
+   "sc": "TIMEOUT",
+   "jmm": "CRASH",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "shark.HprofHeapGraph",
+   "test": "tests/HprofHeapGraphSharedIndexTest.kt",
+   "operations": "value(k), nextValue(k); index built once, a fresh graph per invocation; custom nextValue(0) || nextValue(1) + 3 random scenarios",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "shark.GraphContext",
+   "test": "tests/GraphContextTest.kt",
+   "operations": "getOrPut, getOrPut->null, get, set, set(null), increment (compute), contains, remove",
+   "classic": "not run",
+   "sc": "PASS",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "A clear of ReferenceQueueRetainedObjectTracker (and so of ObjectWatcher) is visible half done: a retained object reads 'not retained' and then 'still strongly reachable'",
+   "structure": "leakcanary.ReferenceQueueRetainedObjectTracker",
+   "class": "BUG-SC",
+   "test": "tests/FindingTrackerClearWindowTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "clearObjectsTrackedBefore copies the matching entries (ReferenceQueueRetainedObjectTracker.kt:123-124), clears each KeyedWeakReference, which also writes the volatile retainedUptimeMillis = -1 (line 125, KeyedWeakReference.kt:49-52), and removes the keys from the ConcurrentHashMap only afterwards (line 126); clearAllObjectsTracked has the same two steps (lines 133-134). isRetained and isStronglyReachable each do a lock-free ConcurrentHashMap.get (lines 102-114), so a reader between lines 125 and 126 finds the entry with its mark reset: isRetained false, then isStronglyReachable true. Through ObjectWatcher (ObjectWatcherRacesTest scenario 2): retainedObjectCount 0, then hasWatchedObjects true. An interleaving of CHM and volatile accesses; the classic trace shows it step by step.",
+   "contract": "'[ReferenceQueueRetainedObjectTracker] is thread safe.' (ReferenceQueueRetainedObjectTracker.kt:16); '[ObjectWatcher] is thread safe.' (ObjectWatcher.kt:16); isRetained: 'true if the track object has been marked as retained and is currently strongly reachable' (TrackedObjectReachability.kt:16); isStronglyReachable: 'true if the tracked object is currently strongly reachable' (line 5). In 2.14 ObjectWatcher's clear, moveToRetained and getters were all @Synchronized; the 3.0 rewrite (16ab2432) dropped the lock. Impact small: LeakCanary clears and reads the retained count on the same background thread (HeapDumpTrigger.kt:196).",
+   "herd": "not run (fails under sc and classic: an interleaving)",
+   "upstream": "not found",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: okio 2.2.2's okio.Buffer fails Lincheck's control-flow analysis ('Jump edge must be produced by the last opcode of the source block'), runs uninstrumented, and sc/jmm report an impossible KotlinNullPointerException in okio.Segment.pop plus a hang (penpot G2, here on Kotlin bytecode)",
+   "effect": "false failure",
+   "test": "tests/HprofHeapGraphReadTest.kt with okio 2.2.2 (out/logs/okio-2.2.2/)"
+  },
+  {
+   "title": "G2: ConcurrentModificationException in SnapshotTracker.restoreValues (SnapshotTracker.kt:335) after an over-long invocation, as in zxing G1",
+   "effect": "crash",
+   "test": "tests/HprofHeapGraphReadTest.kt (jmm, okio-jvm 3.18.2)"
+  },
+  {
+   "title": "G3: shark record reads (synchronized LruCache, ConcurrentLinkedQueue pool, okio Buffer and static SegmentPool) are too slow: about 0.8 s per classic invocation, jmm does not finish one custom scenario in 400 s (L26 partly fixed)",
+   "effect": "hang",
+   "test": "tests/HprofHeapGraphSharedIndexTest.kt"
+  }
+ ]
+}

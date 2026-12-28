@@ -1,0 +1,173 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| size()   | add(1)   |
+|          | size()   |
+| ------------------- |
+| size()   |          |
+| ------------------- |
+
+---- FAILURE: classic(FindingNbsiSizeStaleTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------ |
+| Thread 1  |   Thread 2   |
+| ------------------------ |
+| size(): 0 | add(1): true |
+|           | size(): 1    |
+| ------------------------ |
+| size(): 0 |              |
+| ------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------------------- |
+|                                         Thread 1                                          |   Thread 2   |
+| -------------------------------------------------------------------------------------------------------- |
+| size(): 0                                                                                 |              |
+|   set.size(): 0                                                                           |              |
+|     _nbsi ➜ NBSI#1                                                                        |              |
+|     _nbsi.size(): 0                                                                       |              |
+|       _size.get(): 0                                                                      |              |
+|         _cat ➜ CAT#1                                                                      |              |
+|         _cat.sum(0): 0                                                                    |              |
+|           _sum_cache ➜ -9223372036854775808                                               |              |
+|           _t ➜ LongArray#1                                                                |              |
+|           loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204) |              |
+|             <iteration 1>                                                                 |              |
+|             <iteration 2>                                                                 |              |
+|             <iteration 3>                                                                 |              |
+|               switch                                                                      |              |
+|                                                                                           | add(1): true |
+|                                                                                           | size(): 1    |
+|               LongArray#1[2] ➜ 0                                                          |              |
+|             <iteration 4>                                                                 |              |
+|             <iteration 5>                                                                 |              |
+|           _sum_cache = 0                                                                  |              |
+|   result: 0                                                                               |              |
+| -------------------------------------------------------------------------------------------------------- |
+| size(): 0                                                                                 |              |
+| -------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                 Thread 1                                                 |                                                             Thread 2                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| size(): 0                                                                                                |                                                                                                                                   |
+|   set.size(): 0 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)                         |                                                                                                                                   |
+|     _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                 |                                                                                                                                   |
+|     _nbsi.size(): 0 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                |                                                                                                                                   |
+|       _size.get(): 0 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)                          |                                                                                                                                   |
+|         _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                             |                                                                                                                                   |
+|         _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                           |                                                                                                                                   |
+|           _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200) |                                                                                                                                   |
+|           _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)                  |                                                                                                                                   |
+|           loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                |                                                                                                                                   |
+|             <iteration 1> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                   |
+|               LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                   |
+|             <iteration 2> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                   |
+|               LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                   |
+|             <iteration 3> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                   |
+|               switch                                                                                     |                                                                                                                                   |
+|                                                                                                          | add(1): true                                                                                                                      |
+|                                                                                                          |   view.add(1): true at FindingNbsiSizeStaleTest.add(FindingNbsiSizeStaleTest.kt:16)                                               |
+|                                                                                                          |     add(1): true at NonBlockingSetInt.add(NonBlockingSetInt.java:38) [recursive call x 2 times]                                   |
+|                                                                                                          |       _nbsi ➜ NBSI#1 at NonBlockingSetInt.add(NonBlockingSetInt.java:110)                                                         |
+|                                                                                                          |       _nbsi.add(1): true at NonBlockingSetInt.add(NonBlockingSetInt.java:110)                                                     |
+|                                                                                                          |         loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)                                              |
+|                                                                                                          |           <iteration 1> at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)                                                 |
+|                                                                                                          |         mask(1): 2 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:367)                                                      |
+|                                                                                                          |         loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                              |
+|                                                                                                          |           <iteration 1> at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                                 |
+|                                                                                                          |             LongArray#2[0] ➜ 0 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                          |
+|                                                                                                          |             CAS(0, 0, 2): true at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:375)                                          |
+|                                                                                                          |               NonBlockingSetInt.access$600(): Unsafe#1 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                  |
+|                                                                                                          |               rawIndex(LongArray#2, 0): 16 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                              |
+|                                                                                                          |               _bits[0].compareAndSwapLong(0, 2): true at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                   |
+|                                                                                                          |         _size.add(1) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:376)                                                    |
+|                                                                                                          |           add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)                                            |
+|                                                                                                          |             _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                                          |
+|                                                                                                          |             ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                         |
+|                                                                                                          |               Thread.currentThread(): Thread#2 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)                          |
+|                                                                                                          |             _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)               |
+|                                                                                                          |               _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)                               |
+|                                                                                                          |               LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)                             |
+|                                                                                                          |               CAS(LongArray#1, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)                |
+|                                                                                                          |                 ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125) |
+|                                                                                                          |                 A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)                  |
+|                                                                                                          |               _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)              |
+|                                                                                                          |   result: true                                                                                                                    |
+|                                                                                                          | size(): 1                                                                                                                         |
+|                                                                                                          |   set.size(): 1 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)                                                  |
+|                                                                                                          |     _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                                          |
+|                                                                                                          |     _nbsi.size(): 1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                                         |
+|                                                                                                          |       _size.get(): 1 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)                                                   |
+|                                                                                                          |         _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                                                      |
+|                                                                                                          |         _cat.sum(0): 1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                                                    |
+|                                                                                                          |           _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)                          |
+|                                                                                                          |           _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)                                           |
+|                                                                                                          |           loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                                         |
+|                                                                                                          |             <iteration 1> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                                            |
+|                                                                                                          |               LongArray#1[0] ➜ 1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)                                     |
+|                                                                                                          |             <iteration 2> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                                            |
+|                                                                                                          |               LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)                                     |
+|                                                                                                          |             <iteration 3> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                                            |
+|                                                                                                          |               LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)                                     |
+|                                                                                                          |             <iteration 4> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                                            |
+|                                                                                                          |               LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)                                     |
+|                                                                                                          |             <iteration 5> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                                            |
+|                                                                                                          |           _sum_cache = 1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)                                             |
+|                                                                                                          |   result: 1                                                                                                                       |
+|               LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                   |
+|             <iteration 4> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                   |
+|               LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                   |
+|             <iteration 5> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                   |
+|           _sum_cache = 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)                    |                                                                                                                                   |
+|   result: 0                                                                                              |                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| size(): 0                                                                                                |                                                                                                                                   |
+|   set.size(): 0 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)                         |                                                                                                                                   |
+|     _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                 |                                                                                                                                   |
+|     _nbsi.size(): 0 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                |                                                                                                                                   |
+|       _size.get(): 0 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)                          |                                                                                                                                   |
+|         _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                             |                                                                                                                                   |
+|         _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                           |                                                                                                                                   |
+|           _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)                    |                                                                                                                                   |
+|   result: 0                                                                                              |                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingNbsiSizeStaleTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingNbsiSizeStaleTest method=classic status=FAIL millis=7586

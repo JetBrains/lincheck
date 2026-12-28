@@ -1,0 +1,387 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(1) | peek()   |
+|          | poll()   |
+| ------------------- |
+
+= Invalid execution results =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| offer(1): true | peek(): 1    |
+|                | poll(): null |
+| ----------------------------- |
+
+The following interleaving leads to the error:
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| offer(1): true |              |
+|                | peek(): 1    |
+|                | poll(): null |
+| ----------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                      Thread 1                                                      |                                                    Thread 2                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| offer(1): true                                                                                                     |                                                                                                                 |
+|   q ➜ PushPullBlockingQueue#1 at FindingPushPullPeekTest.offer(FindingPushPullPeekTest.kt:13)                      |                                                                                                                 |
+|   q.offer(1): true at FindingPushPullPeekTest.offer(FindingPushPullPeekTest.kt:13)                                 |                                                                                                                 |
+|     offer(1): true at PushPullBlockingQueue.offer(PushPullBlockingQueue.java:124)                                  |                                                                                                                 |
+|       tail ➜ LongAdder#1 at PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:66)                         |                                                                                                                 |
+|       tail.sum(): 0 at PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:66)                              |                                                                                                                 |
+|         cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                          |                                                                                                                 |
+|         base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                              |                                                                                                                 |
+|       size ➜ 2 at PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:67)                                   |                                                                                                                 |
+|       headCache ➜ 0 at PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:68)                              |                                                                                                                 |
+|       mask ➜ 1 at PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:69)                                   |                                                                                                                 |
+|       buffer ➜ Array<Object>#1 at PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:70)                   |                                                                                                                 |
+|       Array<Object>#1[0] = 1 at PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:70)                     |                                                                                                                 |
+|       tail ➜ LongAdder#1 at PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:71)                         |                                                                                                                 |
+|       tail.increment() at PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:71)                           |                                                                                                                 |
+|         add(1) at LongAdder.increment(LongAdder.java:101)                                                          |                                                                                                                 |
+|           cells ➜ null at LongAdder.add(LongAdder.java:87)                                                         |                                                                                                                 |
+|           base ➜ 0 at LongAdder.add(LongAdder.java:87)                                                             |                                                                                                                 |
+|           casBase(0, 1): true at LongAdder.add(LongAdder.java:87)                                                  |                                                                                                                 |
+|             Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.casBase(Striped64.java:181)                     |                                                                                                                 |
+|             base.weakCompareAndSetRelease(0, 1): true at Striped64.casBase(Striped64.java:181)                     |                                                                                                                 |
+|     queueNotEmptyCondition ➜ WaitingQueueNotEmpty#1 at PushPullBlockingQueue.offer(PushPullBlockingQueue.java:126) |                                                                                                                 |
+|     queueNotEmptyCondition.signal() at PushPullBlockingQueue.offer(PushPullBlockingQueue.java:126)                 |                                                                                                                 |
+|       waitCache ➜ 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                          |                                                                                                                 |
+|       waitCount ➜ LongAdder#2 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                |                                                                                                                 |
+|       waitCount.sum(): 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                     |                                                                                                                 |
+|         cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                          |                                                                                                                 |
+|         base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                              |                                                                                                                 |
+|       waitCache = 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                          |                                                                                                                 |
+|   result: true                                                                                                     |                                                                                                                 |
+|                                                                                                                    | peek(): 1                                                                                                       |
+|                                                                                                                    |   q ➜ PushPullBlockingQueue#1 at FindingPushPullPeekTest.peek(FindingPushPullPeekTest.kt:15)                    |
+|                                                                                                                    |   q.peek(): 1 at FindingPushPullPeekTest.peek(FindingPushPullPeekTest.kt:15)                                    |
+|                                                                                                                    |     buffer ➜ Array<Object>#1 at PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)                  |
+|                                                                                                                    |     head ➜ LongAdder#3 at PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)                        |
+|                                                                                                                    |     head.sum(): 0 at PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)                             |
+|                                                                                                                    |       cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                         |
+|                                                                                                                    |       base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                             |
+|                                                                                                                    |     mask ➜ 1 at PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)                                  |
+|                                                                                                                    |     Array<Object>#1[0] ➜ 1 at PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)                    |
+|                                                                                                                    |   result: 1                                                                                                     |
+|                                                                                                                    | poll(): null                                                                                                    |
+|                                                                                                                    |   q ➜ PushPullBlockingQueue#1 at FindingPushPullPeekTest.poll(FindingPushPullPeekTest.kt:14)                    |
+|                                                                                                                    |   q.poll(): null at FindingPushPullPeekTest.poll(FindingPushPullPeekTest.kt:14)                                 |
+|                                                                                                                    |     poll(): null at PushPullBlockingQueue.poll(PushPullBlockingQueue.java:132)                                  |
+|                                                                                                                    |       head ➜ LongAdder#3 at PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:83)                       |
+|                                                                                                                    |       head.sum(): 0 at PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:83)                            |
+|                                                                                                                    |         cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                       |
+|                                                                                                                    |         base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                           |
+|                                                                                                                    |       tailCache ➜ 0 at PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:84)                            |
+|                                                                                                                    |       tail ➜ LongAdder#1 at PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:84)                       |
+|                                                                                                                    |       tail.sum(): 0 at PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:84)                            |
+|                                                                                                                    |         cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                       |
+|                                                                                                                    |         base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                           |
+|                                                                                                                    |       tailCache = 0 at PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:84)                            |
+|                                                                                                                    |     queueNotFullCondition ➜ WaitingQueueNotFull#1 at PushPullBlockingQueue.poll(PushPullBlockingQueue.java:134) |
+|                                                                                                                    |     queueNotFullCondition.signal() at PushPullBlockingQueue.poll(PushPullBlockingQueue.java:134)                |
+|                                                                                                                    |       waitCache ➜ 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                       |
+|                                                                                                                    |       waitCount ➜ LongAdder#4 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)             |
+|                                                                                                                    |       waitCount.sum(): 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                  |
+|                                                                                                                    |         cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                       |
+|                                                                                                                    |         base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                           |
+|                                                                                                                    |       waitCache = 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                       |
+|                                                                                                                    |   result: null                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingPushPullPeekTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start offer(1)
+    hb: T-1:0
+  T0:5: Read^req Plain FindingPushPullPeekTest#1.q final at FindingPushPullPeekTest.offer(FindingPushPullPeekTest.kt:13)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingPushPullPeekTest#1.q final read=PushPullBlockingQueue#2 at FindingPushPullPeekTest.offer(FindingPushPullPeekTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.tail final at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:66)
+    hb: T-1:0
+  T0:8: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.tail final read=LongAdder#3 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile LongAdder#3.Striped64.cells at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile LongAdder#3.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile LongAdder#3.Striped64.base at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile LongAdder#3.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.size final at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:67)
+    hb: T-1:0
+  T0:14: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.size final read=2 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.headCache at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:68)
+    hb: T-1:0
+  T0:16: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.headCache read=0 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:68)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.mask final at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:69)
+    hb: T-1:0
+  T0:18: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.mask final read=1 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.buffer final at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:70)
+    hb: T-1:0
+  T0:20: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.buffer final read=Object[]#4 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Write Plain Object[]#4[0] write=Integer#5(1) at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:70)
+    hb: T-1:0
+  T0:22: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.tail final at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:71)
+    hb: T-1:0
+  T0:23: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.tail final read=LongAdder#3 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.offer(PushPullConcurrentQueue.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile LongAdder#3.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile LongAdder#3.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Volatile LongAdder#3.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile LongAdder#3.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:29: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#6 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Release LongAdder#3.Striped64.base compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:31: Read^rsp Release LongAdder#3.Striped64.base read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Write Release LongAdder#3.Striped64.base write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:33: Read^req Plain PushPullBlockingQueue#2.queueNotEmptyCondition final at com/conversantmedia/util/concurrent/PushPullBlockingQueue.offer(PushPullBlockingQueue.java:126)
+    hb: T-1:0
+  T0:34: Read^rsp Plain PushPullBlockingQueue#2.queueNotEmptyCondition final read=WaitingQueueNotEmpty#7 at com/conversantmedia/util/concurrent/PushPullBlockingQueue.offer(PushPullBlockingQueue.java:126)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain WaitingQueueNotEmpty#7.AbstractWaitingCondition.waitCache at com/conversantmedia/util/concurrent/AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)
+    hb: T-1:0
+  T0:36: Read^rsp Plain WaitingQueueNotEmpty#7.AbstractWaitingCondition.waitCache read=0 at com/conversantmedia/util/concurrent/AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain WaitingQueueNotEmpty#7.AbstractWaitingCondition.waitCount final at com/conversantmedia/util/concurrent/AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)
+    hb: T-1:0
+  T0:38: Read^rsp Plain WaitingQueueNotEmpty#7.AbstractWaitingCondition.waitCount final read=LongAdder#8 at com/conversantmedia/util/concurrent/AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile LongAdder#8.Striped64.cells at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile LongAdder#8.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Volatile LongAdder#8.Striped64.base at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile LongAdder#8.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Write Plain WaitingQueueNotEmpty#7.AbstractWaitingCondition.waitCache write=0 at com/conversantmedia/util/concurrent/AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)
+    hb: T-1:0
+  T0:44: Actor End offer(1)
+    hb: T-1:0
+  T0:45: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start peek()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingPushPullPeekTest#1.q final at FindingPushPullPeekTest.peek(FindingPushPullPeekTest.kt:15)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingPushPullPeekTest#1.q final read=PushPullBlockingQueue#2 at FindingPushPullPeekTest.peek(FindingPushPullPeekTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.buffer final at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.buffer final read=Object[]#4 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.head final at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.head final read=LongAdder#9 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile LongAdder#9.Striped64.cells at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile LongAdder#9.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Volatile LongAdder#9.Striped64.base at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Volatile LongAdder#9.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.mask final at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.mask final read=1 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Plain Object[]#4[0] at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Plain Object[]#4[0] read=Integer#5(1) at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.peek(PushPullConcurrentQueue.java:125)
+    rf: T0:21
+    hb: T-1:0, T0:3
+  T1:17: Actor End peek()
+    hb: T-1:0, T0:3
+  T1:18: Actor Start poll()
+    hb: T-1:0, T0:3
+  T1:19: Read^req Plain FindingPushPullPeekTest#1.q final at FindingPushPullPeekTest.poll(FindingPushPullPeekTest.kt:14)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Plain FindingPushPullPeekTest#1.q final read=PushPullBlockingQueue#2 at FindingPushPullPeekTest.poll(FindingPushPullPeekTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:21: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.head final at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:83)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.head final read=LongAdder#9 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:83)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Volatile LongAdder#9.Striped64.cells at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Volatile LongAdder#9.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Read^req Volatile LongAdder#9.Striped64.base at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Volatile LongAdder#9.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.tailCache at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:84)
+    hb: T-1:0, T0:3
+  T1:28: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.tailCache read=0 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:84)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:29: Read^req Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.tail final at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:84)
+    hb: T-1:0, T0:3
+  T1:30: Read^rsp Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.tail final read=LongAdder#3 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:84)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:31: Read^req Volatile LongAdder#3.Striped64.cells at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    hb: T-1:0, T0:3
+  T1:32: Read^rsp Volatile LongAdder#3.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:33: Read^req Volatile LongAdder#3.Striped64.base at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    hb: T-1:0, T0:3
+  T1:34: Read^rsp Volatile LongAdder#3.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:35: Write Plain PushPullBlockingQueue#2.PushPullConcurrentQueue.tailCache write=0 at com/conversantmedia/util/concurrent/PushPullConcurrentQueue.poll(PushPullConcurrentQueue.java:84)
+    hb: T-1:0, T0:3
+  T1:36: Read^req Plain PushPullBlockingQueue#2.queueNotFullCondition final at com/conversantmedia/util/concurrent/PushPullBlockingQueue.poll(PushPullBlockingQueue.java:134)
+    hb: T-1:0, T0:3
+  T1:37: Read^rsp Plain PushPullBlockingQueue#2.queueNotFullCondition final read=WaitingQueueNotFull#10 at com/conversantmedia/util/concurrent/PushPullBlockingQueue.poll(PushPullBlockingQueue.java:134)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:38: Read^req Plain WaitingQueueNotFull#10.AbstractWaitingCondition.waitCache at com/conversantmedia/util/concurrent/AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)
+    hb: T-1:0, T0:3
+  T1:39: Read^rsp Plain WaitingQueueNotFull#10.AbstractWaitingCondition.waitCache read=0 at com/conversantmedia/util/concurrent/AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:40: Read^req Plain WaitingQueueNotFull#10.AbstractWaitingCondition.waitCount final at com/conversantmedia/util/concurrent/AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)
+    hb: T-1:0, T0:3
+  T1:41: Read^rsp Plain WaitingQueueNotFull#10.AbstractWaitingCondition.waitCount final read=LongAdder#11 at com/conversantmedia/util/concurrent/AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:42: Read^req Volatile LongAdder#11.Striped64.cells at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    hb: T-1:0, T0:3
+  T1:43: Read^rsp Volatile LongAdder#11.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:44: Read^req Volatile LongAdder#11.Striped64.base at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    hb: T-1:0, T0:3
+  T1:45: Read^rsp Volatile LongAdder#11.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:46: Write Plain WaitingQueueNotFull#10.AbstractWaitingCondition.waitCache write=0 at com/conversantmedia/util/concurrent/AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)
+    hb: T-1:0, T0:3
+  T1:47: Actor End poll()
+    hb: T-1:0, T0:3
+  T1:48: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  FindingPushPullPeekTest#1.q: T0:2
+  LongAdder#3.Striped64.base: T-1:0 -> T0:32
+  LongAdder#3.Striped64.cells: T-1:0
+  LongAdder#8.Striped64.base: T-1:0
+  LongAdder#8.Striped64.cells: T-1:0
+  LongAdder#9.Striped64.base: T-1:0
+  LongAdder#9.Striped64.cells: T-1:0
+  Object[]#4[0]: T-1:0
+  PushPullBlockingQueue#2.PushPullConcurrentQueue.buffer: T-1:0
+  PushPullBlockingQueue#2.PushPullConcurrentQueue.head: T-1:0
+  PushPullBlockingQueue#2.PushPullConcurrentQueue.headCache: T-1:0
+  PushPullBlockingQueue#2.PushPullConcurrentQueue.mask: T-1:0
+  PushPullBlockingQueue#2.PushPullConcurrentQueue.size: T-1:0
+  PushPullBlockingQueue#2.PushPullConcurrentQueue.tail: T-1:0
+  PushPullBlockingQueue#2.PushPullConcurrentQueue.tailCache: T-1:0
+  PushPullBlockingQueue#2.queueNotEmptyCondition: T-1:0
+  Striped64.BASE: T-1:0
+  WaitingQueueNotEmpty#7.AbstractWaitingCondition.waitCache: T-1:0
+  WaitingQueueNotEmpty#7.AbstractWaitingCondition.waitCount: T-1:0
+Additional coherence edges involving plain writes:
+  Object[]#4[0]: T-1:0 -> T0:21
+  PushPullBlockingQueue#2.PushPullConcurrentQueue.tailCache: T-1:0 -> T1:35
+  WaitingQueueNotEmpty#7.AbstractWaitingCondition.waitCache: T-1:0 -> T0:43
+  WaitingQueueNotFull#10.AbstractWaitingCondition.waitCache: T-1:0 -> T1:46
+
+---- FAILURE: jmm(FindingPushPullPeekTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingPushPullPeekTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingPushPullPeekTest method=jmm status=FAIL millis=8995

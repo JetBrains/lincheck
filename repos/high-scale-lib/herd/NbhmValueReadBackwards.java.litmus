@@ -1,0 +1,20 @@
+Java NbhmValueReadBackwards
+
+{
+v = 0; nk = 0;
+0:V=v;
+1:V=v; 1:NK=nk;
+}
+
+Thread0 {
+  int a = V.compareAndExchange(0, 1);
+}
+
+Thread1 {
+  int r1 = V.get();
+  int n = NK.getVolatile();
+  int r2 = V.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

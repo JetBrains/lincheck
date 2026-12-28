@@ -1,0 +1,33 @@
+{
+  "finding": "F1",
+  "caption": "TbActorMailbox of an initialised actor; T1 tells it message 2 while T2 stops the actor and runs the dispatcher's queued tasks.",
+  "threads": [
+    {"id": "T1", "name": "sender"},
+    {"id": "T2", "name": "actor system + dispatcher"}
+  ],
+  "state": [
+    {"key": "destroy", "label": "destroyInProgress", "kind": "value"},
+    {"key": "ready", "label": "ready", "kind": "value"},
+    {"key": "queue", "label": "normalPriorityMsgs", "kind": "array"},
+    {"key": "tasks", "label": "dispatcher tasks", "kind": "array"},
+    {"key": "msg", "label": "message 2", "kind": "text"}
+  ],
+  "initial": {"destroy": "false", "ready": "false", "queue": [], "tasks": ["tryInit"], "msg": "not sent"},
+  "steps": [
+    {"thread": "init", "op": "work()", "action": "runs the init task: no stop in progress, so the actor is initialised and marked ready",
+     "src": "TbActorMailbox.java:56-60", "set": {"ready": "true", "tasks": []}},
+    {"thread": "T1", "op": "tell(2)", "action": "checks the stop flag before adding the message",
+     "src": "TbActorMailbox.java:96", "reads": "destroyInProgress → false", "set": {"msg": "being added"}},
+    {"thread": "T2", "op": "stop()", "action": "destroy(null): sets stopReason = STOPPED and the stop flag, and queues the destroy task",
+     "src": "TbActorMailbox.java:226-230", "set": {"destroy": "true", "tasks": ["destroy task"]}},
+    {"thread": "T2", "op": "work()", "action": "runs the destroy task: marks the actor not ready, destroys it, and drains both queues into onTbActorStopped; they are empty",
+     "src": "TbActorMailbox.java:232-241", "set": {"ready": "false", "tasks": []}},
+    {"thread": "T1", "op": "tell(2)", "action": "links the message into the normal-priority queue, after the drain",
+     "src": "TbActorMailbox.java:100", "set": {"queue": ["2"], "msg": "in the queue"}, "mark": "stale"},
+    {"thread": "T1", "op": "tell(2)", "action": "tryProcessQueue(true) finds the actor not ready and schedules nothing",
+     "src": "TbActorMailbox.java:102, 121", "reads": "ready → false", "result": "void", "mark": "bad"},
+    {"thread": "after", "op": "report()", "action": "no task is left on the dispatcher: the message was neither processed nor passed to onTbActorStopped",
+     "result": "processed=[] stopped=[] lost=[2]", "set": {"msg": "lost"}, "mark": "bad"}
+  ],
+  "outcome": "Message 2 stays in a queue that nobody reads. Had tell() run before stop(), the actor would have processed it or the destroy task would have passed it to onTbActorStopped; had it run after, tell() itself would have called onTbActorStopped."
+}

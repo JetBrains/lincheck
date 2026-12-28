@@ -1,0 +1,15 @@
+AArch64 NbsiNpeMp-newtop-control
+"MP variant, case _nbsi already names the new vector at help_copy: the getAndAdd on its _copyIdx (LDADDAL) is address-dependent on that load"
+{
+nw=0; ci=0; cn=0; wd=0; top=0;
+0:X1=nw; 0:X2=ci; 0:X3=wd; 0:X4=top; 0:X5=0; 0:X6=1; 0:X7=512; 0:X9=0; 0:X10=1; 0:X11=0; 0:X12=1;
+1:X1=nw; 1:X3=wd; 1:X4=top; 1:X19=cn; 1:X16=512;
+}
+ P0                   | P1                         ;
+ CASAL W5,W6,[X1]     | LDR W13,[X3]               ;
+ LDADDAL W7,W8,[X2]   | LDR W14,[X1]               ;
+ CASAL W9,W10,[X3]    | LDR W15,[X4]               ;
+ CASAL W11,W12,[X4]   | EOR X20,X15,X15            ;
+                      | ADD X21,X19,X20            ;
+                      | LDR W18,[X1]               ;
+exists (1:X13=1 /\ 1:X14=0 /\ 1:X15=1 /\ 1:X18=0)

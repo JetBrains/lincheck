@@ -1,0 +1,11 @@
+X86_64 FullFenceWritersReadBackThirdWriter
+"VolatileAccessesMemoryModelTests.TestFullFencesWithConcurrentPlainAndAtomicWrites, outcome (2, 1)"
+{
+[x]=0;
+}
+ P0             | P1             | P2             ;
+ movl $1,(x)    | movl $2,(x)    | movl $3,(x)    ;
+ mfence         | mfence         |                ;
+ movl (x),%ebx  | movl (x),%ebx  |                ;
+locations [0:rbx; 1:rbx;]
+exists (0:rbx=2 /\ 1:rbx=1)

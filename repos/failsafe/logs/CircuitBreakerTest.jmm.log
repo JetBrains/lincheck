@@ -1,0 +1,114 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| recordSuccess()    |                 |
+| recordFailure()    |                 |
+| ------------------------------------ |
+| getState()         | recordSuccess() |
+| recordSuccess()    | recordFailure() |
+| ------------------------------------ |
+| tryAcquirePermit() |                 |
+| ------------------------------------ |
+
+
+= Scenario 2 / 8 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| getState()      |                 |
+| getState()      |                 |
+| --------------------------------- |
+| getState()      | getState()      |
+| recordFailure() | recordSuccess() |
+| --------------------------------- |
+| getState()      |                 |
+| --------------------------------- |
+
+
+= Scenario 3 / 8 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| getState()      |                 |
+| recordSuccess() |                 |
+| --------------------------------- |
+| recordFailure() | getState()      |
+| getState()      | recordSuccess() |
+| --------------------------------- |
+| recordFailure() |                 |
+| --------------------------------- |
+
+
+= Scenario 4 / 8 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| tryAcquirePermit() |                    |
+| tryAcquirePermit() |                    |
+| --------------------------------------- |
+| getState()         | tryAcquirePermit() |
+| recordSuccess()    | tryAcquirePermit() |
+| --------------------------------------- |
+| recordFailure()    |                    |
+| --------------------------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------------------- |
+|      Thread 1      |  Thread 2  |
+| ------------------------------- |
+| getState()         |            |
+| getState()         |            |
+| ------------------------------- |
+| recordFailure()    | getState() |
+| recordFailure()    | getState() |
+| ------------------------------- |
+| tryAcquirePermit() |            |
+| ------------------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| recordFailure()    |                    |
+| recordFailure()    |                    |
+| --------------------------------------- |
+| recordFailure()    | tryAcquirePermit() |
+| recordSuccess()    | tryAcquirePermit() |
+| --------------------------------------- |
+| tryAcquirePermit() |                    |
+| --------------------------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------------------- |
+|      Thread 1      |  Thread 2  |
+| ------------------------------- |
+| tryAcquirePermit() |            |
+| recordFailure()    |            |
+| ------------------------------- |
+| tryAcquirePermit() | getState() |
+| getState()         | getState() |
+| ------------------------------- |
+| getState()         |            |
+| ------------------------------- |
+
+
+= Scenario 8 / 8 =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| recordSuccess()    |                 |
+| recordFailure()    |                 |
+| ------------------------------------ |
+| recordSuccess()    | recordSuccess() |
+| recordFailure()    | recordSuccess() |
+| ------------------------------------ |
+| tryAcquirePermit() |                 |
+| ------------------------------------ |
+
+HUNT_RESULT class=CircuitBreakerTest method=jmm status=PASS millis=30535

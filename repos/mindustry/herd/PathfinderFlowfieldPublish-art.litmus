@@ -1,0 +1,15 @@
+AArch64 PathfinderFlowfieldPublish-art
+"Verifier: F1 on Android (arm64, ART). Writer, Flowfield.setup() (Pathfinder.java:657-661): every new-array is followed by an HConstructorFence (instruction_builder.cc BuildConstructorFenceForAllocation), emitted as DMB ISHST (code_generator_arm64.cc VisitConstructorFence, kStoreStore), so the store of weights is ordered before the plain STRB of initialized (kept here: the conservative choice). Reader, getTargetTile (lines 387, 407): plain LDRB of initialized and a branch on it, the volatile load of hasComplete as LDARB with no leading barrier (code_generator_arm64.cc HandleFieldGet -> LoadAcquire; nterp's op_iget slow path uses the same ldarb, mterp/arm64ng/object.S), then the plain LDR of weights. A control dependency does not order two loads on Arm, and LDAR orders only the later loads. weights = 1 stands for the new array, 0 for null."
+{
+weights=0; initialized=0; hasComplete=0;
+0:X1=weights; 0:X2=initialized;
+1:X1=weights; 1:X2=initialized; 1:X3=hasComplete;
+0:X5=1;
+}
+ P0             | P1              ;
+ STR W5,[X1]    | LDRB W4,[X2]    ;
+ DMB ISHST      | CBZ W4,Lend     ;
+ STRB W5,[X2]   | LDARB W6,[X3]   ;
+                | LDR W7,[X1]     ;
+                | Lend:           ;
+exists (1:X4=1 /\ 1:X7=0)

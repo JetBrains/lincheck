@@ -1,0 +1,14 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ---------------------------- |
+| Thread 1  |     Thread 2     |
+| ---------------------------- |
+| touch()   | updateResource() |
+| ---------------------------- |
+| request() |                  |
+| ---------------------------- |
+
+
+= No failure found: 1 scenario, 2000 invocations (fewest in one scenario: 2000); exploration exhausted in 0 of 1 scenarios =
+HUNT_RESULT class=FindingRulesLostReloadTest method=classic status=PASS millis=41416

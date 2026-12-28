@@ -1,0 +1,34 @@
+{
+  "slug": "bookkeeper",
+  "repo": "apache/bookkeeper",
+  "artifacts": ["org.apache.bookkeeper:bookkeeper-common:4.18.2", "org.apache.bookkeeper:bookkeeper-server:4.18.2"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "org.apache.bookkeeper.util.collections.ConcurrentLongHashMap", "test": "tests/ConcurrentLongHashMapTest.kt",
+     "operations": "put/putIfAbsent/get/remove (custom: expand 4->8, shrink 8->4, tombstone reuse)",
+     "classic": "PASS", "sc": "PASS",
+     "jmm": "TIMEOUT at 120 s in scenario 3 (scenarios 1-2 passed); PASS with a 300 s timeout (out/logs/jmm-300s)",
+     "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.bookkeeper.util.collections.ConcurrentOpenHashMap", "test": "tests/ConcurrentOpenHashMapTest.kt",
+     "operations": "put/putIfAbsent/get/remove (custom: expand 4->8, shrink 8->4, remove+putIfAbsent reusing a tombstone)",
+     "classic": "PASS", "sc": "TIMEOUT at 120 s in scenario 3 (scenarios 1-2 passed)",
+     "jmm": "TIMEOUT at 120 s and at 300 s, in scenario 3 (scenarios 1-2 passed)",
+     "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.bookkeeper.util.collections.ConcurrentLongLongHashMap", "test": "tests/ConcurrentLongLongHashMapTest.kt",
+     "operations": "put/addAndGet/compareAndSet/get/remove (custom: expand 4->8, shrink 8->4, in-place addAndGet read twice)",
+     "classic": "PASS", "sc": "PASS",
+     "jmm": "TIMEOUT at 120 s in scenario 3 (scenarios 1-2 passed); PASS with a 300 s timeout (out/logs/jmm-300s)",
+     "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.bookkeeper.util.collections.ConcurrentLongHashSet", "test": "tests/ConcurrentLongHashSetTest.kt",
+     "operations": "add/remove/contains (custom: expand 4->8, shrink 8->4, tombstone reuse)",
+     "classic": "PASS", "sc": "not run", "jmm": "PASS",
+     "verdict": "NO-FINDING"}
+  ],
+  "candidates": [],
+  "tool_gaps": [
+    {"title": "Java record fields (ConcurrentLongHashMap.Section.Table) are reported as '[WARN] Failed to get object field offset for field keys/values/capacity'; the run completes (in run 1 the same record crashed sc/jmm), but the record component reads are presumably not modelled as events (harmless here: final fields, record published through a volatile field)",
+     "effect": "warning only; possible blind spot", "test": "tests/ConcurrentLongHashMapTest.kt"},
+    {"title": "ConcurrentOpenHashMapTest scenario 3 (one thread with two write-locked operations against two StampedLock optimistic reads) does not finish under sc in 120 s nor under jmm in 300 s; classic passes it",
+     "effect": "hang", "test": "tests/ConcurrentOpenHashMapTest.kt"}
+  ]
+}

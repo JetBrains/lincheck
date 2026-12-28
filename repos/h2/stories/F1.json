@@ -1,0 +1,37 @@
+{
+  "finding": "F1",
+  "caption": "CacheLongKeyLIRS with one segment (S1, 8 buckets) holding the keys 2 to 8; one thread removes key 2 while another adds key 10.",
+  "threads": [
+    {"id": "T1", "name": "put(10, 10)"},
+    {"id": "T2", "name": "remove(2)"}
+  ],
+  "state": [
+    {"key": "seg", "label": "segments[0]", "kind": "value"},
+    {"key": "s1", "label": "keys in S1 (old segment)", "kind": "text"},
+    {"key": "s2", "label": "keys in S2 (resized copy)", "kind": "text"},
+    {"key": "lock", "label": "lock of S1 held by", "kind": "value"},
+    {"key": "t2seg", "label": "segment T2 will write to", "kind": "value"}
+  ],
+  "initial": {"seg": "S1", "s1": "2 3 4 5 6 7 8", "s2": "—", "lock": "nobody", "t2seg": "—"},
+  "steps": [
+    {"thread": "T2", "op": "remove(2)", "action": "reads segments[0] without a lock; then T1 runs",
+     "src": "CacheLongKeyLIRS.java:207", "reads": "segments[0] → S1", "set": {"t2seg": "S1"}},
+    {"thread": "T1", "op": "put(10, 10)", "action": "reads segments[0] and locks that segment",
+     "src": "CacheLongKeyLIRS.java:160, 164", "reads": "segments[0] → S1", "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "put(10, 10)", "action": "7 of 8 buckets used, so a resize is needed; segments[0] is still S1, so T1 copies S1 into a new segment S2 with 16 buckets",
+     "src": "CacheLongKeyLIRS.java:171, 177-180, 696", "set": {"s2": "2 3 4 5 6 7 8"}},
+    {"thread": "T1", "op": "put(10, 10)", "action": "stores S2 into segments[0]",
+     "src": "CacheLongKeyLIRS.java:181", "set": {"seg": "S2"}},
+    {"thread": "T1", "op": "put(10, 10)", "action": "puts key 10 into S2 and unlocks S1",
+     "src": "CacheLongKeyLIRS.java:166", "set": {"s2": "2 3 4 5 6 7 8 10", "lock": "nobody"}, "result": "null"},
+    {"thread": "T2", "op": "remove(2)", "action": "locks S1, the segment it read before the resize",
+     "src": "CacheLongKeyLIRS.java:211", "mark": "stale", "set": {"lock": "T2"}},
+    {"thread": "T2", "op": "remove(2)", "action": "S1 still needs a resize, but segments[0] is S2, not S1, so resizeIfNeeded returns the old S1",
+     "src": "CacheLongKeyLIRS.java:171, 177-178, 183", "reads": "segments[0] → S2", "mark": "bad"},
+    {"thread": "T2", "op": "remove(2)", "action": "removes key 2 from S1, which no thread reads any more, and unlocks",
+     "src": "CacheLongKeyLIRS.java:213", "set": {"s1": "3 4 5 6 7 8", "lock": "nobody"}, "result": "2"},
+    {"thread": "after", "op": "peek(2)", "action": "looks the key up in the segment stored in segments[0]",
+     "src": "CacheLongKeyLIRS.java:253, 976-980", "reads": "segments[0] → S2, key 2 found", "mark": "bad", "result": "2"}
+  ],
+  "outcome": "remove(2) returned 2, yet peek(2) afterwards still returns 2: the remove went into S1, which segments[0] no longer points to. In every sequential order a completed remove(2) is followed by peek(2) = null."
+}

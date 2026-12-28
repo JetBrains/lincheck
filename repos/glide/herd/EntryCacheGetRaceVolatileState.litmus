@@ -1,0 +1,14 @@
+AArch64 EntryCacheGetRaceVolatileState
+"Verifier control for EntryCacheGetRace on Arm: with a volatile state field HotSpot emits STLR for the store and LDAR for the load; the outcome must be forbidden"
+{
+s=0; file=0; state=0;
+0:X0=1; 0:X1=s; 0:X2=file; 0:X3=state; 0:X5=0; 0:X6=1;
+1:X1=s; 1:X2=file; 1:X3=state; 1:X7=1; 1:X8=2;
+}
+ P0                | P1                ;
+ CASAL W5,W6,[X1]  | CASAL W7,W8,[X1]  ;
+ DMB ISHST         | LDAR W3,[X3]      ;
+ STR W0,[X2]       | CBZ W3,LC00       ;
+ STLR W0,[X3]      | LDR W4,[X2]       ;
+                   | LC00:             ;
+exists (0:X5=0 /\ 1:X7=1 /\ 1:X3=1 /\ 1:X4=0)

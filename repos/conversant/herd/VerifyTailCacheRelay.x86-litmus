@@ -1,0 +1,8 @@
+X86_64 VerifyTailCacheRelay-x86
+"Verifier: F3 on x86-64. P0 offer = MOV slot; tail CAS (lock cmpxchg, written as xchg). P1 = MOV load tail; MOV store tailCache. P2 = MOV load tailCache; headCursor CAS (xchg); MOV load slot"
+{ [b]=0; [t]=0; [c]=0; [hc]=0; 0:rcx=1; 0:rax=1; 1:rcx=1; 2:rcx=1; }
+ P0                | P1                | P2                ;
+ movq $1,(b)       | movq (t),%rax     | movq (c),%rbx     ;
+ xchgq %rcx,(t)    | movq %rcx,(c)     | xchgq %rcx,(hc)   ;
+                   |                   | movq (b),%rdx     ;
+exists (1:rax=1 /\ 2:rbx=1 /\ 2:rcx=0 /\ 2:rdx=0)

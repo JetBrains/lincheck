@@ -1,0 +1,233 @@
+WARMUP sequential: increment(0), increment(1000), increment(1000), get(1000) = 2
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| increment(0)    |                 |
+| --------------------------------- |
+| increment(1000) | increment(1000) |
+| --------------------------------- |
+| get(1000)       |                 |
+| --------------------------------- |
+
+---- FAILURE: classic(FindingCounterWindowRolloverTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------------------------- |
+|       Thread 1        |       Thread 2        |
+| --------------------------------------------- |
+| increment(0): void    |                       |
+| --------------------------------------------- |
+| increment(1000): void | increment(1000): void |
+| --------------------------------------------- |
+| get(1000): 1          |                       |
+| --------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------------------------------- |
+|    Thread 1     |                                  Thread 2                                  |
+| -------------------------------------------------------------------------------------------- |
+| increment(0)    |                                                                            |
+| -------------------------------------------------------------------------------------------- |
+|                 | increment(1000)                                                            |
+|                 |   window.currentPane(1000): Pane#1                                         |
+|                 |     calculatePaneIdx(1000): 0                                              |
+|                 |     calculatePaneStart(1000): 1000                                         |
+|                 |     loop(1 iterations) at SlidingWindow.currentPane(SlidingWindow.java:96) |
+|                 |     resetPaneTo(Pane#1, 1000): Pane#1                                      |
+|                 |       pane.setStartInMs(1000)                                              |
+|                 |         startInMs = 1000                                                   |
+|                 |         startInMs ➜ 1000                                                   |
+|                 |         switch                                                             |
+| increment(1000) |                                                                            |
+|                 |         endInMs = 2000                                                     |
+|                 |       pane.getValue(): LongAdder#1                                         |
+|                 |       LongAdder#1.reset()                                                  |
+|                 |     updateLock.unlock()                                                    |
+|                 |   Pane#1.getValue(): LongAdder#1                                           |
+|                 |   LongAdder#1.add(1)                                                       |
+|                 |   result: void                                                             |
+| -------------------------------------------------------------------------------------------- |
+| get(1000): 1    |                                                                            |
+| -------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                             Thread 1                                                             |                                                                 Thread 2                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| increment(0)                                                                                                                     |                                                                                                                                           |
+|   window.currentPane(0): Pane#1 at FindingCounterWindowRolloverTest.increment(FindingCounterWindowRolloverTest.kt:43)            |                                                                                                                                           |
+|     calculatePaneIdx(0): 0 at SlidingWindow.currentPane(SlidingWindow.java:92)                                                   |                                                                                                                                           |
+|       paneIntervalInMs ➜ 1000 at SlidingWindow.calculatePaneIdx(SlidingWindow.java:179)                                          |                                                                                                                                           |
+|       paneCount ➜ 1 at SlidingWindow.calculatePaneIdx(SlidingWindow.java:179)                                                    |                                                                                                                                           |
+|     calculatePaneStart(0): 0 at SlidingWindow.currentPane(SlidingWindow.java:93)                                                 |                                                                                                                                           |
+|       paneIntervalInMs ➜ 1000 at SlidingWindow.calculatePaneStart(SlidingWindow.java:189)                                        |                                                                                                                                           |
+|     loop(1 iterations) at SlidingWindow.currentPane(SlidingWindow.java:96)                                                       |                                                                                                                                           |
+|       <iteration 1> at SlidingWindow.currentPane(SlidingWindow.java:96)                                                          |                                                                                                                                           |
+|         referenceArray[0].get(): null at SlidingWindow.currentPane(SlidingWindow.java:96)                                        |                                                                                                                                           |
+|         paneIntervalInMs ➜ 1000 at SlidingWindow.currentPane(SlidingWindow.java:100)                                             |                                                                                                                                           |
+|         newEmptyValue(0): LongAdder#1 at SlidingWindow.currentPane(SlidingWindow.java:100)                                       |                                                                                                                                           |
+|           newEmptyValue(0): LongAdder#1 at TimeWindowCounter.LongAdderSlidingWindow.newEmptyValue(TimeWindowCounter.java:72)     |                                                                                                                                           |
+|             LongAdder.<init>(): LongAdder#1 at TimeWindowCounter.LongAdderSlidingWindow.newEmptyValue(TimeWindowCounter.java:80) |                                                                                                                                           |
+|               Striped64.<init>(): LongAdder#1 at LongAdder.<init>(LongAdder.java:77)                                             |                                                                                                                                           |
+|         Pane.<init>(1000, 0, LongAdder#1): Pane#1 at SlidingWindow.currentPane(SlidingWindow.java:100)                           |                                                                                                                                           |
+|           Object.<init>(): Pane#1 at Pane.<init>(Pane.java:53)                                                                   |                                                                                                                                           |
+|         referenceArray[0].compareAndSet(null, Pane#1): true at SlidingWindow.currentPane(SlidingWindow.java:101)                 |                                                                                                                                           |
+|   Pane#1.getValue(): LongAdder#1 at FindingCounterWindowRolloverTest.increment(FindingCounterWindowRolloverTest.kt:43)           |                                                                                                                                           |
+|     value ➜ LongAdder#1 at Pane.getValue(Pane.java:93)                                                                           |                                                                                                                                           |
+|   LongAdder#1.add(1) at FindingCounterWindowRolloverTest.increment(FindingCounterWindowRolloverTest.kt:43)                       |                                                                                                                                           |
+|     cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                             |                                                                                                                                           |
+|     base ➜ 0 at LongAdder.add(LongAdder.java:87)                                                                                 |                                                                                                                                           |
+|     casBase(0, 1): true at LongAdder.add(LongAdder.java:87)                                                                      |                                                                                                                                           |
+|       base.weakCompareAndSetRelease(0, 1): true at Striped64.casBase(Striped64.java:181)                                         |                                                                                                                                           |
+|   result: void                                                                                                                   |                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                  | increment(1000)                                                                                                                           |
+|                                                                                                                                  |   window.currentPane(1000): Pane#1 at FindingCounterWindowRolloverTest.increment(FindingCounterWindowRolloverTest.kt:43)                  |
+|                                                                                                                                  |     calculatePaneIdx(1000): 0 at SlidingWindow.currentPane(SlidingWindow.java:92)                                                         |
+|                                                                                                                                  |       paneIntervalInMs ➜ 1000 at SlidingWindow.calculatePaneIdx(SlidingWindow.java:179)                                                   |
+|                                                                                                                                  |       paneCount ➜ 1 at SlidingWindow.calculatePaneIdx(SlidingWindow.java:179)                                                             |
+|                                                                                                                                  |     calculatePaneStart(1000): 1000 at SlidingWindow.currentPane(SlidingWindow.java:93)                                                    |
+|                                                                                                                                  |       paneIntervalInMs ➜ 1000 at SlidingWindow.calculatePaneStart(SlidingWindow.java:189)                                                 |
+|                                                                                                                                  |     loop(1 iterations) at SlidingWindow.currentPane(SlidingWindow.java:96)                                                                |
+|                                                                                                                                  |       <iteration 1> at SlidingWindow.currentPane(SlidingWindow.java:96)                                                                   |
+|                                                                                                                                  |         referenceArray[0].get(): Pane#1 at SlidingWindow.currentPane(SlidingWindow.java:96)                                               |
+|                                                                                                                                  |         oldPane.getStartInMs(): 0 at SlidingWindow.currentPane(SlidingWindow.java:109)                                                    |
+|                                                                                                                                  |           startInMs ➜ 0 at Pane.getStartInMs(Pane.java:75)                                                                                |
+|                                                                                                                                  |         oldPane.getStartInMs(): 0 at SlidingWindow.currentPane(SlidingWindow.java:114)                                                    |
+|                                                                                                                                  |           startInMs ➜ 0 at Pane.getStartInMs(Pane.java:75)                                                                                |
+|                                                                                                                                  |         updateLock.tryLock(): true at SlidingWindow.currentPane(SlidingWindow.java:115)                                                   |
+|                                                                                                                                  |           sync.tryLock(): true at ReentrantLock.tryLock(ReentrantLock.java:402)                                                           |
+|                                                                                                                                  |             Thread.currentThread(): Thread#2 at ReentrantLock.Sync.tryLock(ReentrantLock.java:126)                                        |
+|                                                                                                                                  |             getState(): 0 at ReentrantLock.Sync.tryLock(ReentrantLock.java:127)                                                           |
+|                                                                                                                                  |               state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                       |
+|                                                                                                                                  |             compareAndSetState(0, 1): true at ReentrantLock.Sync.tryLock(ReentrantLock.java:129)                                          |
+|                                                                                                                                  |               state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)    |
+|                                                                                                                                  |             setExclusiveOwnerThread(Thread#2) at ReentrantLock.Sync.tryLock(ReentrantLock.java:130)                                       |
+|                                                                                                                                  |               exclusiveOwnerThread = Thread#2 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74) |
+|                                                                                                                                  |     resetPaneTo(Pane#1, 1000): Pane#1 at SlidingWindow.currentPane(SlidingWindow.java:117)                                                |
+|                                                                                                                                  |       pane.setStartInMs(1000) at TimeWindowCounter.LongAdderSlidingWindow.resetPaneTo(TimeWindowCounter.java:85)                          |
+|                                                                                                                                  |         startInMs = 1000 at Pane.setStartInMs(Pane.java:102)                                                                              |
+|                                                                                                                                  |         startInMs ➜ 1000 at Pane.setStartInMs(Pane.java:103)                                                                              |
+|                                                                                                                                  |         switch                                                                                                                            |
+| increment(1000)                                                                                                                  |                                                                                                                                           |
+|   window.currentPane(1000): Pane#1 at FindingCounterWindowRolloverTest.increment(FindingCounterWindowRolloverTest.kt:43)         |                                                                                                                                           |
+|     calculatePaneIdx(1000): 0 at SlidingWindow.currentPane(SlidingWindow.java:92)                                                |                                                                                                                                           |
+|       paneIntervalInMs ➜ 1000 at SlidingWindow.calculatePaneIdx(SlidingWindow.java:179)                                          |                                                                                                                                           |
+|       paneCount ➜ 1 at SlidingWindow.calculatePaneIdx(SlidingWindow.java:179)                                                    |                                                                                                                                           |
+|     calculatePaneStart(1000): 1000 at SlidingWindow.currentPane(SlidingWindow.java:93)                                           |                                                                                                                                           |
+|       paneIntervalInMs ➜ 1000 at SlidingWindow.calculatePaneStart(SlidingWindow.java:189)                                        |                                                                                                                                           |
+|     loop(1 iterations) at SlidingWindow.currentPane(SlidingWindow.java:96)                                                       |                                                                                                                                           |
+|       <iteration 1> at SlidingWindow.currentPane(SlidingWindow.java:96)                                                          |                                                                                                                                           |
+|         referenceArray[0].get(): Pane#1 at SlidingWindow.currentPane(SlidingWindow.java:96)                                      |                                                                                                                                           |
+|         oldPane.getStartInMs(): 1000 at SlidingWindow.currentPane(SlidingWindow.java:109)                                        |                                                                                                                                           |
+|           startInMs ➜ 1000 at Pane.getStartInMs(Pane.java:75)                                                                    |                                                                                                                                           |
+|   Pane#1.getValue(): LongAdder#1 at FindingCounterWindowRolloverTest.increment(FindingCounterWindowRolloverTest.kt:43)           |                                                                                                                                           |
+|     value ➜ LongAdder#1 at Pane.getValue(Pane.java:93)                                                                           |                                                                                                                                           |
+|   LongAdder#1.add(1) at FindingCounterWindowRolloverTest.increment(FindingCounterWindowRolloverTest.kt:43)                       |                                                                                                                                           |
+|     cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                             |                                                                                                                                           |
+|     base ➜ 1 at LongAdder.add(LongAdder.java:87)                                                                                 |                                                                                                                                           |
+|     casBase(1, 2): true at LongAdder.add(LongAdder.java:87)                                                                      |                                                                                                                                           |
+|       base.weakCompareAndSetRelease(1, 2): true at Striped64.casBase(Striped64.java:181)                                         |                                                                                                                                           |
+|   result: void                                                                                                                   |                                                                                                                                           |
+|                                                                                                                                  |         endInMs = 2000 at Pane.setStartInMs(Pane.java:103)                                                                                |
+|                                                                                                                                  |       pane.getValue(): LongAdder#1 at TimeWindowCounter.LongAdderSlidingWindow.resetPaneTo(TimeWindowCounter.java:86)                     |
+|                                                                                                                                  |         value ➜ LongAdder#1 at Pane.getValue(Pane.java:93)                                                                                |
+|                                                                                                                                  |       LongAdder#1.reset() at TimeWindowCounter.LongAdderSlidingWindow.resetPaneTo(TimeWindowCounter.java:86)                              |
+|                                                                                                                                  |         cells ➜ null at LongAdder.reset(LongAdder.java:139)                                                                               |
+|                                                                                                                                  |         base = 0 at LongAdder.reset(LongAdder.java:140)                                                                                   |
+|                                                                                                                                  |     updateLock.unlock() at SlidingWindow.currentPane(SlidingWindow.java:119)                                                              |
+|                                                                                                                                  |       sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                               |
+|                                                                                                                                  |         tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                   |
+|                                                                                                                                  |           getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                          |
+|                                                                                                                                  |             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                         |
+|                                                                                                                                  |           getExclusiveOwnerThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                    |
+|                                                                                                                                  |             exclusiveOwnerThread ➜ Thread#2 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)   |
+|                                                                                                                                  |           Thread.currentThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                       |
+|                                                                                                                                  |           setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                          |
+|                                                                                                                                  |             exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)       |
+|                                                                                                                                  |           setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                            |
+|                                                                                                                                  |             state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                         |
+|                                                                                                                                  |         head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                           |
+|                                                                                                                                  |         AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)           |
+|                                                                                                                                  |   Pane#1.getValue(): LongAdder#1 at FindingCounterWindowRolloverTest.increment(FindingCounterWindowRolloverTest.kt:43)                    |
+|                                                                                                                                  |     value ➜ LongAdder#1 at Pane.getValue(Pane.java:93)                                                                                    |
+|                                                                                                                                  |   LongAdder#1.add(1) at FindingCounterWindowRolloverTest.increment(FindingCounterWindowRolloverTest.kt:43)                                |
+|                                                                                                                                  |     cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                                      |
+|                                                                                                                                  |     base ➜ 0 at LongAdder.add(LongAdder.java:87)                                                                                          |
+|                                                                                                                                  |     casBase(0, 1): true at LongAdder.add(LongAdder.java:87)                                                                               |
+|                                                                                                                                  |       base.weakCompareAndSetRelease(0, 1): true at Striped64.casBase(Striped64.java:181)                                                  |
+|                                                                                                                                  |   result: void                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get(1000): 1                                                                                                                     |                                                                                                                                           |
+|   window.values(1000): ArrayList#1 at FindingCounterWindowRolloverTest.get(FindingCounterWindowRolloverTest.kt:49)               |                                                                                                                                           |
+|     paneCount ➜ 1 at SlidingWindow.values(SlidingWindow.java:270)                                                                |                                                                                                                                           |
+|     ArrayList.<init>(1): ArrayList#1 at SlidingWindow.values(SlidingWindow.java:270)                                             |                                                                                                                                           |
+|       AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:154)                                                 |                                                                                                                                           |
+|         AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:78)                                    |                                                                                                                                           |
+|           Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                  |                                                                                                                                           |
+|     loop(2 iterations) at SlidingWindow.values(SlidingWindow.java:272)                                                           |                                                                                                                                           |
+|       <iteration 1> at SlidingWindow.values(SlidingWindow.java:272)                                                              |                                                                                                                                           |
+|         paneCount ➜ 1 at SlidingWindow.values(SlidingWindow.java:272)                                                            |                                                                                                                                           |
+|         referenceArray[0].get(): Pane#1 at SlidingWindow.values(SlidingWindow.java:273)                                          |                                                                                                                                           |
+|         isPaneDeprecated(1000, Pane#1): false at SlidingWindow.values(SlidingWindow.java:274)                                    |                                                                                                                                           |
+|           pane.getStartInMs(): 1000 at SlidingWindow.isPaneDeprecated(SlidingWindow.java:211)                                    |                                                                                                                                           |
+|             startInMs ➜ 1000 at Pane.getStartInMs(Pane.java:75)                                                                  |                                                                                                                                           |
+|           intervalInMs ➜ 1000 at SlidingWindow.isPaneDeprecated(SlidingWindow.java:211)                                          |                                                                                                                                           |
+|         pane.getValue(): LongAdder#1 at SlidingWindow.values(SlidingWindow.java:277)                                             |                                                                                                                                           |
+|           value ➜ LongAdder#1 at Pane.getValue(Pane.java:93)                                                                     |                                                                                                                                           |
+|         result.add(LongAdder#1): true at SlidingWindow.values(SlidingWindow.java:277)                                            |                                                                                                                                           |
+|           add(LongAdder#1, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                              |                                                                                                                                           |
+|       <iteration 2> at SlidingWindow.values(SlidingWindow.java:272)                                                              |                                                                                                                                           |
+|         paneCount ➜ 1 at SlidingWindow.values(SlidingWindow.java:272)                                                            |                                                                                                                                           |
+|   ArrayList#1.iterator(): Itr#1 at FindingCounterWindowRolloverTest.get(FindingCounterWindowRolloverTest.kt:49)                  |                                                                                                                                           |
+|     ArrayList.Itr.<init>(ArrayList#1): Itr#1 at ArrayList.iterator(ArrayList.java:947)                                           |                                                                                                                                           |
+|       Object.<init>(): Itr#1 at ArrayList.Itr.<init>(ArrayList.java:959)                                                         |                                                                                                                                           |
+|   loop(2 iterations) at FindingCounterWindowRolloverTest.get(FindingCounterWindowRolloverTest.kt:49)                             |                                                                                                                                           |
+|     <iteration 1> at FindingCounterWindowRolloverTest.get(FindingCounterWindowRolloverTest.kt:49)                                |                                                                                                                                           |
+|       Itr#1.hasNext(): true at FindingCounterWindowRolloverTest.get(FindingCounterWindowRolloverTest.kt:49)                      |                                                                                                                                           |
+|       Itr#1.next(): LongAdder#1 at FindingCounterWindowRolloverTest.get(FindingCounterWindowRolloverTest.kt:49)                  |                                                                                                                                           |
+|         checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                       |                                                                                                                                           |
+|       adder.sum(): 1 at FindingCounterWindowRolloverTest.get(FindingCounterWindowRolloverTest.kt:49)                             |                                                                                                                                           |
+|         cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                                        |                                                                                                                                           |
+|         base ➜ 1 at LongAdder.sum(LongAdder.java:122)                                                                            |                                                                                                                                           |
+|     <iteration 2> at FindingCounterWindowRolloverTest.get(FindingCounterWindowRolloverTest.kt:49)                                |                                                                                                                                           |
+|       Itr#1.hasNext(): false at FindingCounterWindowRolloverTest.get(FindingCounterWindowRolloverTest.kt:49)                     |                                                                                                                                           |
+|   result: 1                                                                                                                      |                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingCounterWindowRolloverTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingCounterWindowRolloverTest method=classic status=FAIL millis=11078

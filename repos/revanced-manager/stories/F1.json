@@ -1,0 +1,39 @@
+{
+  "finding": "F1",
+  "caption": "ReVanced Manager's Store on Dispatchers.Default; its runner has executed action \"a\" and waits up to 200 ms for the next one. An app thread dispatches \"b\" while the timer thread (DefaultExecutor) and a worker of Dispatchers.Default run.",
+  "threads": [
+    {"id": "T1", "name": "app (dispatch)"},
+    {"id": "T2", "name": "timer (DefaultExecutor)"},
+    {"id": "T3", "name": "worker (Dispatchers.Default)"}
+  ],
+  "state": [
+    {"key": "state", "label": "store state", "kind": "value"},
+    {"key": "channel", "label": "queueChannel buffer", "kind": "array"},
+    {"key": "runner", "label": "runner coroutine", "kind": "text"},
+    {"key": "timeout", "label": "withTimeoutOrNull job", "kind": "value"},
+    {"key": "running", "label": "isRunningActions", "kind": "value"},
+    {"key": "queue", "label": "worker queue", "kind": "pending"}
+  ],
+  "initial": {"state": "", "channel": [], "runner": "none", "timeout": "none", "running": false, "queue": []},
+  "steps": [
+    {"thread": "init", "op": "dispatch(a)", "action": "under the mutex: sends \"a\" into the channel; no runner yet, so sets isRunningActions and launches one",
+     "src": "Redux.kt:29-35", "set": {"channel": ["a"], "running": true, "runner": "launched", "queue": ["start runner"]}},
+    {"thread": "init", "op": "runner", "action": "a worker runs the runner: receives \"a\" and sets the state",
+     "src": "Redux.kt:41, 53-54", "set": {"channel": [], "state": "a", "queue": [], "runner": "executing"}},
+    {"thread": "init", "op": "runner", "action": "next pass: withTimeoutOrNull registers a 200 ms timer and receive() suspends",
+     "src": "Redux.kt:41; Timeout.kt:146", "set": {"runner": "waiting in receive()", "timeout": "active"}},
+    {"thread": "T1", "op": "dispatch(b)", "action": "send finds the waiting receive(), hands \"b\" to it and clears the cell; tryResume0 marks receive() resumed and queues the runner for a worker",
+     "src": "BufferedChannel.kt:472-482, 2951-2960", "set": {"runner": "resumed with \"b\", not yet running", "queue": ["runner holding \"b\""]}},
+    {"thread": "T1", "op": "dispatch(b)", "action": "isRunningActions is true, so dispatch returns without starting a runner",
+     "src": "Redux.kt:31", "reads": "isRunningActions → true", "result": "Unit (returned normally)"},
+    {"thread": "T2", "op": "200 ms deadline", "action": "TimeoutCoroutine.run cancels the job of the timeout block; receive() is already resumed, so its own cancel does nothing",
+     "src": "Timeout.kt:156-158", "set": {"timeout": "cancelled"}},
+    {"thread": "T3", "op": "runner", "action": "DispatchedTask.run finds the job cancelled: discards \"b\" and throws TimeoutCancellationException out of receive()",
+     "src": "DispatchedTask.kt:91-95", "reads": "job.isActive → false", "set": {"queue": [], "runner": "\"b\" discarded"}, "mark": "bad"},
+    {"thread": "T3", "op": "runner", "action": "withTimeoutOrNull catches its own timeout and returns null",
+     "src": "Timeout.kt:107-111", "set": {"runner": "timed out (action == null)", "timeout": "none"}},
+    {"thread": "T3", "op": "runner", "action": "under the mutex: the channel is empty, so isRunningActions = false and the runner returns",
+     "src": "Redux.kt:43-47", "reads": "queueChannel.isEmpty → true", "set": {"running": false, "runner": "stopped"}}
+  ],
+  "outcome": "dispatch(b) returned normally, yet the state stays \"a\", the channel is empty and no runner runs, so \"b\" is never executed and no error is reported. In any order of the three threads in which every dispatched action runs, the state would end as \"ab\"."
+}

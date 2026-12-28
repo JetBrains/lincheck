@@ -1,0 +1,20 @@
+Java MemoryPoolSbRmwAcquire
+
+{
+h = 0; n = 0;
+0:H=h; 0:N=n;
+1:H=h; 1:N=n;
+}
+
+Thread0 {
+  int a = H.getAndAdd(6);
+  int r = N.getAcquire();
+}
+
+Thread1 {
+  int a = N.getAndAdd(6);
+  int r = H.getAcquire();
+}
+
+exists
+(0:r=0 /\ 1:r=0)

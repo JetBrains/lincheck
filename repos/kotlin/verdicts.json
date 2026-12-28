@@ -1,0 +1,29 @@
+{
+ "verdicts": [],
+ "tool_gaps": [
+  {
+   "title": "classic hangs on two first accesses of the stdlib's lazy {}: kotlin.* is not instrumented (TransformationProfile.kt:397-405, :523-531), so the real monitor of SynchronizedLazyImpl.getValue (LazyJVM.kt:81) is invisible while the checker parks its owner at a switch point inside the instrumented initializer (LazyJVM.kt:86)",
+   "defect": "pitfall:kotlin-not-instrumented",
+   "genuine": true,
+   "test": "tests/ToolGapLazyTest.kt (ToolGapLazyMonitorTest.classic)",
+   "log": "verify-logs/ToolGapLazyMonitorTest.classic.log",
+   "notes": "Re-run: FAIL, 'The execution has hung', thread 0 blocked at LazyJVM.kt:81, thread 1 parked in Injections.beforeReadField inside the lambda called from LazyJVM.kt:86. The GUIDE-RUN3 \u00a76 pitfall, written from this repository. Not in L01-L37. The sc/jmm passes of the same test are vacuous (1 invocation). The relocated verbatim copy passes (RelocatedLazyTest)."
+  },
+  {
+   "title": "sc replays an impossible execution of lazy(PUBLICATION) and reports 'Check failed' at EventStructure.addObjectAllocationEvent (EventStructure.kt:1405), then a false result without trace: the CAS (LazyJVM.kt:126) and volatile read (:116) of the uninstrumented kotlin.SafePublicationLazyImpl make no events",
+   "defect": "pitfall:kotlin-not-instrumented",
+   "genuine": true,
+   "test": "tests/ToolGapLazyTest.kt (ToolGapLazyPublicationTest.sc)",
+   "log": "verify-logs/ToolGapLazyPublicationTest.sc.log",
+   "notes": "Re-run: FAIL with the agent's errors. The exploration lets thread 1 read Token.name from the allocation, which is SC only if thread 1 runs before thread 0's constructor write; impossible, since thread 1 gets the Token only through thread 0's invisible CAS. The trace replay really runs thread 1 earlier, it calls the initializer itself, and the allocation arrives where the read was expected: check(event.label is ObjectAllocationLabel) at EventStructure.kt:1405. The the experimental change (L29) fallback then prints the impossible execution's results as 'Invalid execution results' (pubValue(): P || null). Same root cause as the classic hang and the jmm failure, not a separate defect; nearest catalogue entries L15/L29 do not cover it (all objects here are allocated in instrumented code). Suggest one new catalogue entry for the three symptoms, and a \u00a76 note that a failure 'reported without execution trace' after 'Non-determinism found' is not evidence."
+  },
+  {
+   "title": "jmm reads a frozen final field as its default after a lazy(PUBLICATION) publication: the reference reaches thread 1 through the uninstrumented volatile read of _value (LazyJVM.kt:116), so there is no happens-before or reads-from chain from the freeze",
+   "defect": "pitfall:kotlin-not-instrumented",
+   "genuine": true,
+   "test": "tests/ToolGapLazyTest.kt (ToolGapLazyPublicationTest.jmm)",
+   "log": "verify-logs/ToolGapLazyPublicationTest.jmm.log",
+   "notes": "Re-run: FAIL, graph T0:11 write name=P, T0:12 Freeze, T1:6 read=null rf T0:10 (allocation), hb of T1 only T-1:0, T0:6. Real JMM: the volatile read synchronizes with the CAS (LazyJVM.kt:126), so 'P' is guaranteed. Same missing events as the sc symptom; not a separate defect; not in L01-L37. classic passes (agent's log)."
+  }
+ ]
+}

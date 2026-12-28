@@ -1,0 +1,1 @@
+io.rsocket:rsocket-core:1.1.5

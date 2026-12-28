@@ -1,0 +1,37 @@
+{
+  "finding": "F3",
+  "caption": "AbstractLastSessionRefreshStore that flushes at one pending refresh (production: 100, or every 60 seconds); two request threads refresh sessions s2 and s3.",
+  "threads": [
+    {"id": "T1", "name": "refresh s2"},
+    {"id": "T2", "name": "refresh s3"}
+  ],
+  "state": [
+    {"key": "field", "label": "lastSessionRefreshes (current batch)", "kind": "value"},
+    {"key": "A", "label": "batch A", "kind": "text"},
+    {"key": "B", "label": "batch B", "kind": "text"},
+    {"key": "t2ref", "label": "T2's batch reference", "kind": "value"},
+    {"key": "db", "label": "written to the database", "kind": "text"}
+  ],
+  "initial": {"field": "A", "A": "{}", "B": "-", "t2ref": "-", "db": "[]"},
+  "steps": [
+    {"thread": "T2", "op": "putLastSessionRefresh(s3)", "action": "reads the batch field and starts the put of s3 into the batch it got",
+     "src": "AbstractLastSessionRefreshStore.java:48", "reads": "lastSessionRefreshes → A", "set": {"t2ref": "A"}},
+    {"thread": "T1", "op": "putLastSessionRefresh(s2)", "action": "reads the batch field and puts s2 into A",
+     "src": "AbstractLastSessionRefreshStore.java:48", "set": {"A": "{s2}"}},
+    {"thread": "T1", "op": "putLastSessionRefresh(s2)", "action": "A holds one refresh, the limit is one: flush",
+     "src": "AbstractLastSessionRefreshStore.java:56-57"},
+    {"thread": "T1", "op": "putLastSessionRefresh(s2)", "action": "under the store's lock: makes the new batch B current and takes A for writing",
+     "src": "AbstractLastSessionRefreshStore.java:71-77", "set": {"field": "B", "B": "{}"}},
+    {"thread": "T1", "op": "putLastSessionRefresh(s2)", "action": "starts writing A outside the lock; the writer walks A's table and passes the slot where s3 will go",
+     "src": "AbstractLastSessionRefreshStore.java:61"},
+    {"thread": "T2", "op": "putLastSessionRefresh(s3)", "action": "finishes the put into A, the batch that is being written, behind the writer",
+     "src": "AbstractLastSessionRefreshStore.java:48", "set": {"A": "{s2, s3}"}, "mark": "stale"},
+    {"thread": "T2", "op": "putLastSessionRefresh(s3)", "action": "checks the flush condition on the current batch B, which is empty: no flush",
+     "src": "AbstractLastSessionRefreshStore.java:56", "reads": "lastSessionRefreshes → B (size 0)", "result": "void"},
+    {"thread": "T1", "op": "putLastSessionRefresh(s2)", "action": "the writer reaches s2 and writes the batch",
+     "src": "AbstractLastSessionRefreshStore.java:61", "set": {"db": "[s2]"}, "result": "void"},
+    {"thread": "after", "op": "timer task run", "action": "checks the current batch B: empty, nothing to write",
+     "src": "AbstractLastSessionRefreshStoreFactory.java:55", "mark": "bad"}
+  ],
+  "outcome": "s3 was refreshed but is in batch A, which nobody reads again, and not in the current batch B: it is never written. In any order of the two refreshes both sessions are written, by the flush or by the next timer run."
+}

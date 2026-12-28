@@ -1,0 +1,718 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 2 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 3 =
+| --------- |
+| Thread 1  |
+| --------- |
+| drainTo() |
+| poll()    |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| poll()    |
+| --------- |
+
+
+= Scenario 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 5 =
+| --------- |
+| Thread 1  |
+| --------- |
+| drainTo() |
+| poll()    |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| drainTo() |
+| poll()    |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| --------- |
+
+
+= Scenario 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 9 =
+| --------- |
+| Thread 1  |
+| --------- |
+| drainTo() |
+| poll()    |
+| offer(5)  |
+| poll()    |
+| --------- |
+
+
+= Scenario 10 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| -------------------- |
+
+
+= Scenario 11 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| poll()    | offer(5) |
+| -------------------- |
+
+
+= Scenario 12 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 13 =
+| --------- |
+| Thread 1  |
+| --------- |
+| drainTo() |
+| offer(5)  |
+| poll()    |
+| --------- |
+
+
+= Scenario 14 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| -------------------- |
+
+
+= Scenario 15 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| poll()    | offer(5) |
+| -------------------- |
+
+
+= Scenario 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 17 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| poll()   |
+| -------- |
+
+
+= Scenario 18 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| ------------------- |
+
+
+= Scenario 19 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   | offer(5) |
+| ------------------- |
+
+
+= Scenario 20 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| -------- |
+
+
+= Scenario 21 =
+| -------- |
+| Thread 1 |
+| -------- |
+| poll()   |
+| -------- |
+
+
+= Scenario 22 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| -------- |
+
+
+= Scenario 23 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| -------- |
+
+
+= Scenario 24 =
+| -------- |
+| Thread 1 |
+| -------- |
+| poll()   |
+| -------- |
+
+
+= Scenario 25 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| -------- |
+
+
+= Scenario 26 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) |          |
+| ------------------- |
+| poll()   | offer(5) |
+| ------------------- |
+
+
+= Scenario 27 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| -------- |
+| offer(5) |
+| poll()   |
+| -------- |
+
+
+= Scenario 28 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 29 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| poll()   |
+| -------- |
+| offer(5) |
+| -------- |
+
+= Invalid execution results =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| offer(5): true | offer(5): true |
+| poll(): null   |                |
+| ------------------------------- |
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------ |
+|                            Thread 1                            |                           Thread 2                            |
+| ------------------------------------------------------------------------------------------------------------------------------ |
+| offer(5): true                                                 |                                                               |
+|   doOffer(5): true                                             |                                                               |
+|     switch                                                     |                                                               |
+|                                                                | offer(5): true                                                |
+|                                                                |   switch                                                      |
+|     q ➜ ConcurrentBlockingRingBuffer#1                         |                                                               |
+|     q.offer(5): true                                           |                                                               |
+|       switch                                                   |                                                               |
+|                                                                |   doOffer(5): true                                            |
+|                                                                |     switch                                                    |
+|       size ➜ AtomicInteger#1                                   |                                                               |
+|       switch                                                   |                                                               |
+|                                                                |     q ➜ ConcurrentBlockingRingBuffer#1                        |
+|                                                                |     q.offer(5): true                                          |
+|                                                                |       switch                                                  |
+|       INCR ➜ Lambda#1                                          |                                                               |
+|       size.getAndUpdate(Lambda#1): 0                           |                                                               |
+|         switch                                                 |                                                               |
+|                                                                |       size ➜ AtomicInteger#1                                  |
+|                                                                |       switch                                                  |
+|         switch                                                 |                                                               |
+|                                                                |       INCR ➜ Lambda#1                                         |
+|                                                                |       size.getAndUpdate(Lambda#1): 1                          |
+|                                                                |         switch                                                |
+|         AtomicInteger#1.get(): 0                               |                                                               |
+|         updateFunction.applyAsInt(0): 1                        |                                                               |
+|         AtomicInteger#1.weakCompareAndSetVolatile(0, 1): true  |                                                               |
+|       capacity ➜ 2                                             |                                                               |
+|       switch                                                   |                                                               |
+|                                                                |         switch                                                |
+|       wi ➜ AtomicInteger#2                                     |                                                               |
+|       switch                                                   |                                                               |
+|                                                                |         AtomicInteger#1.get(): 1                              |
+|                                                                |         updateFunction.applyAsInt(1): 2                       |
+|                                                                |         switch                                                |
+|       INCR_INDEX ➜ Lambda#2                                    |                                                               |
+|       wi.getAndUpdate(Lambda#2): 1                             |                                                               |
+|         switch                                                 |                                                               |
+|                                                                |         AtomicInteger#1.weakCompareAndSetVolatile(1, 2): true |
+|                                                                |       capacity ➜ 2                                            |
+|                                                                |       switch                                                  |
+|         switch                                                 |                                                               |
+|                                                                |       wi ➜ AtomicInteger#2                                    |
+|                                                                |       INCR_INDEX ➜ Lambda#2                                   |
+|                                                                |       wi.getAndUpdate(Lambda#2): 0                            |
+|                                                                |         AtomicInteger#2.get(): 0                              |
+|                                                                |         updateFunction.applyAsInt(0): 1                       |
+|                                                                |         switch                                                |
+|         AtomicInteger#2.get(): 0                               |                                                               |
+|         updateFunction.applyAsInt(0): 1                        |                                                               |
+|         AtomicInteger#2.weakCompareAndSetVolatile(0, 1): false |                                                               |
+|         AtomicInteger#2.get(): 1                               |                                                               |
+|         updateFunction.applyAsInt(1): 0                        |                                                               |
+|         AtomicInteger#2.weakCompareAndSetVolatile(1, 0): true  |                                                               |
+|       array ➜ AtomicReferenceArray#1                           |                                                               |
+|       array[1].set(5)                                          |                                                               |
+|       block_on_empty ➜ false                                   |                                                               |
+|   result: true                                                 |                                                               |
+| poll(): null                                                   |                                                               |
+|                                                                |         AtomicInteger#2.weakCompareAndSetVolatile(0, 1): true |
+|                                                                |       array ➜ AtomicReferenceArray#1                          |
+|                                                                |       array[0].set(5)                                         |
+|                                                                |   result: true                                                |
+| ------------------------------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                       Thread 1                                                       |                                                      Thread 2                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| offer(5): true                                                                                                       |                                                                                                                     |
+|   doOffer(5): true at ConcurrentBlockingRingBufferTest.offer(RingBufferQueuesTest.kt:50)                             |                                                                                                                     |
+|     switch                                                                                                           |                                                                                                                     |
+|                                                                                                                      | offer(5): true                                                                                                      |
+|                                                                                                                      |   switch                                                                                                            |
+|     q ➜ ConcurrentBlockingRingBuffer#1 at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                   |                                                                                                                     |
+|     q.offer(5): true at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                     |                                                                                                                     |
+|       switch                                                                                                         |                                                                                                                     |
+|                                                                                                                      |   doOffer(5): true at ConcurrentBlockingRingBufferTest.offer(RingBufferQueuesTest.kt:50)                            |
+|                                                                                                                      |     switch                                                                                                          |
+|       size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)            |                                                                                                                     |
+|       switch                                                                                                         |                                                                                                                     |
+|                                                                                                                      |     q ➜ ConcurrentBlockingRingBuffer#1 at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                  |
+|                                                                                                                      |     q.offer(5): true at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                    |
+|                                                                                                                      |       switch                                                                                                        |
+|       INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)                   |                                                                                                                     |
+|       size.getAndUpdate(Lambda#1): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)    |                                                                                                                     |
+|         switch                                                                                                       |                                                                                                                     |
+|                                                                                                                      |       size ➜ AtomicInteger#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)           |
+|                                                                                                                      |       switch                                                                                                        |
+|         switch                                                                                                       |                                                                                                                     |
+|                                                                                                                      |       INCR ➜ Lambda#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)                  |
+|                                                                                                                      |       size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)   |
+|                                                                                                                      |         switch                                                                                                      |
+|         AtomicInteger#1.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)                               |                                                                                                                     |
+|         updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                        |                                                                                                                     |
+|         AtomicInteger#1.weakCompareAndSetVolatile(0, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)  |                                                                                                                     |
+|       capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)                      |                                                                                                                     |
+|       switch                                                                                                         |                                                                                                                     |
+|                                                                                                                      |         switch                                                                                                      |
+|       wi ➜ AtomicInteger#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)              |                                                                                                                     |
+|       switch                                                                                                         |                                                                                                                     |
+|                                                                                                                      |         AtomicInteger#1.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)                              |
+|                                                                                                                      |         updateFunction.applyAsInt(1): 2 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                       |
+|                                                                                                                      |         switch                                                                                                      |
+|       INCR_INDEX ➜ Lambda#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)             |                                                                                                                     |
+|       wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)      |                                                                                                                     |
+|         switch                                                                                                       |                                                                                                                     |
+|                                                                                                                      |         AtomicInteger#1.weakCompareAndSetVolatile(1, 2): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260) |
+|                                                                                                                      |       capacity ➜ 2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)                     |
+|                                                                                                                      |       switch                                                                                                        |
+|         switch                                                                                                       |                                                                                                                     |
+|                                                                                                                      |       wi ➜ AtomicInteger#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)             |
+|                                                                                                                      |       INCR_INDEX ➜ Lambda#2 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)            |
+|                                                                                                                      |       wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)     |
+|                                                                                                                      |         AtomicInteger#2.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)                              |
+|                                                                                                                      |         updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                       |
+|                                                                                                                      |         switch                                                                                                      |
+|         AtomicInteger#2.get(): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:256)                               |                                                                                                                     |
+|         updateFunction.applyAsInt(0): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                        |                                                                                                                     |
+|         AtomicInteger#2.weakCompareAndSetVolatile(0, 1): false at AtomicInteger.getAndUpdate(AtomicInteger.java:260) |                                                                                                                     |
+|         AtomicInteger#2.get(): 1 at AtomicInteger.getAndUpdate(AtomicInteger.java:262)                               |                                                                                                                     |
+|         updateFunction.applyAsInt(1): 0 at AtomicInteger.getAndUpdate(AtomicInteger.java:259)                        |                                                                                                                     |
+|         AtomicInteger#2.weakCompareAndSetVolatile(1, 0): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260)  |                                                                                                                     |
+|       array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)    |                                                                                                                     |
+|       array[1].set(5) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)                   |                                                                                                                     |
+|       block_on_empty ➜ false at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:121)            |                                                                                                                     |
+|   result: true                                                                                                       |                                                                                                                     |
+| poll(): null                                                                                                         |                                                                                                                     |
+|   doPoll(): null at ConcurrentBlockingRingBufferTest.poll(RingBufferQueuesTest.kt:51)                                |                                                                                                                     |
+|     q ➜ ConcurrentBlockingRingBuffer#1 at BundlerQueueTestBase.doPoll(RingBufferQueuesTest.kt:24)                    |                                                                                                                     |
+|     q.poll(): null at BundlerQueueTestBase.doPoll(RingBufferQueuesTest.kt:24)                                        |                                                                                                                     |
+|       array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)     |                                                                                                                     |
+|       ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)                             |                                                                                                                     |
+|       array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)               |                                                                                                                     |
+|   result: null                                                                                                       |                                                                                                                     |
+|                                                                                                                      |         AtomicInteger#2.weakCompareAndSetVolatile(0, 1): true at AtomicInteger.getAndUpdate(AtomicInteger.java:260) |
+|                                                                                                                      |       array ➜ AtomicReferenceArray#1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)   |
+|                                                                                                                      |       array[0].set(5) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)                  |
+|                                                                                                                      |   result: true                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ConcurrentBlockingRingBufferTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start offer(5)
+    hb: T-1:0
+  T0:5: Read^req Volatile ConcurrentBlockingRingBufferTest#1.BundlerQueueTestBase.q final at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile ConcurrentBlockingRingBufferTest#1.BundlerQueueTestBase.q final read=ConcurrentBlockingRingBuffer#2 at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$176#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicInteger#3.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile AtomicInteger#3.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile AtomicInteger#3.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Volatile AtomicInteger#3.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:16: Read^req Volatile ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile ConcurrentBlockingRingBuffer#2.wi final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.wi final read=AtomicInteger#5 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final read=ConcurrentBlockingRingBuffer$$Lambda$177#6 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile AtomicInteger#5.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile AtomicInteger#5.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile AtomicInteger#5.value read=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T1:24
+    hb: T-1:0, T1:24
+  T0:26: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:262)
+    hb: T-1:0, T1:24
+  T0:27: Read^rsp Volatile AtomicInteger#5.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:262)
+    rf: T1:24
+    hb: T-1:0, T1:24
+  T0:28: Read^req Volatile AtomicInteger#5.value compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:24
+  T0:29: Read^rsp Volatile AtomicInteger#5.value read=1 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T1:24
+    hb: T-1:0, T1:24
+  T0:30: Write Volatile AtomicInteger#5.value write=0 compareAndSet(1, 0) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T1:24
+  T0:31: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T1:24
+  T0:32: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    rf: T-1:0
+    hb: T-1:0, T1:24
+  T0:33: Write Volatile AtomicReferenceArray#7[1] write=Integer#8(5) at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T1:24
+  T0:34: Read^req Volatile ConcurrentBlockingRingBuffer#2.block_on_empty final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:121)
+    hb: T-1:0, T1:24
+  T0:35: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.block_on_empty final read=false at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:121)
+    rf: T-1:0
+    hb: T-1:0, T1:24
+  T0:36: Actor End offer(5)
+    hb: T-1:0, T1:24
+  T0:37: Actor Start poll()
+    hb: T-1:0, T1:24
+  T0:38: Read^req Volatile ConcurrentBlockingRingBufferTest#1.BundlerQueueTestBase.q final at BundlerQueueTestBase.doPoll(RingBufferQueuesTest.kt:24)
+    hb: T-1:0, T1:24
+  T0:39: Read^rsp Volatile ConcurrentBlockingRingBufferTest#1.BundlerQueueTestBase.q final read=ConcurrentBlockingRingBuffer#2 at BundlerQueueTestBase.doPoll(RingBufferQueuesTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T1:24
+  T0:40: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:24
+  T0:41: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:24
+  T0:42: Read^req Volatile ConcurrentBlockingRingBuffer#2.ri at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:24
+  T0:43: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.ri read=0 at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:24
+  T0:44: Read^req Volatile AtomicReferenceArray#7[0] at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    hb: T-1:0, T1:24
+  T0:45: Read^rsp Volatile AtomicReferenceArray#7[0] read=null at org/jgroups/util/ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)
+    rf: T-1:0
+    hb: T-1:0, T1:24
+  T0:46: Actor End poll()
+    hb: T-1:0, T1:24
+  T0:47: ThreadFinish [0]
+    hb: T-1:0, T1:24
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start offer(5)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile ConcurrentBlockingRingBufferTest#1.BundlerQueueTestBase.q final at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile ConcurrentBlockingRingBufferTest#1.BundlerQueueTestBase.q final read=ConcurrentBlockingRingBuffer#2 at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile ConcurrentBlockingRingBuffer#2.size final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.size final read=AtomicInteger#3 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR final read=ConcurrentBlockingRingBuffer$$Lambda$176#4 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile AtomicInteger#3.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile AtomicInteger#3.value read=1 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T0:15
+    hb: T-1:0, T0:15
+  T1:11: Read^req Volatile AtomicInteger#3.value compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:15
+  T1:12: Read^rsp Volatile AtomicInteger#3.value read=1 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T0:15
+    hb: T-1:0, T0:15
+  T1:13: Write Volatile AtomicInteger#3.value write=2 compareAndSet(1, 2) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:15
+  T1:14: Read^req Volatile ConcurrentBlockingRingBuffer#2.capacity final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    hb: T-1:0, T0:15
+  T1:15: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.capacity final read=2 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:118)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:16: Read^req Volatile ConcurrentBlockingRingBuffer#2.wi final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0, T0:15
+  T1:17: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.wi final read=AtomicInteger#5 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:18: Read^req Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    hb: T-1:0, T0:15
+  T1:19: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.INCR_INDEX final read=ConcurrentBlockingRingBuffer$$Lambda$177#6 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:20: Read^req Volatile AtomicInteger#5.value at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    hb: T-1:0, T0:15
+  T1:21: Read^rsp Volatile AtomicInteger#5.value read=0 at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:256)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:22: Read^req Volatile AtomicInteger#5.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:15
+  T1:23: Read^rsp Volatile AtomicInteger#5.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:24: Write Volatile AtomicInteger#5.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicInteger.getAndUpdate(AtomicInteger.java:260)
+    hb: T-1:0, T0:15
+  T1:25: Read^req Volatile ConcurrentBlockingRingBuffer#2.array final at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T0:15
+  T1:26: Read^rsp Volatile ConcurrentBlockingRingBuffer#2.array final read=AtomicReferenceArray#7 at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    rf: T-1:0
+    hb: T-1:0, T0:15
+  T1:27: Write Volatile AtomicReferenceArray#7[0] write=Integer#8(5) at org/jgroups/util/ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)
+    hb: T-1:0, T0:15
+  T1:28: Actor End offer(5)
+    hb: T-1:0, T0:15
+  T1:29: ThreadFinish [1]
+    hb: T-1:0, T0:15
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#3.value: T-1:0 -> T0:15 -> T1:13
+  AtomicInteger#5.value: T-1:0 -> T1:24 -> T0:30
+  AtomicReferenceArray#7[0]: T-1:0 -> T1:27
+  AtomicReferenceArray#7[1]: T-1:0 -> T0:33
+  ConcurrentBlockingRingBuffer#2.INCR: T-1:0
+  ConcurrentBlockingRingBuffer#2.INCR_INDEX: T-1:0
+  ConcurrentBlockingRingBuffer#2.capacity: T-1:0
+  ConcurrentBlockingRingBuffer#2.size: T-1:0
+  ConcurrentBlockingRingBuffer#2.wi: T-1:0
+  ConcurrentBlockingRingBufferTest#1.BundlerQueueTestBase.q: T0:2
+
+---- FAILURE: sc(ConcurrentBlockingRingBufferTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at BundlerQueueTestBase.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ConcurrentBlockingRingBufferTest method=sc status=FAIL millis=34865

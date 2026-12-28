@@ -1,0 +1,13 @@
+AArch64 Utf8BytesToString
+"Utf8Bytes.toString as HotSpot compiles it: plain LDR of str, plain STR only if it was null, plain LDR of str again"
+{
+0:X0=1; 0:X1=s;
+1:X0=1; 1:X1=s;
+}
+ P0           | P1           ;
+ LDR W2,[X1]  | LDR W2,[X1]  ;
+ CBNZ W2,L0   | CBNZ W2,L1   ;
+ STR W0,[X1]  | STR W0,[X1]  ;
+ L0:          | L1:          ;
+ LDR W3,[X1]  | LDR W3,[X1]  ;
+exists (0:X2=0 /\ 0:X3=1 /\ 1:X2=1 /\ 1:X3=0)

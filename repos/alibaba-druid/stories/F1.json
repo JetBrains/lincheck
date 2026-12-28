@@ -1,0 +1,137 @@
+{
+  "finding": "F1",
+  "caption": "DruidDataSource with two physical connections h0 and h1, minIdle 0; h1 is borrowed, h0 is idle. Thread 1 shrinks the pool while thread 2 returns h1 and shrinks it too.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "shrink (destroy task or JMX)"
+    },
+    {
+      "id": "T2",
+      "name": "application, then shrink"
+    }
+  ],
+  "state": [
+    {
+      "key": "pool",
+      "label": "connections (idle)",
+      "kind": "array"
+    },
+    {
+      "key": "active",
+      "label": "in use",
+      "kind": "text"
+    },
+    {
+      "key": "evict",
+      "label": "evictConnections (shared field)",
+      "kind": "array"
+    },
+    {
+      "key": "t1count",
+      "label": "T1 evictCount (local)",
+      "kind": "value"
+    },
+    {
+      "key": "open",
+      "label": "open physical connections",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "pool": [
+      "h0",
+      null
+    ],
+    "active": "h1",
+    "evict": [
+      null
+    ],
+    "t1count": 0,
+    "open": "h0, h1"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "shrink()",
+      "action": "under the pool lock, lists h0 for closing and removes it from the pool, then releases the lock",
+      "src": "DruidDataSource.java:3143, 3163-3164, 3172",
+      "set": {
+        "pool": [
+          null,
+          null
+        ],
+        "evict": [
+          "h0"
+        ],
+        "t1count": 1
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "close()",
+      "action": "returns h1 to the pool",
+      "src": "DruidDataSource.java:2029, 2200",
+      "set": {
+        "pool": [
+          "h1",
+          null
+        ],
+        "active": "none"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "shrink()",
+      "action": "under the lock, lists h1 for closing in the same slot: h0 is overwritten and is now in no list and not in the pool",
+      "src": "DruidDataSource.java:3143, 3163-3164",
+      "set": {
+        "pool": [
+          null,
+          null
+        ],
+        "evict": [
+          "h1"
+        ]
+      },
+      "mark": "bad"
+    },
+    {
+      "thread": "T2",
+      "op": "shrink()",
+      "action": "closes evictConnections[0] = h1 and clears the shared array",
+      "src": "DruidDataSource.java:3177-3179, 3183",
+      "set": {
+        "evict": [
+          null
+        ],
+        "open": "h0"
+      },
+      "result": "ok"
+    },
+    {
+      "thread": "T1",
+      "op": "shrink()",
+      "action": "continues its close loop with its own evictCount = 1 and reads slot 0",
+      "src": "DruidDataSource.java:3176-3177",
+      "reads": "evictConnections[0] → null"
+    },
+    {
+      "thread": "T1",
+      "op": "shrink()",
+      "action": "calls getConnection() on null",
+      "src": "DruidDataSource.java:3178",
+      "result": "NullPointerException",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "leaked()",
+      "action": "open physical connections minus idle and in-use ones",
+      "reads": "open = 1 (h0), idle = 0, in use = 0",
+      "result": "1"
+    }
+  ],
+  "outcome": "One shrink threw NullPointerException and h0's physical connection stayed open outside the pool. In any sequential order both shrinks return normally and every removed connection is closed (leaked() = 0). The same overwrite makes the destroy thread's own job, DestroyTask.run(), throw when it is the first shrink (FindingShrinkDestroyTaskTest), and that ends DestroyConnectionThread."
+}

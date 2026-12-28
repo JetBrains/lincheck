@@ -1,0 +1,518 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/coroutines/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0, bufferedChannel.segmentSize=null
+HUNT_WARMUP tryReceive=null close=true tryReceive=closed
+HUNT_LITMUS cancelled send() vs tryReceive [JMM] warm-up on real threads: got=-1 undelivered=1 coroutine=2 failures=0
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS cancelled send() vs tryReceive [JMM] at most 5 executions: exhausted=false completed=5 in 10539 ms
+  outcomes={got=-1 undelivered=1 coroutine=2 failures=0=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 3
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1029.40
+#Events per event struct (avg) = 1207.00
+#Events in exec graph    (max) = 1047
+#Events in event struct  (max) = 1466
+#Events ratio (struct / graph) = 1.173
+HUNT_LITMUS cancelled send() vs tryReceive [JMM] => not exhausted: stopped by the time budget
+HUNT_PART ChannelRendezvousTest.JMM / litmus: cancelled send() vs tryReceive with onUndeliveredElement: PASS in 10589 ms
+HUNT_LITMUS suspended hasNext(): trySend vs close [JMM] warm-up on real threads: sent=1 received=7 coroutine=1 closed=1 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS suspended hasNext(): trySend vs close [JMM] at most 5 executions: exhausted=false completed=5 in 3040 ms
+  outcomes={sent=1 received=7 coroutine=1 closed=1 failures=0=2, sent=2 received=-2 coroutine=1 closed=1 failures=0=3}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 3
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1547.20
+#Events per event struct (avg) = 1672.00
+#Events in exec graph    (max) = 1850
+#Events in event struct  (max) = 2220
+#Events ratio (struct / graph) = 1.081
+HUNT_LITMUS suspended hasNext(): trySend vs close [JMM] => not exhausted: stopped by the time budget
+HUNT_PART ChannelRendezvousTest.JMM / litmus: suspended hasNext(), trySend vs close: PASS in 3061 ms
+HUNT_LITMUS suspended receive(): two trySend [JMM] warm-up on real threads: sent=10 received=7 coroutine=1 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS suspended receive(): two trySend [JMM] at most 5 executions: exhausted=true completed=4 in 879 ms
+  outcomes={sent=10 received=7 coroutine=1 failures=0=2, sent=01 received=8 coroutine=1 failures=0=2}
+  stats=#Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 358.00
+#Events per event struct (avg) = 402.25
+#Events in exec graph    (max) = 381
+#Events in event struct  (max) = 459
+#Events ratio (struct / graph) = 1.124
+HUNT_LITMUS suspended receive(): two trySend [JMM] => exhausted
+HUNT_PART ChannelRendezvousTest.JMM / litmus: suspended receive(), two trySend: PASS in 888 ms
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] warm-up on real threads: sent=0 received=-1 coroutine=0 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] at most 5 executions: exhausted=false completed=5 in 816 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 350.20
+#Events per event struct (avg) = 363.80
+#Events in exec graph    (max) = 355
+#Events in event struct  (max) = 373
+#Events ratio (struct / graph) = 1.039
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] at most 15 executions: exhausted=false completed=14 in 1158 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=14}
+  stats=#Total invocations   = 15         
+    #consistent      = 14    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 5
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 347.27
+#Events per event struct (avg) = 373.73
+#Events in exec graph    (max) = 361
+#Events in event struct  (max) = 401
+#Events ratio (struct / graph) = 1.076
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] at most 40 executions: exhausted=false completed=37 in 1161 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=37}
+  stats=#Total invocations   = 40         
+    #consistent      = 37    
+    #inconsistent    = 3
+    #blocked         = 0
+#Discarded early     = 12
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 2
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 350.53
+#Events per event struct (avg) = 384.80
+#Events in exec graph    (max) = 389
+#Events in event struct  (max) = 416
+#Events ratio (struct / graph) = 1.098
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] => not exhausted: stopped at the cap of 40 executions
+HUNT_PART ChannelRendezvousTest.JMM / litmus (sampled): hasNext()/next() vs trySend: PASS in 3157 ms
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] warm-up on real threads: sent=1 received=7 coroutine=1 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] at most 5 executions: exhausted=false completed=5 in 808 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 319.20
+#Events per event struct (avg) = 331.80
+#Events in exec graph    (max) = 324
+#Events in event struct  (max) = 341
+#Events ratio (struct / graph) = 1.039
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] at most 15 executions: exhausted=false completed=14 in 1232 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=14}
+  stats=#Total invocations   = 15         
+    #consistent      = 14    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 5
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 317.00
+#Events per event struct (avg) = 342.47
+#Events in exec graph    (max) = 330
+#Events in event struct  (max) = 369
+#Events ratio (struct / graph) = 1.080
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] at most 40 executions: exhausted=false completed=36 in 2065 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=36}
+  stats=#Total invocations   = 40         
+    #consistent      = 36    
+    #inconsistent    = 4
+    #blocked         = 0
+#Discarded early     = 11
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 2
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 323.50
+#Events per event struct (avg) = 355.60
+#Events in exec graph    (max) = 358
+#Events in event struct  (max) = 397
+#Events ratio (struct / graph) = 1.099
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] => not exhausted: stopped at the cap of 40 executions
+HUNT_PART ChannelRendezvousTest.JMM / litmus (sampled): receive() vs trySend: PASS in 4109 ms
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] warm-up on real threads: got=-1 coroutine=0 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] at most 5 executions: exhausted=false completed=5 in 964 ms
+  outcomes={got=7 coroutine=1 failures=0=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 341.80
+#Events per event struct (avg) = 354.40
+#Events in exec graph    (max) = 345
+#Events in event struct  (max) = 366
+#Events ratio (struct / graph) = 1.037
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] at most 15 executions: exhausted=false completed=14 in 1307 ms
+  outcomes={got=7 coroutine=1 failures=0=14}
+  stats=#Total invocations   = 15         
+    #consistent      = 14    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 5
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 338.80
+#Events per event struct (avg) = 364.27
+#Events in exec graph    (max) = 353
+#Events in event struct  (max) = 394
+#Events ratio (struct / graph) = 1.075
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] at most 40 executions: exhausted=false completed=36 in 2015 ms
+  outcomes={got=7 coroutine=1 failures=0=36}
+  stats=#Total invocations   = 40         
+    #consistent      = 36    
+    #inconsistent    = 4
+    #blocked         = 0
+#Discarded early     = 11
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 2
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 336.00
+#Events per event struct (avg) = 368.10
+#Events in exec graph    (max) = 355
+#Events in event struct  (max) = 403
+#Events ratio (struct / graph) = 1.096
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] => not exhausted: stopped at the cap of 40 executions
+HUNT_PART ChannelRendezvousTest.JMM / litmus (sampled): send() vs tryReceive: PASS in 4302 ms
+
+= Iteration 1 / 4 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| send(1)  | receive() |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] Expected to replay event with label [0, 46] Write(CancellableContinuationImpl@14::delegate, 15) but got Write(CancellableContinuationImpl@14::delegate, 47)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 46] Write(CancellableContinuationImpl@14::delegate, 15) but got Write(CancellableContinuationImpl@14::delegate, 47)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1368)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:695)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:691)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:742)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1480)
+		at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:762)
+		at kotlinx.coroutines.CancellableContinuationImpl.<init>(CancellableContinuationImpl.kt:31)
+		at kotlinx.coroutines.CancellableContinuationKt.getOrCreateCancellableContinuation(CancellableContinuation.kt:468)
+		at kotlinx.coroutines.channels.BufferedChannel.sendOnNoWaiterSuspend(BufferedChannel.kt:3189)
+		at kotlinx.coroutines.channels.BufferedChannel.send$suspendImpl(BufferedChannel.kt:127)
+		at kotlinx.coroutines.channels.BufferedChannel.send(BufferedChannel.kt)
+		at ChannelRendezvousTest.send(ChannelRendezvousTest.kt:247)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 47] Read^req(CancellableContinuationImpl@14::delegate) but got Freeze(CancellableContinuationImpl@14::delegate, CancellableContinuationImpl@14::context)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 47] Read^req(CancellableContinuationImpl@14::delegate) but got Freeze(CancellableContinuationImpl@14::delegate, CancellableContinuationImpl@14::context)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addFreezeEvent(EventStructure.kt:1417)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:105)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:974)
+		at kotlinx.coroutines.CancellableContinuationImpl.<init>(CancellableContinuationImpl.kt:30)
+		at kotlinx.coroutines.CancellableContinuationKt.getOrCreateCancellableContinuation(CancellableContinuation.kt:468)
+		at kotlinx.coroutines.channels.BufferedChannel.sendOnNoWaiterSuspend(BufferedChannel.kt:3189)
+		at kotlinx.coroutines.channels.BufferedChannel.send$suspendImpl(BufferedChannel.kt:127)
+		at kotlinx.coroutines.channels.BufferedChannel.send(BufferedChannel.kt)
+		at ChannelRendezvousTest.send(ChannelRendezvousTest.kt:247)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1794)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1023)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1547)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:559)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:479)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1794)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1023)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1303)
+		at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:529)
+		at org.jetbrains.kotlinx.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:457)
+		at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Expected to replay event with label [0, 47] Read^req(CancellableContinuationImpl@14::delegate) but got Freeze(CancellableContinuationImpl@14::delegate, CancellableContinuationImpl@14::context)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addFreezeEvent(EventStructure.kt:1417)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:105)
+	at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:974)
+	at kotlinx.coroutines.CancellableContinuationImpl.<init>(CancellableContinuationImpl.kt:30)
+	at kotlinx.coroutines.CancellableContinuationKt.getOrCreateCancellableContinuation(CancellableContinuation.kt:468)
+	at kotlinx.coroutines.channels.BufferedChannel.sendOnNoWaiterSuspend(BufferedChannel.kt:3189)
+	at kotlinx.coroutines.channels.BufferedChannel.send$suspendImpl(BufferedChannel.kt:127)
+	at kotlinx.coroutines.channels.BufferedChannel.send(BufferedChannel.kt)
+	at ChannelRendezvousTest.send(ChannelRendezvousTest.kt:247)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Expected to replay event with label [0, 47] Read^req(CancellableContinuationImpl@14::delegate) but got Freeze(CancellableContinuationImpl@14::delegate, CancellableContinuationImpl@14::context)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1024)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1036)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addFreezeEvent(EventStructure.kt:1417)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:105)
+	at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:974)
+	at kotlinx.coroutines.CancellableContinuationImpl.<init>(CancellableContinuationImpl.kt:30)
+	at kotlinx.coroutines.CancellableContinuationKt.getOrCreateCancellableContinuation(CancellableContinuation.kt:468)
+	at kotlinx.coroutines.channels.BufferedChannel.sendOnNoWaiterSuspend(BufferedChannel.kt:3189)
+	at kotlinx.coroutines.channels.BufferedChannel.send$suspendImpl(BufferedChannel.kt:127)
+	at kotlinx.coroutines.channels.BufferedChannel.send(BufferedChannel.kt)
+	at ChannelRendezvousTest.send(ChannelRendezvousTest.kt:247)
+	at org.jetbrains.kotlinx.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+HUNT_PART ChannelRendezvousTest.JMM / linearizability of send, receive, tryReceive, close (sampled): FAIL in 50019 ms: java.lang.AssertionError: Lincheck found a failure, see the report above
+---- FAILURE: jmm(ChannelRendezvousTest)
+java.lang.AssertionError: failed parts of ChannelRendezvousTest.JMM: [linearizability of send, receive, tryReceive, close (sampled)]
+	at HuntParts.finish(HuntSupport.kt:37)
+	at ChannelRendezvousTest.checkAll(Unknown Source)
+	at ChannelRendezvousTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ChannelRendezvousTest method=jmm status=FAIL millis=76352

@@ -1,0 +1,106 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------------------------- |
+|      Thread 1       |      Thread 2       |
+| ----------------------------------------- |
+| setLevelA(1)        |                     |
+| ----------------------------------------- |
+| setLevelA(1)        | setLevelA(1)        |
+| effectiveLevelABC() | effectiveLevelABC() |
+| ----------------------------------------- |
+| effectiveLevelABC() |                     |
+| ----------------------------------------- |
+
+
+= Scenario 2 / 8 =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| getLoggerABD()  |                |
+| -------------------------------- |
+| setLevelA(2)    | setLevelA(1)   |
+| getLoggerABD()  | getLoggerABD() |
+| -------------------------------- |
+| setLevelRoot(0) |                |
+| -------------------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------------------- |
+|    Thread 1     |      Thread 2       |
+| ------------------------------------- |
+| setLevelA(1)    |                     |
+| ------------------------------------- |
+| getLoggerABD()  | effectiveLevelABC() |
+| setLevelRoot(1) | getLoggerABD()      |
+| ------------------------------------- |
+| getLoggerABD()  |                     |
+| ------------------------------------- |
+
+
+= Scenario 4 / 8 =
+| ----------------------------------------- |
+|      Thread 1       |      Thread 2       |
+| ----------------------------------------- |
+| effectiveLevelABC() |                     |
+| ----------------------------------------- |
+| setLevelRoot(1)     | effectiveLevelABC() |
+| setLevelA(2)        | setLevelRoot(1)     |
+| ----------------------------------------- |
+| effectiveLevelABC() |                     |
+| ----------------------------------------- |
+
+
+= Scenario 5 / 8 =
+| ----------------------------------------- |
+|      Thread 1       |      Thread 2       |
+| ----------------------------------------- |
+| setLevelA(2)        |                     |
+| ----------------------------------------- |
+| getLoggerABD()      | effectiveLevelABC() |
+| effectiveLevelABC() | setLevelA(2)        |
+| ----------------------------------------- |
+| setLevelRoot(2)     |                     |
+| ----------------------------------------- |
+
+
+= Scenario 6 / 8 =
+| ------------------------------------ |
+|      Thread 1       |    Thread 2    |
+| ------------------------------------ |
+| effectiveLevelABC() |                |
+| ------------------------------------ |
+| getLoggerABD()      | getLoggerABD() |
+| setLevelA(1)        | setLevelA(1)   |
+| ------------------------------------ |
+| getLoggerABD()      |                |
+| ------------------------------------ |
+
+
+= Scenario 7 / 8 =
+| ----------------------------------------- |
+|      Thread 1       |      Thread 2       |
+| ----------------------------------------- |
+| effectiveLevelABC() |                     |
+| ----------------------------------------- |
+| setLevelA(1)        | effectiveLevelABC() |
+| setLevelRoot(1)     | setLevelRoot(1)     |
+| ----------------------------------------- |
+| setLevelA(1)        |                     |
+| ----------------------------------------- |
+
+
+= Scenario 8 / 8 =
+| ----------------------------------------- |
+|      Thread 1       |      Thread 2       |
+| ----------------------------------------- |
+| getLoggerABD()      |                     |
+| ----------------------------------------- |
+| setLevelA(1)        | effectiveLevelABC() |
+| getLoggerABD()      | setLevelRoot(2)     |
+| ----------------------------------------- |
+| effectiveLevelABC() |                     |
+| ----------------------------------------- |
+
+HUNT_RESULT class=LoggerLevelTest method=jmm status=PASS millis=47343

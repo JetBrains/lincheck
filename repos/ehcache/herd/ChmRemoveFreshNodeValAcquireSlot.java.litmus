@@ -1,0 +1,25 @@
+Java ChmRemoveFreshNodeValAcquireSlot
+
+{
+tbl = 1; slot = 0; lk = 0; val = 0;
+0:TBL=tbl; 0:SLOT=slot; 0:LK=lk; 0:VAL=val;
+1:TBL=tbl; 1:SLOT=slot; 1:VAL=val;
+}
+
+Thread0 {
+  int t = TBL.getVolatile();
+  int f = SLOT.getAcquire();
+  int l = LK.compareAndExchangeAcquire(0, 1);
+  int g = SLOT.getAcquire();
+  int v = VAL.getVolatile();
+}
+
+Thread1 {
+  int u = TBL.getVolatile();
+  int s = SLOT.get();
+  VAL.setVolatile(3);
+  int r = SLOT.compareAndExchange(0, 1);
+}
+
+exists
+(1:r=0 /\ 0:f=1 /\ 0:l=0 /\ 0:g=1 /\ 0:v=0)

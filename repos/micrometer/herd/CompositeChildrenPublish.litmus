@@ -1,0 +1,15 @@
+AArch64 CompositeChildrenPublish
+"Micrometer AbstractCompositeMeter.add (writer) vs CompositeCounter.increment (reader). Writer: CASAL childrenGuard; DMB ISHST of the last allocation (new IdentityHashMap and its table); plain STR of the value slot tab[i+1] in IdentityHashMap.put; plain STR of the new map into AbstractCompositeMeter.children; STLR childrenGuard=0. Reader: plain LDR of children, then the value slot through an address dependency (children -> table -> slot), stood for by the EOR."
+{
+val=0; children=0; guard=0;
+0:X1=children; 0:X2=val; 0:X4=guard;
+1:X1=children; 1:X2=val;
+0:X5=0; 0:X6=1; 0:X7=0;
+}
+ P0                 | P1                   ;
+ CASAL W5,W6,[X4]   | LDR W3,[X1]          ;
+ DMB ISHST          | EOR W7,W3,W3         ;
+ STR W6,[X2]        | LDR W8,[X2,W7,SXTW]  ;
+ STR W6,[X1]        |                      ;
+ STLR W7,[X4]       |                      ;
+exists (1:X3=1 /\ 1:X8=0)

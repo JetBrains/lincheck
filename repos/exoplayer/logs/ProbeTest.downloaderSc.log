@@ -1,0 +1,98 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+sc budget=1: 19037 ms; exhausted=false completed=0
+values={}
+exceptions={}
+
+#Total invocations   = 0         
+    #consistent      = 0    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 0.00
+#Events per event struct (avg) = 0.00
+#Events in exec graph    (max) = 0
+#Events in event struct  (max) = 0
+#Events ratio (struct / graph) = 0.000
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+sc budget=3: 9172 ms; exhausted=false completed=2
+values={returned|0=2}
+exceptions={}
+
+#Total invocations   = 2         
+    #consistent      = 2    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1071.00
+#Events per event struct (avg) = 1082.50
+#Events in exec graph    (max) = 1071
+#Events in event struct  (max) = 1088
+#Events ratio (struct / graph) = 1.011
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+sc budget=10: 48634 ms; exhausted=false completed=8
+values={returned|0=6, CancellationException|0=1, CancellationException|1=1}
+exceptions={}
+
+#Total invocations   = 8         
+    #consistent      = 8    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1076.00
+#Events per event struct (avg) = 1103.63
+#Events in exec graph    (max) = 1091
+#Events in event struct  (max) = 1148
+#Events ratio (struct / graph) = 1.026
+HUNT_RESULT class=ProbeTest method=downloaderSc status=PASS millis=77517

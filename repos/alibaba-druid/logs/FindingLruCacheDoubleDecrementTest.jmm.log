@@ -1,0 +1,18 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| put(2)    |          |
+| -------------------- |
+| remove(2) | put(3)   |
+| -------------------- |
+| put(4)    |          |
+| get(3)    |          |
+| size()    |          |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_RESULT class=FindingLruCacheDoubleDecrementTest method=jmm status=TIMEOUT millis=120000

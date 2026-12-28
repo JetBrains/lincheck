@@ -1,0 +1,46 @@
+{
+  "slug": "lucene",
+  "repo": "apache/lucene",
+  "artifacts": ["org.apache.lucene:lucene-core:10.6.1"],
+  "jdk": 21,
+  "notes": "lucene-core has a single relaxed access (BaseCompositeReader.numDocs.getOpaque, a benign cached int); everything else is volatile, atomics, monitors and locks, plus plain fields published through them. 18 of 18 hunt-* calls used (one lost to a wrong class name). Logs of first test versions are in out/logs/first-version/.",
+  "structures": [
+    {"fqn": "org.apache.lucene.util.hnsw.BlockingFloatHeap", "test": "tests/FindingBlockingFloatHeapPollTest.kt",
+     "operations": "offer(5); poll ∥ poll; size (custom)",
+     "classic": "FAIL", "sc": "FAIL", "jmm": "FAIL", "verdict": "CANDIDATE"},
+    {"fqn": "org.apache.lucene.util.hnsw.BlockingFloatHeap", "test": "tests/BlockingFloatHeapTest.kt",
+     "operations": "offer, offer(float[], 2), peek, size in parallel, poll from one thread at a time; first version 8 random x 1000 (classic PASS, sc and jmm TIMEOUT), final 3 random x 250",
+     "classic": "PASS (first version, 8 x 1000)", "sc": "TIMEOUT (first version); not run (final)", "jmm": "PASS (final, 3 x 250)", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.lucene.index.IndexReader", "test": "tests/IndexReaderClosedByChildTest.kt",
+     "operations": "MultiReader parent over a MultiReader child: closeChild, parentTryIncRef ∥ parentRefCount, useParent (storedFields -> ensureOpen), custom; the closedByChild flag published by refCount.addAndGet(0)",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.lucene.search.ReferenceManager", "test": "tests/ReferenceManagerTest.kt",
+     "operations": "search (acquire, ensureOpen, release), refresh (maybeRefreshBlocking, a new MultiReader per refresh), close; @Validate: only the current reader keeps a reference; 1 custom + 2 random x 200",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "TIMEOUT (custom scenario and random scenario 2 passed, timed out in random scenario 3)", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.lucene.util.hnsw.HnswConcurrentMergeBuilder", "test": "tests/HnswConcurrentMergeBuilderTest.kt",
+     "operations": "2 workers on one fixed-size OnHeapHnswGraph with HnswLock, 3 points, batch size 1: build (checks the graph: valid, duplicate-free neighbours, every node reachable from the entry node on every level) ∥ help (runs the task forked to the executor), custom, 60 invocations",
+     "classic": "not run", "sc": "not run", "jmm": "PASS (not covering: HnswCoverageProbeTest shows no explored execution ran a worker on the helper thread during build)", "verdict": "NO-FINDING"}
+  ],
+  "candidates": [
+    {"key": "F1",
+     "title": "BlockingFloatHeap.poll checks size > 0 before taking the lock: two concurrent polls of a one-element heap both return the element and leave size = -1",
+     "structure": "org.apache.lucene.util.hnsw.BlockingFloatHeap", "class": "BUG-SC",
+     "test": "tests/FindingBlockingFloatHeapPollTest.kt",
+     "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "poll() reads the plain field size outside the lock (BlockingFloatHeap.java:105) and only then locks (line 108); inside the lock it does not re-check. Both pollers pass the check with size = 1; the first removes 5.0 (lines 110-112, size 0); the second reads heap[1] = 5.0 again, copies the unused slot heap[0] into heap[1] (line 111) and decrements size to -1 (line 112). Results: offer(5): 5.0 | poll(): 5.0 ∥ poll(): 5.0 | size(): -1 under all three checkers. By the code, a later offer then writes into slot 0 (lines 152-153) and is lost to size()/poll().",
+     "contract": "poll: 'Removes and returns the head of the heap ... @throws IllegalStateException if the heap is empty' (BlockingFloatHeap.java:98-103); class: 'A blocking bounded min heap that stores floats' (line 23), every method guarded by its ReentrantLock, designed as the shared 'global queue of the highest similarities collected so far across all segments' (MultiLeafKnnCollector.java:36-37). No explicit 'thread-safe' sentence; @lucene.internal (line 29). Lucene-core 10.6.1 never calls poll.",
+     "herd": "not run (interleaving bug)",
+     "upstream": "known: apache/lucene#16033 'Data Race in BlockingFloatHeap' (open, 2026-05-05, found with VMLens); fix PR #16207 closed unmerged 2026-10-29; class removed from main by #15686 (merged 2026-02-09); unchanged in branch_10_6 and the 10.6.1 release",
+     "confidence": "high"}
+  ],
+  "tool_gaps": [
+    {"title": "L35: a @Validate function of a custom scenario without a post part runs without a join edge to the parallel threads; the validation read a reader's refCount 1 (stale, rf = initial write) and then 0 (hb frontier T1:280, the decrement is T1:291, no ThreadJoin event). Fixed in the test by adding a post part.",
+     "effect": "false failure", "test": "tests/ReferenceManagerTest.kt (first version; log out/logs/first-version/ReferenceManagerTest.jmm.log)"},
+    {"title": "L16: InfoStream.getDefault() is static synchronized; when the builder is created inside explore(), the monitor of InfoStream.class (not registered) gives NullPointerException in ObjectTrackerKt.getObjectNumber (EventStructureMonitorTracker.acquireMonitor)",
+     "effect": "crash", "test": "tests/HnswConcurrentMergeBuilderTest.kt (jmmCoverage; log out/logs/first-version/...jmmCoverage.log)"},
+    {"title": "L26: lock-heavy code is slow under sc/jmm: BlockingFloatHeap (one ReentrantLock) 8 x 1000 and ReferenceManager (ReentrantLock, monitors, CopyOnWriteArrayList) time out at 120 s; the first ReferenceManager sc run reported 'The execution has hung' with the thread dump inside EventStructure.createBacktrackingPoint (the checker, not the library)",
+     "effect": "hang", "test": "tests/BlockingFloatHeapTest.kt, tests/ReferenceManagerTest.kt"},
+    {"title": "Exploration coverage (with L27, no statistics on a pass): in 60 invocations of the concurrent HNSW build the experimental checker never explored an execution in which the helper thread's worker inserted nodes while build() ran (HnswCoverageProbeTest passed twice, polling once and up to 40 times), so the HnswConcurrentMergeBuilderTest pass does not cover concurrent insertion",
+     "effect": "false pass", "test": "tests/HnswConcurrentMergeBuilderTest.kt (HnswCoverageProbeTest)"}
+  ]
+}

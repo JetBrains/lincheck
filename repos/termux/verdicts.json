@@ -1,0 +1,13 @@
+{
+  "verdicts": [],
+  "tool_gaps": [
+    {
+      "title": "G1: sc ends with exhausted=true completed=0 on TerminalSession's MSG_NEW_INPUT protocol when the input reader can wait on a full ByteQueue (ToolGapLooperTest B5): ByteQueue.write's notify into an empty queue (ByteQueue.java:103) answers the same thread's later wait on the full queue (line 72), sc rejects that execution at the coherence phase and never produces the one where the wait blocks, so the whole exploration is lost",
+      "defect": "pitfall:thread woken by its own signal (canal G4)",
+      "genuine": true,
+      "test": "tests/ToolGapByteQueueSelfNotifyTest.kt",
+      "log": "out/verify-logs/com.termux.terminal.ToolGapByteQueueSelfNotifyTest.sc.log",
+      "notes": "Same root cause as canal's verified G4/G5; not in L01-L37. sc: a 10-line program (W: notify; while (!ready) wait / S: ready = true; notify) completes 0 of its 2 interleavings (control without W's notify: 2); B5 over the real ByteQueue 0 (4 explorations, all inconsistent at the coherence phase), over a copy of ByteQueue's monitor protocol 0, over the same copy without the writer's notify (no JVM-visible change: nobody waits on an empty queue) 94 completed, all 1,2,3|max=1. Even interleavings in which no thread waits are lost once the first exploration is cut. jmm accepts the self-read as a spurious wakeup: B5 completes 299 of a 300 budget with the expected outcome (out/verify-logs/com.termux.terminal.ToolGapByteQueueSelfNotifyTest.jmm.log), so the agent's jmm timeouts are the size of the exploration (L26 family), not this defect. The agent's C1 (5 executions) has the same cause. NewInputWakeupTest's sc pass (queue of 4, the reader never waits) is unaffected."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+Java UnsafeSizeSlotReadTwice
+
+{
+s = 0;
+0:S=s;
+1:S=s;
+}
+
+Thread0 {
+  S.setVolatile(1);
+}
+
+Thread1 {
+  int r1 = S.get();
+  int r2 = S.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

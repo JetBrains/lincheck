@@ -1,0 +1,31 @@
+{
+  "finding": "F1",
+  "caption": "DefaultPieceList with one piece, READY, and no subscriptions; T1 is the libtorrent event thread that finishes the piece, T2 the player's reading thread in TorrentInput.fillBuffer.",
+  "threads": [
+    {"id": "T1", "name": "libtorrent events"},
+    {"id": "T2", "name": "player (TorrentInput)"}
+  ],
+  "state": [
+    {"key": "state", "label": "states[0]", "kind": "value"},
+    {"key": "subs", "label": "subscriptions", "kind": "array"},
+    {"key": "player", "label": "player thread", "kind": "value"}
+  ],
+  "initial": {"state": "READY", "subs": [], "player": "running"},
+  "steps": [
+    {"thread": "T2", "op": "read()", "action": "checks whether the piece is finished before waiting for it",
+     "src": "TorrentInput.kt:140", "reads": "states[0] → READY"},
+    {"thread": "T2", "op": "read()", "action": "in the app: onWait(piece) runs updatePieceDeadlinesForSeek (lock, log, maybe new deadlines)",
+     "src": "TorrentInput.kt:142"},
+    {"thread": "T1", "op": "finish()", "action": "libtorrent reports the piece: the setter writes the plain array slot",
+     "src": "AnitorrentDownloadSession.kt:465, PieceList.kt:217", "set": {"state": "FINISHED"}},
+    {"thread": "T1", "op": "finish()", "action": "notifyPieceStateChanges reads the subscription list: it is empty, so no one is woken",
+     "src": "PieceList.kt:218, PieceSubscribable.kt:50-55", "reads": "subscriptions → []", "mark": "stale"},
+    {"thread": "T2", "op": "read()", "action": "awaitFinished adds its subscription with a CAS",
+     "src": "PieceList.kt:251, PieceSubscribable.kt:64", "set": {"subs": ["piece 0 → resume player"]}},
+    {"thread": "T2", "op": "read()", "action": "awaitFinished suspends without looking at the state; in the app runBlocking blocks the thread",
+     "src": "PieceList.kt:249, TorrentInput.kt:141", "set": {"player": "waiting"}, "result": "false (waits)"},
+    {"thread": "after", "op": "outcome()", "action": "the piece is finished and will not change again, so no notification will ever come",
+     "set": {"player": "waiting forever"}, "result": "state=FINISHED still waiting", "mark": "bad"}
+  ],
+  "outcome": "The player checked too early and subscribed too late: it waits for a piece that is already FINISHED. If the finish came first the player would not wait; if the subscription came first the finish would wake it."
+}

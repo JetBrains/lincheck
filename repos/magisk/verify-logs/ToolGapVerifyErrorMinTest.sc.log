@@ -1,0 +1,988 @@
+[0.330s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e6a44048}: ToolGapVerifyErrorMinTest.suite()>
+ thrown in interpreter method <{method} {0x000070ba2f4409d8} 'getMethod' '(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/lang/Class'>
+ at bci 49 for thread 0x000070baa40182a0 (main)
+[0.330s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e6a44048}: ToolGapVerifyErrorMinTest.suite()>
+ thrown in interpreter method <{method} {0x000070ba2b426170} 'hasSuiteMethod' '(Ljava/lang/Class;)Z' in 'org/junit/internal/builders/SuiteMethodBuilder'>
+ at bci 7 for thread 0x000070baa40182a0 (main)
+[0.330s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchMethodException" in method "hasSuiteMethod" at BCI: 14
+[0.365s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e6ae63a0}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.invokeInterface(java.lang.Object, java.lang.Object)'> (0x00000000e6ae63a0) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[0.366s][info][exceptions] Exception <a 'java/lang/IncompatibleClassChangeError'{0x00000000e6ae9c68}: Found class java.lang.Object, but interface was expected> (0x00000000e6ae9c68) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 826]
+for thread 0x000070baa40182a0
+[0.400s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e6980628}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial(java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object)'> (0x00000000e6980628) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[0.421s][info][exceptions] Exception <a 'java/lang/NoSuchFieldException'{0x00000000e69d0c18}: serialPersistentFields>
+ thrown in interpreter method <{method} {0x000070ba2f43fa28} 'getDeclaredField' '(Ljava/lang/String;)Ljava/lang/reflect/Field;' in 'java/lang/Class'>
+ at bci 45 for thread 0x000070baa40182a0 (main)
+[0.421s][info][exceptions] Exception <a 'java/lang/NoSuchFieldException'{0x00000000e69d0c18}: serialPersistentFields>
+ thrown in interpreter method <{method} {0x000070ba2b0b5b38} 'getDeclaredSerialFields' '(Ljava/lang/Class;)[Ljava/io/ObjectStreamField;' in 'java/io/ObjectStreamClass'>
+ at bci 6 for thread 0x000070baa40182a0 (main)
+[0.421s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchFieldException" in method "getDeclaredSerialFields" at BCI: 40
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69d6120}: org.junit.runner.Result$SerializedForm.writeObject(java.io.ObjectOutputStream)>
+ thrown in interpreter method <{method} {0x000070ba2f43f9d0} 'getDeclaredMethod' '(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/lang/Class'>
+ at bci 53 for thread 0x000070baa40182a0 (main)
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69d6120}: org.junit.runner.Result$SerializedForm.writeObject(java.io.ObjectOutputStream)>
+ thrown in interpreter method <{method} {0x000070ba2b0b5400} 'getPrivateMethod' '(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/io/ObjectStreamClass'>
+ at bci 3 for thread 0x000070baa40182a0 (main)
+[0.427s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchMethodException" in method "getPrivateMethod" at BCI: 52
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69d8eb0}: org.junit.runner.Result$SerializedForm.readObject(java.io.ObjectInputStream)>
+ thrown in interpreter method <{method} {0x000070ba2f43f9d0} 'getDeclaredMethod' '(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/lang/Class'>
+ at bci 53 for thread 0x000070baa40182a0 (main)
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69d8eb0}: org.junit.runner.Result$SerializedForm.readObject(java.io.ObjectInputStream)>
+ thrown in interpreter method <{method} {0x000070ba2b0b5400} 'getPrivateMethod' '(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/io/ObjectStreamClass'>
+ at bci 3 for thread 0x000070baa40182a0 (main)
+[0.427s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchMethodException" in method "getPrivateMethod" at BCI: 52
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69d94d8}: org.junit.runner.Result$SerializedForm.readObjectNoData()>
+ thrown in interpreter method <{method} {0x000070ba2f43f9d0} 'getDeclaredMethod' '(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/lang/Class'>
+ at bci 53 for thread 0x000070baa40182a0 (main)
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69d94d8}: org.junit.runner.Result$SerializedForm.readObjectNoData()>
+ thrown in interpreter method <{method} {0x000070ba2b0b5400} 'getPrivateMethod' '(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/io/ObjectStreamClass'>
+ at bci 3 for thread 0x000070baa40182a0 (main)
+[0.427s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchMethodException" in method "getPrivateMethod" at BCI: 52
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69d98e0}: org.junit.runner.Result$SerializedForm.writeReplace()>
+ thrown in interpreter method <{method} {0x000070ba2f43f9d0} 'getDeclaredMethod' '(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/lang/Class'>
+ at bci 53 for thread 0x000070baa40182a0 (main)
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69d98e0}: org.junit.runner.Result$SerializedForm.writeReplace()>
+ thrown in interpreter method <{method} {0x000070ba2b0b52d0} 'getInheritableMethod' '(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/io/ObjectStreamClass'>
+ at bci 15 for thread 0x000070baa40182a0 (main)
+[0.427s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchMethodException" in method "getInheritableMethod" at BCI: 23
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69d9ce0}: java.lang.Object.writeReplace()>
+ thrown in interpreter method <{method} {0x000070ba2f43f9d0} 'getDeclaredMethod' '(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/lang/Class'>
+ at bci 53 for thread 0x000070baa40182a0 (main)
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69d9ce0}: java.lang.Object.writeReplace()>
+ thrown in interpreter method <{method} {0x000070ba2b0b52d0} 'getInheritableMethod' '(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/io/ObjectStreamClass'>
+ at bci 15 for thread 0x000070baa40182a0 (main)
+[0.427s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchMethodException" in method "getInheritableMethod" at BCI: 23
+[0.427s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69da068}: org.junit.runner.Result$SerializedForm.readResolve()>
+ thrown in interpreter method <{method} {0x000070ba2f43f9d0} 'getDeclaredMethod' '(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/lang/Class'>
+ at bci 53 for thread 0x000070baa40182a0 (main)
+[0.428s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69da068}: org.junit.runner.Result$SerializedForm.readResolve()>
+ thrown in interpreter method <{method} {0x000070ba2b0b52d0} 'getInheritableMethod' '(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/io/ObjectStreamClass'>
+ at bci 15 for thread 0x000070baa40182a0 (main)
+[0.428s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchMethodException" in method "getInheritableMethod" at BCI: 23
+[0.428s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69da468}: java.lang.Object.readResolve()>
+ thrown in interpreter method <{method} {0x000070ba2f43f9d0} 'getDeclaredMethod' '(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/lang/Class'>
+ at bci 53 for thread 0x000070baa40182a0 (main)
+[0.428s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e69da468}: java.lang.Object.readResolve()>
+ thrown in interpreter method <{method} {0x000070ba2b0b52d0} 'getInheritableMethod' '(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/io/ObjectStreamClass'>
+ at bci 15 for thread 0x000070baa40182a0 (main)
+[0.428s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchMethodException" in method "getInheritableMethod" at BCI: 23
+[0.443s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e6823a40}: 'int java.lang.invoke.DirectMethodHandle$Holder.invokeStatic(java.lang.Object)'> (0x00000000e6823a40) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[0.501s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e6615808}: java.security.AccessController.reflected$doPrivileged(java.security.PrivilegedAction)>
+ thrown in interpreter method <{method} {0x000070ba2f43f9d0} 'getDeclaredMethod' '(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/lang/Class'>
+ at bci 53 for thread 0x000070baa40182a0 (main)
+[0.501s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e6615808}: java.security.AccessController.reflected$doPrivileged(java.security.PrivilegedAction)>
+ thrown in interpreter method <{method} {0x000070ba2f3d8908} 'findMethodForReflection' '(Ljava/lang/reflect/Method;)Ljava/lang/reflect/Method;' in 'jdk/internal/reflect/ReflectionFactory'>
+ at bci 32 for thread 0x000070baa40182a0 (main)
+[0.501s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchMethodException" in method "findMethodForReflection" at BCI: 36
+[0.511s][info][exceptions] Exception <a 'java/lang/IllegalStateException'{0x00000000e6645898}: The Byte Buddy agent is not loaded or this method is not called via the system class loader>
+ thrown in interpreter method <{method} {0x000070ba2b4e5058} 'getInstrumentation' '()Ljava/lang/instrument/Instrumentation;' in 'net/bytebuddy/agent/Installer'>
+ at bci 133 for thread 0x000070baa40182a0 (main)
+[0.511s][info][exceptions] Exception <a 'java/lang/reflect/InvocationTargetException'{0x00000000e6645e98}> (0x00000000e6645e98) 
+thrown [./src/hotspot/share/runtime/reflection.cpp, line 1126]
+for thread 0x000070baa40182a0
+[0.511s][info][exceptions] Exception <a 'java/lang/reflect/InvocationTargetException'{0x00000000e6645e98}>
+ thrown in interpreter method <{method} {0x000070ba2f1d6910} 'invoke0' '(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;' in 'jdk/internal/reflect/NativeMethodAccessorImpl'>
+ at bci 0 for thread 0x000070baa40182a0 (main)
+[0.511s][info][exceptions] Exception <a 'java/lang/reflect/InvocationTargetException'{0x00000000e6645e98}>
+ thrown in interpreter method <{method} {0x000070ba2f1d63e0} 'invoke' '(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;' in 'jdk/internal/reflect/NativeMethodAccessorImpl'>
+ at bci 133 for thread 0x000070baa40182a0 (main)
+[0.511s][info][exceptions] Exception <a 'java/lang/reflect/InvocationTargetException'{0x00000000e6645e98}>
+ thrown in interpreter method <{method} {0x000070ba2f1d62c0} 'invoke' '(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;' in 'jdk/internal/reflect/DelegatingMethodAccessorImpl'>
+ at bci 6 for thread 0x000070baa40182a0 (main)
+[0.511s][info][exceptions] Exception <a 'java/lang/reflect/InvocationTargetException'{0x00000000e6645e98}>
+ thrown in interpreter method <{method} {0x000070ba2f3d5a00} 'invoke' '(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;' in 'java/lang/reflect/Method'>
+ at bci 59 for thread 0x000070baa40182a0 (main)
+[0.511s][info][exceptions] Exception <a 'java/lang/reflect/InvocationTargetException'{0x00000000e6645e98}>
+ thrown in interpreter method <{method} {0x000070ba2b4dbf00} 'doGetInstrumentation' '()Ljava/lang/instrument/Instrumentation;' in 'net/bytebuddy/agent/ByteBuddyAgent'>
+ at bci 147 for thread 0x000070baa40182a0 (main)
+[0.511s][info][exceptions] Found matching handler for exception of type "java.lang.reflect.InvocationTargetException" in method "doGetInstrumentation" at BCI: 154
+[0.512s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e6647340}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.invokeStaticInit(java.lang.Object)'> (0x00000000e6647340) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[0.515s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e6651380}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.invokeStaticInit(java.lang.Object, java.lang.Object, long, java.lang.Object)'> (0x00000000e6651380) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[0.516s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e6657c88}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial(java.lang.Object, java.lang.Object, long)'> (0x00000000e6657c88) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[0.517s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e665bf78}: 'java.lang.Object java.lang.invoke.Invokers$Holder.linkToTargetMethod(java.lang.Object, long, java.lang.Object)'> (0x00000000e665bf78) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[0.539s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e66a00d0}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial(java.lang.Object, java.lang.Object, java.lang.Object, int)'> (0x00000000e66a00d0) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[0.543s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e66a44b0}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.invokeSpecial(java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, int)'> (0x00000000e66a44b0) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[0.545s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e66a8078}: 'java.lang.Object java.lang.invoke.Invokers$Holder.linkToTargetMethod(java.lang.Object, java.lang.Object, int, java.lang.Object)'> (0x00000000e66a8078) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[1.078s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e621ccf8}: 'int java.lang.invoke.DirectMethodHandle$Holder.invokeStaticInit(java.lang.Object)'> (0x00000000e621ccf8) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[1.110s][info][exceptions] Exception <a 'java/lang/LinkageError'{0x00000000e6148dc0}: loader 'app' attempted duplicate class definition for org.jetbrains.lincheck.util.LibsKt. (org.jetbrains.lincheck.util.LibsKt is in unnamed module of loader 'app')> (0x00000000e6148dc0) 
+thrown [./src/hotspot/share/classfile/systemDictionary.cpp, line 1724]
+for thread 0x000070baa40182a0
+[1.110s][info][exceptions] Exception <a 'java/lang/LinkageError'{0x00000000e6148dc0}: loader 'app' attempted duplicate class definition for org.jetbrains.lincheck.util.LibsKt. (org.jetbrains.lincheck.util.LibsKt is in unnamed module of loader 'app')>
+ thrown in interpreter method <{method} {0x000070ba2f010f30} 'defineClass' '(Ljava/lang/String;[BIILjava/security/ProtectionDomain;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at bci 27 for thread 0x000070baa40182a0 (main)
+[1.110s][info][exceptions] Exception <a 'java/lang/LinkageError'{0x00000000e6148dc0}: loader 'app' attempted duplicate class definition for org.jetbrains.lincheck.util.LibsKt. (org.jetbrains.lincheck.util.LibsKt is in unnamed module of loader 'app')>
+ thrown in interpreter method <{method} {0x000070ba2f439818} 'defineClass' '(Ljava/lang/String;[BIILjava/security/CodeSource;)Ljava/lang/Class;' in 'java/security/SecureClassLoader'>
+ at bci 12 for thread 0x000070baa40182a0 (main)
+[1.110s][info][exceptions] Exception <a 'java/lang/LinkageError'{0x00000000e6148dc0}: loader 'app' attempted duplicate class definition for org.jetbrains.lincheck.util.LibsKt. (org.jetbrains.lincheck.util.LibsKt is in unnamed module of loader 'app')>
+ thrown in interpreter method <{method} {0x000070ba2f43b100} 'defineClass' '(Ljava/lang/String;Ljdk/internal/loader/Resource;)Ljava/lang/Class;' in 'jdk/internal/loader/BuiltinClassLoader'>
+ at bci 117 for thread 0x000070baa40182a0 (main)
+[1.110s][info][exceptions] Exception <a 'java/lang/LinkageError'{0x00000000e6148dc0}: loader 'app' attempted duplicate class definition for org.jetbrains.lincheck.util.LibsKt. (org.jetbrains.lincheck.util.LibsKt is in unnamed module of loader 'app')>
+ thrown in interpreter method <{method} {0x000070ba2f43b520} 'findClassOnClassPathOrNull' '(Ljava/lang/String;)Ljava/lang/Class;' in 'jdk/internal/loader/BuiltinClassLoader'>
+ at bci 37 for thread 0x000070baa40182a0 (main)
+[1.110s][info][exceptions] Exception <a 'java/lang/LinkageError'{0x00000000e6148dc0}: loader 'app' attempted duplicate class definition for org.jetbrains.lincheck.util.LibsKt. (org.jetbrains.lincheck.util.LibsKt is in unnamed module of loader 'app')>
+ thrown in C1 compiled method <{method} {0x000070ba2f07b9c0} 'loadClassOrNull' '(Ljava/lang/String;Z)Ljava/lang/Class;' in 'jdk/internal/loader/BuiltinClassLoader'>
+ at PC0x000070ba8d4890a4 for thread 0x000070baa40182a0
+[1.110s][info][exceptions] Found catch-all handler for exception of type "java.lang.LinkageError" in method "loadClassOrNull" at BCI: 136
+[1.111s][info][exceptions] Thread 0x000070baa40182a0 continuing at PC 0x000070ba8d48926c for exception thrown at PC 0x000070ba8d4890a4
+[1.111s][info][exceptions] Exception <a 'java/lang/LinkageError'{0x00000000e6148dc0}: loader 'app' attempted duplicate class definition for org.jetbrains.lincheck.util.LibsKt. (org.jetbrains.lincheck.util.LibsKt is in unnamed module of loader 'app')>
+ thrown in C1 compiled method <{method} {0x000070ba2f079ca0} 'loadClass' '(Ljava/lang/String;Z)Ljava/lang/Class;' in 'jdk/internal/loader/ClassLoaders$AppClassLoader'>
+ at PC0x000070ba8d4938f4 for thread 0x000070baa40182a0
+[1.111s][info][exceptions] Thread 0x000070baa40182a0 continuing at PC 0x000070ba8d493b64 for exception thrown at PC 0x000070ba8d4938f4
+[1.111s][info][exceptions] Exception <a 'java/lang/LinkageError'{0x00000000e6148dc0}: loader 'app' attempted duplicate class definition for org.jetbrains.lincheck.util.LibsKt. (org.jetbrains.lincheck.util.LibsKt is in unnamed module of loader 'app')>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[1.111s][info][exceptions] Thread 0x000070baa40182a0 continuing at PC 0x000070ba8d492f90 for exception thrown at PC 0x000070ba8d492f44
+[1.946s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5e75e18}: kotlin.Any>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[1.946s][info][exceptions] Thread 0x000070baa40182a0 continuing at PC 0x000070ba8d492f90 for exception thrown at PC 0x000070ba8d492f44
+[1.946s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5e75e18}: kotlin.Any>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[1.946s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5e75e18}: kotlin.Any>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[1.946s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[1.946s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5e77f50}: kotlin.Any>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[1.946s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5e77f50}: kotlin.Any>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[1.946s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5e77f50}: kotlin.Any>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[1.946s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[2.028s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e5b38550}: java.lang.Class.reflected$getRecordComponents()>
+ thrown in interpreter method <{method} {0x000070ba2f43f9d0} 'getDeclaredMethod' '(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;' in 'java/lang/Class'>
+ at bci 53 for thread 0x000070baa40182a0 (main)
+[2.029s][info][exceptions] Exception <a 'java/lang/NoSuchMethodException'{0x00000000e5b38550}: java.lang.Class.reflected$getRecordComponents()>
+ thrown in interpreter method <{method} {0x000070ba2f3d8908} 'findMethodForReflection' '(Ljava/lang/reflect/Method;)Ljava/lang/reflect/Method;' in 'jdk/internal/reflect/ReflectionFactory'>
+ at bci 32 for thread 0x000070baa40182a0 (main)
+[2.029s][info][exceptions] Found matching handler for exception of type "java.lang.NoSuchMethodException" in method "findMethodForReflection" at BCI: 36
+[2.690s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e47a6340}: 'java.lang.Object java.lang.invoke.Invokers$Holder.invokeExact_MT(java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object)'> (0x00000000e47a6340) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[2.736s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46a9f30}: kotlin.Int>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[2.736s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46a9f30}: kotlin.Int>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[2.736s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46a9f30}: kotlin.Int>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[2.736s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[2.736s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46ab760}: kotlin.Int>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[2.736s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46ab760}: kotlin.Int>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[2.736s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46ab760}: kotlin.Int>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[2.736s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[2.748s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46bfd20}: kotlin.Array>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[2.748s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46bfd20}: kotlin.Array>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[2.748s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46bfd20}: kotlin.Array>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[2.748s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[2.748s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46c1558}: kotlin.Array>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[2.748s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46c1558}: kotlin.Array>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[2.748s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e46c1558}: kotlin.Array>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[2.748s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[2.804s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6da98a0}: kotlin.Boolean>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[2.804s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6da98a0}: kotlin.Boolean>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[2.804s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6da98a0}: kotlin.Boolean>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[2.804s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[2.805s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6dab0d8}: kotlin.Boolean>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[2.805s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6dab0d8}: kotlin.Boolean>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[2.805s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6dab0d8}: kotlin.Boolean>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[2.805s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[2.812s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6dc1198}: kotlin.Throwable>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[2.812s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6dc1198}: kotlin.Throwable>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[2.812s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6dc1198}: kotlin.Throwable>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[2.812s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[2.812s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6dc2a18}: kotlin.Throwable>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[2.812s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6dc2a18}: kotlin.Throwable>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[2.812s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e6dc2a18}: kotlin.Throwable>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[2.812s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[3.150s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5d5ad98}: kotlin.String>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[3.150s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5d5ad98}: kotlin.String>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[3.150s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5d5ad98}: kotlin.String>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[3.150s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[3.150s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5d5c5d0}: kotlin.String>
+ thrown in C1 compiled method <{method} {0x000070ba2f00a0e0} 'loadClass' '(Ljava/lang/String;)Ljava/lang/Class;' in 'java/lang/ClassLoader'>
+ at PC0x000070ba8d492f44 for thread 0x000070baa40182a0
+[3.156s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5d5c5d0}: kotlin.String>
+ thrown in interpreter method <{method} {0x000070ba2f442700} 'forName' '(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;' in 'java/lang/Class'>
+ at bci 43 for thread 0x000070baa40182a0 (main)
+[3.156s][info][exceptions] Exception <a 'java/lang/ClassNotFoundException'{0x00000000e5d5c5d0}: kotlin.String>
+ thrown in interpreter method <{method} {0x000070ba2b9f63d8} 'tryLoadClass' '(Ljava/lang/ClassLoader;Ljava/lang/String;)Ljava/lang/Class;' in 'kotlin/reflect/jvm/internal/impl/descriptors/runtime/components/ReflectJavaClassFinderKt'>
+ at bci 16 for thread 0x000070baa40182a0 (main)
+[3.156s][info][exceptions] Found matching handler for exception of type "java.lang.ClassNotFoundException" in method "tryLoadClass" at BCI: 23
+[3.336s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e5825080}: 'java.lang.Object java.lang.invoke.Invokers$Holder.linkToTargetMethod(java.lang.Object, int, java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object)'> (0x00000000e5825080) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[3.570s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e4eadf60}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.invokeStatic(java.lang.Object, java.lang.Object, int, java.lang.Object)'> (0x00000000e4eadf60) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[3.845s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e4ca7728}: 'void java.lang.invoke.DirectMethodHandle$Holder.invokeStatic(java.lang.Object, java.lang.Object, int)'> (0x00000000e4ca7728) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[3.855s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e4cadb50}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial(java.lang.Object, java.lang.Object, int)'> (0x00000000e4cadb50) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[4.013s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e471a138}: 'int java.lang.invoke.DirectMethodHandle$Holder.invokeStaticInit(java.lang.Object, java.lang.Object, java.lang.Object)'> (0x00000000e471a138) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[4.021s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e4734008}: 'int java.lang.invoke.DirectMethodHandle$Holder.invokeStatic(java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object)'> (0x00000000e4734008) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[4.055s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e46b9868}: 'long java.lang.invoke.DirectMethodHandle$Holder.invokeStatic(java.lang.Object, java.lang.Object, java.lang.Object)'> (0x00000000e46b9868) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[4.147s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e40a4340}: 'int java.lang.invoke.DirectMethodHandle$Holder.invokeStaticInit(java.lang.Object, java.lang.Object)'> (0x00000000e40a4340) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa45f1c90
+[4.529s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e3c1ba48}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial(java.lang.Object, long)'> (0x00000000e3c1ba48) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa45f1c90
+[4.661s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3b85f10}: Bad local variable type
+Exception Details:
+  Location:
+    VeUseLinesReturn.f(Ljava/lang/String;)Ljava/lang/String; @1199: aload
+  Reason:
+    Type top (current frame, locals[10]) is not assignable to reference type
+  Current Frame:
+    bci: @1199
+    flags: { }
+    locals: { 'VeUseLinesReturn', 'java/lang/String', top, top, 'java/io/File', 'sun/nio/ch/lincheck/ThreadDescriptor', 'sun/nio/ch/lincheck/ResultInterceptor', 'java/nio/charset/Charset', 'java/nio/charset/Charset', integer, top, top, top, top, top, top, top, top, top, top, top, 'java/lang/Throwable' }
+    stack: { }
+  Bytecode:
+    0000000: 2b12 12b8 0018 b800 959d 0006 a700 0bb8
+    0000010: 009b 12aa b800 aebb 001a 592b b800 b111
+    0000020: 0080 1018 2bb8 00b5 b800 959d 0009 b700
+    0000030: 1da7 0013 4e4d 2c2d b700 1db8 009b 2c12
+    0000040: aab8 00a1 3a04 b800 b111 0081 1019 1904
+    0000050: b800 b8b8 00b1 3a05 1905 b800 bc3a 0619
+    0000060: 0510 6c01 1013 1906 b800 c019 06b8 00c4
+    0000070: 9d00 09b2 0023 a700 0b19 06b8 00c8 c000
+    0000080: 613a 0719 0719 0510 6c01 1013 1907 1906
+    0000090: b800 cc3a 08b8 00b1 106d 101a 1908 b800
+    00000a0: b803 3609 b800 b110 6e10 1b15 09bb 00ce
+    00000b0: 5a5f b700 d0b8 00b8 b800 959d 0006 a700
+    00000c0: 0fb8 009b 106f 1105 1001 b800 d319 043a
+    00000d0: 0a11 2000 360b 190a 3a0c b800 959d 0006
+    00000e0: a700 0bb8 009b 12d5 b800 aebb 0025 59b8
+    00000f0: 0095 9d00 06a7 000b b800 9b12 d7b8 00ae
+    0000100: bb00 2759 190c b800 959d 0009 b700 2aa7
+    0000110: 0018 3a0e 3a0d 190d 190e b700 2ab8 009b
+    0000120: 190d 12d7 b800 a1c0 002c 1908 b800 b110
+    0000130: 7010 1a19 08b8 00b5 b800 959d 0009 b700
+    0000140: 2fa7 001c 3a10 3a11 3a0f 190f 1911 1910
+    0000150: b700 2fb8 009b 190f 12d5 b800 a1c0 0031
+    0000160: 3a0c 190c c100 3399 000b 190c c000 33a7
+    0000170: 0041 b800 959d 0006 a700 0bb8 009b 12d9
+    0000180: b800 aebb 0033 5919 0c15 0bb8 0095 9d00
+    0000190: 09b7 0036 a700 1c36 133a 143a 1219 1219
+    00001a0: 1415 13b7 0036 b800 9b19 1212 d9b8 00a1
+    00001b0: c000 383a 0a01 3a0b 0019 0ac0 0033 3a0c
+    00001c0: b800 b110 7110 1c19 0cb8 00b8 0336 15b8
+    00001d0: 00b1 1072 101d 1515 bb00 ce5a 5fb7 00d0
+    00001e0: b800 b819 0cb8 00b1 1073 101c 190c b800
+    00001f0: b53a 1604 bd00 0459 0319 1653 3a17 b800
+    0000200: b13a 1819 18b8 00bc 3a19 1918 1074 1105
+    0000210: 1101 1917 1919 b800 dd19 19b8 00c4 9d00
+    0000220: 0b19 16b8 003e a700 0b19 19b8 00c8 c000
+    0000230: 63a7 0015 3a1a 1918 1105 1101 1917 191a
+    0000240: 1919 b800 e1bf 3a1b 1918 1105 1101 1917
+    0000250: 191b 1919 b800 e559 191b a600 0957 191b
+    0000260: a700 06c0 0063 3a1c b800 b110 7510 1e19
+    0000270: 1cb8 00b8 0336 1db8 00b1 1100 8210 2315
+    0000280: 1dbb 00ce 5a5f b700 d0b8 00b8 191c b800
+    0000290: b111 0083 101e 191c b800 b53a 1e04 bd00
+    00002a0: 0459 0319 1e53 3a1f b800 b13a 2019 20b8
+    00002b0: 00bc 3a21 1920 1100 8411 0512 0119 1f19
+    00002c0: 21b8 00dd 1921 b800 c49d 000b 191e b800
+    00002d0: 44a7 0008 1921 b800 c8a7 0015 3a22 1920
+    00002e0: 1105 1201 191f 1922 1921 b800 e1bf 3a23
+    00002f0: 1920 1105 1201 191f 1923 1921 b800 e5c0
+    0000300: 0046 3a24 b800 b111 0085 1024 1924 b800
+    0000310: b819 24b8 00b1 1100 8610 2419 24b8 00b5
+    0000320: 5959 c700 12b8 0095 9900 0cb8 009b 1105
+    0000330: 10b8 00e9 c600 a3b8 0095 9d00 06a7 000c
+    0000340: b800 9b11 0510 b800 e9a7 001b b800 959d
+    0000350: 0006 a700 1159 3a25 b800 9b11 0510 1925
+    0000360: b800 edbf 3a26 190a 190b 3a27 3a28 05bd
+    0000370: 0004 5903 1928 5359 0419 2753 3a29 b800
+    0000380: b13a 2a19 2ab8 00bc 3a2b 192a 1100 8711
+    0000390: 0513 0119 2919 2bb8 00dd 192b b800 c49d
+    00003a0: 000d 1928 1927 b800 4ca7 0009 192b b800
+    00003b0: c857 a700 153a 2c19 2a11 0513 0119 2919
+    00003c0: 2c19 2bb8 00e1 bf19 2a11 0513 0119 2919
+    00003d0: 2bb8 00f1 1926 b0b8 0095 9d00 06a7 0010
+    00003e0: b800 9b11 0088 1105 1001 b800 d357 00b8
+    00003f0: 00b1 3a2d 192d b800 bc3a 2e19 2d11 0089
+    0000400: 0110 1519 2eb8 00c0 192e b800 c49d 0009
+    0000410: b200 52a7 000b 192e b800 c8c0 004e 3a2f
+    0000420: 192f 192d 1100 8901 1015 192f 192e b800
+    0000430: cc3a 0c19 0a19 0b3a 303a 3105 bd00 0459
+    0000440: 0319 3153 5904 1930 533a 32b8 00b1 3a33
+    0000450: 1933 b800 bc3a 3419 3311 008a 1105 1301
+    0000460: 1932 1934 b800 dd19 34b8 00c4 9d00 0d19
+    0000470: 3119 30b8 004c a700 0919 34b8 00c8 57a7
+    0000480: 0015 3a35 1933 1105 1301 1932 1935 1934
+    0000490: b800 e1bf 1933 1105 1301 1932 1934 b800
+    00004a0: f1a7 007f 3a15 1915 3a0b 1915 bf3a 1519
+    00004b0: 0a19 0b3a 363a 3705 bd00 0459 0319 3753
+    00004c0: 5904 1936 533a 38b8 00b1 3a39 1939 b800
+    00004d0: bc3a 3a19 3911 008a 1105 1301 1938 193a
+    00004e0: b800 dd19 3ab8 00c4 9d00 0d19 3719 36b8
+    00004f0: 004c a700 0919 3ab8 00c8 57a7 0015 3a3b
+    0000500: 1939 1105 1301 1938 193b 193a b800 e1bf
+    0000510: 1939 1105 1301 1938 193a b800 f119 15bf
+    0000520: 00b8 0095 9d00 06a7 000c b800 9b11 0510
+    0000530: b800 e9a7 001b b800 959d 0006 a700 1159
+    0000540: 3a3c b800 9b11 0510 193c b800 edbf 01b0
+    0000550:                                        
+  Exception Handler Table:
+    bci [1197, 1199] => handler: 1197
+    bci [1188, 1197] => handler: 1197
+    bci [708, 729] => handler: 732
+    bci [537, 561] => handler: 564
+    bci [922, 946] => handler: 949
+    bci [1127, 1151] => handler: 1154
+    bci [1251, 1275] => handler: 1278
+    bci [983, 1075] => handler: 1188
+    bci [983, 1075] => handler: 1197
+    bci [983, 1334] => handler: 1334
+    bci [440, 870] => handler: 1188
+    bci [440, 870] => handler: 1197
+    bci [184, 844] => handler: 844
+  Stackmap Table:
+    same_frame(@15)
+    same_frame(@23)
+    full_frame(@52,{Object[#2],Object[#70]},{Uninitialized[#23],Uninitialized[#23],Object[#70]})
+    same_locals_1_stack_item_frame(@68,Object[#26])
+    full_frame(@121,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243]},{})
+    same_locals_1_stack_item_frame(@129,Object[#97])
+    append_frame(@193,Object[#97],Object[#97],Integer)
+    same_frame(@205)
+    append_frame(@227,Object[#26],Integer,Object[#26])
+    same_frame(@235)
+    full_frame(@248,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#235],Uninitialized[#235]})
+    full_frame(@256,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#235],Uninitialized[#235]})
+    full_frame(@274,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#235],Uninitialized[#235],Uninitialized[#256],Uninitialized[#256],Object[#26]})
+    full_frame(@295,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#235],Uninitialized[#235],Object[#39]})
+    full_frame(@324,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#235],Uninitialized[#235],Object[#44],Object[#97]})
+    same_locals_1_stack_item_frame(@349,Object[#37])
+    full_frame(@370,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#26],Integer,Object[#49]},{})
+    same_frame(@379)
+    same_frame(@387)
+    full_frame(@407,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#26],Integer,Object[#49]},{Uninitialized[#387],Uninitialized[#387],Object[#49],Integer})
+    same_locals_1_stack_item_frame(@432,Object[#51])
+    full_frame(@553,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243]},{})
+    same_locals_1_stack_item_frame(@561,Object[#99])
+    same_locals_1_stack_item_frame(@564,Object[#16])
+    same_locals_1_stack_item_frame(@582,Object[#99])
+    full_frame(@611,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243],Top,Object[#99]},{Object[#4]})
+    same_locals_1_stack_item_frame(@614,Object[#99])
+    full_frame(@724,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243],Top,Object[#99],Object[#99],Integer,Object[#99],Object[#245],Object[#151],Object[#243]},{})
+    same_locals_1_stack_item_frame(@729,Object[#4])
+    same_locals_1_stack_item_frame(@732,Object[#16])
+    same_locals_1_stack_item_frame(@750,Object[#4])
+    full_frame(@820,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243],Top,Object[#99],Object[#99],Integer,Object[#99],Object[#245],Object[#151],Object[#243],Top,Object[#4],Object[#70]},{Object[#70],Object[#70]})
+    same_locals_1_stack_item_frame(@832,Object[#70])
+    same_locals_1_stack_item_frame(@841,Object[#70])
+    full_frame(@844,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer},{Object[#16]})
+    same_locals_1_stack_item_frame(@853,Object[#16])
+    same_locals_1_stack_item_frame(@867,Object[#16])
+    full_frame(@868,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243],Top,Object[#99],Object[#99],Integer,Object[#99],Object[#245],Object[#151],Object[#243],Top,Object[#4],Object[#70]},{Object[#70]})
+    full_frame(@940,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243],Top,Object[#99],Object[#99],Integer,Object[#99],Object[#245],Object[#151],Object[#243],Top,Object[#4],Object[#70],Top,Object[#70],Null,Object[#56],Object[#245],Object[#151],Object[#243]},{})
+    same_frame(@946)
+    same_locals_1_stack_item_frame(@949,Object[#16])
+    same_frame(@967)
+    full_frame(@983,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243],Top,Object[#99],Object[#99],Integer,Object[#99],Object[#245],Object[#151],Object[#243],Top,Object[#4],Object[#70]},{Object[#70]})
+    same_locals_1_stack_item_frame(@992,Object[#70])
+    same_locals_1_stack_item_frame(@1005,Object[#70])
+    full_frame(@1046,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243],Top,Object[#99],Object[#99],Integer,Object[#99],Object[#245],Object[#151],Object[#243],Top,Object[#4],Object[#70],Top,Top,Top,Top,Top,Top,Top,Top,Object[#151],Object[#243]},{})
+    same_locals_1_stack_item_frame(@1054,Object[#78])
+    full_frame(@1145,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#78],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243],Top,Object[#99],Object[#99],Integer,Object[#99],Object[#245],Object[#151],Object[#243],Top,Object[#4],Object[#70],Top,Top,Top,Top,Top,Top,Top,Top,Object[#151],Object[#243],Object[#78],Null,Object[#56],Object[#245],Object[#151],Object[#243]},{})
+    same_frame(@1151)
+    same_locals_1_stack_item_frame(@1154,Object[#16])
+    same_frame(@1172)
+    full_frame(@1188,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer},{Object[#16]})
+    same_locals_1_stack_item_frame(@1197,Object[#16])
+    full_frame(@1269,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Object[#16],Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Object[#245],Object[#151],Object[#243]},{})
+    same_frame(@1275)
+    same_locals_1_stack_item_frame(@1278,Object[#16])
+    same_frame(@1296)
+    full_frame(@1312,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#78],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243],Top,Object[#99],Object[#99],Integer,Object[#99],Object[#245],Object[#151],Object[#243],Top,Object[#4],Object[#70],Top,Top,Top,Top,Top,Top,Top,Top,Object[#151],Object[#243],Object[#78],Null,Object[#56],Object[#245],Object[#151],Object[#243]},{})
+    same_frame(@1322)
+    same_frame(@1331)
+    full_frame(@1334,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer},{Object[#16]})
+    same_locals_1_stack_item_frame(@1343,Object[#16])
+    same_locals_1_stack_item_frame(@1357,Object[#16])
+    full_frame(@1358,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#151],Object[#243],Object[#97],Object[#97],Integer,Object[#56],Null,Object[#78],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#245],Object[#151],Object[#243],Top,Object[#99],Object[#99],Integer,Object[#99],Object[#245],Object[#151],Object[#243],Top,Object[#4],Object[#70],Top,Top,Top,Top,Top,Top,Top,Top,Object[#151],Object[#243],Object[#78],Null,Object[#56],Object[#245],Object[#151],Object[#243]},{})
+> (0x00000000e3b85f10) 
+thrown [./src/hotspot/share/classfile/verifier.cpp, line 272]
+for thread 0x000070baa45f1c90
+[4.662s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3b861e0}> (0x00000000e3b861e0) 
+thrown [./src/hotspot/share/prims/jni.cpp, line 516]
+for thread 0x000070baa45f1c90
+[4.662s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3b861e0}> (0x00000000e3b861e0) 
+thrown [./src/hotspot/share/prims/jni.cpp, line 516]
+for thread 0x000070baa45f1c90
+[4.662s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3b861e0}>
+ thrown in interpreter method <{method} {0x000070ba2b161100} 'retransformClasses0' '(J[Ljava/lang/Class;)V' in 'sun/instrument/InstrumentationImpl'>
+ at bci 0 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[4.662s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3b861e0}>
+ thrown in interpreter method <{method} {0x000070ba2b1600a0} 'retransformClasses' '([Ljava/lang/Class;)V' in 'sun/instrument/InstrumentationImpl'>
+ at bci 29 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[4.662s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3b861e0}>
+ thrown in interpreter method <{method} {0x000070ba2b4cd348} 'retransformClasses' '(Ljava/util/List;)V' in 'org/jetbrains/lincheck/jvm/agent/LincheckInstrumentation'>
+ at bci 213 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[4.662s][info][exceptions] Found catch-all handler for exception of type "java.lang.VerifyError" in method "retransformClasses" at BCI: 232
+[4.662s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3b861e0}>
+ thrown in interpreter method <{method} {0x000070ba2b4cd348} 'retransformClasses' '(Ljava/util/List;)V' in 'org/jetbrains/lincheck/jvm/agent/LincheckInstrumentation'>
+ at bci 241 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[4.662s][info][exceptions] Found matching handler for exception of type "java.lang.VerifyError" in method "retransformClasses" at BCI: 242
+[WARN] Failed to retransform classes in batch of size 2, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1313)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at ToolGapVerifyErrorMinTestKt.touchAll(ToolGapVerifyErrorMinTest.kt:86)
+		at ToolGapVerifyErrorMinTestKt.access$touchAll(ToolGapVerifyErrorMinTest.kt:1)
+		at ToolGapVerifyErrorMinTest.sc$lambda$0(ToolGapVerifyErrorMinTest.kt:94)
+		at org.jetbrains.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:46)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[4.822s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3a9ac58}: Bad local variable type
+Exception Details:
+  Location:
+    VeUseLinesElvisReturn.f(Ljava/lang/String;)Ljava/lang/Integer; @1138: aload
+  Reason:
+    Type top (current frame, locals[10]) is not assignable to reference type
+  Current Frame:
+    bci: @1138
+    flags: { }
+    locals: { 'VeUseLinesElvisReturn', 'java/lang/String', top, top, 'java/io/File', 'sun/nio/ch/lincheck/ThreadDescriptor', 'sun/nio/ch/lincheck/ResultInterceptor', 'java/nio/charset/Charset', 'java/nio/charset/Charset', integer, top, top, top, top, top, top, top, top, top, top, top, 'java/lang/Throwable' }
+    stack: { }
+  Bytecode:
+    0000000: 2b12 12b8 0018 b800 999d 0006 a700 0bb8
+    0000010: 009f 12ae b800 b2bb 001a 592b b800 b511
+    0000020: 0091 1018 2bb8 00b9 b800 999d 0009 b700
+    0000030: 1da7 0013 4e4d 2c2d b700 1db8 009f 2c12
+    0000040: aeb8 00a5 3a04 b800 b511 0092 1019 1904
+    0000050: b800 bcb8 00b5 3a05 1905 b800 c03a 0619
+    0000060: 0510 6c01 1013 1906 b800 c419 06b8 00c8
+    0000070: 9d00 09b2 0023 a700 0b19 06b8 00cc c000
+    0000080: 663a 0719 0719 0510 6c01 1013 1907 1906
+    0000090: b800 d03a 08b8 00b5 106d 101a 1908 b800
+    00000a0: bc03 3609 b800 b510 6e10 1b15 09bb 0052
+    00000b0: 5a5f b700 d2b8 00bc b800 999d 0006 a700
+    00000c0: 0fb8 009f 106f 1105 1001 b800 d519 043a
+    00000d0: 0a11 2000 360b 190a 3a0c b800 999d 0006
+    00000e0: a700 0bb8 009f 12d7 b800 b2bb 0025 59b8
+    00000f0: 0099 9d00 06a7 000b b800 9f12 d9b8 00b2
+    0000100: bb00 2759 190c b800 999d 0009 b700 2aa7
+    0000110: 0018 3a0e 3a0d 190d 190e b700 2ab8 009f
+    0000120: 190d 12d9 b800 a5c0 002c 1908 b800 b510
+    0000130: 7010 1a19 08b8 00b9 b800 999d 0009 b700
+    0000140: 2fa7 001c 3a10 3a11 3a0f 190f 1911 1910
+    0000150: b700 2fb8 009f 190f 12d7 b800 a5c0 0031
+    0000160: 3a0c 190c c100 3399 000b 190c c000 33a7
+    0000170: 0041 b800 999d 0006 a700 0bb8 009f 12db
+    0000180: b800 b2bb 0033 5919 0c15 0bb8 0099 9d00
+    0000190: 09b7 0036 a700 1c36 133a 143a 1219 1219
+    00001a0: 1415 13b7 0036 b800 9f19 1212 dbb8 00a5
+    00001b0: c000 383a 0a01 3a0b 0019 0ac0 0033 3a0c
+    00001c0: b800 b510 7110 1c19 0cb8 00bc 0336 15b8
+    00001d0: 00b5 1072 101d 1515 bb00 525a 5fb7 00d2
+    00001e0: b800 bc19 0cb8 00b5 1073 101c 190c b800
+    00001f0: b93a 1604 bd00 0459 0319 1653 3a17 b800
+    0000200: b53a 1819 18b8 00c0 3a19 1918 1074 1105
+    0000210: 1101 1917 1919 b800 df19 19b8 00c8 9d00
+    0000220: 0b19 16b8 003e a700 0b19 19b8 00cc c000
+    0000230: 68a7 0015 3a1a 1918 1105 1101 1917 191a
+    0000240: 1919 b800 e3bf 3a1b 1918 1105 1101 1917
+    0000250: 191b 1919 b800 e759 191b a600 0957 191b
+    0000260: a700 06c0 0068 3a1c b800 b510 7510 1e19
+    0000270: 1cb8 00bc 0336 1db8 00b5 1100 9310 2715
+    0000280: 1dbb 0052 5a5f b700 d2b8 00bc 191c b800
+    0000290: b511 0094 101e 191c b800 b93a 1e04 bd00
+    00002a0: 0459 0319 1e53 3a1f b800 b53a 2019 20b8
+    00002b0: 00c0 3a21 1920 1100 9511 0512 0119 1f19
+    00002c0: 21b8 00df 1921 b800 c89d 000b 191e b800
+    00002d0: 44a7 0008 1921 b800 cca7 0015 3a22 1920
+    00002e0: 1105 1201 191f 1922 1921 b800 e3bf 3a23
+    00002f0: 1920 1105 1201 191f 1923 1921 b800 e7c0
+    0000300: 0046 5959 c600 12b8 0099 9900 0cb8 009f
+    0000310: 1105 10b8 00eb c700 a557 01b8 0099 9d00
+    0000320: 06a7 000c b800 9f11 0510 b800 eba7 001b
+    0000330: b800 999d 0006 a700 1159 3a24 b800 9f11
+    0000340: 0510 1924 b800 efbf 3a25 190a 190b 3a26
+    0000350: 3a27 05bd 0004 5903 1927 5359 0419 2653
+    0000360: 3a28 b800 b53a 2919 29b8 00c0 3a2a 1929
+    0000370: 1100 9611 0513 0119 2819 2ab8 00df 192a
+    0000380: b800 c89d 000d 1927 1926 b800 4ca7 0009
+    0000390: 192a b800 cc57 a700 153a 2b19 2911 0513
+    00003a0: 0119 2819 2b19 2ab8 00e3 bf19 2911 0513
+    00003b0: 0119 2819 2ab8 00f3 1925 b0b8 0099 9d00
+    00003c0: 06a7 0010 b800 9f11 0097 1105 1001 b800
+    00003d0: d53a 2cb8 00b5 1100 9810 2419 2cb8 00bc
+    00003e0: 192c b800 b511 0099 1024 192c b800 b9b6
+    00003f0: 0050 360c 190a 190b 3a2d 3a2e 05bd 0004
+    0000400: 5903 192e 5359 0419 2d53 3a2f b800 b53a
+    0000410: 3019 30b8 00c0 3a31 1930 1100 8a11 0513
+    0000420: 0119 2f19 31b8 00df 1931 b800 c89d 000d
+    0000430: 192e 192d b800 4ca7 0009 1931 b800 cc57
+    0000440: a700 153a 3219 3011 0513 0119 2f19 3219
+    0000450: 31b8 00e3 bf19 3011 0513 0119 2f19 31b8
+    0000460: 00f3 150c a700 7f3a 1519 153a 0b19 15bf
+    0000470: 3a15 190a 190b 3a33 3a34 05bd 0004 5903
+    0000480: 1934 5359 0419 3353 3a35 b800 b53a 3619
+    0000490: 36b8 00c0 3a37 1936 1100 8a11 0513 0119
+    00004a0: 3519 37b8 00df 1937 b800 c89d 000d 1934
+    00004b0: 1933 b800 4ca7 0009 1937 b800 cc57 a700
+    00004c0: 153a 3819 3611 0513 0119 3519 3819 37b8
+    00004d0: 00e3 bf19 3611 0513 0119 3519 37b8 00f3
+    00004e0: 1915 bf00 b800 999d 0006 a700 0cb8 009f
+    00004f0: 1105 10b8 00eb a700 1bb8 0099 9d00 06a7
+    0000500: 0011 593a 39b8 009f 1105 1019 39b8 00ef
+    0000510: bf36 3ab8 00b5 1100 9a10 2815 3abb 0052
+    0000520: 5a5f b700 d2b8 00bc 153a b800 b511 009b
+    0000530: 1028 153a bb00 525a 5fb7 00d2 b800 b9b8
+    0000540: 0056 b0                                
+  Exception Handler Table:
+    bci [1136, 1138] => handler: 1136
+    bci [1127, 1136] => handler: 1136
+    bci [708, 729] => handler: 732
+    bci [537, 561] => handler: 564
+    bci [894, 918] => handler: 921
+    bci [1064, 1088] => handler: 1091
+    bci [1190, 1214] => handler: 1217
+    bci [955, 1012] => handler: 1127
+    bci [955, 1012] => handler: 1136
+    bci [955, 1273] => handler: 1273
+    bci [440, 842] => handler: 1127
+    bci [440, 842] => handler: 1136
+    bci [184, 816] => handler: 816
+  Stackmap Table:
+    same_frame(@15)
+    same_frame(@23)
+    full_frame(@52,{Object[#2],Object[#70]},{Uninitialized[#23],Uninitialized[#23],Object[#70]})
+    same_locals_1_stack_item_frame(@68,Object[#26])
+    full_frame(@121,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245]},{})
+    same_locals_1_stack_item_frame(@129,Object[#102])
+    append_frame(@193,Object[#102],Object[#102],Integer)
+    same_frame(@205)
+    append_frame(@227,Object[#26],Integer,Object[#26])
+    same_frame(@235)
+    full_frame(@248,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#235],Uninitialized[#235]})
+    full_frame(@256,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#235],Uninitialized[#235]})
+    full_frame(@274,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#235],Uninitialized[#235],Uninitialized[#256],Uninitialized[#256],Object[#26]})
+    full_frame(@295,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#235],Uninitialized[#235],Object[#39]})
+    full_frame(@324,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#235],Uninitialized[#235],Object[#44],Object[#102]})
+    same_locals_1_stack_item_frame(@349,Object[#37])
+    full_frame(@370,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#26],Integer,Object[#49]},{})
+    same_frame(@379)
+    same_frame(@387)
+    full_frame(@407,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#26],Integer,Object[#49]},{Uninitialized[#387],Uninitialized[#387],Object[#49],Integer})
+    same_locals_1_stack_item_frame(@432,Object[#51])
+    full_frame(@553,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#247],Object[#155],Object[#245]},{})
+    same_locals_1_stack_item_frame(@561,Object[#104])
+    same_locals_1_stack_item_frame(@564,Object[#16])
+    same_locals_1_stack_item_frame(@582,Object[#104])
+    full_frame(@611,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#247],Object[#155],Object[#245],Top,Object[#104]},{Object[#4]})
+    same_locals_1_stack_item_frame(@614,Object[#104])
+    full_frame(@724,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#247],Object[#155],Object[#245],Top,Object[#104],Object[#104],Integer,Object[#104],Object[#247],Object[#155],Object[#245]},{})
+    same_locals_1_stack_item_frame(@729,Object[#4])
+    same_locals_1_stack_item_frame(@732,Object[#16])
+    same_locals_1_stack_item_frame(@750,Object[#4])
+    full_frame(@790,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#247],Object[#155],Object[#245],Top,Object[#104],Object[#104],Integer,Object[#104],Object[#247],Object[#155],Object[#245],Top,Object[#4]},{Object[#70],Object[#70]})
+    same_locals_1_stack_item_frame(@804,Null)
+    same_locals_1_stack_item_frame(@813,Null)
+    full_frame(@816,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer},{Object[#16]})
+    same_locals_1_stack_item_frame(@825,Object[#16])
+    same_locals_1_stack_item_frame(@839,Object[#16])
+    full_frame(@840,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#247],Object[#155],Object[#245],Top,Object[#104],Object[#104],Integer,Object[#104],Object[#247],Object[#155],Object[#245],Top,Object[#4]},{Null})
+    full_frame(@912,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#247],Object[#155],Object[#245],Top,Object[#104],Object[#104],Integer,Object[#104],Object[#247],Object[#155],Object[#245],Top,Object[#4],Top,Null,Null,Object[#56],Object[#247],Object[#155],Object[#245]},{})
+    same_frame(@918)
+    same_locals_1_stack_item_frame(@921,Object[#16])
+    same_frame(@939)
+    full_frame(@955,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#247],Object[#155],Object[#245],Top,Object[#104],Object[#104],Integer,Object[#104],Object[#247],Object[#155],Object[#245],Top,Object[#4]},{Object[#70]})
+    same_locals_1_stack_item_frame(@964,Object[#70])
+    same_locals_1_stack_item_frame(@977,Object[#70])
+    full_frame(@1082,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#56],Null,Integer,Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#247],Object[#155],Object[#245],Top,Object[#104],Object[#104],Integer,Object[#104],Object[#247],Object[#155],Object[#245],Top,Object[#4],Top,Top,Top,Top,Top,Top,Top,Top,Object[#70],Null,Object[#56],Object[#247],Object[#155],Object[#245]},{})
+    same_frame(@1088)
+    same_locals_1_stack_item_frame(@1091,Object[#16])
+    same_frame(@1109)
+    full_frame(@1127,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer},{Object[#16]})
+    same_locals_1_stack_item_frame(@1136,Object[#16])
+    full_frame(@1208,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Object[#16],Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Object[#247],Object[#155],Object[#245]},{})
+    same_frame(@1214)
+    same_locals_1_stack_item_frame(@1217,Object[#16])
+    same_frame(@1235)
+    full_frame(@1251,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#56],Null,Integer,Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#247],Object[#155],Object[#245],Top,Object[#104],Object[#104],Integer,Object[#104],Object[#247],Object[#155],Object[#245],Top,Object[#4],Top,Top,Top,Top,Top,Top,Top,Top,Object[#70],Null,Object[#56],Object[#247],Object[#155],Object[#245]},{Integer})
+    same_locals_1_stack_item_frame(@1261,Integer)
+    same_locals_1_stack_item_frame(@1270,Integer)
+    full_frame(@1273,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer},{Object[#16]})
+    same_locals_1_stack_item_frame(@1282,Object[#16])
+    same_locals_1_stack_item_frame(@1296,Object[#16])
+    full_frame(@1297,{Object[#2],Object[#70],Top,Top,Object[#26],Object[#155],Object[#245],Object[#102],Object[#102],Integer,Object[#56],Null,Integer,Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#247],Object[#155],Object[#245],Top,Object[#104],Object[#104],Integer,Object[#104],Object[#247],Object[#155],Object[#245],Top,Object[#4],Top,Top,Top,Top,Top,Top,Top,Top,Object[#70],Null,Object[#56],Object[#247],Object[#155],Object[#245]},{Integer})
+> (0x00000000e3a9ac58) 
+thrown [./src/hotspot/share/classfile/verifier.cpp, line 272]
+for thread 0x000070baa45f1c90
+[4.824s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3a9af28}> (0x00000000e3a9af28) 
+thrown [./src/hotspot/share/prims/jni.cpp, line 516]
+for thread 0x000070baa45f1c90
+[4.824s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3a9af28}> (0x00000000e3a9af28) 
+thrown [./src/hotspot/share/prims/jni.cpp, line 516]
+for thread 0x000070baa45f1c90
+[4.824s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3a9af28}>
+ thrown in interpreter method <{method} {0x000070ba2b161100} 'retransformClasses0' '(J[Ljava/lang/Class;)V' in 'sun/instrument/InstrumentationImpl'>
+ at bci 0 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[4.824s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3a9af28}>
+ thrown in interpreter method <{method} {0x000070ba2b1600a0} 'retransformClasses' '([Ljava/lang/Class;)V' in 'sun/instrument/InstrumentationImpl'>
+ at bci 29 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[4.824s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3a9af28}>
+ thrown in interpreter method <{method} {0x000070ba2b4cd348} 'retransformClasses' '(Ljava/util/List;)V' in 'org/jetbrains/lincheck/jvm/agent/LincheckInstrumentation'>
+ at bci 213 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[4.824s][info][exceptions] Found catch-all handler for exception of type "java.lang.VerifyError" in method "retransformClasses" at BCI: 232
+[4.824s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3a9af28}>
+ thrown in interpreter method <{method} {0x000070ba2b4cd348} 'retransformClasses' '(Ljava/util/List;)V' in 'org/jetbrains/lincheck/jvm/agent/LincheckInstrumentation'>
+ at bci 241 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[4.824s][info][exceptions] Found matching handler for exception of type "java.lang.VerifyError" in method "retransformClasses" at BCI: 242
+[WARN] Failed to retransform classes in batch of size 2, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1313)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at ToolGapVerifyErrorMinTestKt.touchAll(ToolGapVerifyErrorMinTest.kt:86)
+		at ToolGapVerifyErrorMinTestKt.access$touchAll(ToolGapVerifyErrorMinTest.kt:1)
+		at ToolGapVerifyErrorMinTest.sc$lambda$0(ToolGapVerifyErrorMinTest.kt:94)
+		at org.jetbrains.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:46)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[5.012s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3855558}: Bad local variable type
+Exception Details:
+  Location:
+    VeLoopUseLinesElvisReturn.f(Ljava/lang/String;)Ljava/lang/Integer; @1362: aload
+  Reason:
+    Type top (current frame, locals[11]) is not assignable to reference type
+  Current Frame:
+    bci: @1362
+    flags: { }
+    locals: { 'VeLoopUseLinesElvisReturn', 'java/lang/String', integer, top, top, 'java/io/File', 'sun/nio/ch/lincheck/ThreadDescriptor', 'sun/nio/ch/lincheck/ResultInterceptor', 'java/nio/charset/Charset', 'java/nio/charset/Charset', integer, top, top, top, top, top, top, top, top, top, top, top, 'java/lang/Throwable', top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, top, 'java/lang/Throwable' }
+    stack: { }
+  Bytecode:
+    0000000: 2b12 12b8 0018 033d b800 ba11 00a2 1028
+    0000010: 1cbb 0058 5a5f b700 bcb8 00c0 063d b800
+    0000020: ba11 00a2 1028 1cbb 0058 5a5f b700 bcb8
+    0000030: 00c0 b800 ba11 00a3 03b8 00c4 1cb8 00ba
+    0000040: 1100 a410 281c bb00 585a 5fb7 00bc b800
+    0000050: c704 a405 a2b8 00a4 9d00 06a7 000b b800
+    0000060: aa12 c9b8 00cd bb00 1a59 2bb8 00ba 1100
+    0000070: a510 182b b800 c7b8 00a4 9d00 09b7 001d
+    0000080: a700 153a 044e 2d19 04b7 001d b800 aa2d
+    0000090: 12c9 b800 b03a 05b8 00ba 1100 a610 1919
+    00000a0: 05b8 00c0 b800 ba3a 0619 06b8 00d1 3a07
+    00000b0: 1906 1100 a701 1013 1907 b800 d519 07b8
+    00000c0: 00d9 9d00 09b2 0023 a700 0b19 07b8 00dd
+    00000d0: c000 6c3a 0819 0819 0611 00a7 0110 1319
+    00000e0: 0819 07b8 00e1 3a09 b800 ba11 00a8 101a
+    00000f0: 1909 b800 c003 360a b800 ba11 00a9 101b
+    0000100: 150a bb00 585a 5fb7 00bc b800 c0b8 00a4
+    0000110: 9d00 06a7 0010 b800 aa11 00aa 1105 1001
+    0000120: b800 e419 053a 0b11 2000 360c 190b 3a0d
+    0000130: b800 a49d 0006 a700 0bb8 00aa 12e6 b800
+    0000140: cdbb 0025 59b8 00a4 9d00 06a7 000b b800
+    0000150: aa12 e8b8 00cd bb00 2759 190d b800 a49d
+    0000160: 0009 b700 2aa7 0018 3a0f 3a0e 190e 190f
+    0000170: b700 2ab8 00aa 190e 12e8 b800 b0c0 002c
+    0000180: 1909 b800 ba11 00ab 101a 1909 b800 c7b8
+    0000190: 00a4 9d00 09b7 002f a700 1c3a 113a 123a
+    00001a0: 1019 1019 1219 11b7 002f b800 aa19 1012
+    00001b0: e6b8 00b0 c000 313a 0d19 0dc1 0033 9900
+    00001c0: 0b19 0dc0 0033 a700 41b8 00a4 9d00 06a7
+    00001d0: 000b b800 aa12 eab8 00cd bb00 3359 190d
+    00001e0: 150c b800 a49d 0009 b700 36a7 001c 3614
+    00001f0: 3a15 3a13 1913 1915 1514 b700 36b8 00aa
+    0000200: 1913 12ea b800 b0c0 0038 3a0b 013a 0c00
+    0000210: 190b c000 333a 0db8 00ba 1100 ac10 1c19
+    0000220: 0db8 00c0 0336 16b8 00ba 1100 ad10 1d15
+    0000230: 16bb 0058 5a5f b700 bcb8 00c0 190d b800
+    0000240: ba11 00ae 101c 190d b800 c73a 1704 bd00
+    0000250: 0459 0319 1753 3a18 b800 ba3a 1919 19b8
+    0000260: 00d1 3a1a 1919 1100 af11 0511 0119 1819
+    0000270: 1ab8 00ee 191a b800 d99d 000b 1917 b800
+    0000280: 3ea7 000b 191a b800 ddc0 006e a700 153a
+    0000290: 1b19 1911 0511 0119 1819 1b19 1ab8 00f2
+    00002a0: bf3a 1c19 1911 0511 0119 1819 1c19 1ab8
+    00002b0: 00f6 5919 1ca6 0009 5719 1ca7 0006 c000
+    00002c0: 6e3a 1db8 00ba 1100 b010 1e19 1db8 00c0
+    00002d0: 0336 1eb8 00ba 1100 b110 2b15 1ebb 0058
+    00002e0: 5a5f b700 bcb8 00c0 191d b800 ba11 00b2
+    00002f0: 101e 191d b800 c73a 1f04 bd00 0459 0319
+    0000300: 1f53 3a20 b800 ba3a 2119 21b8 00d1 3a22
+    0000310: 1921 1100 b311 0512 0119 2019 22b8 00ee
+    0000320: 1922 b800 d99d 000b 191f b800 44a7 0008
+    0000330: 1922 b800 dda7 0015 3a23 1921 1105 1201
+    0000340: 1920 1923 1922 b800 f2bf 3a24 1921 1105
+    0000350: 1201 1920 1924 1922 b800 f6c0 0046 5959
+    0000360: c600 12b8 00a4 9900 0cb8 00aa 1105 10b8
+    0000370: 00fa c700 b1b8 00ba 1100 b203 0103 b800
+    0000380: fe57 01b8 00a4 9d00 06a7 000c b800 aa11
+    0000390: 0510 b800 faa7 001b b800 a49d 0006 a700
+    00003a0: 1159 3a25 b800 aa11 0510 1925 b801 02bf
+    00003b0: 3a26 190b 190c 3a27 3a28 05bd 0004 5903
+    00003c0: 1928 5359 0419 2753 3a29 b800 ba3a 2a19
+    00003d0: 2ab8 00d1 3a2b 192a 1100 b411 0513 0119
+    00003e0: 2919 2bb8 00ee 192b b800 d99d 000d 1928
+    00003f0: 1927 b800 4ca7 0009 192b b800 dd57 a700
+    0000400: 153a 2c19 2a11 0513 0119 2919 2c19 2bb8
+    0000410: 00f2 bf19 2a11 0513 0119 2919 2bb8 0106
+    0000420: 1926 b0b8 00a4 9d00 06a7 0010 b800 aa11
+    0000430: 00b5 1105 1001 b800 e43a 2db8 00ba 1100
+    0000440: b610 2419 2db8 00c0 192d b800 ba11 00b7
+    0000450: 1024 192d b800 c7b6 0050 3db8 00ba 1100
+    0000460: b710 281c bb00 585a 5fb7 00bc b800 c000
+    0000470: b800 ba3a 2e19 2eb8 00d1 3a2f 192e 1100
+    0000480: b801 1015 192f b800 d519 2fb8 00d9 9d00
+    0000490: 09b2 0056 a700 0b19 2fb8 00dd c000 523a
+    00004a0: 3019 3019 2e11 00b8 0110 1519 3019 2fb8
+    00004b0: 00e1 3a0d 190b 190c 3a31 3a32 05bd 0004
+    00004c0: 5903 1932 5359 0419 3153 3a33 b800 ba3a
+    00004d0: 3419 34b8 00d1 3a35 1934 1100 b911 0513
+    00004e0: 0119 3319 35b8 00ee 1935 b800 d99d 000d
+    00004f0: 1932 1931 b800 4ca7 0009 1935 b800 dd57
+    0000500: a700 153a 3619 3411 0513 0119 3319 3619
+    0000510: 35b8 00f2 bf19 3411 0513 0119 3319 35b8
+    0000520: 0106 a700 a13a 37b8 00ba 1100 ba03 1937
+    0000530: 04b8 00fe 1937 3a16 1916 3a0c 1916 bf3a
+    0000540: 38b8 00ba 1100 ba03 1938 04b8 00fe 1938
+    0000550: 3a16 190b 190c 3a39 3a3a 05bd 0004 5903
+    0000560: 193a 5359 0419 3953 3a3b b800 ba3a 3c19
+    0000570: 3cb8 00d1 3a3d 193c 1100 b911 0513 0119
+    0000580: 3b19 3db8 00ee 193d b800 d99d 000d 193a
+    0000590: 1939 b800 4ca7 0009 193d b800 dd57 a700
+    00005a0: 153a 3e19 3c11 0513 0119 3b19 3e19 3db8
+    00005b0: 00f2 bf19 3c11 0513 0119 3b19 3db8 0106
+    00005c0: 1916 bf00 b800 a49d 0006 a700 0cb8 00aa
+    00005d0: 1105 10b8 00fa a700 1bb8 00a4 9d00 06a7
+    00005e0: 0011 593a 3fb8 00aa 1105 1019 3fb8 0102
+    00005f0: bfa7 fa41 b800 ba11 00bb 0301 03b8 00fe
+    0000600: 1cb8 00ba 1100 bb10 281c bb00 585a 5fb7
+    0000610: 00bc b800 c7b8 005c b0                 
+  Exception Handler Table:
+    bci [1343, 1362] => handler: 1343
+    bci [800, 821] => handler: 824
+    bci [628, 652] => handler: 655
+    bci [998, 1022] => handler: 1025
+    bci [1256, 1280] => handler: 1283
+    bci [1414, 1438] => handler: 1441
+    bci [1317, 1343] => handler: 1343
+    bci [1059, 1204] => handler: 1317
+    bci [1059, 1204] => handler: 1343
+    bci [527, 946] => handler: 1317
+    bci [527, 946] => handler: 1343
+    bci [1059, 1497] => handler: 1497
+    bci [269, 920] => handler: 920
+  Stackmap Table:
+    append_frame(@50,Integer)
+    same_frame(@94)
+    same_frame(@102)
+    full_frame(@131,{Object[#2],Object[#70],Integer},{Uninitialized[#102],Uninitialized[#102],Object[#70]})
+    same_locals_1_stack_item_frame(@149,Object[#26])
+    full_frame(@203,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264]},{})
+    same_locals_1_stack_item_frame(@211,Object[#108])
+    append_frame(@278,Object[#108],Object[#108],Integer)
+    same_frame(@291)
+    append_frame(@313,Object[#26],Integer,Object[#26])
+    same_frame(@321)
+    full_frame(@334,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#321],Uninitialized[#321]})
+    full_frame(@342,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#321],Uninitialized[#321]})
+    full_frame(@360,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#321],Uninitialized[#321],Uninitialized[#342],Uninitialized[#342],Object[#26]})
+    full_frame(@381,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#321],Uninitialized[#321],Object[#39]})
+    full_frame(@411,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#26],Integer,Object[#26]},{Uninitialized[#321],Uninitialized[#321],Object[#44],Object[#108]})
+    same_locals_1_stack_item_frame(@436,Object[#37])
+    full_frame(@457,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#26],Integer,Object[#49]},{})
+    same_frame(@466)
+    same_frame(@474)
+    full_frame(@494,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#26],Integer,Object[#49]},{Uninitialized[#474],Uninitialized[#474],Object[#49],Integer})
+    same_locals_1_stack_item_frame(@519,Object[#51])
+    full_frame(@644,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264]},{})
+    same_locals_1_stack_item_frame(@652,Object[#110])
+    same_locals_1_stack_item_frame(@655,Object[#16])
+    same_locals_1_stack_item_frame(@673,Object[#110])
+    full_frame(@702,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264],Top,Object[#110]},{Object[#4]})
+    same_locals_1_stack_item_frame(@705,Object[#110])
+    full_frame(@816,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264],Top,Object[#110],Object[#110],Integer,Object[#110],Object[#266],Object[#166],Object[#264]},{})
+    same_locals_1_stack_item_frame(@821,Object[#4])
+    same_locals_1_stack_item_frame(@824,Object[#16])
+    same_locals_1_stack_item_frame(@842,Object[#4])
+    full_frame(@882,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264],Top,Object[#110],Object[#110],Integer,Object[#110],Object[#266],Object[#166],Object[#264],Top,Object[#4]},{Object[#70],Object[#70]})
+    same_locals_1_stack_item_frame(@908,Null)
+    same_locals_1_stack_item_frame(@917,Null)
+    full_frame(@920,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer},{Object[#16]})
+    same_locals_1_stack_item_frame(@929,Object[#16])
+    same_locals_1_stack_item_frame(@943,Object[#16])
+    full_frame(@944,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264],Top,Object[#110],Object[#110],Integer,Object[#110],Object[#266],Object[#166],Object[#264],Top,Object[#4]},{Null})
+    full_frame(@1016,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264],Top,Object[#110],Object[#110],Integer,Object[#110],Object[#266],Object[#166],Object[#264],Top,Object[#4],Top,Null,Null,Object[#56],Object[#266],Object[#166],Object[#264]},{})
+    same_frame(@1022)
+    same_locals_1_stack_item_frame(@1025,Object[#16])
+    same_frame(@1043)
+    full_frame(@1059,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264],Top,Object[#110],Object[#110],Integer,Object[#110],Object[#266],Object[#166],Object[#264],Top,Object[#4]},{Object[#70]})
+    same_locals_1_stack_item_frame(@1068,Object[#70])
+    same_locals_1_stack_item_frame(@1081,Object[#70])
+    full_frame(@1175,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#51],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264],Top,Object[#110],Object[#110],Integer,Object[#110],Object[#266],Object[#166],Object[#264],Top,Object[#4],Top,Top,Top,Top,Top,Top,Top,Top,Object[#70],Object[#166],Object[#264]},{})
+    same_locals_1_stack_item_frame(@1183,Object[#82])
+    full_frame(@1274,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#82],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264],Top,Object[#110],Object[#110],Integer,Object[#110],Object[#266],Object[#166],Object[#264],Top,Object[#4],Top,Top,Top,Top,Top,Top,Top,Top,Object[#70],Object[#166],Object[#264],Object[#82],Null,Object[#56],Object[#266],Object[#166],Object[#264]},{})
+    same_frame(@1280)
+    same_locals_1_stack_item_frame(@1283,Object[#16])
+    same_frame(@1301)
+    full_frame(@1317,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer},{Object[#16]})
+    same_locals_1_stack_item_frame(@1343,Object[#16])
+    full_frame(@1432,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Object[#16],Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Top,Object[#16],Top,Top,Object[#266],Object[#166],Object[#264]},{})
+    same_frame(@1438)
+    same_locals_1_stack_item_frame(@1441,Object[#16])
+    same_frame(@1459)
+    full_frame(@1475,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#82],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264],Top,Object[#110],Object[#110],Integer,Object[#110],Object[#266],Object[#166],Object[#264],Top,Object[#4],Top,Top,Top,Top,Top,Top,Top,Top,Object[#70],Object[#166],Object[#264],Object[#82],Null,Object[#56],Object[#266],Object[#166],Object[#264]},{})
+    same_frame(@1485)
+    same_frame(@1494)
+    full_frame(@1497,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer},{Object[#16]})
+    same_locals_1_stack_item_frame(@1506,Object[#16])
+    same_locals_1_stack_item_frame(@1520,Object[#16])
+    full_frame(@1521,{Object[#2],Object[#70],Integer,Top,Top,Object[#26],Object[#166],Object[#264],Object[#108],Object[#108],Integer,Object[#56],Null,Object[#82],Top,Top,Top,Top,Top,Top,Top,Top,Integer,Object[#51],Object[#266],Object[#166],Object[#264],Top,Object[#110],Object[#110],Integer,Object[#110],Object[#266],Object[#166],Object[#264],Top,Object[#4],Top,Top,Top,Top,Top,Top,Top,Top,Object[#70],Object[#166],Object[#264],Object[#82],Null,Object[#56],Object[#266],Object[#166],Object[#264]},{})
+    full_frame(@1524,{Object[#2],Object[#70],Integer},{})
+> (0x00000000e3855558) 
+thrown [./src/hotspot/share/classfile/verifier.cpp, line 272]
+for thread 0x000070baa45f1c90
+[5.012s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3855828}> (0x00000000e3855828) 
+thrown [./src/hotspot/share/prims/jni.cpp, line 516]
+for thread 0x000070baa45f1c90
+[5.012s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3855828}> (0x00000000e3855828) 
+thrown [./src/hotspot/share/prims/jni.cpp, line 516]
+for thread 0x000070baa45f1c90
+[5.012s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3855828}>
+ thrown in interpreter method <{method} {0x000070ba2b161100} 'retransformClasses0' '(J[Ljava/lang/Class;)V' in 'sun/instrument/InstrumentationImpl'>
+ at bci 0 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[5.012s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3855828}>
+ thrown in interpreter method <{method} {0x000070ba2b1600a0} 'retransformClasses' '([Ljava/lang/Class;)V' in 'sun/instrument/InstrumentationImpl'>
+ at bci 29 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[5.012s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3855828}>
+ thrown in interpreter method <{method} {0x000070ba2b4cd348} 'retransformClasses' '(Ljava/util/List;)V' in 'org/jetbrains/lincheck/jvm/agent/LincheckInstrumentation'>
+ at bci 213 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[5.012s][info][exceptions] Found catch-all handler for exception of type "java.lang.VerifyError" in method "retransformClasses" at BCI: 232
+[5.012s][info][exceptions] Exception <a 'java/lang/VerifyError'{0x00000000e3855828}>
+ thrown in interpreter method <{method} {0x000070ba2b4cd348} 'retransformClasses' '(Ljava/util/List;)V' in 'org/jetbrains/lincheck/jvm/agent/LincheckInstrumentation'>
+ at bci 241 for thread 0x000070baa45f1c90 (Lincheck-FunctionLambdaBlock-0)
+[5.012s][info][exceptions] Found matching handler for exception of type "java.lang.VerifyError" in method "retransformClasses" at BCI: 242
+[WARN] Failed to retransform classes in batch of size 2, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:692)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureClassHierarchyIsTransformed(LincheckInstrumentation.kt:677)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1313)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at ToolGapVerifyErrorMinTestKt.touchAll(ToolGapVerifyErrorMinTest.kt:87)
+		at ToolGapVerifyErrorMinTestKt.access$touchAll(ToolGapVerifyErrorMinTest.kt:1)
+		at ToolGapVerifyErrorMinTest.sc$lambda$0(ToolGapVerifyErrorMinTest.kt:94)
+		at org.jetbrains.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:46)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+sc: exhausted=true completed=1
+values={6=1}
+exceptions={}
+
+[5.795s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e3341ae0}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.invokeSpecial(java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, java.lang.Object, long)'> (0x00000000e3341ae0) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+[5.796s][info][exceptions] Exception <a 'java/lang/NoSuchMethodError'{0x00000000e3345520}: 'java.lang.Object java.lang.invoke.Invokers$Holder.linkToTargetMethod(java.lang.Object, java.lang.Object, java.lang.Object, long, java.lang.Object)'> (0x00000000e3345520) 
+thrown [./src/hotspot/share/interpreter/linkResolver.cpp, line 758]
+for thread 0x000070baa40182a0
+HUNT_RESULT class=ToolGapVerifyErrorMinTest method=sc status=PASS millis=5522

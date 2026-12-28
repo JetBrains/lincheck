@@ -1,0 +1,70 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the second login's expiry of the first session is lost: the user keeps two valid sessions although the limit is one, until a later login",
+   "title": "Two simultaneous logins of one user both stay active despite maximumSessions(1): Spring Security's concurrent session control checks the session count before the new session is registered (inherited by vhr's login)",
+   "structure": "org.springframework.security.web.authentication.session.ConcurrentSessionControlAuthenticationStrategy",
+   "attribution": "Spring Security 7.1.2 (ConcurrentSessionControlAuthenticationStrategy + SessionRegistryImpl), inherited by vhr through SecurityConfig.loginFilter() and LoginFilter.successfulAuthentication, which widens the window",
+   "summary": "ConcurrentSessionControlAuthenticationStrategy counts the user's sessions in SessionRegistryImpl (ConcurrentSessionControlAuthenticationStrategy.java:105-110, SessionRegistryImpl.java:79-81) and expires the oldest only if the count has reached the limit; the new session is registered later (vhr: LoginFilter.java:97; Spring's own wiring: RegisterSessionAuthenticationStrategy.java:70), with no lock or re-check around the two steps. When two logins of the same user both count before either has added its id to the principal's set (SessionRegistryImpl.java:138-145), neither expires anything and both sessions stay active.",
+   "evidence": "classic interleaving, re-run: FindingConcurrentLoginsTest (vhr's LoginFilter + Spring Security 7.1.2) FAIL, loginS2(): ok || loginS3(): ok, post activeSessions(): s2,s3; switch inside principals.compute (SessionRegistryImpl.java:138) of login s3 after its check, login s2 runs completely. Control without any vhr code (FindingConcurrentLoginsSpringTest: Spring's UsernamePasswordAuthenticationFilter, Spring's User, check + RegisterSessionAuthenticationStrategy as SessionManagementConfigurer.java:570-583 wires maximumSessions(1)) FAIL with the same result and interleaving. spring-test mocks are per-request and run as ignored sections; the racing accesses are the registry's ConcurrentHashMap operations.",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL (tool gap G2, not evidence)",
+    "jmm": "FAIL (tool gap G2, not evidence)"
+   },
+   "contract": "ConcurrentSessionControlAuthenticationStrategy.setMaximumSessions Javadoc: '@param maximumSessions the maximum number of permitted sessions a user can have open simultaneously.' (ConcurrentSessionControlAuthenticationStrategy.java:180-181, 7.1.2); reference docs: 'This will prevent a user from logging in multiple times - a second login will cause the first to be invalidated.' (docs/modules/ROOT/pages/servlet/authentication/session-management.adoc:403, tag 7.1.2 and main); vhr: setMaximumSessions(1), SecurityConfig.java:100-102",
+   "upstream": "known, open in Spring Security: #3121 (2015, type: bug), #5775 (2018, maintainer: the order 'was designed to protect a human from logging in twice, not an automated test'), #18155 (2025, waiting-for-triage); not fixed on main 2d74e6b2 (both classes identical to 7.1.2); not reported in lenve/vhr",
+   "repro": [
+    {
+     "class": "org.javaboy.vhr.config.FindingConcurrentLoginsTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "org.javaboy.vhr.config.FindingConcurrentLoginsSpringTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingConcurrentLoginsTest.kt",
+    "FindingConcurrentLoginsSpringTest.kt",
+    "LoginSupport.kt"
+   ],
+   "logs": [
+    "org.javaboy.vhr.config.FindingConcurrentLoginsTest.classic.log",
+    "verify-logs/org.javaboy.vhr.config.FindingConcurrentLoginsTest.classic.log",
+    "verify-logs/org.javaboy.vhr.config.FindingConcurrentLoginsSpringTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Attribution: the race is Spring Security's; vhr's LoginFilter registers after the success handler has written the response, which widens but does not create the window, and the Spring-only control fails the same way. Not BY-DESIGN: neither the Javadoc nor the reference docs qualify the limit; the only counter-argument is a 2018 issue comment by a Spring Security team member on #5775 (designed against a human logging in twice; rwinch: a lock would not help across servers), while #3121 stays open labelled type: bug. Real-world window: two logins of the same account at the same moment (or a scripted/double submit). sc/jmm blocked by G2 (spring-test mocks); the tests avoid Authentication.getName() because of G1."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: Lincheck fakes every call of a java.security.Principal method (getName, toString, equals; hashCode escapes) as a java.nio.file operation and throws 'File operations are not supported in Lincheck' (DeterministicFileMethodDescriptor.kt:128 with JavaStandardLibrary.kt:180-182)",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapPrincipalGetNameTest.kt",
+   "log": "verify-logs/ToolGapPrincipalGetNameTest.classicMembers.log",
+   "notes": "No Spring code. The match is `receiver is java.security.Principal && signature in declaredMethods(java.security.Principal)`; the set was evidently meant for java.nio.file.attribute.UserPrincipal/GroupPrincipal. classicMembers: NamedUser(Principal).getName()/toString()/equals() and javax.management.remote.JMXPrincipal.getName() crash, hashCode() passes (rewritten by ConstantHashCodeTransformer.kt:42), the same class without Principal passes; sc: same crash (verify-logs/ToolGapPrincipalGetNameTest.sc.log). Hits Spring Security's Authentication.getName(). Not introduced by fix the experimental change-the experimental change (none touches strategy/nativecalls/; the experimental change/the experimental change change MethodCallTransformer without changing which calls are intercepted): the same line 128 and the always-fake path are on the study checkout main experimental build, JetBrains/lincheck master/develop, and already at JetBrains/lincheck e9552a0c (2025-07-10)."
+  },
+  {
+   "title": "G2: under sc/jmm the read of the static Locale.defaultLocale (Locale.getDefault from spring-test's MockHttpServletRequest/Response constructors) returns an object allocated in the execution -> ClassCastException and replay errors",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapLocaleDefaultTest.kt",
+   "log": "ToolGapLocaleDefaultTest.sc.log",
+   "notes": "Not re-run. Known family: the same defect as easyexcel's G2 (repos/easyexcel/VERIFY.md, tests/ToolGapStaticPreRunObjectTest.kt), L15/L16 family (objects created before the run): the static's initial value is cached as an object number that a new object of the execution takes over (agent's graph: Read^rsp Volatile Locale.defaultLocale read=ArrayList#5, rf Init, log lines 135-137). Blocks sc/jmm for every test on spring-test servlet mocks."
+  }
+ ]
+}

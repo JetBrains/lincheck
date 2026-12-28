@@ -1,0 +1,2 @@
+AOT classes: [hunt/defkeywords_fixed$defkeywords.class, hunt/defkeywords_fixed$fn__140.class, hunt/defkeywords_fixed$loading__6814__auto____138.class, hunt/defkeywords_fixed__init.class, logseq/common/defkeywords$defkeyword.class, logseq/common/defkeywords$defkeywords.class, logseq/common/defkeywords$fn__126.class, logseq/common/defkeywords$loading__6814__auto____124.class, logseq/common/defkeywords__init.class]
+HUNT_RESULT class=LogseqAot method=aot status=PASS millis=7957

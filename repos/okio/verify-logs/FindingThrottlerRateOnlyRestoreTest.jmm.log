@@ -1,0 +1,1308 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| configure() | setRate() |
+| ----------------------- |
+| settings()  |           |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+= Invalid execution results =
+| ---------------------------------------------- |
+|           Thread 1           |    Thread 2     |
+| ---------------------------------------------- |
+| configure(): void            | setRate(): void |
+| ---------------------------------------------- |
+| settings(): 3000/4096/262144 |                 |
+| ---------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------- |
+|           Thread 1           | Thread 2  |
+| ---------------------------------------- |
+| configure()                  |           |
+|                              | setRate() |
+| ---------------------------------------- |
+| settings(): 3000/4096/262144 |           |
+| ---------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Thread 1                                                                          |                                                                            Thread 2                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| configure()                                                                                                                                               |                                                                                                                                                                |
+|   throttler ➜ Throttler#1 at FindingThrottlerRateOnlyRestoreTest.configure(FindingThrottlerRateOnlyRestoreTest.kt:21)                                     |                                                                                                                                                                |
+|   throttler.bytesPerSecond(1000, 4096, 200000) at FindingThrottlerRateOnlyRestoreTest.configure(FindingThrottlerRateOnlyRestoreTest.kt:21)                |                                                                                                                                                                |
+|     lock ➜ ReentrantLock#1 at Throttler.bytesPerSecond(Throttler.kt:64)                                                                                   |                                                                                                                                                                |
+|     lock.lock() at Throttler.bytesPerSecond(Throttler.kt:64)                                                                                              |                                                                                                                                                                |
+|       sync ➜ NonfairSync#1 at ReentrantLock.lock(ReentrantLock.java:322)                                                                                  |                                                                                                                                                                |
+|       sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                                           |                                                                                                                                                                |
+|         initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                                         |                                                                                                                                                                |
+|           Thread.currentThread(): Thread#1 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                                            |                                                                                                                                                                |
+|           compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                              |                                                                                                                                                                |
+|             AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                 |                                                                                                                                                                |
+|             AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                   |                                                                                                                                                                |
+|             state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                      |                                                                                                                                                                |
+|           setExclusiveOwnerThread(Thread#1) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                                           |                                                                                                                                                                |
+|             exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                   |                                                                                                                                                                |
+|     bytesPerSecond = 1000 at Throttler.bytesPerSecond(Throttler.kt:69)                                                                                    |                                                                                                                                                                |
+|     waitByteCount = 4096 at Throttler.bytesPerSecond(Throttler.kt:70)                                                                                     |                                                                                                                                                                |
+|     maxByteCount = 200000 at Throttler.bytesPerSecond(Throttler.kt:71)                                                                                    |                                                                                                                                                                |
+|     condition ➜ ConditionObject#1 at Throttler.bytesPerSecond(Throttler.kt:72)                                                                            |                                                                                                                                                                |
+|     condition.signalAll() at Throttler.bytesPerSecond(Throttler.kt:72)                                                                                    |                                                                                                                                                                |
+|       firstWaiter ➜ null at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)                                    |                                                                                                                                                                |
+|       this$0 ➜ NonfairSync#1 at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)                                |                                                                                                                                                                |
+|       isHeldExclusively(): true at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)                             |                                                                                                                                                                |
+|         getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                               |                                                                                                                                                                |
+|           exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                     |                                                                                                                                                                |
+|         Thread.currentThread(): Thread#1 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                                  |                                                                                                                                                                |
+|     Unit.INSTANCE ➜ Unit at Throttler.bytesPerSecond(Throttler.kt:73)                                                                                     |                                                                                                                                                                |
+|     lock.unlock() at Throttler.bytesPerSecond(Throttler.kt:64)                                                                                            |                                                                                                                                                                |
+|       sync ➜ NonfairSync#1 at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                |                                                                                                                                                                |
+|       sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                               |                                                                                                                                                                |
+|         tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                   |                                                                                                                                                                |
+|           getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                                          |                                                                                                                                                                |
+|             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                         |                                                                                                                                                                |
+|           getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                    |                                                                                                                                                                |
+|             exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                   |                                                                                                                                                                |
+|           Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                       |                                                                                                                                                                |
+|           setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                                          |                                                                                                                                                                |
+|             exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                       |                                                                                                                                                                |
+|           setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                                            |                                                                                                                                                                |
+|             state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                         |                                                                                                                                                                |
+|         head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                           |                                                                                                                                                                |
+|         AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                           |                                                                                                                                                                |
+|   result: void                                                                                                                                            |                                                                                                                                                                |
+|                                                                                                                                                           | setRate()                                                                                                                                                      |
+|                                                                                                                                                           |   throttler ➜ Throttler#1 at FindingThrottlerRateOnlyRestoreTest.setRate(FindingThrottlerRateOnlyRestoreTest.kt:24)                                            |
+|                                                                                                                                                           |   Throttler.bytesPerSecond$default(Throttler#1, 3000, 0, 0, 6, null) at FindingThrottlerRateOnlyRestoreTest.setRate(FindingThrottlerRateOnlyRestoreTest.kt:24) |
+|                                                                                                                                                           |     Throttler#1.waitByteCount ➜ 4096 at Throttler.bytesPerSecond$default(Throttler.kt:61)                                                                      |
+|                                                                                                                                                           |     Throttler#1.maxByteCount ➜ 262144 at Throttler.bytesPerSecond$default(Throttler.kt:62)                                                                     |
+|                                                                                                                                                           |     Throttler#1.bytesPerSecond(3000, 4096, 262144) at Throttler.bytesPerSecond$default(Throttler.kt:59)                                                        |
+|                                                                                                                                                           |       lock ➜ ReentrantLock#1 at Throttler.bytesPerSecond(Throttler.kt:64)                                                                                      |
+|                                                                                                                                                           |       lock.lock() at Throttler.bytesPerSecond(Throttler.kt:64)                                                                                                 |
+|                                                                                                                                                           |         sync ➜ NonfairSync#1 at ReentrantLock.lock(ReentrantLock.java:322)                                                                                     |
+|                                                                                                                                                           |         sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                                              |
+|                                                                                                                                                           |           initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                                            |
+|                                                                                                                                                           |             Thread.currentThread(): Thread#2 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                                               |
+|                                                                                                                                                           |             compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                                 |
+|                                                                                                                                                           |               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                    |
+|                                                                                                                                                           |               AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                      |
+|                                                                                                                                                           |               state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                         |
+|                                                                                                                                                           |             setExclusiveOwnerThread(Thread#2) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                                              |
+|                                                                                                                                                           |               exclusiveOwnerThread = Thread#2 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                      |
+|                                                                                                                                                           |       bytesPerSecond = 3000 at Throttler.bytesPerSecond(Throttler.kt:69)                                                                                       |
+|                                                                                                                                                           |       waitByteCount = 4096 at Throttler.bytesPerSecond(Throttler.kt:70)                                                                                        |
+|                                                                                                                                                           |       maxByteCount = 262144 at Throttler.bytesPerSecond(Throttler.kt:71)                                                                                       |
+|                                                                                                                                                           |       condition ➜ ConditionObject#1 at Throttler.bytesPerSecond(Throttler.kt:72)                                                                               |
+|                                                                                                                                                           |       condition.signalAll() at Throttler.bytesPerSecond(Throttler.kt:72)                                                                                       |
+|                                                                                                                                                           |         firstWaiter ➜ null at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)                                       |
+|                                                                                                                                                           |         this$0 ➜ NonfairSync#1 at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)                                   |
+|                                                                                                                                                           |         isHeldExclusively(): true at AbstractQueuedSynchronizer.ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)                                |
+|                                                                                                                                                           |           getExclusiveOwnerThread(): Thread#2 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                                  |
+|                                                                                                                                                           |             exclusiveOwnerThread ➜ Thread#2 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                        |
+|                                                                                                                                                           |           Thread.currentThread(): Thread#2 at ReentrantLock.Sync.isHeldExclusively(ReentrantLock.java:186)                                                     |
+|                                                                                                                                                           |       Unit.INSTANCE ➜ Unit at Throttler.bytesPerSecond(Throttler.kt:73)                                                                                        |
+|                                                                                                                                                           |       lock.unlock() at Throttler.bytesPerSecond(Throttler.kt:64)                                                                                               |
+|                                                                                                                                                           |         sync ➜ NonfairSync#1 at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                   |
+|                                                                                                                                                           |         sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                  |
+|                                                                                                                                                           |           tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                      |
+|                                                                                                                                                           |             getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                                             |
+|                                                                                                                                                           |               state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                            |
+|                                                                                                                                                           |             getExclusiveOwnerThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                       |
+|                                                                                                                                                           |               exclusiveOwnerThread ➜ Thread#2 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                      |
+|                                                                                                                                                           |             Thread.currentThread(): Thread#2 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                          |
+|                                                                                                                                                           |             setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                                             |
+|                                                                                                                                                           |               exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                          |
+|                                                                                                                                                           |             setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                                               |
+|                                                                                                                                                           |               state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                            |
+|                                                                                                                                                           |           head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                              |
+|                                                                                                                                                           |           AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                              |
+|                                                                                                                                                           |   result: void                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| settings(): 3000/4096/262144                                                                                                                              |                                                                                                                                                                |
+|   throttler ➜ Throttler#1 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:28)                                      |                                                                                                                                                                |
+|   ThrottlerTestKt.probeThrottler(Throttler#1): -99913984000000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:28) |                                                                                                                                                                |
+|     t.getLock(): ReentrantLock#1 at ThrottlerTestKt.<unknown method>(ThrottlerTest.kt:30)                                                                 |                                                                                                                                                                |
+|       lock ➜ ReentrantLock#1 at Throttler.getLock(Throttler.kt:52)                                                                                        |                                                                                                                                                                |
+|     ReentrantLock#1.lock() at ThrottlerTestKt.<unknown method>(ThrottlerTest.kt:30)                                                                       |                                                                                                                                                                |
+|       sync ➜ NonfairSync#1 at ReentrantLock.lock(ReentrantLock.java:322)                                                                                  |                                                                                                                                                                |
+|       sync.lock() at ReentrantLock.lock(ReentrantLock.java:322)                                                                                           |                                                                                                                                                                |
+|         initialTryLock(): true at ReentrantLock.Sync.lock(ReentrantLock.java:152)                                                                         |                                                                                                                                                                |
+|           Thread.currentThread(): Thread#1 at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:224)                                            |                                                                                                                                                                |
+|           compareAndSetState(0, 1): true at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:225)                                              |                                                                                                                                                                |
+|             AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                 |                                                                                                                                                                |
+|             AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                   |                                                                                                                                                                |
+|             state.compareAndSetInt(0, 1): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                      |                                                                                                                                                                |
+|           setExclusiveOwnerThread(Thread#1) at ReentrantLock.NonfairSync.initialTryLock(ReentrantLock.java:226)                                           |                                                                                                                                                                |
+|             exclusiveOwnerThread = Thread#1 at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                   |                                                                                                                                                                |
+|     t.byteCountOrWaitNanos$okio(-100000000000000, 1000000000000): -99913984000000 at ThrottlerTestKt.<unknown method>(ThrottlerTest.kt:30)                |                                                                                                                                                                |
+|       bytesPerSecond ➜ 3000 at Throttler.byteCountOrWaitNanos$okio(Throttler.kt:99)                                                                       |                                                                                                                                                                |
+|       allocatedUntil ➜ 0 at Throttler.byteCountOrWaitNanos$okio(Throttler.kt:101)                                                                         |                                                                                                                                                                |
+|       Math.max(100000000000000, 0): 100000000000000 at Throttler.byteCountOrWaitNanos$okio(Throttler.kt:101)                                              |                                                                                                                                                                |
+|       maxByteCount ➜ 262144 at Throttler.byteCountOrWaitNanos$okio(Throttler.kt:102)                                                                      |                                                                                                                                                                |
+|       nanosToBytes(100000000000000): 300000000 at Throttler.byteCountOrWaitNanos$okio(Throttler.kt:102)                                                   |                                                                                                                                                                |
+|         bytesPerSecond ➜ 3000 at Throttler.nanosToBytes(Throttler.kt:129)                                                                                 |                                                                                                                                                                |
+|       waitByteCount ➜ 4096 at Throttler.byteCountOrWaitNanos$okio(Throttler.kt:111)                                                                       |                                                                                                                                                                |
+|       waitByteCount ➜ 4096 at Throttler.byteCountOrWaitNanos$okio(Throttler.kt:117)                                                                       |                                                                                                                                                                |
+|       Math.min(4096, 1000000000000): 4096 at Throttler.byteCountOrWaitNanos$okio(Throttler.kt:117)                                                        |                                                                                                                                                                |
+|       maxByteCount ➜ 262144 at Throttler.byteCountOrWaitNanos$okio(Throttler.kt:118)                                                                      |                                                                                                                                                                |
+|       bytesToNanos(-258048): -86016000000 at Throttler.byteCountOrWaitNanos$okio(Throttler.kt:118)                                                        |                                                                                                                                                                |
+|         bytesPerSecond ➜ 3000 at Throttler.bytesToNanos(Throttler.kt:131)                                                                                 |                                                                                                                                                                |
+|     ReentrantLock#1.unlock() at ThrottlerTestKt.<unknown method>(ThrottlerTest.kt:30)                                                                     |                                                                                                                                                                |
+|       sync ➜ NonfairSync#1 at ReentrantLock.unlock(ReentrantLock.java:494)                                                                                |                                                                                                                                                                |
+|       sync.release(1): true at ReentrantLock.unlock(ReentrantLock.java:494)                                                                               |                                                                                                                                                                |
+|         tryRelease(1): true at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1007)                                                   |                                                                                                                                                                |
+|           getState(): 1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:173)                                                                          |                                                                                                                                                                |
+|             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                         |                                                                                                                                                                |
+|           getExclusiveOwnerThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                    |                                                                                                                                                                |
+|             exclusiveOwnerThread ➜ Thread#1 at AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)                   |                                                                                                                                                                |
+|           Thread.currentThread(): Thread#1 at ReentrantLock.Sync.tryRelease(ReentrantLock.java:174)                                                       |                                                                                                                                                                |
+|           setExclusiveOwnerThread(null) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:178)                                                          |                                                                                                                                                                |
+|             exclusiveOwnerThread = null at AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)                       |                                                                                                                                                                |
+|           setState(0) at ReentrantLock.Sync.tryRelease(ReentrantLock.java:179)                                                                            |                                                                                                                                                                |
+|             state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                         |                                                                                                                                                                |
+|         head ➜ null at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                                                           |                                                                                                                                                                |
+|         AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)                           |                                                                                                                                                                |
+|   Array<Long>#355[0] = 1000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                    |                                                                                                                                                                |
+|   Array<Long>#355[1] = 3000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                    |                                                                                                                                                                |
+|   CollectionsKt.listOf(Array<Long>#355): ArrayList#355 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)         |                                                                                                                                                                |
+|     ArraysKt.asList(Array<Long>#355): ArrayList#355 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:81)                                   |                                                                                                                                                                |
+|       ArraysUtilJVM.asList(Array<Long>#355): ArrayList#355 at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:133)                                  |                                                                                                                                                                |
+|         Arrays.asList(Array<Long>#355): ArrayList#355 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)                                                      |                                                                                                                                                                |
+|           modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                      |                                                                                                                                                                |
+|           a = Array<Long>#355 at Arrays.ArrayList.<init>(Arrays.java:4137)                                                                                |                                                                                                                                                                |
+|   ArrayList#355.iterator(): ArrayItr#355 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                       |                                                                                                                                                                |
+|     a ➜ Array<Long>#355 at Arrays.ArrayList.iterator(Arrays.java:4224)                                                                                    |                                                                                                                                                                |
+|     a = Array<Long>#355 at Arrays.ArrayItr.<init>(Arrays.java:4233)                                                                                       |                                                                                                                                                                |
+|   loop(2 iterations) at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                           |                                                                                                                                                                |
+|     <iteration 1> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                              |                                                                                                                                                                |
+|       ArrayItr#355.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                             |                                                                                                                                                                |
+|         cursor ➜ 0 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                           |                                                                                                                                                                |
+|         a ➜ Array<Long>#355 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                  |                                                                                                                                                                |
+|       ArrayItr#355.next(): 1000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                |                                                                                                                                                                |
+|         cursor ➜ 0 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                              |                                                                                                                                                                |
+|         a ➜ Array<Long>#355 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                                     |                                                                                                                                                                |
+|         cursor = 1 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                              |                                                                                                                                                                |
+|         a ➜ Array<Long>#355 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                                     |                                                                                                                                                                |
+|         Array<Long>#355[0] ➜ 1000 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                               |                                                                                                                                                                |
+|       Array<Long>#356[0] = 4096 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                |                                                                                                                                                                |
+|       Array<Long>#356[1] = 8192 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                |                                                                                                                                                                |
+|       CollectionsKt.listOf(Array<Long>#356): ArrayList#356 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)     |                                                                                                                                                                |
+|         ArraysKt.asList(Array<Long>#356): ArrayList#356 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:81)                               |                                                                                                                                                                |
+|           ArraysUtilJVM.asList(Array<Long>#356): ArrayList#356 at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:133)                              |                                                                                                                                                                |
+|             Arrays.asList(Array<Long>#356): ArrayList#356 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)                                                  |                                                                                                                                                                |
+|               modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                  |                                                                                                                                                                |
+|               a = Array<Long>#356 at Arrays.ArrayList.<init>(Arrays.java:4137)                                                                            |                                                                                                                                                                |
+|       ArrayList#356.iterator(): ArrayItr#356 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                   |                                                                                                                                                                |
+|         a ➜ Array<Long>#356 at Arrays.ArrayList.iterator(Arrays.java:4224)                                                                                |                                                                                                                                                                |
+|         a = Array<Long>#356 at Arrays.ArrayItr.<init>(Arrays.java:4233)                                                                                   |                                                                                                                                                                |
+|       loop(3 iterations) at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                       |                                                                                                                                                                |
+|         <iteration 1> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                          |                                                                                                                                                                |
+|           ArrayItr#356.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                         |                                                                                                                                                                |
+|             cursor ➜ 0 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                       |                                                                                                                                                                |
+|             a ➜ Array<Long>#356 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                              |                                                                                                                                                                |
+|           ArrayItr#356.next(): 4096 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                            |                                                                                                                                                                |
+|             cursor ➜ 0 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                          |                                                                                                                                                                |
+|             a ➜ Array<Long>#356 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                                 |                                                                                                                                                                |
+|             cursor = 1 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                          |                                                                                                                                                                |
+|             a ➜ Array<Long>#356 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                                 |                                                                                                                                                                |
+|             Array<Long>#356[0] ➜ 4096 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                           |                                                                                                                                                                |
+|           Array<Long>#357[0] = 200000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                          |                                                                                                                                                                |
+|           Array<Long>#357[1] = 262144 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                          |                                                                                                                                                                |
+|           CollectionsKt.listOf(Array<Long>#357): ArrayList#357 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29) |                                                                                                                                                                |
+|             ArraysKt.asList(Array<Long>#357): ArrayList#357 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:81)                           |                                                                                                                                                                |
+|               ArraysUtilJVM.asList(Array<Long>#357): ArrayList#357 at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:133)                          |                                                                                                                                                                |
+|                 Arrays.asList(Array<Long>#357): ArrayList#357 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)                                              |                                                                                                                                                                |
+|                   modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                              |                                                                                                                                                                |
+|                   a = Array<Long>#357 at Arrays.ArrayList.<init>(Arrays.java:4137)                                                                        |                                                                                                                                                                |
+|           ArrayList#357.iterator(): ArrayItr#357 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)               |                                                                                                                                                                |
+|             a ➜ Array<Long>#357 at Arrays.ArrayList.iterator(Arrays.java:4224)                                                                            |                                                                                                                                                                |
+|             a = Array<Long>#357 at Arrays.ArrayItr.<init>(Arrays.java:4233)                                                                               |                                                                                                                                                                |
+|           loop(3 iterations) at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                   |                                                                                                                                                                |
+|             <iteration 1> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                      |                                                                                                                                                                |
+|               ArrayItr#357.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                     |                                                                                                                                                                |
+|                 cursor ➜ 0 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                   |                                                                                                                                                                |
+|                 a ➜ Array<Long>#357 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                          |                                                                                                                                                                |
+|               ArrayItr#357.next(): 200000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                      |                                                                                                                                                                |
+|                 cursor ➜ 0 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#357 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                             |                                                                                                                                                                |
+|                 cursor = 1 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#357 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                             |                                                                                                                                                                |
+|                 Array<Long>#357[0] ➜ 200000 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                     |                                                                                                                                                                |
+|             <iteration 2> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                      |                                                                                                                                                                |
+|               ArrayItr#357.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                     |                                                                                                                                                                |
+|                 cursor ➜ 1 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                   |                                                                                                                                                                |
+|                 a ➜ Array<Long>#357 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                          |                                                                                                                                                                |
+|               ArrayItr#357.next(): 262144 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                      |                                                                                                                                                                |
+|                 cursor ➜ 1 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#357 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                             |                                                                                                                                                                |
+|                 cursor = 2 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#357 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                             |                                                                                                                                                                |
+|                 Array<Long>#357[1] ➜ 262144 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                     |                                                                                                                                                                |
+|             <iteration 3> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                      |                                                                                                                                                                |
+|               ArrayItr#357.hasNext(): false at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                    |                                                                                                                                                                |
+|                 cursor ➜ 2 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                   |                                                                                                                                                                |
+|                 a ➜ Array<Long>#357 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                          |                                                                                                                                                                |
+|         <iteration 2> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                          |                                                                                                                                                                |
+|           ArrayItr#356.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                         |                                                                                                                                                                |
+|             cursor ➜ 1 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                       |                                                                                                                                                                |
+|             a ➜ Array<Long>#356 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                              |                                                                                                                                                                |
+|           ArrayItr#356.next(): 8192 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                            |                                                                                                                                                                |
+|             cursor ➜ 1 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                          |                                                                                                                                                                |
+|             a ➜ Array<Long>#356 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                                 |                                                                                                                                                                |
+|             cursor = 2 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                          |                                                                                                                                                                |
+|             a ➜ Array<Long>#356 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                                 |                                                                                                                                                                |
+|             Array<Long>#356[1] ➜ 8192 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                           |                                                                                                                                                                |
+|           Array<Long>#358[0] = 200000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                          |                                                                                                                                                                |
+|           Array<Long>#358[1] = 262144 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                          |                                                                                                                                                                |
+|           CollectionsKt.listOf(Array<Long>#358): ArrayList#358 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29) |                                                                                                                                                                |
+|             ArraysKt.asList(Array<Long>#358): ArrayList#358 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:81)                           |                                                                                                                                                                |
+|               ArraysUtilJVM.asList(Array<Long>#358): ArrayList#358 at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:133)                          |                                                                                                                                                                |
+|                 Arrays.asList(Array<Long>#358): ArrayList#358 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)                                              |                                                                                                                                                                |
+|                   modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                              |                                                                                                                                                                |
+|                   a = Array<Long>#358 at Arrays.ArrayList.<init>(Arrays.java:4137)                                                                        |                                                                                                                                                                |
+|           ArrayList#358.iterator(): ArrayItr#358 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)               |                                                                                                                                                                |
+|             a ➜ Array<Long>#358 at Arrays.ArrayList.iterator(Arrays.java:4224)                                                                            |                                                                                                                                                                |
+|             a = Array<Long>#358 at Arrays.ArrayItr.<init>(Arrays.java:4233)                                                                               |                                                                                                                                                                |
+|           loop(3 iterations) at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                   |                                                                                                                                                                |
+|             <iteration 1> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                      |                                                                                                                                                                |
+|               ArrayItr#358.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                     |                                                                                                                                                                |
+|                 cursor ➜ 0 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                   |                                                                                                                                                                |
+|                 a ➜ Array<Long>#358 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                          |                                                                                                                                                                |
+|               ArrayItr#358.next(): 200000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                      |                                                                                                                                                                |
+|                 cursor ➜ 0 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#358 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                             |                                                                                                                                                                |
+|                 cursor = 1 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#358 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                             |                                                                                                                                                                |
+|                 Array<Long>#358[0] ➜ 200000 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                     |                                                                                                                                                                |
+|             <iteration 2> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                      |                                                                                                                                                                |
+|               ArrayItr#358.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                     |                                                                                                                                                                |
+|                 cursor ➜ 1 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                   |                                                                                                                                                                |
+|                 a ➜ Array<Long>#358 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                          |                                                                                                                                                                |
+|               ArrayItr#358.next(): 262144 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                      |                                                                                                                                                                |
+|                 cursor ➜ 1 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#358 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                             |                                                                                                                                                                |
+|                 cursor = 2 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#358 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                             |                                                                                                                                                                |
+|                 Array<Long>#358[1] ➜ 262144 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                     |                                                                                                                                                                |
+|             <iteration 3> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                      |                                                                                                                                                                |
+|               ArrayItr#358.hasNext(): false at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                    |                                                                                                                                                                |
+|                 cursor ➜ 2 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                   |                                                                                                                                                                |
+|                 a ➜ Array<Long>#358 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                          |                                                                                                                                                                |
+|         <iteration 3> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                          |                                                                                                                                                                |
+|           ArrayItr#356.hasNext(): false at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                        |                                                                                                                                                                |
+|             cursor ➜ 2 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                       |                                                                                                                                                                |
+|             a ➜ Array<Long>#356 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                              |                                                                                                                                                                |
+|     <iteration 2> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                              |                                                                                                                                                                |
+|       ArrayItr#355.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                             |                                                                                                                                                                |
+|         cursor ➜ 1 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                           |                                                                                                                                                                |
+|         a ➜ Array<Long>#355 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                  |                                                                                                                                                                |
+|       ArrayItr#355.next(): 3000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                |                                                                                                                                                                |
+|         cursor ➜ 1 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                              |                                                                                                                                                                |
+|         a ➜ Array<Long>#355 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                                     |                                                                                                                                                                |
+|         cursor = 2 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                              |                                                                                                                                                                |
+|         a ➜ Array<Long>#355 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                                     |                                                                                                                                                                |
+|         Array<Long>#355[1] ➜ 3000 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                               |                                                                                                                                                                |
+|       Array<Long>#359[0] = 4096 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                |                                                                                                                                                                |
+|       Array<Long>#359[1] = 8192 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                |                                                                                                                                                                |
+|       CollectionsKt.listOf(Array<Long>#359): ArrayList#359 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)     |                                                                                                                                                                |
+|         ArraysKt.asList(Array<Long>#359): ArrayList#359 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:81)                               |                                                                                                                                                                |
+|           ArraysUtilJVM.asList(Array<Long>#359): ArrayList#359 at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:133)                              |                                                                                                                                                                |
+|             Arrays.asList(Array<Long>#359): ArrayList#359 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)                                                  |                                                                                                                                                                |
+|               modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                  |                                                                                                                                                                |
+|               a = Array<Long>#359 at Arrays.ArrayList.<init>(Arrays.java:4137)                                                                            |                                                                                                                                                                |
+|       ArrayList#359.iterator(): ArrayItr#359 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                   |                                                                                                                                                                |
+|         a ➜ Array<Long>#359 at Arrays.ArrayList.iterator(Arrays.java:4224)                                                                                |                                                                                                                                                                |
+|         a = Array<Long>#359 at Arrays.ArrayItr.<init>(Arrays.java:4233)                                                                                   |                                                                                                                                                                |
+|       loop(1 iterations) at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                       |                                                                                                                                                                |
+|         <iteration 1> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                          |                                                                                                                                                                |
+|           ArrayItr#359.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                         |                                                                                                                                                                |
+|             cursor ➜ 0 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                       |                                                                                                                                                                |
+|             a ➜ Array<Long>#359 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                              |                                                                                                                                                                |
+|           ArrayItr#359.next(): 4096 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                            |                                                                                                                                                                |
+|             cursor ➜ 0 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                          |                                                                                                                                                                |
+|             a ➜ Array<Long>#359 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                                 |                                                                                                                                                                |
+|             cursor = 1 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                          |                                                                                                                                                                |
+|             a ➜ Array<Long>#359 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                                 |                                                                                                                                                                |
+|             Array<Long>#359[0] ➜ 4096 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                           |                                                                                                                                                                |
+|           Array<Long>#360[0] = 200000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                          |                                                                                                                                                                |
+|           Array<Long>#360[1] = 262144 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                          |                                                                                                                                                                |
+|           CollectionsKt.listOf(Array<Long>#360): ArrayList#360 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29) |                                                                                                                                                                |
+|             ArraysKt.asList(Array<Long>#360): ArrayList#360 at CollectionsKt__CollectionsKt.<unknown method>(Collections.kt:81)                           |                                                                                                                                                                |
+|               ArraysUtilJVM.asList(Array<Long>#360): ArrayList#360 at ArraysKt___ArraysJvmKt.<unknown method>(_ArraysJvm.kt:133)                          |                                                                                                                                                                |
+|                 Arrays.asList(Array<Long>#360): ArrayList#360 at ArraysUtilJVM.asList(ArraysUtilJVM.java:13)                                              |                                                                                                                                                                |
+|                   modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                              |                                                                                                                                                                |
+|                   a = Array<Long>#360 at Arrays.ArrayList.<init>(Arrays.java:4137)                                                                        |                                                                                                                                                                |
+|           ArrayList#360.iterator(): ArrayItr#360 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)               |                                                                                                                                                                |
+|             a ➜ Array<Long>#360 at Arrays.ArrayList.iterator(Arrays.java:4224)                                                                            |                                                                                                                                                                |
+|             a = Array<Long>#360 at Arrays.ArrayItr.<init>(Arrays.java:4233)                                                                               |                                                                                                                                                                |
+|           loop(2 iterations) at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                   |                                                                                                                                                                |
+|             <iteration 1> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                      |                                                                                                                                                                |
+|               ArrayItr#360.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                     |                                                                                                                                                                |
+|                 cursor ➜ 0 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                   |                                                                                                                                                                |
+|                 a ➜ Array<Long>#360 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                          |                                                                                                                                                                |
+|               ArrayItr#360.next(): 200000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                      |                                                                                                                                                                |
+|                 cursor ➜ 0 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#360 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                             |                                                                                                                                                                |
+|                 cursor = 1 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#360 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                             |                                                                                                                                                                |
+|                 Array<Long>#360[0] ➜ 200000 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                     |                                                                                                                                                                |
+|             <iteration 2> at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                                      |                                                                                                                                                                |
+|               ArrayItr#360.hasNext(): true at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                     |                                                                                                                                                                |
+|                 cursor ➜ 1 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                                   |                                                                                                                                                                |
+|                 a ➜ Array<Long>#360 at Arrays.ArrayItr.hasNext(Arrays.java:4238)                                                                          |                                                                                                                                                                |
+|               ArrayItr#360.next(): 262144 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)                      |                                                                                                                                                                |
+|                 cursor ➜ 1 at Arrays.ArrayItr.next(Arrays.java:4243)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#360 at Arrays.ArrayItr.next(Arrays.java:4244)                                                                             |                                                                                                                                                                |
+|                 cursor = 2 at Arrays.ArrayItr.next(Arrays.java:4247)                                                                                      |                                                                                                                                                                |
+|                 a ➜ Array<Long>#360 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                             |                                                                                                                                                                |
+|                 Array<Long>#360[1] ➜ 262144 at Arrays.ArrayItr.next(Arrays.java:4248)                                                                     |                                                                                                                                                                |
+|   result: 3000/4096/262144                                                                                                                                |                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingThrottlerRateOnlyRestoreTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start configure()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingThrottlerRateOnlyRestoreTest#1.throttler final at FindingThrottlerRateOnlyRestoreTest.configure(FindingThrottlerRateOnlyRestoreTest.kt:21)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingThrottlerRateOnlyRestoreTest#1.throttler final read=Throttler#2 at FindingThrottlerRateOnlyRestoreTest.configure(FindingThrottlerRateOnlyRestoreTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain Throttler#2.lock final at okio/Throttler.bytesPerSecond(Throttler.kt:64)
+    hb: T-1:0
+  T0:8: Read^rsp Plain Throttler#2.lock final read=ReentrantLock#3 at okio/Throttler.bytesPerSecond(Throttler.kt:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain ReentrantLock#3.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0
+  T0:10: Read^rsp Plain ReentrantLock#3.sync final read=NonfairSync#4 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:12: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#5 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:14: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Write Volatile NonfairSync#4.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:18: Write Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#6 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:19: Write Plain Throttler#2.bytesPerSecond write=1000 at okio/Throttler.bytesPerSecond(Throttler.kt:69)
+    hb: T-1:0
+  T0:20: Write Plain Throttler#2.waitByteCount write=4096 at okio/Throttler.bytesPerSecond(Throttler.kt:70)
+    hb: T-1:0
+  T0:21: Write Plain Throttler#2.maxByteCount write=200000 at okio/Throttler.bytesPerSecond(Throttler.kt:71)
+    hb: T-1:0
+  T0:22: Read^req Plain Throttler#2.condition final at okio/Throttler.bytesPerSecond(Throttler.kt:72)
+    hb: T-1:0
+  T0:23: Read^rsp Plain Throttler#2.condition final read=ConditionObject#7 at okio/Throttler.bytesPerSecond(Throttler.kt:72)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.firstWaiter at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.firstWaiter read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0 final at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0 final read=NonfairSync#4 at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)
+    rf: T-1:0
+    hb: T-1:0
+  T0:28: Read^req Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:29: Read^rsp Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#6 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:18
+    hb: T-1:0
+  T0:30: Read^req Plain Unit.INSTANCE final at okio/Throttler.bytesPerSecond(Throttler.kt:73)
+    hb: T-1:0
+  T0:31: Read^rsp Plain Unit.INSTANCE final read=Unit#8 at okio/Throttler.bytesPerSecond(Throttler.kt:73)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Plain ReentrantLock#3.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:33: Read^rsp Plain ReentrantLock#3.sync final read=NonfairSync#4 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:17
+    hb: T-1:0
+  T0:36: Read^req Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:37: Read^rsp Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#6 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:18
+    hb: T-1:0
+  T0:38: Write Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:39: Write Volatile NonfairSync#4.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:40: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Actor End configure()
+    hb: T-1:0
+  T0:43: ThreadFinish [0]
+    hb: T-1:0
+  T0:44: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:45: ThreadJoin^rsp []
+    senders: T1:45
+    hb: T-1:0, T1:45
+  T0:46: Actor Start settings()
+    hb: T-1:0, T1:45
+  T0:47: Read^req Plain FindingThrottlerRateOnlyRestoreTest#1.throttler final at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:28)
+    hb: T-1:0, T1:45
+  T0:48: Read^rsp Plain FindingThrottlerRateOnlyRestoreTest#1.throttler final read=Throttler#2 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:28)
+    rf: T0:2
+    hb: T-1:0, T1:45
+  T0:49: Read^req Plain Throttler#2.lock final at okio/Throttler.getLock(Throttler.kt:52)
+    hb: T-1:0, T1:45
+  T0:50: Read^rsp Plain Throttler#2.lock final read=ReentrantLock#3 at okio/Throttler.getLock(Throttler.kt:52)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:51: Read^req Plain ReentrantLock#3.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T1:45
+  T0:52: Read^rsp Plain ReentrantLock#3.sync final read=NonfairSync#4 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:53: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:45
+  T0:54: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#5 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:55: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:45
+  T0:56: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:57: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:45
+  T0:58: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T1:41
+    hb: T-1:0, T1:45
+  T0:59: Write Volatile NonfairSync#4.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T1:45
+  T0:60: Write Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#6 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:45
+  T0:61: Read^req Plain Throttler#2.bytesPerSecond at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:99)
+    hb: T-1:0, T1:45
+  T0:62: Read^rsp Plain Throttler#2.bytesPerSecond read=3000 at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:99)
+    rf: T1:21
+    hb: T-1:0, T1:45
+  T0:63: Read^req Plain Throttler#2.allocatedUntil at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:101)
+    hb: T-1:0, T1:45
+  T0:64: Read^rsp Plain Throttler#2.allocatedUntil read=0 at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:101)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:65: Read^req Plain Throttler#2.maxByteCount at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:102)
+    hb: T-1:0, T1:45
+  T0:66: Read^rsp Plain Throttler#2.maxByteCount read=262144 at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:102)
+    rf: T1:23
+    hb: T-1:0, T1:45
+  T0:67: Read^req Plain Throttler#2.bytesPerSecond at okio/Throttler.nanosToBytes(Throttler.kt:129)
+    hb: T-1:0, T1:45
+  T0:68: Read^rsp Plain Throttler#2.bytesPerSecond read=3000 at okio/Throttler.nanosToBytes(Throttler.kt:129)
+    rf: T1:21
+    hb: T-1:0, T1:45
+  T0:69: Read^req Plain Throttler#2.waitByteCount at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:111)
+    hb: T-1:0, T1:45
+  T0:70: Read^rsp Plain Throttler#2.waitByteCount read=4096 at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:111)
+    rf: T1:22
+    hb: T-1:0, T1:45
+  T0:71: Read^req Plain Throttler#2.waitByteCount at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:117)
+    hb: T-1:0, T1:45
+  T0:72: Read^rsp Plain Throttler#2.waitByteCount read=4096 at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:117)
+    rf: T1:22
+    hb: T-1:0, T1:45
+  T0:73: Read^req Plain Throttler#2.maxByteCount at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:118)
+    hb: T-1:0, T1:45
+  T0:74: Read^rsp Plain Throttler#2.maxByteCount read=262144 at okio/Throttler.byteCountOrWaitNanos$okio(Throttler.kt:118)
+    rf: T1:23
+    hb: T-1:0, T1:45
+  T0:75: Read^req Plain Throttler#2.bytesPerSecond at okio/Throttler.bytesToNanos(Throttler.kt:131)
+    hb: T-1:0, T1:45
+  T0:76: Read^rsp Plain Throttler#2.bytesPerSecond read=3000 at okio/Throttler.bytesToNanos(Throttler.kt:131)
+    rf: T1:21
+    hb: T-1:0, T1:45
+  T0:77: Read^req Plain ReentrantLock#3.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T1:45
+  T0:78: Read^rsp Plain ReentrantLock#3.sync final read=NonfairSync#4 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:79: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:45
+  T0:80: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:59
+    hb: T-1:0, T1:45
+  T0:81: Read^req Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T1:45
+  T0:82: Read^rsp Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#6 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:60
+    hb: T-1:0, T1:45
+  T0:83: Write Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T1:45
+  T0:84: Write Volatile NonfairSync#4.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T1:45
+  T0:85: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T1:45
+  T0:86: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T1:45
+  T0:87: Alloc Long[]#9
+    hb: T-1:0, T1:45
+  T0:88: Write Plain Long[]#9[0] write=1000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:89: Write Plain Long[]#9[1] write=3000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:90: Alloc ArrayList#10
+    hb: T-1:0, T1:45
+  T0:91: Write Plain ArrayList#10.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:45
+  T0:92: Write Plain ArrayList#10.Arrays$ArrayList.a final write=Long[]#9 at java/util/Arrays$ArrayList.<init>(Arrays.java:4137)
+    hb: T-1:0, T1:45
+  T0:93: Read^req Plain ArrayList#10.Arrays$ArrayList.a final at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    hb: T-1:0, T1:45
+  T0:94: Read^rsp Plain ArrayList#10.Arrays$ArrayList.a final read=Long[]#9 at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    rf: T0:92
+    hb: T-1:0, T1:45
+  T0:95: Alloc ArrayItr#11
+    hb: T-1:0, T1:45
+  T0:96: Write Plain ArrayItr#11.Arrays$ArrayItr.a final write=Long[]#9 at java/util/Arrays$ArrayItr.<init>(Arrays.java:4233)
+    hb: T-1:0, T1:45
+  T0:97: Freeze ArrayItr#11.Arrays$ArrayItr.a
+    hb: T-1:0, T1:45
+  T0:98: Read^req Plain ArrayItr#11.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:99: Read^rsp Plain ArrayItr#11.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:95
+    hb: T-1:0, T1:45
+  T0:100: Read^req Plain ArrayItr#11.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:101: Read^rsp Plain ArrayItr#11.Arrays$ArrayItr.a final read=Long[]#9 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:96
+    hb: T-1:0, T1:45
+  T0:102: Read^req Plain ArrayItr#11.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:103: Read^rsp Plain ArrayItr#11.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:95
+    hb: T-1:0, T1:45
+  T0:104: Read^req Plain ArrayItr#11.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:105: Read^rsp Plain ArrayItr#11.Arrays$ArrayItr.a final read=Long[]#9 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:96
+    hb: T-1:0, T1:45
+  T0:106: Write Plain ArrayItr#11.Arrays$ArrayItr.cursor write=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:107: Read^req Plain ArrayItr#11.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:108: Read^rsp Plain ArrayItr#11.Arrays$ArrayItr.a final read=Long[]#9 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:96
+    hb: T-1:0, T1:45
+  T0:109: Read^req Plain Long[]#9[0] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:110: Read^rsp Plain Long[]#9[0] read=1000 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:88
+    hb: T-1:0, T1:45
+  T0:111: Alloc Long[]#12
+    hb: T-1:0, T1:45
+  T0:112: Write Plain Long[]#12[0] write=4096 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:113: Write Plain Long[]#12[1] write=8192 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:114: Alloc ArrayList#13
+    hb: T-1:0, T1:45
+  T0:115: Write Plain ArrayList#13.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:45
+  T0:116: Write Plain ArrayList#13.Arrays$ArrayList.a final write=Long[]#12 at java/util/Arrays$ArrayList.<init>(Arrays.java:4137)
+    hb: T-1:0, T1:45
+  T0:117: Read^req Plain ArrayList#13.Arrays$ArrayList.a final at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    hb: T-1:0, T1:45
+  T0:118: Read^rsp Plain ArrayList#13.Arrays$ArrayList.a final read=Long[]#12 at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    rf: T0:116
+    hb: T-1:0, T1:45
+  T0:119: Alloc ArrayItr#14
+    hb: T-1:0, T1:45
+  T0:120: Write Plain ArrayItr#14.Arrays$ArrayItr.a final write=Long[]#12 at java/util/Arrays$ArrayItr.<init>(Arrays.java:4233)
+    hb: T-1:0, T1:45
+  T0:121: Freeze ArrayItr#14.Arrays$ArrayItr.a
+    hb: T-1:0, T1:45
+  T0:122: Read^req Plain ArrayItr#14.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:123: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:119
+    hb: T-1:0, T1:45
+  T0:124: Read^req Plain ArrayItr#14.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:125: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.a final read=Long[]#12 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:120
+    hb: T-1:0, T1:45
+  T0:126: Read^req Plain ArrayItr#14.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:127: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:119
+    hb: T-1:0, T1:45
+  T0:128: Read^req Plain ArrayItr#14.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:129: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.a final read=Long[]#12 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:120
+    hb: T-1:0, T1:45
+  T0:130: Write Plain ArrayItr#14.Arrays$ArrayItr.cursor write=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:131: Read^req Plain ArrayItr#14.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:132: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.a final read=Long[]#12 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:120
+    hb: T-1:0, T1:45
+  T0:133: Read^req Plain Long[]#12[0] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:134: Read^rsp Plain Long[]#12[0] read=4096 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:112
+    hb: T-1:0, T1:45
+  T0:135: Alloc Long[]#15
+    hb: T-1:0, T1:45
+  T0:136: Write Plain Long[]#15[0] write=200000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:137: Write Plain Long[]#15[1] write=262144 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:138: Alloc ArrayList#16
+    hb: T-1:0, T1:45
+  T0:139: Write Plain ArrayList#16.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:45
+  T0:140: Write Plain ArrayList#16.Arrays$ArrayList.a final write=Long[]#15 at java/util/Arrays$ArrayList.<init>(Arrays.java:4137)
+    hb: T-1:0, T1:45
+  T0:141: Read^req Plain ArrayList#16.Arrays$ArrayList.a final at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    hb: T-1:0, T1:45
+  T0:142: Read^rsp Plain ArrayList#16.Arrays$ArrayList.a final read=Long[]#15 at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    rf: T0:140
+    hb: T-1:0, T1:45
+  T0:143: Alloc ArrayItr#17
+    hb: T-1:0, T1:45
+  T0:144: Write Plain ArrayItr#17.Arrays$ArrayItr.a final write=Long[]#15 at java/util/Arrays$ArrayItr.<init>(Arrays.java:4233)
+    hb: T-1:0, T1:45
+  T0:145: Freeze ArrayItr#17.Arrays$ArrayItr.a
+    hb: T-1:0, T1:45
+  T0:146: Read^req Plain ArrayItr#17.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:147: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:143
+    hb: T-1:0, T1:45
+  T0:148: Read^req Plain ArrayItr#17.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:149: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.a final read=Long[]#15 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:144
+    hb: T-1:0, T1:45
+  T0:150: Read^req Plain ArrayItr#17.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:151: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:143
+    hb: T-1:0, T1:45
+  T0:152: Read^req Plain ArrayItr#17.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:153: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.a final read=Long[]#15 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:144
+    hb: T-1:0, T1:45
+  T0:154: Write Plain ArrayItr#17.Arrays$ArrayItr.cursor write=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:155: Read^req Plain ArrayItr#17.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:156: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.a final read=Long[]#15 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:144
+    hb: T-1:0, T1:45
+  T0:157: Read^req Plain Long[]#15[0] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:158: Read^rsp Plain Long[]#15[0] read=200000 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:136
+    hb: T-1:0, T1:45
+  T0:159: Read^req Plain ArrayItr#17.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:160: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.cursor read=1 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:154
+    hb: T-1:0, T1:45
+  T0:161: Read^req Plain ArrayItr#17.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:162: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.a final read=Long[]#15 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:144
+    hb: T-1:0, T1:45
+  T0:163: Read^req Plain ArrayItr#17.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:164: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.cursor read=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:154
+    hb: T-1:0, T1:45
+  T0:165: Read^req Plain ArrayItr#17.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:166: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.a final read=Long[]#15 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:144
+    hb: T-1:0, T1:45
+  T0:167: Write Plain ArrayItr#17.Arrays$ArrayItr.cursor write=2 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:168: Read^req Plain ArrayItr#17.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:169: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.a final read=Long[]#15 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:144
+    hb: T-1:0, T1:45
+  T0:170: Read^req Plain Long[]#15[1] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:171: Read^rsp Plain Long[]#15[1] read=262144 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:137
+    hb: T-1:0, T1:45
+  T0:172: Read^req Plain ArrayItr#17.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:173: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.cursor read=2 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:167
+    hb: T-1:0, T1:45
+  T0:174: Read^req Plain ArrayItr#17.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:175: Read^rsp Plain ArrayItr#17.Arrays$ArrayItr.a final read=Long[]#15 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:144
+    hb: T-1:0, T1:45
+  T0:176: Read^req Plain ArrayItr#14.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:177: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.cursor read=1 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:130
+    hb: T-1:0, T1:45
+  T0:178: Read^req Plain ArrayItr#14.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:179: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.a final read=Long[]#12 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:120
+    hb: T-1:0, T1:45
+  T0:180: Read^req Plain ArrayItr#14.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:181: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.cursor read=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:130
+    hb: T-1:0, T1:45
+  T0:182: Read^req Plain ArrayItr#14.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:183: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.a final read=Long[]#12 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:120
+    hb: T-1:0, T1:45
+  T0:184: Write Plain ArrayItr#14.Arrays$ArrayItr.cursor write=2 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:185: Read^req Plain ArrayItr#14.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:186: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.a final read=Long[]#12 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:120
+    hb: T-1:0, T1:45
+  T0:187: Read^req Plain Long[]#12[1] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:188: Read^rsp Plain Long[]#12[1] read=8192 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:113
+    hb: T-1:0, T1:45
+  T0:189: Alloc Long[]#18
+    hb: T-1:0, T1:45
+  T0:190: Write Plain Long[]#18[0] write=200000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:191: Write Plain Long[]#18[1] write=262144 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:192: Alloc ArrayList#19
+    hb: T-1:0, T1:45
+  T0:193: Write Plain ArrayList#19.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:45
+  T0:194: Write Plain ArrayList#19.Arrays$ArrayList.a final write=Long[]#18 at java/util/Arrays$ArrayList.<init>(Arrays.java:4137)
+    hb: T-1:0, T1:45
+  T0:195: Read^req Plain ArrayList#19.Arrays$ArrayList.a final at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    hb: T-1:0, T1:45
+  T0:196: Read^rsp Plain ArrayList#19.Arrays$ArrayList.a final read=Long[]#18 at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    rf: T0:194
+    hb: T-1:0, T1:45
+  T0:197: Alloc ArrayItr#20
+    hb: T-1:0, T1:45
+  T0:198: Write Plain ArrayItr#20.Arrays$ArrayItr.a final write=Long[]#18 at java/util/Arrays$ArrayItr.<init>(Arrays.java:4233)
+    hb: T-1:0, T1:45
+  T0:199: Freeze ArrayItr#20.Arrays$ArrayItr.a
+    hb: T-1:0, T1:45
+  T0:200: Read^req Plain ArrayItr#20.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:201: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:197
+    hb: T-1:0, T1:45
+  T0:202: Read^req Plain ArrayItr#20.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:203: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.a final read=Long[]#18 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:198
+    hb: T-1:0, T1:45
+  T0:204: Read^req Plain ArrayItr#20.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:205: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:197
+    hb: T-1:0, T1:45
+  T0:206: Read^req Plain ArrayItr#20.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:207: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.a final read=Long[]#18 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:198
+    hb: T-1:0, T1:45
+  T0:208: Write Plain ArrayItr#20.Arrays$ArrayItr.cursor write=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:209: Read^req Plain ArrayItr#20.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:210: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.a final read=Long[]#18 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:198
+    hb: T-1:0, T1:45
+  T0:211: Read^req Plain Long[]#18[0] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:212: Read^rsp Plain Long[]#18[0] read=200000 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:190
+    hb: T-1:0, T1:45
+  T0:213: Read^req Plain ArrayItr#20.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:214: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.cursor read=1 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:208
+    hb: T-1:0, T1:45
+  T0:215: Read^req Plain ArrayItr#20.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:216: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.a final read=Long[]#18 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:198
+    hb: T-1:0, T1:45
+  T0:217: Read^req Plain ArrayItr#20.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:218: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.cursor read=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:208
+    hb: T-1:0, T1:45
+  T0:219: Read^req Plain ArrayItr#20.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:220: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.a final read=Long[]#18 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:198
+    hb: T-1:0, T1:45
+  T0:221: Write Plain ArrayItr#20.Arrays$ArrayItr.cursor write=2 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:222: Read^req Plain ArrayItr#20.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:223: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.a final read=Long[]#18 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:198
+    hb: T-1:0, T1:45
+  T0:224: Read^req Plain Long[]#18[1] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:225: Read^rsp Plain Long[]#18[1] read=262144 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:191
+    hb: T-1:0, T1:45
+  T0:226: Read^req Plain ArrayItr#20.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:227: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.cursor read=2 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:221
+    hb: T-1:0, T1:45
+  T0:228: Read^req Plain ArrayItr#20.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:229: Read^rsp Plain ArrayItr#20.Arrays$ArrayItr.a final read=Long[]#18 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:198
+    hb: T-1:0, T1:45
+  T0:230: Read^req Plain ArrayItr#14.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:231: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.cursor read=2 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:184
+    hb: T-1:0, T1:45
+  T0:232: Read^req Plain ArrayItr#14.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:233: Read^rsp Plain ArrayItr#14.Arrays$ArrayItr.a final read=Long[]#12 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:120
+    hb: T-1:0, T1:45
+  T0:234: Read^req Plain ArrayItr#11.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:235: Read^rsp Plain ArrayItr#11.Arrays$ArrayItr.cursor read=1 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:106
+    hb: T-1:0, T1:45
+  T0:236: Read^req Plain ArrayItr#11.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:237: Read^rsp Plain ArrayItr#11.Arrays$ArrayItr.a final read=Long[]#9 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:96
+    hb: T-1:0, T1:45
+  T0:238: Read^req Plain ArrayItr#11.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:239: Read^rsp Plain ArrayItr#11.Arrays$ArrayItr.cursor read=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:106
+    hb: T-1:0, T1:45
+  T0:240: Read^req Plain ArrayItr#11.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:241: Read^rsp Plain ArrayItr#11.Arrays$ArrayItr.a final read=Long[]#9 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:96
+    hb: T-1:0, T1:45
+  T0:242: Write Plain ArrayItr#11.Arrays$ArrayItr.cursor write=2 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:243: Read^req Plain ArrayItr#11.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:244: Read^rsp Plain ArrayItr#11.Arrays$ArrayItr.a final read=Long[]#9 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:96
+    hb: T-1:0, T1:45
+  T0:245: Read^req Plain Long[]#9[1] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:246: Read^rsp Plain Long[]#9[1] read=3000 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:89
+    hb: T-1:0, T1:45
+  T0:247: Alloc Long[]#21
+    hb: T-1:0, T1:45
+  T0:248: Write Plain Long[]#21[0] write=4096 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:249: Write Plain Long[]#21[1] write=8192 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:250: Alloc ArrayList#22
+    hb: T-1:0, T1:45
+  T0:251: Write Plain ArrayList#22.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:45
+  T0:252: Write Plain ArrayList#22.Arrays$ArrayList.a final write=Long[]#21 at java/util/Arrays$ArrayList.<init>(Arrays.java:4137)
+    hb: T-1:0, T1:45
+  T0:253: Read^req Plain ArrayList#22.Arrays$ArrayList.a final at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    hb: T-1:0, T1:45
+  T0:254: Read^rsp Plain ArrayList#22.Arrays$ArrayList.a final read=Long[]#21 at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    rf: T0:252
+    hb: T-1:0, T1:45
+  T0:255: Alloc ArrayItr#23
+    hb: T-1:0, T1:45
+  T0:256: Write Plain ArrayItr#23.Arrays$ArrayItr.a final write=Long[]#21 at java/util/Arrays$ArrayItr.<init>(Arrays.java:4233)
+    hb: T-1:0, T1:45
+  T0:257: Freeze ArrayItr#23.Arrays$ArrayItr.a
+    hb: T-1:0, T1:45
+  T0:258: Read^req Plain ArrayItr#23.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:259: Read^rsp Plain ArrayItr#23.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:255
+    hb: T-1:0, T1:45
+  T0:260: Read^req Plain ArrayItr#23.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:261: Read^rsp Plain ArrayItr#23.Arrays$ArrayItr.a final read=Long[]#21 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:256
+    hb: T-1:0, T1:45
+  T0:262: Read^req Plain ArrayItr#23.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:263: Read^rsp Plain ArrayItr#23.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:255
+    hb: T-1:0, T1:45
+  T0:264: Read^req Plain ArrayItr#23.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:265: Read^rsp Plain ArrayItr#23.Arrays$ArrayItr.a final read=Long[]#21 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:256
+    hb: T-1:0, T1:45
+  T0:266: Write Plain ArrayItr#23.Arrays$ArrayItr.cursor write=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:267: Read^req Plain ArrayItr#23.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:268: Read^rsp Plain ArrayItr#23.Arrays$ArrayItr.a final read=Long[]#21 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:256
+    hb: T-1:0, T1:45
+  T0:269: Read^req Plain Long[]#21[0] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:270: Read^rsp Plain Long[]#21[0] read=4096 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:248
+    hb: T-1:0, T1:45
+  T0:271: Alloc Long[]#24
+    hb: T-1:0, T1:45
+  T0:272: Write Plain Long[]#24[0] write=200000 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:273: Write Plain Long[]#24[1] write=262144 at FindingThrottlerRateOnlyRestoreTest.settings(FindingThrottlerRateOnlyRestoreTest.kt:29)
+    hb: T-1:0, T1:45
+  T0:274: Alloc ArrayList#25
+    hb: T-1:0, T1:45
+  T0:275: Write Plain ArrayList#25.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:45
+  T0:276: Write Plain ArrayList#25.Arrays$ArrayList.a final write=Long[]#24 at java/util/Arrays$ArrayList.<init>(Arrays.java:4137)
+    hb: T-1:0, T1:45
+  T0:277: Read^req Plain ArrayList#25.Arrays$ArrayList.a final at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    hb: T-1:0, T1:45
+  T0:278: Read^rsp Plain ArrayList#25.Arrays$ArrayList.a final read=Long[]#24 at java/util/Arrays$ArrayList.iterator(Arrays.java:4224)
+    rf: T0:276
+    hb: T-1:0, T1:45
+  T0:279: Alloc ArrayItr#26
+    hb: T-1:0, T1:45
+  T0:280: Write Plain ArrayItr#26.Arrays$ArrayItr.a final write=Long[]#24 at java/util/Arrays$ArrayItr.<init>(Arrays.java:4233)
+    hb: T-1:0, T1:45
+  T0:281: Freeze ArrayItr#26.Arrays$ArrayItr.a
+    hb: T-1:0, T1:45
+  T0:282: Read^req Plain ArrayItr#26.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:283: Read^rsp Plain ArrayItr#26.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:279
+    hb: T-1:0, T1:45
+  T0:284: Read^req Plain ArrayItr#26.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:285: Read^rsp Plain ArrayItr#26.Arrays$ArrayItr.a final read=Long[]#24 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:280
+    hb: T-1:0, T1:45
+  T0:286: Read^req Plain ArrayItr#26.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:287: Read^rsp Plain ArrayItr#26.Arrays$ArrayItr.cursor read=0 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:279
+    hb: T-1:0, T1:45
+  T0:288: Read^req Plain ArrayItr#26.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:289: Read^rsp Plain ArrayItr#26.Arrays$ArrayItr.a final read=Long[]#24 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:280
+    hb: T-1:0, T1:45
+  T0:290: Write Plain ArrayItr#26.Arrays$ArrayItr.cursor write=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:291: Read^req Plain ArrayItr#26.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:292: Read^rsp Plain ArrayItr#26.Arrays$ArrayItr.a final read=Long[]#24 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:280
+    hb: T-1:0, T1:45
+  T0:293: Read^req Plain Long[]#24[0] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:294: Read^rsp Plain Long[]#24[0] read=200000 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:272
+    hb: T-1:0, T1:45
+  T0:295: Read^req Plain ArrayItr#26.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:296: Read^rsp Plain ArrayItr#26.Arrays$ArrayItr.cursor read=1 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:290
+    hb: T-1:0, T1:45
+  T0:297: Read^req Plain ArrayItr#26.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    hb: T-1:0, T1:45
+  T0:298: Read^rsp Plain ArrayItr#26.Arrays$ArrayItr.a final read=Long[]#24 at java/util/Arrays$ArrayItr.hasNext(Arrays.java:4238)
+    rf: T0:280
+    hb: T-1:0, T1:45
+  T0:299: Read^req Plain ArrayItr#26.Arrays$ArrayItr.cursor at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    hb: T-1:0, T1:45
+  T0:300: Read^rsp Plain ArrayItr#26.Arrays$ArrayItr.cursor read=1 at java/util/Arrays$ArrayItr.next(Arrays.java:4243)
+    rf: T0:290
+    hb: T-1:0, T1:45
+  T0:301: Read^req Plain ArrayItr#26.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    hb: T-1:0, T1:45
+  T0:302: Read^rsp Plain ArrayItr#26.Arrays$ArrayItr.a final read=Long[]#24 at java/util/Arrays$ArrayItr.next(Arrays.java:4244)
+    rf: T0:280
+    hb: T-1:0, T1:45
+  T0:303: Write Plain ArrayItr#26.Arrays$ArrayItr.cursor write=2 at java/util/Arrays$ArrayItr.next(Arrays.java:4247)
+    hb: T-1:0, T1:45
+  T0:304: Read^req Plain ArrayItr#26.Arrays$ArrayItr.a final at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:305: Read^rsp Plain ArrayItr#26.Arrays$ArrayItr.a final read=Long[]#24 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:280
+    hb: T-1:0, T1:45
+  T0:306: Read^req Plain Long[]#24[1] at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    hb: T-1:0, T1:45
+  T0:307: Read^rsp Plain Long[]#24[1] read=262144 at java/util/Arrays$ArrayItr.next(Arrays.java:4248)
+    rf: T0:273
+    hb: T-1:0, T1:45
+  T0:308: Alloc String#27("3000/4096/262144")
+    hb: T-1:0, T1:45
+  T0:309: Actor End settings()
+    hb: T-1:0, T1:45
+  T0:310: ThreadFinish [0]
+    hb: T-1:0, T1:45
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start setRate()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingThrottlerRateOnlyRestoreTest#1.throttler final at FindingThrottlerRateOnlyRestoreTest.setRate(FindingThrottlerRateOnlyRestoreTest.kt:24)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingThrottlerRateOnlyRestoreTest#1.throttler final read=Throttler#2 at FindingThrottlerRateOnlyRestoreTest.setRate(FindingThrottlerRateOnlyRestoreTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain Throttler#2.waitByteCount at okio/Throttler.bytesPerSecond$default(Throttler.kt:61)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain Throttler#2.waitByteCount read=4096 at okio/Throttler.bytesPerSecond$default(Throttler.kt:61)
+    rf: T0:20
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain Throttler#2.maxByteCount at okio/Throttler.bytesPerSecond$default(Throttler.kt:62)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain Throttler#2.maxByteCount read=262144 at okio/Throttler.bytesPerSecond$default(Throttler.kt:62)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain Throttler#2.lock final at okio/Throttler.bytesPerSecond(Throttler.kt:64)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain Throttler#2.lock final read=ReentrantLock#3 at okio/Throttler.bytesPerSecond(Throttler.kt:64)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Plain ReentrantLock#3.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Plain ReentrantLock#3.sync final read=NonfairSync#4 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#5 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:39
+    hb: T-1:0, T0:39
+  T1:19: Write Volatile NonfairSync#4.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:39
+  T1:20: Write Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#28 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:39
+  T1:21: Write Plain Throttler#2.bytesPerSecond write=3000 at okio/Throttler.bytesPerSecond(Throttler.kt:69)
+    hb: T-1:0, T0:39
+  T1:22: Write Plain Throttler#2.waitByteCount write=4096 at okio/Throttler.bytesPerSecond(Throttler.kt:70)
+    hb: T-1:0, T0:39
+  T1:23: Write Plain Throttler#2.maxByteCount write=262144 at okio/Throttler.bytesPerSecond(Throttler.kt:71)
+    hb: T-1:0, T0:39
+  T1:24: Read^req Plain Throttler#2.condition final at okio/Throttler.bytesPerSecond(Throttler.kt:72)
+    hb: T-1:0, T0:39
+  T1:25: Read^rsp Plain Throttler#2.condition final read=ConditionObject#7 at okio/Throttler.bytesPerSecond(Throttler.kt:72)
+    rf: T-1:0
+    hb: T-1:0, T0:39
+  T1:26: Read^req Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.firstWaiter at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)
+    hb: T-1:0, T0:39
+  T1:27: Read^rsp Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.firstWaiter read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1491)
+    rf: T-1:0
+    hb: T-1:0, T0:39
+  T1:28: Read^req Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0 final at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)
+    hb: T-1:0, T0:39
+  T1:29: Read^rsp Plain ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0 final read=NonfairSync#4 at java/util/concurrent/locks/AbstractQueuedSynchronizer$ConditionObject.signalAll(AbstractQueuedSynchronizer.java:1492)
+    rf: T-1:0
+    hb: T-1:0, T0:39
+  T1:30: Read^req Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:39
+  T1:31: Read^rsp Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#28 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:20
+    hb: T-1:0, T0:39
+  T1:32: Read^req Plain Unit.INSTANCE final at okio/Throttler.bytesPerSecond(Throttler.kt:73)
+    hb: T-1:0, T0:39
+  T1:33: Read^rsp Plain Unit.INSTANCE final read=Unit#8 at okio/Throttler.bytesPerSecond(Throttler.kt:73)
+    rf: T-1:0
+    hb: T-1:0, T0:39
+  T1:34: Read^req Plain ReentrantLock#3.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T0:39
+  T1:35: Read^rsp Plain ReentrantLock#3.sync final read=NonfairSync#4 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0, T0:39
+  T1:36: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:39
+  T1:37: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:19
+    hb: T-1:0, T0:39
+  T1:38: Read^req Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:39
+  T1:39: Read^rsp Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#28 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:20
+    hb: T-1:0, T0:39
+  T1:40: Write Plain NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:39
+  T1:41: Write Volatile NonfairSync#4.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T0:39
+  T1:42: Read^req Volatile NonfairSync#4.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T0:39
+  T1:43: Read^rsp Volatile NonfairSync#4.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0, T0:39
+  T1:44: Actor End setRate()
+    hb: T-1:0, T0:39
+  T1:45: ThreadFinish [1]
+    hb: T-1:0, T0:39
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.firstWaiter: T-1:0
+  ConditionObject#7.AbstractQueuedSynchronizer$ConditionObject.this$0: T-1:0
+  FindingThrottlerRateOnlyRestoreTest#1.throttler: T0:2
+  NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0
+  NonfairSync#4.AbstractQueuedSynchronizer.head: T-1:0
+  NonfairSync#4.AbstractQueuedSynchronizer.state: T-1:0 -> T0:17 -> T0:39 -> T1:19 -> T1:41 -> T0:59 -> T0:84
+  ReentrantLock#3.sync: T-1:0
+  Throttler#2.bytesPerSecond: T-1:0
+  Throttler#2.condition: T-1:0
+  Throttler#2.lock: T-1:0
+  Throttler#2.maxByteCount: T-1:0
+  Throttler#2.waitByteCount: T-1:0
+  Unit.INSTANCE: T-1:0
+Additional coherence edges involving plain writes:
+  ArrayItr#11.Arrays$ArrayItr.a: T0:95 -> T0:96
+  ArrayItr#11.Arrays$ArrayItr.cursor: T0:95 -> T0:106, T0:95 -> T0:242, T0:106 -> T0:242
+  ArrayItr#14.Arrays$ArrayItr.a: T0:119 -> T0:120
+  ArrayItr#14.Arrays$ArrayItr.cursor: T0:119 -> T0:130, T0:119 -> T0:184, T0:130 -> T0:184
+  ArrayItr#17.Arrays$ArrayItr.a: T0:143 -> T0:144
+  ArrayItr#17.Arrays$ArrayItr.cursor: T0:143 -> T0:154, T0:143 -> T0:167, T0:154 -> T0:167
+  ArrayItr#20.Arrays$ArrayItr.a: T0:197 -> T0:198
+  ArrayItr#20.Arrays$ArrayItr.cursor: T0:197 -> T0:208, T0:197 -> T0:221, T0:208 -> T0:221
+  ArrayItr#23.Arrays$ArrayItr.a: T0:255 -> T0:256
+  ArrayItr#23.Arrays$ArrayItr.cursor: T0:255 -> T0:266
+  ArrayItr#26.Arrays$ArrayItr.a: T0:279 -> T0:280
+  ArrayItr#26.Arrays$ArrayItr.cursor: T0:279 -> T0:290, T0:279 -> T0:303, T0:290 -> T0:303
+  ArrayList#10.AbstractList.modCount: T0:90 -> T0:91
+  ArrayList#10.Arrays$ArrayList.a: T0:90 -> T0:92
+  ArrayList#13.AbstractList.modCount: T0:114 -> T0:115
+  ArrayList#13.Arrays$ArrayList.a: T0:114 -> T0:116
+  ArrayList#16.AbstractList.modCount: T0:138 -> T0:139
+  ArrayList#16.Arrays$ArrayList.a: T0:138 -> T0:140
+  ArrayList#19.AbstractList.modCount: T0:192 -> T0:193
+  ArrayList#19.Arrays$ArrayList.a: T0:192 -> T0:194
+  ArrayList#22.AbstractList.modCount: T0:250 -> T0:251
+  ArrayList#22.Arrays$ArrayList.a: T0:250 -> T0:252
+  ArrayList#25.AbstractList.modCount: T0:274 -> T0:275
+  ArrayList#25.Arrays$ArrayList.a: T0:274 -> T0:276
+  Long[]#12[0]: T0:111 -> T0:112
+  Long[]#12[1]: T0:111 -> T0:113
+  Long[]#15[0]: T0:135 -> T0:136
+  Long[]#15[1]: T0:135 -> T0:137
+  Long[]#18[0]: T0:189 -> T0:190
+  Long[]#18[1]: T0:189 -> T0:191
+  Long[]#21[0]: T0:247 -> T0:248
+  Long[]#21[1]: T0:247 -> T0:249
+  Long[]#24[0]: T0:271 -> T0:272
+  Long[]#24[1]: T0:271 -> T0:273
+  Long[]#9[0]: T0:87 -> T0:88
+  Long[]#9[1]: T0:87 -> T0:89
+  NonfairSync#4.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0 -> T0:18, T-1:0 -> T0:38, T-1:0 -> T0:60, T-1:0 -> T0:83, T-1:0 -> T1:20, T-1:0 -> T1:40, T0:18 -> T0:38, T0:18 -> T0:60, T0:18 -> T0:83, T0:18 -> T1:20, T0:18 -> T1:40, T0:38 -> T0:60, T0:38 -> T0:83, T0:38 -> T1:20, T0:38 -> T1:40, T0:60 -> T0:83, T1:20 -> T0:60, T1:20 -> T0:83, T1:20 -> T1:40, T1:40 -> T0:60, T1:40 -> T0:83
+  Throttler#2.bytesPerSecond: T-1:0 -> T0:19, T-1:0 -> T1:21, T0:19 -> T1:21
+  Throttler#2.maxByteCount: T-1:0 -> T0:21, T-1:0 -> T1:23, T0:21 -> T1:23
+  Throttler#2.waitByteCount: T-1:0 -> T0:20, T-1:0 -> T1:22, T0:20 -> T1:22
+
+---- FAILURE: jmm(FindingThrottlerRateOnlyRestoreTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingThrottlerRateOnlyRestoreTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingThrottlerRateOnlyRestoreTest method=jmm status=FAIL millis=60187

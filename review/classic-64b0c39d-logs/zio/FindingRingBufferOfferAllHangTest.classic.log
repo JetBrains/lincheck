@@ -1,0 +1,334 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|   Thread 1   | Thread 2 |
+| ----------------------- |
+| offer(1)     |          |
+| offer(2)     |          |
+| ----------------------- |
+| offerAll1(7) | poll()   |
+|              | offer(3) |
+| ----------------------- |
+| offer(9)     |          |
+| ----------------------- |
+
+---- FAILURE: classic(FindingRingBufferOfferAllHangTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= The execution has hung =
+| --------------------------------- |
+|     Thread 1     |    Thread 2    |
+| --------------------------------- |
+| offer(1): true   |                |
+| offer(2): true   |                |
+| --------------------------------- |
+| offerAll1(7): 1  | poll(): 1      |
+|                  | offer(3): true |
+| --------------------------------- |
+| offer(9): <hung> |                |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------ |
+|                                 Thread 1                                  |    Thread 2    |
+| ------------------------------------------------------------------------------------------ |
+| offer(1): true                                                            |                |
+| offer(2): true                                                            |                |
+| ------------------------------------------------------------------------------------------ |
+| offerAll1(7): 1                                                           |                |
+|   ZioSupportKt.scalaIterableOf(7): Singleton#1                            |                |
+|   q.offerAll(Singleton#1): IntArray#1                                     |                |
+|     as.iterator(): IndexedSeqViewIterator#1                               |                |
+|     as.size(): 1                                                          |                |
+|     offerAll(IndexedSeqViewIterator#1, 1): IntArray#1                     |                |
+|       capacity(): 2                                                       |                |
+|       seq(): AtomicLongArray#1                                            |                |
+|       loop(2 iterations) at RingBuffer.offerAll(RingBuffer.scala:278)     |                |
+|         <iteration 1>                                                     |                |
+|           headCounter.get(): 0                                            |                |
+|           switch                                                          |                |
+|                                                                           | poll(): 1      |
+|                                                                           | offer(3): true |
+|           tailCounter.get(): 3                                            |                |
+|           Math.min(1, -1): -1                                             |                |
+|           loop(1 iterations) at RingBuffer.offerAll(RingBuffer.scala:295) |                |
+|           tailCounter.compareAndSet(3, 2): true                           |                |
+|         <iteration 2>                                                     |                |
+|       loop(1 iterations) at RingBuffer.offerAll(RingBuffer.scala:325)     |                |
+|       MODULE$.fromIterator(IndexedSeqViewIterator#1): IntArray#1          |                |
+|   IntArray#1.size(): 1                                                    |                |
+|   result: 1                                                               |                |
+| ------------------------------------------------------------------------------------------ |
+| offer(9): <hung>                                                          |                |
+| ------------------------------------------------------------------------------------------ |
+All unfinished threads are in livelock due to non-terminating loops
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                     Thread 1                                                                     |                                                Thread 2                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(1): true                                                                                                                                   |                                                                                                        |
+|   q.offer(1): true at FindingRingBufferOfferAllHangTest.offer(FindingRingBufferOfferAllHangTest.kt:15)                                           |                                                                                                        |
+|     capacity(): 2 at RingBuffer.offer(RingBuffer.scala:173)                                                                                      |                                                                                                        |
+|     seq(): AtomicLongArray#1 at RingBuffer.offer(RingBuffer.scala:175)                                                                           |                                                                                                        |
+|     tailCounter.get(): 0 at RingBuffer.offer(RingBuffer.scala:182)                                                                               |                                                                                                        |
+|     loop(2 iterations) at RingBuffer.offer(RingBuffer.scala:187)                                                                                 |                                                                                                        |
+|       <iteration 1> at RingBuffer.offer(RingBuffer.scala:187)                                                                                    |                                                                                                        |
+|         posToIdx(0, 2): 0 at RingBuffer.offer(RingBuffer.scala:188)                                                                              |                                                                                                        |
+|         seq[0].get(): 0 at RingBuffer.offer(RingBuffer.scala:189)                                                                                |                                                                                                        |
+|         tailCounter.compareAndSet(0, 1): true at RingBuffer.offer(RingBuffer.scala:211)                                                          |                                                                                                        |
+|       <iteration 2> at RingBuffer.offer(RingBuffer.scala:187)                                                                                    |                                                                                                        |
+|     buf(): Array<Object>#1 at RingBuffer.offer(RingBuffer.scala:239)                                                                             |                                                                                                        |
+|     Array<Object>#1[0] = 1 at RingBuffer.offer(RingBuffer.scala:239)                                                                             |                                                                                                        |
+|     seq[0].lazySet(1) at RingBuffer.offer(RingBuffer.scala:240)                                                                                  |                                                                                                        |
+|   result: true                                                                                                                                   |                                                                                                        |
+| offer(2): true                                                                                                                                   |                                                                                                        |
+|   q.offer(2): true at FindingRingBufferOfferAllHangTest.offer(FindingRingBufferOfferAllHangTest.kt:15)                                           |                                                                                                        |
+|     capacity(): 2 at RingBuffer.offer(RingBuffer.scala:173)                                                                                      |                                                                                                        |
+|     seq(): AtomicLongArray#1 at RingBuffer.offer(RingBuffer.scala:175)                                                                           |                                                                                                        |
+|     tailCounter.get(): 1 at RingBuffer.offer(RingBuffer.scala:182)                                                                               |                                                                                                        |
+|     loop(2 iterations) at RingBuffer.offer(RingBuffer.scala:187)                                                                                 |                                                                                                        |
+|       <iteration 1> at RingBuffer.offer(RingBuffer.scala:187)                                                                                    |                                                                                                        |
+|         posToIdx(1, 2): 1 at RingBuffer.offer(RingBuffer.scala:188)                                                                              |                                                                                                        |
+|         seq[1].get(): 1 at RingBuffer.offer(RingBuffer.scala:189)                                                                                |                                                                                                        |
+|         tailCounter.compareAndSet(1, 2): true at RingBuffer.offer(RingBuffer.scala:211)                                                          |                                                                                                        |
+|       <iteration 2> at RingBuffer.offer(RingBuffer.scala:187)                                                                                    |                                                                                                        |
+|     buf(): Array<Object>#1 at RingBuffer.offer(RingBuffer.scala:239)                                                                             |                                                                                                        |
+|     Array<Object>#1[1] = 2 at RingBuffer.offer(RingBuffer.scala:239)                                                                             |                                                                                                        |
+|     seq[1].lazySet(2) at RingBuffer.offer(RingBuffer.scala:240)                                                                                  |                                                                                                        |
+|   result: true                                                                                                                                   |                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offerAll1(7): 1                                                                                                                                  |                                                                                                        |
+|   ZioSupportKt.scalaIterableOf(7): Singleton#1 at FindingRingBufferOfferAllHangTest.offerAll1(FindingRingBufferOfferAllHangTest.kt:18)           |                                                                                                        |
+|     Chunk.single(7): Singleton#1 at ZioSupportKt.scalaIterableOf(ZioSupport.kt:15)                                                               |                                                                                                        |
+|       Chunk.Singleton.<init>(7): Singleton#1 at Chunk.single(Chunk.scala:1364)                                                                   |                                                                                                        |
+|         Chunk.<init>(): Singleton#1 at Chunk.Singleton.<init>(Chunk.scala:1822)                                                                  |                                                                                                        |
+|           Object.<init>(): Singleton#1 at Chunk.<init>(Chunk.scala:44)                                                                           |                                                                                                        |
+|         MODULE$.Tags(): Tags$#1 at Chunk.Singleton.<init>(Chunk.scala:1825)                                                                      |                                                                                                        |
+|           Tags$module ➜ Tags$#1 at Chunk$.Tags(Chunk.scala:1121)                                                                                 |                                                                                                        |
+|           Tags$module ➜ Tags$#1 at Chunk$.Tags(Chunk.scala:1121)                                                                                 |                                                                                                        |
+|         Tags$#1.fromValue(7): IntManifest#1 at Chunk.Singleton.<init>(Chunk.scala:1825)                                                          |                                                                                                        |
+|           a.getClass(): Integer.class at ChunkPlatformSpecific.Tags$.fromValue(ChunkPlatformSpecific.scala:29)                                   |                                                                                                        |
+|           isByte(Integer.class): false at ChunkPlatformSpecific.Tags$.fromValue(ChunkPlatformSpecific.scala:30)                                  |                                                                                                        |
+|           isInt(Integer.class): true at ChunkPlatformSpecific.Tags$.fromValue(ChunkPlatformSpecific.scala:31)                                    |                                                                                                        |
+|           MODULE$.Int(): IntManifest#1 at ChunkPlatformSpecific.Tags$.fromValue(ChunkPlatformSpecific.scala:31)                                  |                                                                                                        |
+|   q.offerAll(Singleton#1): IntArray#1 at FindingRingBufferOfferAllHangTest.offerAll1(FindingRingBufferOfferAllHangTest.kt:18)                    |                                                                                                        |
+|     as.iterator(): IndexedSeqViewIterator#1 at RingBuffer.offerAll(RingBuffer.scala:248)                                                         |                                                                                                        |
+|       IndexedSeqOps.iterator$(Singleton#1): IndexedSeqViewIterator#1 at Chunk.iterator(Chunk.scala:44)                                           |                                                                                                        |
+|         iterator(): IndexedSeqViewIterator#1 at IndexedSeqOps.iterator$(IndexedSeq.scala:37)                                                     |                                                                                                        |
+|           view(): Id#1 at IndexedSeqOps.iterator(IndexedSeq.scala:37)                                                                            |                                                                                                        |
+|             IndexedSeqOps.view$(Singleton#1): Id#1 at Chunk.view(Chunk.scala:44)                                                                 |                                                                                                        |
+|               view(): Id#1 at IndexedSeqOps.view$(IndexedSeq.scala:70)                                                                           |                                                                                                        |
+|                 IndexedSeqView.Id.<init>(Singleton#1): Id#1 at IndexedSeqOps.view(IndexedSeq.scala:70)                                           |                                                                                                        |
+|                   SeqView$Id.<init>(Singleton#1): Id#1 at IndexedSeqView.Id.<init>(IndexedSeqView.scala:125)                                     |                                                                                                        |
+|                     AbstractSeqView.<init>(): Id#1 at SeqView.Id.<init>(SeqView.scala:50)                                                        |                                                                                                        |
+|                       AbstractView.<init>(): Id#1 at AbstractSeqView.<init>(SeqView.scala:214)                                                   |                                                                                                        |
+|                         AbstractIterable.<init>(): Id#1 at AbstractView.<init>(View.scala:535)                                                   |                                                                                                        |
+|                           Object.<init>(): Id#1 at AbstractIterable.<init>(Iterable.scala:936)                                                   |                                                                                                        |
+|           Id#1.iterator(): IndexedSeqViewIterator#1 at IndexedSeqOps.iterator(IndexedSeq.scala:37)                                               |                                                                                                        |
+|             IndexedSeqView.iterator$(Id#1): IndexedSeqViewIterator#1 at IndexedSeqView.Id.iterator(IndexedSeqView.scala:124)                     |                                                                                                        |
+|               iterator(): IndexedSeqViewIterator#1 at IndexedSeqView.iterator$(IndexedSeqView.scala:27)                                          |                                                                                                        |
+|                 IndexedSeqView.IndexedSeqViewIterator.<init>(Id#1): IndexedSeqViewIterator#1 at IndexedSeqView.iterator(IndexedSeqView.scala:27) |                                                                                                        |
+|                   AbstractIterator.<init>(): IndexedSeqViewIterator#1 at IndexedSeqView.IndexedSeqViewIterator.<init>(IndexedSeqView.scala:52)   |                                                                                                        |
+|                     Object.<init>(): IndexedSeqViewIterator#1 at AbstractIterator.<init>(Iterator.scala:1313)                                    |                                                                                                        |
+|                   self.length(): 1 at IndexedSeqView.IndexedSeqViewIterator.<init>(IndexedSeqView.scala:54)                                      |                                                                                                        |
+|                     underlying.length(): 1 at SeqView.Id.length(SeqView.scala:52)                                                                |                                                                                                        |
+|     as.size(): 1 at RingBuffer.offerAll(RingBuffer.scala:248)                                                                                    |                                                                                                        |
+|       SeqOps.size$(Singleton#1): 1 at Chunk.size(Chunk.scala:44)                                                                                 |                                                                                                        |
+|         size(): 1 at SeqOps.size$(Seq.scala:200)                                                                                                 |                                                                                                        |
+|           length(): 1 at SeqOps.size(Seq.scala:200)                                                                                              |                                                                                                        |
+|     offerAll(IndexedSeqViewIterator#1, 1): IntArray#1 at RingBuffer.offerAll(RingBuffer.scala:248)                                               |                                                                                                        |
+|       capacity(): 2 at RingBuffer.offerAll(RingBuffer.scala:261)                                                                                 |                                                                                                        |
+|       seq(): AtomicLongArray#1 at RingBuffer.offerAll(RingBuffer.scala:263)                                                                      |                                                                                                        |
+|       loop(2 iterations) at RingBuffer.offerAll(RingBuffer.scala:278)                                                                            |                                                                                                        |
+|         <iteration 1> at RingBuffer.offerAll(RingBuffer.scala:278)                                                                               |                                                                                                        |
+|           headCounter.get(): 0 at RingBuffer.offerAll(RingBuffer.scala:279)                                                                      |                                                                                                        |
+|           switch                                                                                                                                 |                                                                                                        |
+|                                                                                                                                                  | poll(): 1                                                                                              |
+|                                                                                                                                                  |   q.poll(-1): 1 at FindingRingBufferOfferAllHangTest.poll(FindingRingBufferOfferAllHangTest.kt:16)     |
+|                                                                                                                                                  |     capacity(): 2 at RingBuffer.poll(RingBuffer.scala:340)                                             |
+|                                                                                                                                                  |     buf(): Array<Object>#1 at RingBuffer.poll(RingBuffer.scala:342)                                    |
+|                                                                                                                                                  |     seq(): AtomicLongArray#1 at RingBuffer.poll(RingBuffer.scala:344)                                  |
+|                                                                                                                                                  |     headCounter.get(): 0 at RingBuffer.poll(RingBuffer.scala:348)                                      |
+|                                                                                                                                                  |     loop(2 iterations) at RingBuffer.poll(RingBuffer.scala:356)                                        |
+|                                                                                                                                                  |       <iteration 1> at RingBuffer.poll(RingBuffer.scala:356)                                           |
+|                                                                                                                                                  |         posToIdx(0, 2): 0 at RingBuffer.poll(RingBuffer.scala:357)                                     |
+|                                                                                                                                                  |         seq[0].get(): 1 at RingBuffer.poll(RingBuffer.scala:358)                                       |
+|                                                                                                                                                  |         headCounter.compareAndSet(0, 1): true at RingBuffer.poll(RingBuffer.scala:397)                 |
+|                                                                                                                                                  |       <iteration 2> at RingBuffer.poll(RingBuffer.scala:356)                                           |
+|                                                                                                                                                  |     Array<Object>#1[0] ➜ 1 at RingBuffer.poll(RingBuffer.scala:416)                                    |
+|                                                                                                                                                  |     Array<Object>#1[0] = null at RingBuffer.poll(RingBuffer.scala:417)                                 |
+|                                                                                                                                                  |     seq[0].lazySet(2) at RingBuffer.poll(RingBuffer.scala:419)                                         |
+|                                                                                                                                                  |   result: 1                                                                                            |
+|                                                                                                                                                  | offer(3): true                                                                                         |
+|                                                                                                                                                  |   q.offer(3): true at FindingRingBufferOfferAllHangTest.offer(FindingRingBufferOfferAllHangTest.kt:15) |
+|                                                                                                                                                  |     capacity(): 2 at RingBuffer.offer(RingBuffer.scala:173)                                            |
+|                                                                                                                                                  |     seq(): AtomicLongArray#1 at RingBuffer.offer(RingBuffer.scala:175)                                 |
+|                                                                                                                                                  |     tailCounter.get(): 2 at RingBuffer.offer(RingBuffer.scala:182)                                     |
+|                                                                                                                                                  |     loop(2 iterations) at RingBuffer.offer(RingBuffer.scala:187)                                       |
+|                                                                                                                                                  |       <iteration 1> at RingBuffer.offer(RingBuffer.scala:187)                                          |
+|                                                                                                                                                  |         posToIdx(2, 2): 0 at RingBuffer.offer(RingBuffer.scala:188)                                    |
+|                                                                                                                                                  |         seq[0].get(): 2 at RingBuffer.offer(RingBuffer.scala:189)                                      |
+|                                                                                                                                                  |         tailCounter.compareAndSet(2, 3): true at RingBuffer.offer(RingBuffer.scala:211)                |
+|                                                                                                                                                  |       <iteration 2> at RingBuffer.offer(RingBuffer.scala:187)                                          |
+|                                                                                                                                                  |     buf(): Array<Object>#1 at RingBuffer.offer(RingBuffer.scala:239)                                   |
+|                                                                                                                                                  |     Array<Object>#1[0] = 3 at RingBuffer.offer(RingBuffer.scala:239)                                   |
+|                                                                                                                                                  |     seq[0].lazySet(3) at RingBuffer.offer(RingBuffer.scala:240)                                        |
+|                                                                                                                                                  |   result: true                                                                                         |
+|           tailCounter.get(): 3 at RingBuffer.offerAll(RingBuffer.scala:280)                                                                      |                                                                                                        |
+|           Math.min(1, -1): -1 at RingBuffer.offerAll(RingBuffer.scala:283)                                                                       |                                                                                                        |
+|           loop(1 iterations) at RingBuffer.offerAll(RingBuffer.scala:295)                                                                        |                                                                                                        |
+|             <iteration 1> at RingBuffer.offerAll(RingBuffer.scala:295)                                                                           |                                                                                                        |
+|           tailCounter.compareAndSet(3, 2): true at RingBuffer.offerAll(RingBuffer.scala:308)                                                     |                                                                                                        |
+|         <iteration 2> at RingBuffer.offerAll(RingBuffer.scala:278)                                                                               |                                                                                                        |
+|       loop(1 iterations) at RingBuffer.offerAll(RingBuffer.scala:325)                                                                            |                                                                                                        |
+|         <iteration 1> at RingBuffer.offerAll(RingBuffer.scala:325)                                                                               |                                                                                                        |
+|       MODULE$.fromIterator(IndexedSeqViewIterator#1): IntArray#1 at RingBuffer.offerAll(RingBuffer.scala:334)                                    |                                                                                                        |
+|         iterator.hasNext(): true at Chunk$.fromIterator(Chunk.scala:1294)                                                                        |                                                                                                        |
+|         ChunkBuilder$$anon$1.<init>(): anon$1 at Chunk$.fromIterator(Chunk.scala:1295)                                                           |                                                                                                        |
+|           ChunkBuilder.<init>(): anon$1 at ChunkBuilder$$anon$1.<init>(ChunkBuilder.scala:48)                                                    |                                                                                                        |
+|             Object.<init>(): anon$1 at ChunkBuilder.<init>(ChunkBuilder.scala:40)                                                                |                                                                                                        |
+|         builder.addAll(IndexedSeqViewIterator#1): anon$1 at Chunk$.fromIterator(Chunk.scala:1296)                                                |                                                                                                        |
+|           Growable.addAll$(anon$1, IndexedSeqViewIterator#1): anon$1 at ChunkBuilder.addAll(ChunkBuilder.scala:40)                               |                                                                                                        |
+|             addAll(IndexedSeqViewIterator#1): anon$1 at Growable.addAll$(Growable.scala:57)                                                      |                                                                                                        |
+|               elems.iterator(): IndexedSeqViewIterator#1 at Growable.addAll(Growable.scala:60)                                                   |                                                                                                        |
+|                 Iterator.iterator$(IndexedSeqViewIterator#1): IndexedSeqViewIterator#1 at AbstractIterator.iterator(Iterator.scala:1313)         |                                                                                                        |
+|                   iterator(): IndexedSeqViewIterator#1 at Iterator.iterator$(Iterator.scala:96)                                                  |                                                                                                        |
+|               loop(2 iterations) at Growable.addAll(Growable.scala:61)                                                                           |                                                                                                        |
+|                 <iteration 1> at Growable.addAll(Growable.scala:61)                                                                              |                                                                                                        |
+|                   it.hasNext(): true at Growable.addAll(Growable.scala:61)                                                                       |                                                                                                        |
+|                   it.next(): 7 at Growable.addAll(Growable.scala:62)                                                                             |                                                                                                        |
+|                     self.apply(0): 7 at IndexedSeqView.IndexedSeqViewIterator.next(IndexedSeqView.scala:60)                                      |                                                                                                        |
+|                       underlying.apply(0): 7 at SeqView.Id.apply(SeqView.scala:51)                                                               |                                                                                                        |
+|                         a(): 7 at Chunk.Singleton.apply(Chunk.scala:1830)                                                                        |                                                                                                        |
+|                   addOne(7): anon$1 at Growable.addAll(Growable.scala:62)                                                                        |                                                                                                        |
+|                     addOne(7): anon$1 at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:48)                                                      |                                                                                                        |
+|                       arrayBuilder(): null at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:52)                                                 |                                                                                                        |
+|                       MODULE$.Tags(): Tags$#1 at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:53)                                              |                                                                                                        |
+|                         Tags$module ➜ Tags$#1 at Chunk$.Tags(Chunk.scala:1121)                                                                   |                                                                                                        |
+|                         Tags$module ➜ Tags$#1 at Chunk$.Tags(Chunk.scala:1121)                                                                   |                                                                                                        |
+|                       Tags$#1.fromValue(7): IntManifest#1 at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:53)                                  |                                                                                                        |
+|                         a.getClass(): Integer.class at ChunkPlatformSpecific.Tags$.fromValue(ChunkPlatformSpecific.scala:29)                     |                                                                                                        |
+|                         isByte(Integer.class): false at ChunkPlatformSpecific.Tags$.fromValue(ChunkPlatformSpecific.scala:30)                    |                                                                                                        |
+|                         isInt(Integer.class): true at ChunkPlatformSpecific.Tags$.fromValue(ChunkPlatformSpecific.scala:31)                      |                                                                                                        |
+|                         MODULE$.Int(): IntManifest#1 at ChunkPlatformSpecific.Tags$.fromValue(ChunkPlatformSpecific.scala:31)                    |                                                                                                        |
+|                       tag.runtimeClass(): int.class at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)                                        |                                                                                                        |
+|                       byte.class.equals(int.class): false at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)                                  |                                                                                                        |
+|                       short.class.equals(int.class): false at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)                                 |                                                                                                        |
+|                       char.class.equals(int.class): false at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)                                  |                                                                                                        |
+|                       int.class.equals(int.class): true at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)                                    |                                                                                                        |
+|                       ArrayBuilder$ofInt.<init>(): ofInt#1 at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)                                 |                                                                                                        |
+|                         ArrayBuilder.<init>(): ofInt#1 at ArrayBuilder$ofInt.<init>(ArrayBuilder.scala:285)                                      |                                                                                                        |
+|                           Object.<init>(): ofInt#1 at ArrayBuilder.<init>(ArrayBuilder.scala:25)                                                 |                                                                                                        |
+|                       arrayBuilder_$eq(ofInt#1) at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:54)                                            |                                                                                                        |
+|                       size(): -1 at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:55)                                                           |                                                                                                        |
+|                       arrayBuilder(): ofInt#1 at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:60)                                              |                                                                                                        |
+|                       arrayBuilder.addOne(7): ofInt#1 at ChunkBuilder$$anon$1.addOne(ChunkBuilder.scala:60)                                      |                                                                                                        |
+|                         BoxesRunTime.unboxToInt(7): 7 at ArrayBuilder$ofInt.addOne(ArrayBuilder.scala:285)                                       |                                                                                                        |
+|                         addOne(7): ofInt#1 at ArrayBuilder$ofInt.addOne(ArrayBuilder.scala:285)                                                  |                                                                                                        |
+|                           size(): 0 at ArrayBuilder$ofInt.addOne(ArrayBuilder.scala:301)                                                         |                                                                                                        |
+|                           ensureSize(1) at ArrayBuilder$ofInt.addOne(ArrayBuilder.scala:301)                                                     |                                                                                                        |
+|                             capacity(): 0 at ArrayBuilder.ensureSize(ArrayBuilder.scala:38)                                                      |                                                                                                        |
+|                             MODULE$.resizeUp(0, 1): 16 at ArrayBuilder.ensureSize(ArrayBuilder.scala:38)                                         |                                                                                                        |
+|                               Math.max(0, 16): 16 at ArrayBuffer$.resizeUp(ArrayBuffer.scala:330)                                                |                                                                                                        |
+|                               Math.max(1, 16): 16 at ArrayBuffer$.resizeUp(ArrayBuffer.scala:330)                                                |                                                                                                        |
+|                             resize(16) at ArrayBuilder.ensureSize(ArrayBuilder.scala:39)                                                         |                                                                                                        |
+|                               mkArray(16): IntArray#1 at ArrayBuilder$ofInt.resize(ArrayBuilder.scala:296)                                       |                                                                                                        |
+|                                 size(): 0 at ArrayBuilder$ofInt.mkArray(ArrayBuilder.scala:291)                                                  |                                                                                                        |
+|                               elems_$eq(IntArray#1) at ArrayBuilder$ofInt.resize(ArrayBuilder.scala:296)                                         |                                                                                                        |
+|                               capacity_$eq(16) at ArrayBuilder$ofInt.resize(ArrayBuilder.scala:297)                                              |                                                                                                        |
+|                           elems(): IntArray#1 at ArrayBuilder$ofInt.addOne(ArrayBuilder.scala:302)                                               |                                                                                                        |
+|                           size(): 0 at ArrayBuilder$ofInt.addOne(ArrayBuilder.scala:302)                                                         |                                                                                                        |
+|                           size(): 0 at ArrayBuilder$ofInt.addOne(ArrayBuilder.scala:303)                                                         |                                                                                                        |
+|                           size_$eq(1) at ArrayBuilder$ofInt.addOne(ArrayBuilder.scala:303)                                                       |                                                                                                        |
+|                 <iteration 2> at Growable.addAll(Growable.scala:61)                                                                              |                                                                                                        |
+|                   it.hasNext(): false at Growable.addAll(Growable.scala:61)                                                                      |                                                                                                        |
+|         builder.result(): IntArray#1 at Chunk$.fromIterator(Chunk.scala:1297)                                                                    |                                                                                                        |
+|           arrayBuilder(): ofInt#1 at ChunkBuilder$$anon$1.result(ChunkBuilder.scala:78)                                                          |                                                                                                        |
+|           arrayBuilder(): ofInt#1 at ChunkBuilder$$anon$1.result(ChunkBuilder.scala:81)                                                          |                                                                                                        |
+|           arrayBuilder.result(): IntArray#2 at ChunkBuilder$$anon$1.result(ChunkBuilder.scala:81)                                                |                                                                                                        |
+|             result(): IntArray#2 at ArrayBuilder$ofInt.result(ArrayBuilder.scala:285)                                                            |                                                                                                        |
+|               capacity(): 16 at ArrayBuilder$ofInt.result(ArrayBuilder.scala:308)                                                                |                                                                                                        |
+|               capacity(): 16 at ArrayBuilder$ofInt.result(ArrayBuilder.scala:308)                                                                |                                                                                                        |
+|               size(): 1 at ArrayBuilder$ofInt.result(ArrayBuilder.scala:308)                                                                     |                                                                                                        |
+|               size(): 1 at ArrayBuilder$ofInt.result(ArrayBuilder.scala:314)                                                                     |                                                                                                        |
+|               mkArray(1): IntArray#2 at ArrayBuilder$ofInt.result(ArrayBuilder.scala:314)                                                        |                                                                                                        |
+|                 size(): 1 at ArrayBuilder$ofInt.mkArray(ArrayBuilder.scala:291)                                                                  |                                                                                                        |
+|                 elems(): IntArray#1 at ArrayBuilder$ofInt.mkArray(ArrayBuilder.scala:291)                                                        |                                                                                                        |
+|                 size(): 1 at ArrayBuilder$ofInt.mkArray(ArrayBuilder.scala:291)                                                                  |                                                                                                        |
+|                 MODULE$.copy(IntArray#1, 0, IntArray#2, 0, 1) at ArrayBuilder$ofInt.mkArray(ArrayBuilder.scala:291)                              |                                                                                                        |
+|                   src.getClass(): int[].class at Array$.copy(Array.scala:108)                                                                    |                                                                                                        |
+|                   dest.getClass(): int[].class at Array$.copy(Array.scala:109)                                                                   |                                                                                                        |
+|                   srcClass.isArray(): true at Array$.copy(Array.scala:110)                                                                       |                                                                                                        |
+|                   System.arraycopy(IntArray#1, 0, IntArray#2, 0, 1) at Array$.copy(Array.scala:112)                                              |                                                                                                        |
+|           MODULE$.fromArray(IntArray#2): IntArray#1 at ChunkBuilder$$anon$1.result(ChunkBuilder.scala:81)                                        |                                                                                                        |
+|             Array.getLength(IntArray#2): 1 at Chunk$.fromArray(Chunk.scala:1183)                                                                 |                                                                                                        |
+|             Array.getLength(IntArray#2): 1 at Chunk$.fromArray(Chunk.scala:1187)                                                                 |                                                                                                        |
+|             Chunk.IntArray.<init>(IntArray#2, 0, 1): IntArray#1 at Chunk$.fromArray(Chunk.scala:1187)                                            |                                                                                                        |
+|               Chunk$Arr.<init>(): IntArray#1 at Chunk.IntArray.<init>(Chunk.scala:2659)                                                          |                                                                                                        |
+|                 Chunk.<init>(): IntArray#1 at Chunk.Arr.<init>(Chunk.scala:1595)                                                                 |                                                                                                        |
+|                   Object.<init>(): IntArray#1 at Chunk.<init>(Chunk.scala:44)                                                                    |                                                                                                        |
+|                 array(): IntArray#2 at Chunk.Arr.<init>(Chunk.scala:1600)                                                                        |                                                                                                        |
+|                   array(): IntArray#2 at Chunk.IntArray.array(Chunk.scala:2658)                                                                  |                                                                                                        |
+|                 IntArray#2.getClass(): int[].class at Chunk.Arr.<init>(Chunk.scala:1600)                                                         |                                                                                                        |
+|                 int[].class.getComponentType(): int.class at Chunk.Arr.<init>(Chunk.scala:1600)                                                  |                                                                                                        |
+|                 MODULE$.apply(int.class): IntManifest#1 at Chunk.Arr.<init>(Chunk.scala:1600)                                                    |                                                                                                        |
+|                   cacheDisabled(): false at ClassTag$.apply(ClassTag.scala:154)                                                                  |                                                                                                        |
+|                   MODULE$.get(int.class): WeakReference#1 at ClassTag$.apply(ClassTag.scala:157)                                                 |                                                                                                        |
+|                     instance(): JavaClassValue#1 at ClassValueCompat.get(ClassValueCompat.scala:33)                                              |                                                                                                        |
+|                     instance.get(int.class): WeakReference#1 at ClassValueCompat.get(ClassValueCompat.scala:33)                                  |                                                                                                        |
+|                   WeakReference#1.get(): IntManifest#1 at ClassTag$.apply(ClassTag.scala:158)                                                    |                                                                                                        |
+|   IntArray#1.size(): 1 at FindingRingBufferOfferAllHangTest.offerAll1(FindingRingBufferOfferAllHangTest.kt:18)                                   |                                                                                                        |
+|     SeqOps.size$(IntArray#1): 1 at Chunk.size(Chunk.scala:44)                                                                                    |                                                                                                        |
+|       size(): 1 at SeqOps.size$(Seq.scala:200)                                                                                                   |                                                                                                        |
+|         length(): 1 at SeqOps.size(Seq.scala:200)                                                                                                |                                                                                                        |
+|   result: 1                                                                                                                                      |                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(9): <hung>                                                                                                                                 |                                                                                                        |
+|   q.offer(9) at FindingRingBufferOfferAllHangTest.offer(FindingRingBufferOfferAllHangTest.kt:15)                                                 |                                                                                                        |
+|     capacity(): 2 at RingBuffer.offer(RingBuffer.scala:173)                                                                                      |                                                                                                        |
+|     seq(): AtomicLongArray#1 at RingBuffer.offer(RingBuffer.scala:175)                                                                           |                                                                                                        |
+|     tailCounter.get(): 2 at RingBuffer.offer(RingBuffer.scala:182)                                                                               |                                                                                                        |
+|     loop(51 iterations) at RingBuffer.offer(RingBuffer.scala:187)                                                                                |                                                                                                        |
+|       <iterations 1-50> at RingBuffer.offer(RingBuffer.scala:187)                                                                                |                                                                                                        |
+|         posToIdx(2, 2): 0 at RingBuffer.offer(RingBuffer.scala:188)                                                                              |                                                                                                        |
+|         seq[0].get(): 3 at RingBuffer.offer(RingBuffer.scala:189)                                                                                |                                                                                                        |
+|         tailCounter.get(): 2 at RingBuffer.offer(RingBuffer.scala:223)                                                                           |                                                                                                        |
+|       <iteration 51> at RingBuffer.offer(RingBuffer.scala:187)                                                                                   |                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+All unfinished threads are in livelock due to non-terminating loops
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingRingBufferOfferAllHangTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingRingBufferOfferAllHangTest method=classic status=FAIL millis=23269

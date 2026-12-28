@@ -1,0 +1,1 @@
+com.orientechnologies:orientdb-core:3.2.58

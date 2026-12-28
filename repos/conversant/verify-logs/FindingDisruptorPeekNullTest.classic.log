@@ -1,0 +1,168 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(1) |          |
+| offer(2) |          |
+| ------------------- |
+| poll()   | peek()   |
+| ------------------- |
+
+---- FAILURE: classic(FindingDisruptorPeekNullTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| offer(1): true |              |
+| offer(2): true |              |
+| ----------------------------- |
+| poll(): 1      | peek(): null |
+| ----------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------- |
+|    Thread 1    |           Thread 2            |
+| ---------------------------------------------- |
+| offer(1): true |                               |
+| offer(2): true |                               |
+| ---------------------------------------------- |
+|                | peek(): null                  |
+|                |   q.peek(): null              |
+|                |     head.sum(): 0             |
+|                |     switch                    |
+| poll(): 1      |                               |
+|                |     Array<Object>#1[0] ➜ null |
+|                |   result: null                |
+| ---------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                         Thread 1                                                          |                                               Thread 2                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offer(1): true                                                                                                            |                                                                                                       |
+|   q.offer(1): true at FindingDisruptorPeekNullTest.offer(FindingDisruptorPeekNullTest.kt:12)                              |                                                                                                       |
+|     offer(1): true at DisruptorBlockingQueue.offer(DisruptorBlockingQueue.java:170)                                       |                                                                                                       |
+|       loop(1 iterations) at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:97)                          |                                                                                                       |
+|         <iteration 1> at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:97)                             |                                                                                                       |
+|           tail.sum(): 0 at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:97)                           |                                                                                                       |
+|             cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                             |                                                                                                       |
+|             base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                                 |                                                                                                       |
+|           headCache ➜ 0 at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:102)                          |                                                                                                       |
+|           tailCursor.compareAndSet(0, 1): true at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:105)   |                                                                                                       |
+|             contendedArray[8].compareAndSet(0, 1): true at ContendedAtomicLong.compareAndSet(ContendedAtomicLong.java:58) |                                                                                                       |
+|       Array<Object>#1[0] = 1 at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:113)                     |                                                                                                       |
+|       tail.increment() at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:117)                           |                                                                                                       |
+|         add(1) at LongAdder.increment(LongAdder.java:101)                                                                 |                                                                                                       |
+|           cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                |                                                                                                       |
+|           base ➜ 0 at LongAdder.add(LongAdder.java:87)                                                                    |                                                                                                       |
+|           casBase(0, 1): true at LongAdder.add(LongAdder.java:87)                                                         |                                                                                                       |
+|             base.weakCompareAndSetRelease(0, 1): true at Striped64.casBase(Striped64.java:181)                            |                                                                                                       |
+|     queueNotEmptyCondition.signal() at DisruptorBlockingQueue.offer(DisruptorBlockingQueue.java:172)                      |                                                                                                       |
+|       waitCache ➜ 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                                 |                                                                                                       |
+|       waitCount.sum(): 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                            |                                                                                                       |
+|         cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                                 |                                                                                                       |
+|         base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                                     |                                                                                                       |
+|       waitCache = 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                                 |                                                                                                       |
+|   result: true                                                                                                            |                                                                                                       |
+| offer(2): true                                                                                                            |                                                                                                       |
+|   q.offer(2): true at FindingDisruptorPeekNullTest.offer(FindingDisruptorPeekNullTest.kt:12)                              |                                                                                                       |
+|     offer(2): true at DisruptorBlockingQueue.offer(DisruptorBlockingQueue.java:170)                                       |                                                                                                       |
+|       loop(1 iterations) at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:97)                          |                                                                                                       |
+|         <iteration 1> at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:97)                             |                                                                                                       |
+|           tail.sum(): 1 at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:97)                           |                                                                                                       |
+|             cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                             |                                                                                                       |
+|             base ➜ 1 at LongAdder.sum(LongAdder.java:122)                                                                 |                                                                                                       |
+|           headCache ➜ 0 at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:102)                          |                                                                                                       |
+|           tailCursor.compareAndSet(1, 2): true at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:105)   |                                                                                                       |
+|             contendedArray[8].compareAndSet(1, 2): true at ContendedAtomicLong.compareAndSet(ContendedAtomicLong.java:58) |                                                                                                       |
+|       Array<Object>#1[1] = 2 at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:113)                     |                                                                                                       |
+|       tail.increment() at MultithreadConcurrentQueue.offer(MultithreadConcurrentQueue.java:117)                           |                                                                                                       |
+|         add(1) at LongAdder.increment(LongAdder.java:101)                                                                 |                                                                                                       |
+|           cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                |                                                                                                       |
+|           base ➜ 1 at LongAdder.add(LongAdder.java:87)                                                                    |                                                                                                       |
+|           casBase(1, 2): true at LongAdder.add(LongAdder.java:87)                                                         |                                                                                                       |
+|             base.weakCompareAndSetRelease(1, 2): true at Striped64.casBase(Striped64.java:181)                            |                                                                                                       |
+|     queueNotEmptyCondition.signal() at DisruptorBlockingQueue.offer(DisruptorBlockingQueue.java:172)                      |                                                                                                       |
+|       waitCache ➜ 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                                 |                                                                                                       |
+|       waitCount.sum(): 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                            |                                                                                                       |
+|         cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                                 |                                                                                                       |
+|         base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                                     |                                                                                                       |
+|       waitCache = 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                                 |                                                                                                       |
+|   result: true                                                                                                            |                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                           | peek(): null                                                                                          |
+|                                                                                                                           |   q.peek(): null at FindingDisruptorPeekNullTest.peek(FindingDisruptorPeekNullTest.kt:14)             |
+|                                                                                                                           |     head.sum(): 0 at MultithreadConcurrentQueue.peek(MultithreadConcurrentQueue.java:164)             |
+|                                                                                                                           |       cells ➜ null at LongAdder.sum(LongAdder.java:121)                                               |
+|                                                                                                                           |       base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                   |
+|                                                                                                                           |     switch                                                                                            |
+| poll(): 1                                                                                                                 |                                                                                                       |
+|   q.poll(): 1 at FindingDisruptorPeekNullTest.poll(FindingDisruptorPeekNullTest.kt:13)                                    |                                                                                                       |
+|     poll(): 1 at DisruptorBlockingQueue.poll(DisruptorBlockingQueue.java:178)                                             |                                                                                                       |
+|       loop(1 iterations) at MultithreadConcurrentQueue.poll(MultithreadConcurrentQueue.java:134)                          |                                                                                                       |
+|         <iteration 1> at MultithreadConcurrentQueue.poll(MultithreadConcurrentQueue.java:134)                             |                                                                                                       |
+|           head.sum(): 0 at MultithreadConcurrentQueue.poll(MultithreadConcurrentQueue.java:134)                           |                                                                                                       |
+|             cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                             |                                                                                                       |
+|             base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                                 |                                                                                                       |
+|           tailCache ➜ 0 at MultithreadConcurrentQueue.poll(MultithreadConcurrentQueue.java:136)                           |                                                                                                       |
+|           tail.sum(): 2 at MultithreadConcurrentQueue.poll(MultithreadConcurrentQueue.java:136)                           |                                                                                                       |
+|             cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                             |                                                                                                       |
+|             base ➜ 2 at LongAdder.sum(LongAdder.java:122)                                                                 |                                                                                                       |
+|           tailCache = 2 at MultithreadConcurrentQueue.poll(MultithreadConcurrentQueue.java:136)                           |                                                                                                       |
+|           headCursor.compareAndSet(0, 1): true at MultithreadConcurrentQueue.poll(MultithreadConcurrentQueue.java:138)    |                                                                                                       |
+|             contendedArray[8].compareAndSet(0, 1): true at ContendedAtomicLong.compareAndSet(ContendedAtomicLong.java:58) |                                                                                                       |
+|       Array<Object>#1[0] ➜ 1 at MultithreadConcurrentQueue.poll(MultithreadConcurrentQueue.java:142)                      |                                                                                                       |
+|       Array<Object>#1[0] = null at MultithreadConcurrentQueue.poll(MultithreadConcurrentQueue.java:145)                   |                                                                                                       |
+|       head.increment() at MultithreadConcurrentQueue.poll(MultithreadConcurrentQueue.java:149)                            |                                                                                                       |
+|         add(1) at LongAdder.increment(LongAdder.java:101)                                                                 |                                                                                                       |
+|           cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                |                                                                                                       |
+|           base ➜ 0 at LongAdder.add(LongAdder.java:87)                                                                    |                                                                                                       |
+|           casBase(0, 1): true at LongAdder.add(LongAdder.java:87)                                                         |                                                                                                       |
+|             base.weakCompareAndSetRelease(0, 1): true at Striped64.casBase(Striped64.java:181)                            |                                                                                                       |
+|     queueNotFullCondition.signal() at DisruptorBlockingQueue.poll(DisruptorBlockingQueue.java:180)                        |                                                                                                       |
+|       waitCache ➜ 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                                 |                                                                                                       |
+|       waitCount.sum(): 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                            |                                                                                                       |
+|         cells ➜ null at LongAdder.sum(LongAdder.java:121)                                                                 |                                                                                                       |
+|         base ➜ 0 at LongAdder.sum(LongAdder.java:122)                                                                     |                                                                                                       |
+|       waitCache = 0 at AbstractWaitingCondition.signal(AbstractWaitingCondition.java:191)                                 |                                                                                                       |
+|   result: 1                                                                                                               |                                                                                                       |
+|                                                                                                                           |     Array<Object>#1[0] ➜ null at MultithreadConcurrentQueue.peek(MultithreadConcurrentQueue.java:164) |
+|                                                                                                                           |   result: null                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingDisruptorPeekNullTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDisruptorPeekNullTest method=classic status=FAIL millis=3727

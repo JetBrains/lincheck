@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "ConcurrentReaderHashMap with 4 slots (threshold 3) holding keys 2 (slot 2) and 3 (slot 1); one thread puts key 4, which grows the table to 8 slots, while another gets key 2.",
+  "threads": [
+    {"id": "T1", "name": "writer"},
+    {"id": "T2", "name": "reader"}
+  ],
+  "state": [
+    {"key": "table", "label": "table (what other threads see)", "kind": "value"},
+    {"key": "old", "label": "old 4-slot array", "kind": "array"},
+    {"key": "new", "label": "new 8-slot array (what other threads see)", "kind": "array"},
+    {"key": "sb1", "label": "T1 stores not yet visible", "kind": "pending"},
+    {"key": "barrier", "label": "barrierLock", "kind": "value"}
+  ],
+  "initial": {"table": "old", "old": [null, null, null, null], "new": [null, null, null, null, null, null, null, null], "sb1": [], "barrier": "free"},
+  "steps": [
+    {"thread": "init", "op": "put(2, 2); put(3, 3)", "action": "under the map's lock: key 2 goes to slot 2, key 3 to slot 1; count 2, threshold 3",
+     "src": "ConcurrentReaderHashMap.java:491-500", "set": {"old": [null, "3", "2", null]}, "result": "null, null"},
+    {"thread": "T1", "op": "put(4, 4)", "action": "takes the map's lock, stores key 4 in slot 0; the count reaches 3, so it calls rehash",
+     "src": "ConcurrentReaderHashMap.java:491-499", "set": {"old": ["4", "3", "2", null]}},
+    {"thread": "T1", "op": "put(4, 4)", "action": "rehash allocates the 8-slot array and moves keys 4, 3, 2 to slots 4, 5, 6 with plain stores",
+     "src": "ConcurrentReaderHashMap.java:566, 590", "set": {"sb1": ["new[4] = 4", "new[5] = 3", "new[6] = 2"]}},
+    {"thread": "T1", "op": "put(4, 4)", "action": "publishes the new array with the plain store table = newTable; on Arm it becomes visible before the slot stores",
+     "src": "ConcurrentReaderHashMap.java:615", "set": {"table": "new"}},
+    {"thread": "T2", "op": "get(2)", "action": "reads table without a lock and gets the new array; reads slot 6 of it",
+     "src": "ConcurrentReaderHashMap.java:401-403", "reads": "table → new, new[6] → null", "mark": "stale"},
+    {"thread": "T2", "op": "get(2)", "action": "the slot is empty: locks barrierLock and reads table again; T1 has not reached barrierLock yet, so the lock orders nothing",
+     "src": "ConcurrentReaderHashMap.java:412, 200-201", "reads": "table → new", "set": {"barrier": "T2, then free"}},
+    {"thread": "T2", "op": "get(2)", "action": "same table, and slot 6 still reads null: get reports key 2 as absent",
+     "src": "ConcurrentReaderHashMap.java:413-414", "reads": "new[6] → null", "mark": "bad", "result": "null"},
+    {"thread": "T1", "op": "put(4, 4)", "action": "recordModification locks barrierLock; the slot stores become visible, too late for T2",
+     "src": "ConcurrentReaderHashMap.java:616, 189-190", "set": {"new": [null, null, null, null, "4", "3", "2", null], "sb1": [], "barrier": "free"}, "result": "null"}
+  ],
+  "outcome": "get(2) returned null, although key 2 was in the map before both calls and put(4, 4) never removes it. The reader saw the new table before the stores that filled it, and its re-check under barrierLock came before the writer's use of that lock, so it confirmed the empty slot."
+}

@@ -1,0 +1,26 @@
+#!/bin/bash
+# Usage: hunt-run <repo-dir> <test-class-fqn> <method> [timeout-seconds]
+# Runs one JUnit test method in a fresh JVM; the log goes to <repo-dir>/out/logs/<class>.<method>.log
+# and the verdict line (HUNT_RESULT ...) is echoed. At most HUNT_SLOTS runs (default 2) execute at a time.
+set -uo pipefail
+source "$(dirname "$0")/hunt-env"
+REPO="$(cd "$1" && pwd)"; CLASS="$2"; METHOD="$3"; TIMEOUT="${4:-300}"
+LOGDIR="${HUNT_LOG_DIR:-$REPO/out/logs}"   # HUNT_LOG_DIR: write the log elsewhere (re-runs must not overwrite the originals)
+mkdir -p "$LOGDIR"
+LOG="$LOGDIR/$CLASS.$METHOD.log"
+LIB_CP="$( (find "$REPO/lib" -name "*.jar" 2>/dev/null || true) | sort | tr "\n" ":")"
+FIRST_CP="$( (find "$REPO/lib-first" -name "*.jar" 2>/dev/null || true) | sort | tr "\n" ":")"
+run() {
+  timeout -k 10 "$TIMEOUT" java -Xmx${HUNT_XMX:-900m} -Xss4m ${HUNT_JVM_ARGS:-} \
+    -cp "$REPO/out/classes:$FIRST_CP$LINCHECK_CP$HARNESS_CP$LIB_CP" \
+    org.jetbrains.lincheck.jmmhunt.HuntRunnerKt "$CLASS" "$METHOD" > "$LOG" 2>&1
+  local code=$?
+  if [ $code -eq 124 ] || [ $code -eq 137 ]; then
+    echo "HUNT_RESULT class=$CLASS method=$METHOD status=TIMEOUT millis=$((TIMEOUT*1000))" >> "$LOG"
+  elif ! grep -q '^HUNT_RESULT' "$LOG"; then
+    echo "HUNT_RESULT class=$CLASS method=$METHOD status=CRASH exit=$code" >> "$LOG"
+  fi
+}
+hunt_take_slot
+run
+grep '^HUNT_RESULT' "$LOG" | tail -1

@@ -1,0 +1,100 @@
+{
+  "finding": "F2",
+  "caption": "CacheManager whose table holds a valid row k2 = \"v2\" and whose memory map is empty; T1 reads k2 twice while T2 invalidates k2.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "reader (get)"
+    },
+    {
+      "id": "T2",
+      "name": "refresh (invalidate)"
+    }
+  ],
+  "state": [
+    {
+      "key": "table",
+      "label": "table row k2 (Room)",
+      "kind": "value"
+    },
+    {
+      "key": "memory",
+      "label": "memoryCache[k2]",
+      "kind": "value"
+    },
+    {
+      "key": "snap",
+      "label": "T1's snapshot (read, not yet stored)",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "table": "\"v2\" (valid)",
+    "memory": null,
+    "snap": ""
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "get(k2)",
+      "action": "reads the clock and looks in memory under the mutex: nothing there",
+      "src": "CacheManager.kt:46-48",
+      "reads": "memoryCache[k2] → null"
+    },
+    {
+      "thread": "T1",
+      "op": "get(k2)",
+      "action": "reads the row from the table and builds the snapshot it will store in memory",
+      "src": "CacheManager.kt:69-70",
+      "reads": "row k2 → \"v2\"",
+      "set": {
+        "snap": "\"v2\""
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "invalidate(k2)",
+      "action": "takes the mutex and removes k2 from memory, where it is not yet",
+      "src": "CacheManager.kt:146",
+      "reads": "remove(k2) → null"
+    },
+    {
+      "thread": "T2",
+      "op": "invalidate(k2)",
+      "action": "deletes the row from the table",
+      "src": "CacheManager.kt:147",
+      "set": {
+        "table": null
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "get(k2)",
+      "action": "takes the mutex and stores the snapshot it read before the invalidate",
+      "src": "CacheManager.kt:71-73",
+      "set": {
+        "memory": "\"v2\"",
+        "snap": ""
+      },
+      "mark": "stale"
+    },
+    {
+      "thread": "T1",
+      "op": "get(k2)",
+      "action": "decodes the row it read; this result is fine, the read came before the invalidate",
+      "src": "CacheManager.kt:76",
+      "result": "v2"
+    },
+    {
+      "thread": "T1",
+      "op": "get(k2)",
+      "action": "finds k2 in memory, not yet expired, and decodes it",
+      "src": "CacheManager.kt:48, 51, 53",
+      "reads": "memoryCache[k2] → \"v2\"",
+      "result": "v2",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "invalidate(k2) returned before T1's second get started, yet that get returns \"v2\" from memory: the row is gone from the table, but the read that overlapped the invalidate copied it back into memory, where it stays until the row's original expiry. The only sequential order with that result puts the second get before the invalidate, which contradicts real time."
+}

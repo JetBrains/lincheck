@@ -1,0 +1,268 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "a get that looked up the key's entry before clear() waits forever on a write lock nobody releases (VerifyEntryCacheClearHangTest: get(3): <hung>); without it, the put and the next get throw NullPointerException",
+   "title": "JournaledLruDiskCache: clear() during a put drops the locked entry; the put and the next get of the key throw NullPointerException, and a get waiting on the dropped entry waits forever",
+   "structure": "com.bumptech.glide.integration.sqljournaldiskcache.JournaledLruDiskCache",
+   "summary": "beginPut takes the write lock of entries.get(key) and abortPutIfNotCommitted releases the lock of a second lookup entries.get(key) (JournaledLruDiskCache.java:297-298, 399-400); clear() calls EntryCache.clear(), which drops locked entries too (JournaledLruDiskCache.java:185, EntryCache.java:17-20), and is not ordered against put. After a clear and another put of the key, the second lookup returns a new entry whose lock is null and lockCount 0: releaseWriteLock drives lockCount to -1 and throws (EntryCache.java:100-102, 114), the next acquireReadLock creates no lock and throws (85, 106-110), and the old entry's write lock is never released, so a reader already waiting on it hangs.",
+   "evidence": "classic re-run FAIL (verify-logs/...FindingEntryCacheClearTest.classic.log): put(3): NPE at EntryCache.java:102 || clear(): void, put(3): true; post get(3): NPE at EntryCache.java:85; the agent's classic/sc/jmm logs show the same race. New 3-thread test VerifyEntryCacheClearHangTest (exceptions swallowed, loopBound 300): classic FAIL, put(3): void, clear(): void, put(3): void, get(3): <hung>, with thread 3 waiting in AQS acquire on entry #1's lock after every other thread finished. Monitors and locks only: an interleaving bug.",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "contract": "JournaledLruDiskCache.java:26 'This class is thread safe and may be accessed from multiple threads simultaneously.'; EntryCache.java:9-11 'each entry contains a read/write lock used to guarantee state and entries that are currently locked are guaranteed not to be evicted.'; clear() (JournaledLruDiskCache.java:174-176) allows only 'In progress writes may still complete and/or leave behind partial data.'",
+   "upstream": "not found (searches JournaledLruDiskCache, EntryCache, sqljournaldiskcache, releaseWriteLock in bumptech/glide issues/PRs); code identical on master 18cc84c7; 5.0.10 is the newest release",
+   "repro": [
+    {
+     "class": "com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheClearTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheClearTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheClearTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.bumptech.glide.integration.sqljournaldiskcache.VerifyEntryCacheClearHangTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingEntryCacheClearTest.kt",
+    "VerifyEntryCacheClearHangTest.kt",
+    "EntryCacheSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheClearTest.classic.log",
+    "verify-logs/com.bumptech.glide.integration.sqljournaldiskcache.VerifyEntryCacheClearHangTest.classic.log",
+    "com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheClearTest.classic.log",
+    "com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheClearTest.sc.log",
+    "com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheClearTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "JournaledLruDiskCache needs SQLite and a Looper; tests/EntryCacheSupport.kt replays its EntryCache calls and was checked call by call against JournaledLruDiskCache.java 230-256, 295-309, 343-368, 388-401, 178-188 (left out: journal, logging, openIfNotOpen, verifyCanaryOrClear, touchCanaryFile, none of which touches EntryCache or orders put against clear). clear() is reached from Glide.clearDiskCache() (Glide.java:500-502 -> Engine.java:478-479 -> GlideJournaledLruDiskCacheWrapper.java:97-99) and, with no app call, from beginPut's verifyCanaryOrClear() when the canary file has gone (JournaledLruDiskCache.java:141-155, 296), i.e. thread 2's clear(); put() is then one beginPut. The hang test is the verifier's; sqljournaldiskcache is an opt-in integration (GlideJournaledLruDiskCacheWrapper)."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-JMM-WEAK",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "a transient spurious miss of the cache's read method: get returns null once for a committed file, the image is fetched and decoded again, the entry is right afterwards",
+   "title": "JournaledLruDiskCache.get: two concurrent gets of a new entry; the second sees state PRESENT but file null and returns null for an existing file",
+   "structure": "com.bumptech.glide.integration.sqljournaldiskcache.JournaledLruDiskCache",
+   "summary": "get records an unknown entry's state while holding only the shared read lock (JournaledLruDiskCache.java:233-246): setPresent writes the plain field file, then the plain field state (EntryCache.java:70-73). A second reader holding the read lock at the same time reads state (63, 67) and then file (59); nothing orders thread 1's two writes after its lock acquisition before thread 2's reads, so it can see PRESENT with file null and return null. Message passing over plain fields: needs store-store or load-load reordering (Arm, or a JIT swapping the stores).",
+   "evidence": "jmm FAIL (agent's log and verifier re-run, same graph: T1:70/T1:74 read state from T0:220, T1:78 reads file=null from the initial write T0:36). sc PASS: explore(SC) exhausted on a line-for-line copy of EntryCache (one slot instead of the two maps), 1,819 consistent executions all 'k2,k2', while explore(JMM) of the copy gives 'k2,null' after 79 executions; explore(SC) of the real EntryCache path: 381 consistent executions (budget 400, not exhausted, ~200 ms each) all 'k2,k2'. classic PASS at 1,000 invocations. herd7: herd/EntryCacheGetRace.java.litmus JAM21 Sometimes; herd/EntryCacheGetRace.litmus Arm Sometimes (CASAL, DMB ISHST of the new File before both stores, STR file, STR state || CASAL, LDR state, CBZ, LDR file); volatile-state controls JAM21 Never and Arm Never; variants with a full DMB ISH between the stores and with LDAXR/STLXR both Arm Sometimes. Not observable on x86 (no jcstress). ART emits the same plain STR/LDR shape (its allocation fences precede both stores, its card mark has no barrier), so the verdict holds on Android.",
+   "checkers": {
+    "classic": "PASS",
+    "sc": "PASS",
+    "jmm": "FAIL"
+   },
+   "contract": "JournaledLruDiskCache.java:223 'Returns a File committed previously for the given key, or null if no such File exists.'; EntryCache.java:9-10 '...each entry contains a read/write lock used to guarantee state'; JournaledLruDiskCache.java:26 'This class is thread safe and may be accessed from multiple threads simultaneously.'",
+   "upstream": "not found (same searches as F1); code identical on master 18cc84c7",
+   "repro": [
+    {
+     "class": "com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheGetRaceTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheGetRaceTest",
+     "method": "classic",
+     "expect": "PASS"
+    },
+    {
+     "class": "com.bumptech.glide.integration.sqljournaldiskcache.VerifyEntryCacheGetRaceTest",
+     "method": "reduced",
+     "expect": "PASS"
+    }
+   ],
+   "tests": [
+    "FindingEntryCacheGetRaceTest.kt",
+    "VerifyEntryCacheGetRaceTest.kt",
+    "EntryCacheSupport.kt"
+   ],
+   "logs": [
+    "com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheGetRaceTest.jmm.log",
+    "verify-logs/com.bumptech.glide.integration.sqljournaldiskcache.FindingEntryCacheGetRaceTest.jmm.log",
+    "verify-logs/com.bumptech.glide.integration.sqljournaldiskcache.VerifyEntryCacheGetRaceTest.reduced.log",
+    "verify-logs/com.bumptech.glide.integration.sqljournaldiskcache.VerifyEntryCacheGetRaceTest.original.log"
+   ],
+   "litmus": [
+    "herd/EntryCacheGetRace.java.litmus",
+    "herd/EntryCacheGetRace.litmus",
+    "herd/EntryCacheGetRaceVolatileState.java.litmus",
+    "herd/EntryCacheGetRaceVolatileState.litmus",
+    "herd/EntryCacheGetRace-dmbish.litmus",
+    "herd/EntryCacheGetRace-llsc.litmus"
+   ],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [
+    "L26"
+   ],
+   "notes": "checkers: classic PASS (1,000 invocations; the agent's 10,000 timed out), sc PASS (exhaustive on the reduced copy; 381 executions without failure on the real EntryCache, the run's last budget cut by the 240 s limit, so that log ends with status=TIMEOUT), jmm FAIL. The class Javadoc also says 'Operations are not guaranteed and will silently fail in unexpected cases' (JournaledLruDiskCache.java:20); read as I/O failure semantics, it does not cover two concurrent gets, but it is why the severity is medium. FindingEntryCacheGetRaceTest.classic() runs 1,000 invocations; the verifier ran it inside VerifyEntryCacheGetRaceTest.original."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a completion notification is lost: the other load sharing the request is never told and never completes; the completion task throws",
+   "title": "ChromiumRequestSerializer: a cancel while the shared Cronet request ends shrinks the listener list under the unlocked notification loop; the loop throws and the other listener is never told",
+   "structure": "com.bumptech.glide.integration.cronet.ChromiumRequestSerializer",
+   "summary": "notifyFailure/notifySuccess iterate the plain ArrayList listeners with size read once and no lock (ChromiumRequestSerializer.java:400-404, 415-418), assuming nobody can reach the Job after onRequestFinished removed it from jobs (408-414). But cancelRequest looks the Job up under the lock and calls removeListener after releasing it (176-185), and removeListener changes the list (266-270) while the loop runs: listeners.get(i) throws IndexOutOfBoundsException or returns null, and a listener that moved to a smaller index is skipped.",
+   "evidence": "classic re-run FAIL (verify-logs/...VerifyChromiumRerunTest.classic.log): finish(): IndexOutOfBoundsException 'Index 1 out of bounds for length 1' at line 416 (in this run L1 was told and L0 not); the agent's classic log shows L0 told and L1 never (L0:c=0,f=1 L1:c=0,f=0). classic re-run of ChromiumRequestSerializerGuardedTest (guard on, completion exception dropped as GlideExecutor drops it): scenario 2 FAIL with outcome L0:c=0,f=1 L1:c=0,f=0 (get(1) read size 2, the cancel's remove ran, slot 1 read null). Monitors only: an interleaving bug. The Cronet fake delivers one terminal callback per request, as Cronet's UrlRequest.Callback documents.",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "contract": "ChromiumRequestSerializer.java:44-45 'Subsequent requests for in progress urls do not make new requests to cronet, but are notified when the existing cronet request completes.'; DataFetcher.java:50-51 'You MUST use the DataCallback once the request is complete.'",
+   "upstream": "not reported; on master (after 5.0.10) the opt-in options setDiscardBuffersOnCancel (#5845) and setCatchBufferOutOfMemoryError (#5838), both default false, set isFinished under the lock at the start of onRequestFinished and make removeListener return for a finished Job, which closes the window (read, not run); default options and guardActiveJobEviction alone keep the 5.0.10 code",
+   "repro": [
+    {
+     "class": "com.bumptech.glide.integration.cronet.FindingChromiumNotifyWhileCancelTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.bumptech.glide.integration.cronet.FindingChromiumNotifyWhileCancelTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.bumptech.glide.integration.cronet.FindingChromiumNotifyWhileCancelTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.bumptech.glide.integration.cronet.ChromiumRequestSerializerGuardedTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingChromiumNotifyWhileCancelTest.kt",
+    "ChromiumRequestSerializerGuardedTest.kt",
+    "ChromiumSupport.kt",
+    "GlideExecutors.kt",
+    "VerifyChromiumRerunTest.kt"
+   ],
+   "logs": [
+    "com.bumptech.glide.integration.cronet.FindingChromiumNotifyWhileCancelTest.classic.log",
+    "verify-logs/com.bumptech.glide.integration.cronet.VerifyChromiumRerunTest.classic.log",
+    "verify-logs/com.bumptech.glide.integration.cronet.ChromiumRequestSerializerGuardedTest.classic.log",
+    "com.bumptech.glide.integration.cronet.FindingChromiumNotifyWhileCancelTest.sc.log",
+    "com.bumptech.glide.integration.cronet.FindingChromiumNotifyWhileCancelTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Which listener is missed depends on when the cancel runs: with L0 told first, L1 is never told (agent's classic log, guarded-test re-run); with L0 removed first, L1 is told and only the exception remains (verifier's re-run of FindingChromiumNotifyWhileCancelTest). The serializer's executor is GlideExecutor with UncaughtThrowableStrategy.DEFAULT = LOG (ChromiumRequestSerializer.java:60-69, GlideExecutor.java:371-372, 427-430), so the exception is only logged. cronet-api 72.3626.96 stands in for play-services-cronet (abstract API classes only)."
+  },
+  {
+   "key": "F4",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a load that nobody cancelled fails: the Cronet request of the next load that reuses the pooled Job is cancelled at start",
+   "title": "ChromiumRequestSerializer (default options): a cancel that looked up a Job before its request ended marks the pooled Job cancelled, and the next load that reuses it is cancelled at start",
+   "structure": "com.bumptech.glide.integration.cronet.ChromiumRequestSerializer",
+   "summary": "cancelRequest reads the Job under the lock and calls removeListener after releasing it (ChromiumRequestSerializer.java:176-185). If the request ends in between, onRequestFinished returns the Job to the pool, whose clearListeners resets it (388, 442-449); removeListener then finds its listener gone (remove returns false), skips the early return that needs guardActiveJobEviction (271-273), finds the list empty and sets isCancelled = true on the pooled Job (274-275). JobPool.get and Job.init do not reset it (461-467, 233-236), so the next startRequest of any url cancels its new request (256-258, 170-171).",
+   "evidence": "classic re-run FAIL (verify-logs/...VerifyChromiumRerunTest.classic.log): startA(0); cancelA(0): void || finish(): failed; post startB(2): void, stateB(): cancelled; in every sequential order B's request stays live. Agent's classic/sc/jmm logs show the same. With guardActiveJobEviction the same scenario passed 10,000 classic invocations (scenario 1 of the guarded-test re-run). Monitors only: an interleaving bug.",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "contract": "ChromiumRequestSerializer.java:39-40 'A new request is made to cronet if a url is requested and no cronet request for that url is in progress'; 49-50 '...cancelling all requests for a url does cancel the cronet request'; DataFetcher.java:77-78 cancel 'may be called before a load starts or after it finishes.'",
+   "upstream": "prevented by the opt-in setGuardActiveJobEviction of PR #5808 (merged 2026-11-13, in 5.0.10, default false), whose description covers a related race (a delayed onCanceled evicting a newer Job), not this one; default unchanged on master 18cc84c7",
+   "repro": [
+    {
+     "class": "com.bumptech.glide.integration.cronet.FindingChromiumStaleCancelTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.bumptech.glide.integration.cronet.FindingChromiumStaleCancelTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "com.bumptech.glide.integration.cronet.FindingChromiumStaleCancelTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingChromiumStaleCancelTest.kt",
+    "ChromiumSupport.kt",
+    "GlideExecutors.kt",
+    "ChromiumRequestSerializerGuardedTest.kt",
+    "VerifyChromiumRerunTest.kt"
+   ],
+   "logs": [
+    "verify-logs/com.bumptech.glide.integration.cronet.VerifyChromiumRerunTest.classic.log",
+    "com.bumptech.glide.integration.cronet.FindingChromiumStaleCancelTest.classic.log",
+    "com.bumptech.glide.integration.cronet.FindingChromiumStaleCancelTest.sc.log",
+    "com.bumptech.glide.integration.cronet.FindingChromiumStaleCancelTest.jmm.log",
+    "verify-logs/com.bumptech.glide.integration.cronet.ChromiumRequestSerializerGuardedTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The test drops the completion task's exceptions as GlideExecutor does (logTaskErrors), so F3's race in the same window does not mask F4. Cronet delivers onCanceled for B's cancelled request, and onRequestFinished calls notifyFailure(null) (371-380): L2's fetcher reports onLoadFailed(null) (ChromiumUrlFetcher.java:58-60)."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "ConstantHashCodeTransformer rewrites the invokespecial of super.hashCode() into Injections.hashCodeDeterministic(obj), which calls obj.hashCode() virtually: a hashCode() override that calls super.hashCode() recurses until StackOverflowError ('Wow! You've caught a bug in Lincheck')",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapSuperHashCodeTest.kt",
+   "log": "verify-logs/ToolGapSuperHashCodeTest.classic.log",
+   "notes": "ConstantHashCodeTransformer.kt:40-46 matches hashCode()I by name and descriptor whatever the opcode; Injections.java:1058-1059 calls obj.hashCode(). Not in data/lincheck-issues.json; L31 is a different defect of the same function (the value-1 identity check). Unchanged on JetBrains/lincheck master. Hit by glide's CachedHashCodeArrayMap.hashCode (the map inside every Options, hashed by EngineKey on every Engine.load), which blocked the #5782 test under all three checkers; RequestOptions, RequestBuilder and the transition options also call super.hashCode()."
+  },
+  {
+   "title": "ensureClassHierarchyIsTransformed calls Class.getEnclosingClass on every class of the test instance's object graph and loads enclosing classes the program never loads: NoClassDefFoundError when such a class has a supertype missing from the classpath",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapEnclosingClassTest.kt",
+   "log": "verify-logs/ToolGapEnclosingClassTest.classic.log",
+   "notes": "LincheckInstrumentation.kt:735 (clazz.enclosingClass), reached from ensureObjectIsTransformed (line 795) in LTS.createInitialStateInstance (LTS.kt:272). Reproducer: one field of type Glide.RequestOptionsFactory; Glide implements android.content.ComponentCallbacks2, absent. Plain run fine, classic FAIL with NoClassDefFoundError from Class.getEnclosingClass. Minor: harmless on a complete classpath, but it crashes tests of Android libraries run with stubs."
+  },
+  {
+   "title": "sc and classic too slow on two concurrent JournaledLruDiskCache.get calls (ReentrantReadWriteLock, synchronized EntryCache/LruCache/ArrayMap)",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/FindingEntryCacheGetRaceTest.kt",
+   "log": "verify-logs/com.bumptech.glide.integration.sqljournaldiskcache.VerifyEntryCacheGetRaceTest.original.log",
+   "notes": "Presented by the agent as L26 (partly fixed); not re-run as such. The verifier's explore(SC) of the same calls needs about 200 ms per execution (540 events per graph): 381 executions in 78 s."
+  }
+ ]
+}

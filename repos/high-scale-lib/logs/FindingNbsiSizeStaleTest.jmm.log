@@ -1,0 +1,453 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| size()   | add(1)   |
+|          | size()   |
+| ------------------- |
+| size()   |          |
+| ------------------- |
+
+= Invalid execution results =
+| ------------------------ |
+| Thread 1  |   Thread 2   |
+| ------------------------ |
+| size(): 0 | add(1): true |
+|           | size(): 0    |
+| ------------------------ |
+| size(): 0 |              |
+| ------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------ |
+| Thread 1  |   Thread 2   |
+| ------------------------ |
+| size(): 0 |              |
+|           | add(1): true |
+|           | size(): 0    |
+| ------------------------ |
+| size(): 0 |              |
+| ------------------------ |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                 Thread 1                                                 |                                                                Thread 2                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| size(): 0                                                                                                |                                                                                                                                        |
+|   set ➜ NonBlockingSetInt#1 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)             |                                                                                                                                        |
+|   set.size(): 0 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)                         |                                                                                                                                        |
+|     _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                 |                                                                                                                                        |
+|     _nbsi.size(): 0 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                |                                                                                                                                        |
+|       _size ➜ Counter#1 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)                       |                                                                                                                                        |
+|       _size.get(): 0 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)                          |                                                                                                                                        |
+|         _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                             |                                                                                                                                        |
+|         _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                           |                                                                                                                                        |
+|           _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200) |                                                                                                                                        |
+|           _next ➜ null at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:202)                      |                                                                                                                                        |
+|           _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:203)                  |                                                                                                                                        |
+|           loop(5 iterations) at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                |                                                                                                                                        |
+|             <iteration 1> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                        |
+|               LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                        |
+|             <iteration 2> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                        |
+|               LongArray#1[1] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                        |
+|             <iteration 3> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                        |
+|               LongArray#1[2] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                        |
+|             <iteration 4> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                        |
+|               LongArray#1[3] ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:205)            |                                                                                                                                        |
+|             <iteration 5> at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:204)                   |                                                                                                                                        |
+|           _sum_cache = 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:206)                    |                                                                                                                                        |
+|   result: 0                                                                                              |                                                                                                                                        |
+|                                                                                                          | add(1): true                                                                                                                           |
+|                                                                                                          |   view ➜ NonBlockingSetInt#1 at FindingNbsiSizeStaleTest.add(FindingNbsiSizeStaleTest.kt:16)                                           |
+|                                                                                                          |   view.add(1): true at FindingNbsiSizeStaleTest.add(FindingNbsiSizeStaleTest.kt:16)                                                    |
+|                                                                                                          |     add(1): true at NonBlockingSetInt.add(NonBlockingSetInt.java:38) [recursive call x 2 times]                                        |
+|                                                                                                          |       _nbsi ➜ NBSI#1 at NonBlockingSetInt.add(NonBlockingSetInt.java:110)                                                              |
+|                                                                                                          |       _nbsi.add(1): true at NonBlockingSetInt.add(NonBlockingSetInt.java:110)                                                          |
+|                                                                                                          |         _bits ➜ LongArray#2 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:355)                                                  |
+|                                                                                                          |         loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)                                                   |
+|                                                                                                          |           <iteration 1> at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)                                                      |
+|                                                                                                          |         mask(1): 2 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:367)                                                           |
+|                                                                                                          |         loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                                   |
+|                                                                                                          |           <iteration 1> at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                                      |
+|                                                                                                          |             _bits ➜ LongArray#2 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                              |
+|                                                                                                          |             LongArray#2[0] ➜ 0 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                               |
+|                                                                                                          |             CAS(0, 0, 2): true at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:375)                                               |
+|                                                                                                          |               NonBlockingSetInt.access$600(): Unsafe#1 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                       |
+|                                                                                                          |                 NonBlockingSetInt._unsafe ➜ Unsafe#1 at NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)                        |
+|                                                                                                          |               _bits ➜ LongArray#2 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                            |
+|                                                                                                          |               _bits ➜ LongArray#2 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                            |
+|                                                                                                          |               rawIndex(LongArray#2, 0): 16 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                   |
+|                                                                                                          |                 NonBlockingSetInt$NBSI.$assertionsDisabled ➜ true at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:262)       |
+|                                                                                                          |                 NonBlockingSetInt$NBSI._Lbase ➜ 16 at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:263)                      |
+|                                                                                                          |                 NonBlockingSetInt$NBSI._Lscale ➜ 8 at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:263)                      |
+|                                                                                                          |               _bits[0].compareAndSwapLong(0, 2): true at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                        |
+|                                                                                                          |         _size ➜ Counter#1 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:376)                                                    |
+|                                                                                                          |         _size.add(1) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:376)                                                         |
+|                                                                                                          |           add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)                                                 |
+|                                                                                                          |             _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                                               |
+|                                                                                                          |             ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                              |
+|                                                                                                          |               Thread.currentThread(): Thread#2 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)                               |
+|                                                                                                          |             _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                    |
+|                                                                                                          |               _t ➜ LongArray#1 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)                                    |
+|                                                                                                          |               LongArray#1[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)                                  |
+|                                                                                                          |               CAS(LongArray#1, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)                     |
+|                                                                                                          |                 ConcurrentAutoTable$CAT._unsafe ➜ Unsafe#1 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)                |
+|                                                                                                          |                 ConcurrentAutoTable.CAT.rawIndex(LongArray#1, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)      |
+|                                                                                                          |                   ConcurrentAutoTable$CAT.$assertionsDisabled ➜ true at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:121) |
+|                                                                                                          |                   ConcurrentAutoTable$CAT._Lbase ➜ 16 at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:122)                |
+|                                                                                                          |                   ConcurrentAutoTable$CAT._Lscale ➜ 8 at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:122)                |
+|                                                                                                          |                 A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)                       |
+|                                                                                                          |               _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)                   |
+|                                                                                                          |   result: true                                                                                                                         |
+|                                                                                                          | size(): 0                                                                                                                              |
+|                                                                                                          |   set ➜ NonBlockingSetInt#1 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)                                           |
+|                                                                                                          |   set.size(): 0 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)                                                       |
+|                                                                                                          |     _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                                               |
+|                                                                                                          |     _nbsi.size(): 0 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                                              |
+|                                                                                                          |       _size ➜ Counter#1 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)                                                     |
+|                                                                                                          |       _size.get(): 0 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)                                                        |
+|                                                                                                          |         _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                                                           |
+|                                                                                                          |         _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                                                         |
+|                                                                                                          |           _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)                                                  |
+|                                                                                                          |   result: 0                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| size(): 0                                                                                                |                                                                                                                                        |
+|   set ➜ NonBlockingSetInt#1 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)             |                                                                                                                                        |
+|   set.size(): 0 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)                         |                                                                                                                                        |
+|     _nbsi ➜ NBSI#1 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                 |                                                                                                                                        |
+|     _nbsi.size(): 0 at NonBlockingSetInt.size(NonBlockingSetInt.java:131)                                |                                                                                                                                        |
+|       _size ➜ Counter#1 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)                       |                                                                                                                                        |
+|       _size.get(): 0 at NonBlockingSetInt.NBSI.size(NonBlockingSetInt.java:478)                          |                                                                                                                                        |
+|         _cat ➜ CAT#1 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                             |                                                                                                                                        |
+|         _cat.sum(0): 0 at ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)                           |                                                                                                                                        |
+|           _sum_cache ➜ 0 at ConcurrentAutoTable.CAT.sum(ConcurrentAutoTable.java:200)                    |                                                                                                                                        |
+|   result: 0                                                                                              |                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingNbsiSizeStaleTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start size()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingNbsiSizeStaleTest#1.set final at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingNbsiSizeStaleTest#1.set final read=NonBlockingSetInt#2 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    hb: T-1:0
+  T0:8: Read^rsp Plain NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._size final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    hb: T-1:0
+  T0:10: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._size final read=Counter#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile Counter#4.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile Counter#4.ConcurrentAutoTable._cat read=CAT#5 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache read=-9223372036854775808 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain CAT#5.ConcurrentAutoTable$CAT._next final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:202)
+    hb: T-1:0
+  T0:16: Read^rsp Plain CAT#5.ConcurrentAutoTable$CAT._next final read=null at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:202)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain CAT#5.ConcurrentAutoTable$CAT._t at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:203)
+    hb: T-1:0
+  T0:18: Read^rsp Plain CAT#5.ConcurrentAutoTable$CAT._t read=long[]#6 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:203)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain long[]#6[0] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:20: Read^rsp Plain long[]#6[0] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Plain long[]#6[1] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:22: Read^rsp Plain long[]#6[1] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain long[]#6[2] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:24: Read^rsp Plain long[]#6[2] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain long[]#6[3] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    hb: T-1:0
+  T0:26: Read^rsp Plain long[]#6[3] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Write Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache write=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:206)
+    hb: T-1:0
+  T0:28: Actor End size()
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+  T0:30: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:31: ThreadJoin^rsp []
+    senders: T1:62
+    hb: T-1:0, T1:62
+  T0:32: Actor Start size()
+    hb: T-1:0, T1:62
+  T0:33: Read^req Plain FindingNbsiSizeStaleTest#1.set final at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    hb: T-1:0, T1:62
+  T0:34: Read^rsp Plain FindingNbsiSizeStaleTest#1.set final read=NonBlockingSetInt#2 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T1:62
+  T0:35: Read^req Plain NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    hb: T-1:0, T1:62
+  T0:36: Read^rsp Plain NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    rf: T-1:0
+    hb: T-1:0, T1:62
+  T0:37: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._size final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    hb: T-1:0, T1:62
+  T0:38: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._size final read=Counter#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    rf: T-1:0
+    hb: T-1:0, T1:62
+  T0:39: Read^req Volatile Counter#4.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0, T1:62
+  T0:40: Read^rsp Volatile Counter#4.ConcurrentAutoTable._cat read=CAT#5 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0, T1:62
+  T0:41: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0, T1:62
+  T0:42: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T0:27
+    hb: T-1:0, T1:62
+  T0:43: Actor End size()
+    hb: T-1:0, T1:62
+  T0:44: ThreadFinish [0]
+    hb: T-1:0, T1:62
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start add(1)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingNbsiSizeStaleTest#1.view final at FindingNbsiSizeStaleTest.add(FindingNbsiSizeStaleTest.kt:16)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingNbsiSizeStaleTest#1.view final read=NonBlockingSetInt#2 at FindingNbsiSizeStaleTest.add(FindingNbsiSizeStaleTest.kt:16)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.add(NonBlockingSetInt.java:110)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.add(NonBlockingSetInt.java:110)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:355)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#7 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:355)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#7 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Plain long[]#7[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Plain long[]#7[0] read=0 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Plain NonBlockingSetInt._unsafe final at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Plain NonBlockingSetInt._unsafe final read=Unsafe#8 at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#7 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#7 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Plain NonBlockingSetInt$NBSI.$assertionsDisabled final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:262)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Plain NonBlockingSetInt$NBSI.$assertionsDisabled final read=true at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:262)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Plain NonBlockingSetInt$NBSI._Lbase final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Plain NonBlockingSetInt$NBSI._Lbase final read=16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Plain NonBlockingSetInt$NBSI._Lscale final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Plain NonBlockingSetInt$NBSI._Lscale final read=8 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Read^req Volatile long[]#7[0] compareAndSet(0, 2) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Volatile long[]#7[0] read=0 compareAndSet(0, 2) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Write Volatile long[]#7[0] write=2 compareAndSet(0, 2) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0, T0:3
+  T1:28: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._size final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:376)
+    hb: T-1:0, T0:3
+  T1:29: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._size final read=Counter#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:376)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:30: Read^req Volatile Counter#4.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)
+    hb: T-1:0, T0:3
+  T1:31: Read^rsp Volatile Counter#4.ConcurrentAutoTable._cat read=CAT#5 at org/cliffc/high_scale_lib/ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:32: Read^req Plain CAT#5.ConcurrentAutoTable$CAT._t at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:151)
+    hb: T-1:0, T0:3
+  T1:33: Read^rsp Plain CAT#5.ConcurrentAutoTable$CAT._t read=long[]#6 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:151)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:34: Read^req Plain long[]#6[0] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:154)
+    hb: T-1:0, T0:3
+  T1:35: Read^rsp Plain long[]#6[0] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:154)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:36: Read^req Plain ConcurrentAutoTable$CAT._unsafe final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:37: Read^rsp Plain ConcurrentAutoTable$CAT._unsafe final read=Unsafe#8 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:38: Read^req Plain ConcurrentAutoTable$CAT.$assertionsDisabled final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:121)
+    hb: T-1:0, T0:3
+  T1:39: Read^rsp Plain ConcurrentAutoTable$CAT.$assertionsDisabled final read=true at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:121)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:40: Read^req Plain ConcurrentAutoTable$CAT._Lbase final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    hb: T-1:0, T0:3
+  T1:41: Read^rsp Plain ConcurrentAutoTable$CAT._Lbase final read=16 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:42: Read^req Plain ConcurrentAutoTable$CAT._Lscale final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    hb: T-1:0, T0:3
+  T1:43: Read^rsp Plain ConcurrentAutoTable$CAT._Lscale final read=8 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:44: Read^req Volatile long[]#6[0] compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:45: Read^rsp Volatile long[]#6[0] read=0 compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:46: Write Volatile long[]#6[0] write=1 compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0, T0:3
+  T1:47: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:156)
+    hb: T-1:0, T0:3
+  T1:48: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache read=-9223372036854775808 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:156)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:49: Actor End add(1)
+    hb: T-1:0, T0:3
+  T1:50: Actor Start size()
+    hb: T-1:0, T0:3
+  T1:51: Read^req Plain FindingNbsiSizeStaleTest#1.set final at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    hb: T-1:0, T0:3
+  T1:52: Read^rsp Plain FindingNbsiSizeStaleTest#1.set final read=NonBlockingSetInt#2 at FindingNbsiSizeStaleTest.size(FindingNbsiSizeStaleTest.kt:17)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:53: Read^req Plain NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    hb: T-1:0, T0:3
+  T1:54: Read^rsp Plain NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.size(NonBlockingSetInt.java:131)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:55: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._size final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    hb: T-1:0, T0:3
+  T1:56: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._size final read=Counter#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.size(NonBlockingSetInt.java:478)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:57: Read^req Volatile Counter#4.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    hb: T-1:0, T0:3
+  T1:58: Read^rsp Volatile Counter#4.ConcurrentAutoTable._cat read=CAT#5 at org/cliffc/high_scale_lib/ConcurrentAutoTable.get(ConcurrentAutoTable.java:59)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:59: Read^req Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    hb: T-1:0, T0:3
+  T1:60: Read^rsp Volatile CAT#5.ConcurrentAutoTable$CAT._sum_cache read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.sum(ConcurrentAutoTable.java:200)
+    rf: T0:27
+    hb: T-1:0, T0:27
+  T1:61: Actor End size()
+    hb: T-1:0, T0:27
+  T1:62: ThreadFinish [1]
+    hb: T-1:0, T0:27
+Coherence (adjacent atomic writes, including initialization):
+  CAT#5.ConcurrentAutoTable$CAT._next: T-1:0
+  CAT#5.ConcurrentAutoTable$CAT._sum_cache: T-1:0 -> T0:27
+  CAT#5.ConcurrentAutoTable$CAT._t: T-1:0
+  ConcurrentAutoTable$CAT.$assertionsDisabled: T-1:0
+  ConcurrentAutoTable$CAT._Lbase: T-1:0
+  ConcurrentAutoTable$CAT._Lscale: T-1:0
+  ConcurrentAutoTable$CAT._unsafe: T-1:0
+  Counter#4.ConcurrentAutoTable._cat: T-1:0
+  FindingNbsiSizeStaleTest#1.set: T0:2
+  FindingNbsiSizeStaleTest#1.view: T0:2
+  NBSI#3.NonBlockingSetInt$NBSI._bits: T-1:0
+  NBSI#3.NonBlockingSetInt$NBSI._size: T-1:0
+  NonBlockingSetInt#2._nbsi: T-1:0
+  NonBlockingSetInt$NBSI.$assertionsDisabled: T-1:0
+  NonBlockingSetInt$NBSI._Lbase: T-1:0
+  NonBlockingSetInt$NBSI._Lscale: T-1:0
+  NonBlockingSetInt._unsafe: T-1:0
+  long[]#6[0]: T-1:0 -> T1:46
+  long[]#6[1]: T-1:0
+  long[]#6[2]: T-1:0
+  long[]#6[3]: T-1:0
+  long[]#7[0]: T-1:0 -> T1:27
+Additional coherence edges involving plain writes:
+
+---- FAILURE: jmm(FindingNbsiSizeStaleTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingNbsiSizeStaleTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingNbsiSizeStaleTest method=jmm status=FAIL millis=10164

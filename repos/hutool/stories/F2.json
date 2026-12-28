@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "A fresh CacheableAnnotationAttribute whose attribute method returns \"dflt\"; two threads call getValue() for the first time.",
+  "threads": [
+    {"id": "T1", "name": "getValue()"},
+    {"id": "T2", "name": "getValue()"}
+  ],
+  "state": [
+    {"key": "flag", "label": "valueInvoked (volatile)", "kind": "value"},
+    {"key": "value", "label": "value (volatile)", "kind": "value"},
+    {"key": "monitor", "label": "monitor of the attribute", "kind": "value"},
+    {"key": "local", "label": "T1's computed result", "kind": "value"}
+  ],
+  "initial": {"flag": false, "value": null, "monitor": "free", "local": "-"},
+  "steps": [
+    {"thread": "T1", "op": "getValue()", "action": "reads the flag, enters the monitor and reads the flag again",
+     "src": "CacheableAnnotationAttribute.java:47-49", "reads": "valueInvoked → false, false", "set": {"monitor": "T1"}},
+    {"thread": "T1", "op": "getValue()", "action": "sets the flag before it has computed the value",
+     "src": "CacheableAnnotationAttribute.java:50", "set": {"flag": true}},
+    {"thread": "T1", "op": "getValue()", "action": "invokes the attribute method; the result is not stored yet",
+     "src": "CacheableAnnotationAttribute.java:51", "set": {"local": "dflt"}},
+    {"thread": "T2", "op": "getValue()", "action": "sees the flag set, skips the lock and returns the field",
+     "src": "CacheableAnnotationAttribute.java:47, 55", "reads": "valueInvoked → true, value → null", "mark": "bad", "result": "null"},
+    {"thread": "T1", "op": "getValue()", "action": "stores the value and leaves the monitor",
+     "src": "CacheableAnnotationAttribute.java:51-53", "set": {"value": "dflt", "monitor": "free"}},
+    {"thread": "T1", "op": "getValue()", "action": "returns the stored value",
+     "src": "CacheableAnnotationAttribute.java:55", "reads": "value → dflt", "result": "dflt"},
+    {"thread": "after", "op": "getValue()", "action": "the flag is set; returns the stored value",
+     "src": "CacheableAnnotationAttribute.java:47, 55", "result": "dflt"}
+  ],
+  "outcome": "Thread 2's getValue() returned null while every other call returned \"dflt\". The attribute's value is \"dflt\" and never null, so no order of the calls explains a null."
+}

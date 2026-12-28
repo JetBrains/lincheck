@@ -1,0 +1,87 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "LINCHECK-FALSE-POSITIVE",
+   "class": null,
+   "fp_kind": "tool",
+   "severity": null,
+   "severity_reason": "not a gson defect: the plain JVM gives the documented results; Lincheck corrupts the JDK's annotation cache",
+   "title": "Gson ignores Tagged's class-level @JsonAdapter under the checker: in analysed code Lincheck hashes a Class to 0, which corrupts the JDK's per-class annotation cache (Class.annotationData)",
+   "structure": "com.google.gson.internal.bind.JsonAdapterAnnotationTypeAdapterFactory",
+   "summary": "Class.getAnnotation looks the annotation up in a per-class LinkedHashMap keyed by the annotation's Class (JDK 17 Class.java:3940-3943, 4051-4067). In analysed code Lincheck replaces every identity-based hashCode() by 0 (Injections.hashCodeDeterministic -> identityHashCodeDeterministic, Injections.java:1058-1075, 1110-1114), once it has lazily instrumented java.util.HashMap, which gson's getAdapter triggers (new HashMap, Gson.java:352). A cache built before the run is then probed with hash 0 and misses (actual results 4017/2017/JsonSyntaxException), and a cache rebuilt inside the run after Tagged's lazy retransformation stores JsonAdapter under hash 0, so the sequential specification, computed outside the analysis, misses it and correct results are declared invalid.",
+   "evidence": "Single thread, no race: plain JVM 4125/2125/3125 in both orders (out/logs/DiagJsonAdapterSeqTest.diag.log). Gson-free reproducer tests/ToolGapAnnotationCacheTest.kt, one thread useHashMap; readBefore; readInside; newThenRead, expected 0,1,2,3: classic FAIL with 0,-1,2,3 (trace HashMap.hash(CacheTag.class): 0, Array<Node>#1[0] -> null), after the run ReadInside's cache holds CacheTag storedHash=0 and the plain JVM answers readInside=-1; sc and jmm FAIL with 0,-1,-1,-1. The scout's scenarios with Class/Field annotation lookups run as ignored sections pass (JsonAdapterFactoryMapAnnotationsIgnoredTest classic PASS, 240 invocations). Without any HashMap created in analysed code (the scout's ToolGapClassAnnotationTest shape) the caches keep real hashes and the runs pass (verify-logs/ToolGapAnnotationCacheTest.diag.log).",
+   "contract": "none violated: 'An annotation that indicates the Gson TypeAdapter to use with a class or field.' (annotations/JsonAdapter.java:32), and the plain JVM applies it in every order",
+   "upstream": "not applicable for gson; Lincheck: not found (JetBrains/lincheck titles searched for hashCode: only the closed design PR #430 'Identity hash code substitution', #581, #444; bodies not read, API rate limit)",
+   "repro": [
+    {
+     "class": "ToolGapAnnotationCacheTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "ToolGapAnnotationCacheTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "ToolGapAnnotationCacheTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "JsonAdapterFactoryMapAnnotationsIgnoredTest",
+     "method": "classic",
+     "expect": "PASS"
+    }
+   ],
+   "tests": [
+    "ToolGapAnnotationCacheTest.kt",
+    "JsonAdapterFactoryMapAnnotationsIgnoredTest.kt",
+    "JsonAdapterFactoryMapTest.kt",
+    "DiagJsonAdapterSeqTest.kt"
+   ],
+   "logs": [
+    "JsonAdapterFactoryMapTest.classic.log",
+    "DiagJsonAdapterSeqTest.diag.log",
+    "verify-logs/ToolGapAnnotationCacheTest.classic.log",
+    "verify-logs/ToolGapAnnotationCacheTest.sc.log",
+    "verify-logs/ToolGapAnnotationCacheTest.jmm.log",
+    "verify-logs/ToolGapAnnotationCacheTest.diag.log",
+    "verify-logs/JsonAdapterFactoryMapAnnotationsIgnoredTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647 (ToolGapAnnotationCacheTest runs also --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED, used only by its printout of the cache)",
+   "lincheck_issues": [],
+   "notes": "Not in data/lincheck-issues.json: the same defect as easyexcel G1 and penpot G3 (identity-based hashCode() is 0 in analysed code, real outside; recorded 'new' there), same function as L31. New effects shown here: the JDK's own annotation cache is such a map; whether it bites depends on lazy instrumentation (java.util.HashMap instrumented at its first new in analysed code; a lazy retransformation raises classRedefinedCount and forces the cache to be rebuilt inside the run); the sequential specification disagrees with correct results; the corrupted cache outlives the test (plain JVM gets null). Ruled out: reflection inflation, sun.reflect.annotation being uninstrumented, L20. Under sc/jmm a second wrong read adds to it (the final key of cache nodes built in an earlier execution is read as another object, L16/L20 family; not reduced). JsonAdapterAnnotationTypeAdapterFactory now has a classic pass (with the workaround, non-exhaustive)."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1 (= F1): in analysed code an identity-based hashCode() is 0 (Injections.identityHashCodeDeterministic), real outside; the JDK's per-class annotation cache (Class.annotationData, a LinkedHashMap keyed by the annotation's Class) built in one context misses in the other, so getAnnotation returns null inside the run (cache built before) or in the sequential specification and on the plain JVM after the test (cache built inside); applies once java.util.HashMap is lazily instrumented (first new HashMap in analysed code), and a lazy retransformation of the annotated class forces the rebuild inside the run",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapAnnotationCacheTest.kt (classic, sc, jmm; diag)",
+   "log": "verify-logs/ToolGapAnnotationCacheTest.classic.log",
+   "notes": "classic FAIL 0,-1,2,3 for expected 0,1,2,3, one thread; sc/jmm FAIL 0,-1,-1,-1. Same defect as easyexcel G1 / penpot G3 (not catalogued), same function as L31. Confirmed on gson: JsonAdapterFactoryMapAnnotationsIgnoredTest classic PASS (verify-logs/JsonAdapterFactoryMapAnnotationsIgnoredTest.classic.log). The scout's ToolGapClassAnnotationTest passed because no HashMap is created in analysed code there (verify-logs/ToolGapAnnotationCacheTest.diag.log)."
+  },
+  {
+   "title": "G2: the experimental checker needs about 2.5 s per execution of a first Gson.getAdapter (time in EventStructure.resetExploration -> SequentialConsistencyChecker -> CoherenceOrder.checkSequentialConsistency -> ExecutionOrder.compute); sc/jmm time out",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/ProbeTest.kt",
+   "log": "ProbeTest.probe.log",
+   "notes": "Confirmed from the scout's log without re-running: 20 executions took classic 9694 ms, sc 50741 ms, jmm 48113 ms; all three thread dumps in the consistency check. Lock-free trigger (long executions) of L26."
+  },
+  {
+   "title": "G3: the classic checker forces a thread switch every 10 iterations of the 41-44-iteration factory loop of Gson.getAdapter/getDelegateAdapter, weakening its passes",
+   "defect": "L24",
+   "genuine": true,
+   "test": "tests/GsonGetAdapterCycleLongLoopTest.kt",
+   "log": "verify-logs/GsonGetAdapterCycleLongLoopTest.classic.log",
+   "notes": "Open part of L24 (b). Coverage re-run of GsonGetAdapterCycleTest's two scenarios with loopIterationsBeforeThreadSwitch=100, loopBound=300: classic PASS, 600 invocations (300 per scenario, not exhausted), 25.3 s; the Gson.getAdapter/FutureTypeAdapter NO-FINDING stands."
+  }
+ ]
+}

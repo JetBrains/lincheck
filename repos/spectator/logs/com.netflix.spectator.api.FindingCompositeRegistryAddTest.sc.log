@@ -1,0 +1,2397 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| setup()    |          |
+| --------------------- |
+| inc()      | addR3()  |
+|            | inc()    |
+| --------------------- |
+| incDelta() |          |
+| --------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] Expected to replay event with label [0, 681] Write(SwapCounter@117::currentVersion, 2) but got Write(SwapCounter@117::currentVersion, 3)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 681] Write(SwapCounter@117::currentVersion, 2) but got Write(SwapCounter@117::currentVersion, 3)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1395)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:718)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:714)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:768)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1447)
+		at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:752)
+		at com.netflix.spectator.impl.SwapMeter.<init>(SwapMeter.java:51)
+		at com.netflix.spectator.api.SwapCounter.<init>(SwapCounter.java:29)
+		at com.netflix.spectator.api.CompositeRegistry.counter(CompositeRegistry.java:228)
+		at com.netflix.spectator.api.SwapCounter.lookup(SwapCounter.java:33)
+		at com.netflix.spectator.api.SwapCounter.lookup(SwapCounter.java:25)
+		at com.netflix.spectator.impl.SwapMeter.get(SwapMeter.java:126)
+		at com.netflix.spectator.api.SwapCounter.add(SwapCounter.java:37)
+		at com.netflix.spectator.api.Counter.increment(Counter.java:24)
+		at com.netflix.spectator.api.FindingCompositeRegistryAddTest.inc(FindingCompositeRegistryAddTest.kt:39)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 682] Write(SwapCounter@117::id, 95) but got ActorLabel(spanKind=End, threadId=0, actor=inc())
+	java.lang.IllegalStateException: Expected to replay event with label [0, 682] Write(SwapCounter@117::id, 95) but got ActorLabel(spanKind=End, threadId=0, actor=inc())
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1572)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:576)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 683] Write(SwapCounter@117::underlying, 116) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 683] Write(SwapCounter@117::underlying, 116) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+= Invalid execution results =
+| ------------------------------------------ |
+|          Thread 1          |   Thread 2    |
+| ------------------------------------------ |
+| setup(): void              |               |
+| ------------------------------------------ |
+| inc(): void                | addR3(): void |
+|                            | inc(): void   |
+| ------------------------------------------ |
+| incDelta(): r1+1 r2+1 r3+0 |               |
+| ------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingCompositeRegistryAddTest#1
+    hb: T-1:0
+  T0:3: Actor Start setup()
+    hb: T-1:0
+  T0:4: Alloc ManualClock#2
+    hb: T-1:0
+  T0:5: Alloc AtomicLong#3
+    hb: T-1:0
+  T0:6: Write Volatile ManualClock#2.wall final write=AtomicLong#3 at com/netflix/spectator/api/ManualClock.<init>(ManualClock.java:43)
+    hb: T-1:0
+  T0:7: Alloc AtomicLong#4
+    hb: T-1:0
+  T0:8: Write Volatile ManualClock#2.monotonic final write=AtomicLong#4 at com/netflix/spectator/api/ManualClock.<init>(ManualClock.java:44)
+    hb: T-1:0
+  T0:9: Alloc CompositeRegistry#5
+    hb: T-1:0
+  T0:10: Alloc ReentrantLock#6
+    hb: T-1:0
+  T0:11: Alloc NonfairSync#7
+    hb: T-1:0
+  T0:12: Write Volatile ReentrantLock#6.sync final write=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:13: Write Volatile CompositeRegistry#5.lock final write=ReentrantLock#6 at com/netflix/spectator/api/CompositeRegistry.<init>(CompositeRegistry.java:46)
+    hb: T-1:0
+  T0:14: Write Volatile CompositeRegistry#5.clock final write=ManualClock#2 at com/netflix/spectator/api/CompositeRegistry.<init>(CompositeRegistry.java:59)
+    hb: T-1:0
+  T0:15: Alloc Registry[]#8
+    hb: T-1:0
+  T0:16: Alloc AtomicReference#9
+    hb: T-1:0
+  T0:17: Write Volatile CompositeRegistry#5.registries final write=AtomicReference#9 at com/netflix/spectator/api/CompositeRegistry.<init>(CompositeRegistry.java:60)
+    hb: T-1:0
+  T0:18: Alloc AtomicLong#10
+    hb: T-1:0
+  T0:19: Write Volatile CompositeRegistry#5.version final write=AtomicLong#10 at com/netflix/spectator/api/CompositeRegistry.<init>(CompositeRegistry.java:61)
+    hb: T-1:0
+  T0:20: Read^req Volatile CompositeRegistry#5.version final at com/netflix/spectator/api/CompositeRegistry.<init>(CompositeRegistry.java:62)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile CompositeRegistry#5.version final read=AtomicLong#10 at com/netflix/spectator/api/CompositeRegistry.<init>(CompositeRegistry.java:62)
+    rf: T0:19
+    hb: T-1:0
+  T0:22: Alloc CompositeRegistry$$Lambda$181#11
+    hb: T-1:0
+  T0:23: Write Volatile CompositeRegistry#5.versionSupplier final write=CompositeRegistry$$Lambda$181#11 at com/netflix/spectator/api/CompositeRegistry.<init>(CompositeRegistry.java:62)
+    hb: T-1:0
+  T0:24: Alloc ConcurrentHashMap#12
+    hb: T-1:0
+  T0:25: Write Volatile CompositeRegistry#5.state final write=ConcurrentHashMap#12 at com/netflix/spectator/api/CompositeRegistry.<init>(CompositeRegistry.java:63)
+    hb: T-1:0
+  T0:26: Write Volatile FindingCompositeRegistryAddTest#1.composite write=CompositeRegistry#5 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:29)
+    hb: T-1:0
+  T0:27: Alloc UnsetRegistryConfig#13
+    hb: T-1:0
+  T0:28: Alloc DefaultRegistry#14
+    hb: T-1:0
+  T0:29: Alloc AbstractRegistry$$Lambda$186#15
+    hb: T-1:0
+  T0:30: Write Volatile DefaultRegistry#14.AbstractRegistry.counterFactory final write=AbstractRegistry$$Lambda$186#15 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:63)
+    hb: T-1:0
+  T0:31: Alloc AbstractRegistry$$Lambda$187#16
+    hb: T-1:0
+  T0:32: Write Volatile DefaultRegistry#14.AbstractRegistry.distSummaryFactory final write=AbstractRegistry$$Lambda$187#16 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:64)
+    hb: T-1:0
+  T0:33: Alloc AbstractRegistry$$Lambda$188#17
+    hb: T-1:0
+  T0:34: Write Volatile DefaultRegistry#14.AbstractRegistry.timerFactory final write=AbstractRegistry$$Lambda$188#17 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:65)
+    hb: T-1:0
+  T0:35: Alloc AbstractRegistry$$Lambda$189#18
+    hb: T-1:0
+  T0:36: Write Volatile DefaultRegistry#14.AbstractRegistry.gaugeFactory final write=AbstractRegistry$$Lambda$189#18 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:66)
+    hb: T-1:0
+  T0:37: Alloc AbstractRegistry$$Lambda$190#19
+    hb: T-1:0
+  T0:38: Write Volatile DefaultRegistry#14.AbstractRegistry.maxGaugeFactory final write=AbstractRegistry$$Lambda$190#19 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:67)
+    hb: T-1:0
+  T0:39: Write Volatile DefaultRegistry#14.AbstractRegistry.logger final write=NOPLogger#20 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:88)
+    hb: T-1:0
+  T0:40: Write Volatile DefaultRegistry#14.AbstractRegistry.clock final write=ManualClock#2 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:89)
+    hb: T-1:0
+  T0:41: Write Volatile DefaultRegistry#14.AbstractRegistry.config final write=UnsetRegistryConfig#13 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:90)
+    hb: T-1:0
+  T0:42: Write Volatile DefaultRegistry#14.AbstractRegistry.maxNumberOfMeters final write=2147483647 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:91)
+    hb: T-1:0
+  T0:43: Alloc ConcurrentHashMap#21
+    hb: T-1:0
+  T0:44: Write Volatile DefaultRegistry#14.AbstractRegistry.meters final write=ConcurrentHashMap#21 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:92)
+    hb: T-1:0
+  T0:45: Alloc ConcurrentHashMap#22
+    hb: T-1:0
+  T0:46: Write Volatile DefaultRegistry#14.AbstractRegistry.state final write=ConcurrentHashMap#22 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:93)
+    hb: T-1:0
+  T0:47: Alloc NoopRegistry#23
+    hb: T-1:0
+  T0:48: Alloc ConcurrentHashMap#24
+    hb: T-1:0
+  T0:49: Write Volatile NoopRegistry#23.state final write=ConcurrentHashMap#24 at com/netflix/spectator/api/NoopRegistry.<init>(NoopRegistry.java:36)
+    hb: T-1:0
+  T0:50: Alloc LfuCache#25
+    hb: T-1:0
+  T0:51: Alloc String[]#26
+    hb: T-1:0
+  T0:52: Write Volatile String[]#26[0] write=String#27("id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:53: Write Volatile String[]#26[1] write=String#28("spectator-id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:54: Write Volatile String[]#26[2] write=String#29("result") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:55: Write Volatile String[]#26[3] write=String#30("hit") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:56: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Write Volatile LfuCache#25.hits final write=NoopCounter#32 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:61: Alloc String[]#33
+    hb: T-1:0
+  T0:62: Write Volatile String[]#33[0] write=String#27("id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:63: Write Volatile String[]#33[1] write=String#28("spectator-id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:64: Write Volatile String[]#33[2] write=String#29("result") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:65: Write Volatile String[]#33[3] write=String#34("miss") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:66: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Write Volatile LfuCache#25.misses final write=NoopCounter#32 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:71: Alloc String[]#35
+    hb: T-1:0
+  T0:72: Write Volatile String[]#35[0] write=String#27("id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:65)
+    hb: T-1:0
+  T0:73: Write Volatile String[]#35[1] write=String#28("spectator-id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:65)
+    hb: T-1:0
+  T0:74: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    hb: T-1:0
+  T0:75: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:76: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    hb: T-1:0
+  T0:77: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Write Volatile LfuCache#25.compactions final write=NoopCounter#32 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:65)
+    hb: T-1:0
+  T0:79: Alloc ConcurrentHashMap#36
+    hb: T-1:0
+  T0:80: Write Volatile LfuCache#25.data final write=ConcurrentHashMap#36 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:66)
+    hb: T-1:0
+  T0:81: Write Volatile LfuCache#25.baseSize final write=1000 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:67)
+    hb: T-1:0
+  T0:82: Write Volatile LfuCache#25.compactionSize final write=10000 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:68)
+    hb: T-1:0
+  T0:83: Read^req Volatile LfuCache.SNAPSHOT_COMPARATOR final at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:69)
+    hb: T-1:0
+  T0:84: Read^rsp Volatile LfuCache.SNAPSHOT_COMPARATOR final read=LfuCache$$Lambda$7#37 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Alloc PriorityQueue#38
+    hb: T-1:0
+  T0:86: Alloc Object[]#39
+    hb: T-1:0
+  T0:87: Write Volatile PriorityQueue#38.queue write=Object[]#39 at java/util/PriorityQueue.<init>(PriorityQueue.java:175)
+    hb: T-1:0
+  T0:88: Write Volatile PriorityQueue#38.comparator final write=LfuCache$$Lambda$7#37 at java/util/PriorityQueue.<init>(PriorityQueue.java:176)
+    hb: T-1:0
+  T0:89: Write Volatile LfuCache#25.mostFrequentItems final write=PriorityQueue#38 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:69)
+    hb: T-1:0
+  T0:90: Alloc ArrayList#40
+    hb: T-1:0
+  T0:91: Write Volatile ArrayList#40.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:92: Alloc Object[]#41
+    hb: T-1:0
+  T0:93: Write Volatile ArrayList#40.elementData write=Object[]#41 at java/util/ArrayList.<init>(ArrayList.java:156)
+    hb: T-1:0
+  T0:94: Write Volatile LfuCache#25.mostFrequentKeys final write=ArrayList#40 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:70)
+    hb: T-1:0
+  T0:95: Alloc AtomicInteger#42
+    hb: T-1:0
+  T0:96: Write Volatile LfuCache#25.size final write=AtomicInteger#42 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:71)
+    hb: T-1:0
+  T0:97: Alloc ReentrantLock#43
+    hb: T-1:0
+  T0:98: Alloc NonfairSync#44
+    hb: T-1:0
+  T0:99: Write Volatile ReentrantLock#43.sync final write=NonfairSync#44 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:100: Write Volatile LfuCache#25.lock final write=ReentrantLock#43 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:72)
+    hb: T-1:0
+  T0:101: Write Volatile DefaultRegistry#14.AbstractRegistry.idNormalizationCache final write=LfuCache#25 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:94)
+    hb: T-1:0
+  T0:102: Write Volatile FindingCompositeRegistryAddTest#1.r1 write=DefaultRegistry#14 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:30)
+    hb: T-1:0
+  T0:103: Alloc UnsetRegistryConfig#45
+    hb: T-1:0
+  T0:104: Alloc DefaultRegistry#46
+    hb: T-1:0
+  T0:105: Alloc AbstractRegistry$$Lambda$186#47
+    hb: T-1:0
+  T0:106: Write Volatile DefaultRegistry#46.AbstractRegistry.counterFactory final write=AbstractRegistry$$Lambda$186#47 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:63)
+    hb: T-1:0
+  T0:107: Alloc AbstractRegistry$$Lambda$187#48
+    hb: T-1:0
+  T0:108: Write Volatile DefaultRegistry#46.AbstractRegistry.distSummaryFactory final write=AbstractRegistry$$Lambda$187#48 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:64)
+    hb: T-1:0
+  T0:109: Alloc AbstractRegistry$$Lambda$188#49
+    hb: T-1:0
+  T0:110: Write Volatile DefaultRegistry#46.AbstractRegistry.timerFactory final write=AbstractRegistry$$Lambda$188#49 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:65)
+    hb: T-1:0
+  T0:111: Alloc AbstractRegistry$$Lambda$189#50
+    hb: T-1:0
+  T0:112: Write Volatile DefaultRegistry#46.AbstractRegistry.gaugeFactory final write=AbstractRegistry$$Lambda$189#50 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:66)
+    hb: T-1:0
+  T0:113: Alloc AbstractRegistry$$Lambda$190#51
+    hb: T-1:0
+  T0:114: Write Volatile DefaultRegistry#46.AbstractRegistry.maxGaugeFactory final write=AbstractRegistry$$Lambda$190#51 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:67)
+    hb: T-1:0
+  T0:115: Write Volatile DefaultRegistry#46.AbstractRegistry.logger final write=NOPLogger#20 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:88)
+    hb: T-1:0
+  T0:116: Write Volatile DefaultRegistry#46.AbstractRegistry.clock final write=ManualClock#2 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:89)
+    hb: T-1:0
+  T0:117: Write Volatile DefaultRegistry#46.AbstractRegistry.config final write=UnsetRegistryConfig#45 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:90)
+    hb: T-1:0
+  T0:118: Write Volatile DefaultRegistry#46.AbstractRegistry.maxNumberOfMeters final write=2147483647 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:91)
+    hb: T-1:0
+  T0:119: Alloc ConcurrentHashMap#52
+    hb: T-1:0
+  T0:120: Write Volatile DefaultRegistry#46.AbstractRegistry.meters final write=ConcurrentHashMap#52 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:92)
+    hb: T-1:0
+  T0:121: Alloc ConcurrentHashMap#53
+    hb: T-1:0
+  T0:122: Write Volatile DefaultRegistry#46.AbstractRegistry.state final write=ConcurrentHashMap#53 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:93)
+    hb: T-1:0
+  T0:123: Alloc NoopRegistry#54
+    hb: T-1:0
+  T0:124: Alloc ConcurrentHashMap#55
+    hb: T-1:0
+  T0:125: Write Volatile NoopRegistry#54.state final write=ConcurrentHashMap#55 at com/netflix/spectator/api/NoopRegistry.<init>(NoopRegistry.java:36)
+    hb: T-1:0
+  T0:126: Alloc LfuCache#56
+    hb: T-1:0
+  T0:127: Alloc String[]#57
+    hb: T-1:0
+  T0:128: Write Volatile String[]#57[0] write=String#27("id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:129: Write Volatile String[]#57[1] write=String#28("spectator-id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:130: Write Volatile String[]#57[2] write=String#29("result") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:131: Write Volatile String[]#57[3] write=String#30("hit") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:132: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    hb: T-1:0
+  T0:133: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:134: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    hb: T-1:0
+  T0:135: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:136: Write Volatile LfuCache#56.hits final write=NoopCounter#32 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:137: Alloc String[]#58
+    hb: T-1:0
+  T0:138: Write Volatile String[]#58[0] write=String#27("id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:139: Write Volatile String[]#58[1] write=String#28("spectator-id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:140: Write Volatile String[]#58[2] write=String#29("result") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:141: Write Volatile String[]#58[3] write=String#34("miss") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:142: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    hb: T-1:0
+  T0:143: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:144: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    hb: T-1:0
+  T0:145: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:146: Write Volatile LfuCache#56.misses final write=NoopCounter#32 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:147: Alloc String[]#59
+    hb: T-1:0
+  T0:148: Write Volatile String[]#59[0] write=String#27("id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:65)
+    hb: T-1:0
+  T0:149: Write Volatile String[]#59[1] write=String#28("spectator-id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:65)
+    hb: T-1:0
+  T0:150: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    hb: T-1:0
+  T0:151: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:152: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    hb: T-1:0
+  T0:153: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:154: Write Volatile LfuCache#56.compactions final write=NoopCounter#32 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:65)
+    hb: T-1:0
+  T0:155: Alloc ConcurrentHashMap#60
+    hb: T-1:0
+  T0:156: Write Volatile LfuCache#56.data final write=ConcurrentHashMap#60 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:66)
+    hb: T-1:0
+  T0:157: Write Volatile LfuCache#56.baseSize final write=1000 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:67)
+    hb: T-1:0
+  T0:158: Write Volatile LfuCache#56.compactionSize final write=10000 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:68)
+    hb: T-1:0
+  T0:159: Read^req Volatile LfuCache.SNAPSHOT_COMPARATOR final at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:69)
+    hb: T-1:0
+  T0:160: Read^rsp Volatile LfuCache.SNAPSHOT_COMPARATOR final read=LfuCache$$Lambda$7#37 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:161: Alloc PriorityQueue#61
+    hb: T-1:0
+  T0:162: Alloc Object[]#62
+    hb: T-1:0
+  T0:163: Write Volatile PriorityQueue#61.queue write=Object[]#62 at java/util/PriorityQueue.<init>(PriorityQueue.java:175)
+    hb: T-1:0
+  T0:164: Write Volatile PriorityQueue#61.comparator final write=LfuCache$$Lambda$7#37 at java/util/PriorityQueue.<init>(PriorityQueue.java:176)
+    hb: T-1:0
+  T0:165: Write Volatile LfuCache#56.mostFrequentItems final write=PriorityQueue#61 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:69)
+    hb: T-1:0
+  T0:166: Alloc ArrayList#63
+    hb: T-1:0
+  T0:167: Write Volatile ArrayList#63.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:168: Alloc Object[]#64
+    hb: T-1:0
+  T0:169: Write Volatile ArrayList#63.elementData write=Object[]#64 at java/util/ArrayList.<init>(ArrayList.java:156)
+    hb: T-1:0
+  T0:170: Write Volatile LfuCache#56.mostFrequentKeys final write=ArrayList#63 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:70)
+    hb: T-1:0
+  T0:171: Alloc AtomicInteger#65
+    hb: T-1:0
+  T0:172: Write Volatile LfuCache#56.size final write=AtomicInteger#65 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:71)
+    hb: T-1:0
+  T0:173: Alloc ReentrantLock#66
+    hb: T-1:0
+  T0:174: Alloc NonfairSync#67
+    hb: T-1:0
+  T0:175: Write Volatile ReentrantLock#66.sync final write=NonfairSync#67 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:176: Write Volatile LfuCache#56.lock final write=ReentrantLock#66 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:72)
+    hb: T-1:0
+  T0:177: Write Volatile DefaultRegistry#46.AbstractRegistry.idNormalizationCache final write=LfuCache#56 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:94)
+    hb: T-1:0
+  T0:178: Write Volatile FindingCompositeRegistryAddTest#1.r2 write=DefaultRegistry#46 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:31)
+    hb: T-1:0
+  T0:179: Alloc UnsetRegistryConfig#68
+    hb: T-1:0
+  T0:180: Alloc DefaultRegistry#69
+    hb: T-1:0
+  T0:181: Alloc AbstractRegistry$$Lambda$186#70
+    hb: T-1:0
+  T0:182: Write Volatile DefaultRegistry#69.AbstractRegistry.counterFactory final write=AbstractRegistry$$Lambda$186#70 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:63)
+    hb: T-1:0
+  T0:183: Alloc AbstractRegistry$$Lambda$187#71
+    hb: T-1:0
+  T0:184: Write Volatile DefaultRegistry#69.AbstractRegistry.distSummaryFactory final write=AbstractRegistry$$Lambda$187#71 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:64)
+    hb: T-1:0
+  T0:185: Alloc AbstractRegistry$$Lambda$188#72
+    hb: T-1:0
+  T0:186: Write Volatile DefaultRegistry#69.AbstractRegistry.timerFactory final write=AbstractRegistry$$Lambda$188#72 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:65)
+    hb: T-1:0
+  T0:187: Alloc AbstractRegistry$$Lambda$189#73
+    hb: T-1:0
+  T0:188: Write Volatile DefaultRegistry#69.AbstractRegistry.gaugeFactory final write=AbstractRegistry$$Lambda$189#73 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:66)
+    hb: T-1:0
+  T0:189: Alloc AbstractRegistry$$Lambda$190#74
+    hb: T-1:0
+  T0:190: Write Volatile DefaultRegistry#69.AbstractRegistry.maxGaugeFactory final write=AbstractRegistry$$Lambda$190#74 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:67)
+    hb: T-1:0
+  T0:191: Write Volatile DefaultRegistry#69.AbstractRegistry.logger final write=NOPLogger#20 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:88)
+    hb: T-1:0
+  T0:192: Write Volatile DefaultRegistry#69.AbstractRegistry.clock final write=ManualClock#2 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:89)
+    hb: T-1:0
+  T0:193: Write Volatile DefaultRegistry#69.AbstractRegistry.config final write=UnsetRegistryConfig#68 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:90)
+    hb: T-1:0
+  T0:194: Write Volatile DefaultRegistry#69.AbstractRegistry.maxNumberOfMeters final write=2147483647 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:91)
+    hb: T-1:0
+  T0:195: Alloc ConcurrentHashMap#75
+    hb: T-1:0
+  T0:196: Write Volatile DefaultRegistry#69.AbstractRegistry.meters final write=ConcurrentHashMap#75 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:92)
+    hb: T-1:0
+  T0:197: Alloc ConcurrentHashMap#76
+    hb: T-1:0
+  T0:198: Write Volatile DefaultRegistry#69.AbstractRegistry.state final write=ConcurrentHashMap#76 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:93)
+    hb: T-1:0
+  T0:199: Alloc NoopRegistry#77
+    hb: T-1:0
+  T0:200: Alloc ConcurrentHashMap#78
+    hb: T-1:0
+  T0:201: Write Volatile NoopRegistry#77.state final write=ConcurrentHashMap#78 at com/netflix/spectator/api/NoopRegistry.<init>(NoopRegistry.java:36)
+    hb: T-1:0
+  T0:202: Alloc LfuCache#79
+    hb: T-1:0
+  T0:203: Alloc String[]#80
+    hb: T-1:0
+  T0:204: Write Volatile String[]#80[0] write=String#27("id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:205: Write Volatile String[]#80[1] write=String#28("spectator-id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:206: Write Volatile String[]#80[2] write=String#29("result") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:207: Write Volatile String[]#80[3] write=String#30("hit") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:208: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    hb: T-1:0
+  T0:209: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:210: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    hb: T-1:0
+  T0:211: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:212: Write Volatile LfuCache#79.hits final write=NoopCounter#32 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:63)
+    hb: T-1:0
+  T0:213: Alloc String[]#81
+    hb: T-1:0
+  T0:214: Write Volatile String[]#81[0] write=String#27("id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:215: Write Volatile String[]#81[1] write=String#28("spectator-id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:216: Write Volatile String[]#81[2] write=String#29("result") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:217: Write Volatile String[]#81[3] write=String#34("miss") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:218: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    hb: T-1:0
+  T0:219: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:220: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    hb: T-1:0
+  T0:221: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:222: Write Volatile LfuCache#79.misses final write=NoopCounter#32 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:64)
+    hb: T-1:0
+  T0:223: Alloc String[]#82
+    hb: T-1:0
+  T0:224: Write Volatile String[]#82[0] write=String#27("id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:65)
+    hb: T-1:0
+  T0:225: Write Volatile String[]#82[1] write=String#28("spectator-id") at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:65)
+    hb: T-1:0
+  T0:226: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    hb: T-1:0
+  T0:227: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/NoopRegistry.createId(NoopRegistry.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:228: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    hb: T-1:0
+  T0:229: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/NoopRegistry.counter(NoopRegistry.java:67)
+    rf: T-1:0
+    hb: T-1:0
+  T0:230: Write Volatile LfuCache#79.compactions final write=NoopCounter#32 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:65)
+    hb: T-1:0
+  T0:231: Alloc ConcurrentHashMap#83
+    hb: T-1:0
+  T0:232: Write Volatile LfuCache#79.data final write=ConcurrentHashMap#83 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:66)
+    hb: T-1:0
+  T0:233: Write Volatile LfuCache#79.baseSize final write=1000 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:67)
+    hb: T-1:0
+  T0:234: Write Volatile LfuCache#79.compactionSize final write=10000 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:68)
+    hb: T-1:0
+  T0:235: Read^req Volatile LfuCache.SNAPSHOT_COMPARATOR final at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:69)
+    hb: T-1:0
+  T0:236: Read^rsp Volatile LfuCache.SNAPSHOT_COMPARATOR final read=LfuCache$$Lambda$7#37 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:237: Alloc PriorityQueue#84
+    hb: T-1:0
+  T0:238: Alloc Object[]#85
+    hb: T-1:0
+  T0:239: Write Volatile PriorityQueue#84.queue write=Object[]#85 at java/util/PriorityQueue.<init>(PriorityQueue.java:175)
+    hb: T-1:0
+  T0:240: Write Volatile PriorityQueue#84.comparator final write=LfuCache$$Lambda$7#37 at java/util/PriorityQueue.<init>(PriorityQueue.java:176)
+    hb: T-1:0
+  T0:241: Write Volatile LfuCache#79.mostFrequentItems final write=PriorityQueue#84 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:69)
+    hb: T-1:0
+  T0:242: Alloc ArrayList#86
+    hb: T-1:0
+  T0:243: Write Volatile ArrayList#86.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:244: Alloc Object[]#87
+    hb: T-1:0
+  T0:245: Write Volatile ArrayList#86.elementData write=Object[]#87 at java/util/ArrayList.<init>(ArrayList.java:156)
+    hb: T-1:0
+  T0:246: Write Volatile LfuCache#79.mostFrequentKeys final write=ArrayList#86 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:70)
+    hb: T-1:0
+  T0:247: Alloc AtomicInteger#88
+    hb: T-1:0
+  T0:248: Write Volatile LfuCache#79.size final write=AtomicInteger#88 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:71)
+    hb: T-1:0
+  T0:249: Alloc ReentrantLock#89
+    hb: T-1:0
+  T0:250: Alloc NonfairSync#90
+    hb: T-1:0
+  T0:251: Write Volatile ReentrantLock#89.sync final write=NonfairSync#90 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:252: Write Volatile LfuCache#79.lock final write=ReentrantLock#89 at com/netflix/spectator/impl/LfuCache.<init>(LfuCache.java:72)
+    hb: T-1:0
+  T0:253: Write Volatile DefaultRegistry#69.AbstractRegistry.idNormalizationCache final write=LfuCache#79 at com/netflix/spectator/api/AbstractRegistry.<init>(AbstractRegistry.java:94)
+    hb: T-1:0
+  T0:254: Write Volatile FindingCompositeRegistryAddTest#1.r3 write=DefaultRegistry#69 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:32)
+    hb: T-1:0
+  T0:255: Read^req Volatile FindingCompositeRegistryAddTest#1.composite at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:33)
+    hb: T-1:0
+  T0:256: Read^rsp Volatile FindingCompositeRegistryAddTest#1.composite read=CompositeRegistry#5 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:33)
+    rf: T0:26
+    hb: T-1:0
+  T0:257: Read^req Volatile ArrayTagSet.EMPTY final at com/netflix/spectator/api/DefaultId.<init>(DefaultId.java:34)
+    hb: T-1:0
+  T0:258: Read^rsp Volatile ArrayTagSet.EMPTY final read=ArrayTagSet#91 at com/netflix/spectator/api/DefaultId.<init>(DefaultId.java:34)
+    rf: T-1:0
+    hb: T-1:0
+  T0:259: Alloc DefaultId#92
+    hb: T-1:0
+  T0:260: Write Volatile DefaultId#92.name final write=String#93("requests") at com/netflix/spectator/api/DefaultId.<init>(DefaultId.java:39)
+    hb: T-1:0
+  T0:261: Write Volatile DefaultId#92.tags final write=ArrayTagSet#91 at com/netflix/spectator/api/DefaultId.<init>(DefaultId.java:40)
+    hb: T-1:0
+  T0:262: Write Volatile FindingCompositeRegistryAddTest#1.id write=DefaultId#92 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:33)
+    hb: T-1:0
+  T0:263: Read^req Volatile FindingCompositeRegistryAddTest#1.composite at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:34)
+    hb: T-1:0
+  T0:264: Read^rsp Volatile FindingCompositeRegistryAddTest#1.composite read=CompositeRegistry#5 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:34)
+    rf: T0:26
+    hb: T-1:0
+  T0:265: Read^req Volatile FindingCompositeRegistryAddTest#1.r1 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:34)
+    hb: T-1:0
+  T0:266: Read^rsp Volatile FindingCompositeRegistryAddTest#1.r1 read=DefaultRegistry#14 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:34)
+    rf: T0:102
+    hb: T-1:0
+  T0:267: Read^req Volatile CompositeRegistry#5.lock final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:90)
+    hb: T-1:0
+  T0:268: Read^rsp Volatile CompositeRegistry#5.lock final read=ReentrantLock#6 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:90)
+    rf: T0:13
+    hb: T-1:0
+  T0:269: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0
+  T0:270: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T0:12
+    hb: T-1:0
+  T0:271: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:272: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#94 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:273: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:274: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:275: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:276: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:11
+    hb: T-1:0
+  T0:277: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:278: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#95 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:279: Read^req Volatile CompositeRegistry#5.registries final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    hb: T-1:0
+  T0:280: Read^rsp Volatile CompositeRegistry#5.registries final read=AtomicReference#9 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    rf: T0:17
+    hb: T-1:0
+  T0:281: Read^req Volatile AtomicReference#9.value at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    hb: T-1:0
+  T0:282: Read^rsp Volatile AtomicReference#9.value read=Registry[]#8 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    rf: T0:16
+    hb: T-1:0
+  T0:283: Alloc Registry[]#96
+    hb: T-1:0
+  T0:284: Write Volatile Registry[]#96[0] write=DefaultRegistry#14 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:97)
+    hb: T-1:0
+  T0:285: Read^req Volatile CompositeRegistry#5.registries final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:98)
+    hb: T-1:0
+  T0:286: Read^rsp Volatile CompositeRegistry#5.registries final read=AtomicReference#9 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:98)
+    rf: T0:17
+    hb: T-1:0
+  T0:287: Write Volatile AtomicReference#9.value write=Registry[]#96 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:98)
+    hb: T-1:0
+  T0:288: Read^req Volatile CompositeRegistry#5.version final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    hb: T-1:0
+  T0:289: Read^rsp Volatile CompositeRegistry#5.version final read=AtomicLong#10 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    rf: T0:19
+    hb: T-1:0
+  T0:290: Read^req Volatile AtomicLong#10.value fetchAndAdd(1, Post) at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    hb: T-1:0
+  T0:291: Read^rsp Volatile AtomicLong#10.value read=0 fetchAndAdd(1, Post) at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    rf: T0:18
+    hb: T-1:0
+  T0:292: Write Volatile AtomicLong#10.value write=1 fetchAndAdd(1, Post) at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    hb: T-1:0
+  T0:293: Read^req Volatile CompositeRegistry#5.lock final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:102)
+    hb: T-1:0
+  T0:294: Read^rsp Volatile CompositeRegistry#5.lock final read=ReentrantLock#6 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:102)
+    rf: T0:13
+    hb: T-1:0
+  T0:295: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:296: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T0:12
+    hb: T-1:0
+  T0:297: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:298: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:277
+    hb: T-1:0
+  T0:299: Read^req Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:300: Read^rsp Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#95 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:278
+    hb: T-1:0
+  T0:301: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:302: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:303: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:304: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T0:11
+    hb: T-1:0
+  T0:305: Read^req Volatile FindingCompositeRegistryAddTest#1.composite at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:35)
+    hb: T-1:0
+  T0:306: Read^rsp Volatile FindingCompositeRegistryAddTest#1.composite read=CompositeRegistry#5 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:35)
+    rf: T0:26
+    hb: T-1:0
+  T0:307: Read^req Volatile FindingCompositeRegistryAddTest#1.id at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:35)
+    hb: T-1:0
+  T0:308: Read^rsp Volatile FindingCompositeRegistryAddTest#1.id read=DefaultId#92 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:35)
+    rf: T0:262
+    hb: T-1:0
+  T0:309: Read^req Volatile CompositeRegistry#5.versionSupplier final at com/netflix/spectator/api/CompositeRegistry.counter(CompositeRegistry.java:228)
+    hb: T-1:0
+  T0:310: Read^rsp Volatile CompositeRegistry#5.versionSupplier final read=CompositeRegistry$$Lambda$181#11 at com/netflix/spectator/api/CompositeRegistry.counter(CompositeRegistry.java:228)
+    rf: T0:23
+    hb: T-1:0
+  T0:311: Read^req Volatile CompositeRegistry#5.registries final at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    hb: T-1:0
+  T0:312: Read^rsp Volatile CompositeRegistry#5.registries final read=AtomicReference#9 at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    rf: T0:17
+    hb: T-1:0
+  T0:313: Read^req Volatile AtomicReference#9.value at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    hb: T-1:0
+  T0:314: Read^rsp Volatile AtomicReference#9.value read=Registry[]#96 at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    rf: T0:287
+    hb: T-1:0
+  T0:315: Read^req Volatile Registry[]#96[0] at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:217)
+    hb: T-1:0
+  T0:316: Read^rsp Volatile Registry[]#96[0] read=DefaultRegistry#14 at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:217)
+    rf: T0:284
+    hb: T-1:0
+  T0:317: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0
+  T0:318: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T-1:0
+    hb: T-1:0
+  T0:319: Read^req Volatile DefaultRegistry#14.AbstractRegistry.counterFactory final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0
+  T0:320: Read^rsp Volatile DefaultRegistry#14.AbstractRegistry.counterFactory final read=AbstractRegistry$$Lambda$186#15 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T0:30
+    hb: T-1:0
+  T0:321: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    hb: T-1:0
+  T0:322: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:323: Read^req Volatile DefaultRegistry#14.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    hb: T-1:0
+  T0:324: Read^rsp Volatile DefaultRegistry#14.AbstractRegistry.meters final read=ConcurrentHashMap#21 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    rf: T0:44
+    hb: T-1:0
+  T0:325: Read^req Volatile DefaultId#92.name final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    hb: T-1:0
+  T0:326: Read^rsp Volatile DefaultId#92.name final read=String#93("requests") at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    rf: T0:260
+    hb: T-1:0
+  T0:327: Read^req Volatile DefaultId#92.tags final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    hb: T-1:0
+  T0:328: Read^rsp Volatile DefaultId#92.tags final read=ArrayTagSet#91 at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    rf: T0:261
+    hb: T-1:0
+  T0:329: Read^req Volatile ArrayTagSet#91.cachedHashCode at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    hb: T-1:0
+  T0:330: Read^rsp Volatile ArrayTagSet#91.cachedHashCode read=1 at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    rf: T-1:0
+    hb: T-1:0
+  T0:331: Read^req Volatile ConcurrentHashMap#21.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:332: Read^rsp Volatile ConcurrentHashMap#21.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:43
+    hb: T-1:0
+  T0:333: Read^req Volatile DefaultRegistry#14.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.isFull(AbstractRegistry.java:240)
+    hb: T-1:0
+  T0:334: Read^rsp Volatile DefaultRegistry#14.AbstractRegistry.meters final read=ConcurrentHashMap#21 at com/netflix/spectator/api/AbstractRegistry.isFull(AbstractRegistry.java:240)
+    rf: T0:44
+    hb: T-1:0
+  T0:335: Read^req Volatile ConcurrentHashMap#21.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0
+  T0:336: Read^rsp Volatile ConcurrentHashMap#21.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T0:43
+    hb: T-1:0
+  T0:337: Read^req Volatile ConcurrentHashMap#21.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0
+  T0:338: Read^rsp Volatile ConcurrentHashMap#21.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T0:43
+    hb: T-1:0
+  T0:339: Read^req Volatile DefaultRegistry#14.AbstractRegistry.maxNumberOfMeters final at com/netflix/spectator/api/AbstractRegistry.isFull(AbstractRegistry.java:240)
+    hb: T-1:0
+  T0:340: Read^rsp Volatile DefaultRegistry#14.AbstractRegistry.maxNumberOfMeters final read=2147483647 at com/netflix/spectator/api/AbstractRegistry.isFull(AbstractRegistry.java:240)
+    rf: T0:42
+    hb: T-1:0
+  T0:341: Read^req Volatile DefaultRegistry#14.AbstractRegistry.clock final at com/netflix/spectator/api/AbstractRegistry.clock(AbstractRegistry.java:148)
+    hb: T-1:0
+  T0:342: Read^rsp Volatile DefaultRegistry#14.AbstractRegistry.clock final read=ManualClock#2 at com/netflix/spectator/api/AbstractRegistry.clock(AbstractRegistry.java:148)
+    rf: T0:40
+    hb: T-1:0
+  T0:343: Alloc DefaultCounter#97
+    hb: T-1:0
+  T0:344: Write Volatile DefaultCounter#97.clock final write=ManualClock#2 at com/netflix/spectator/api/DefaultCounter.<init>(DefaultCounter.java:31)
+    hb: T-1:0
+  T0:345: Write Volatile DefaultCounter#97.id final write=DefaultId#92 at com/netflix/spectator/api/DefaultCounter.<init>(DefaultCounter.java:32)
+    hb: T-1:0
+  T0:346: Alloc AtomicDouble#98
+    hb: T-1:0
+  T0:347: Write Volatile AtomicDouble#98.value write=0 at com/netflix/spectator/impl/AtomicDouble.<init>(AtomicDouble.java:42)
+    hb: T-1:0
+  T0:348: Write Volatile DefaultCounter#97.count final write=AtomicDouble#98 at com/netflix/spectator/api/DefaultCounter.<init>(DefaultCounter.java:33)
+    hb: T-1:0
+  T0:349: Read^req Volatile DefaultRegistry#14.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:337)
+    hb: T-1:0
+  T0:350: Read^rsp Volatile DefaultRegistry#14.AbstractRegistry.meters final read=ConcurrentHashMap#21 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:337)
+    rf: T0:44
+    hb: T-1:0
+  T0:351: Read^req Volatile DefaultId#92.name final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    hb: T-1:0
+  T0:352: Read^rsp Volatile DefaultId#92.name final read=String#93("requests") at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    rf: T0:260
+    hb: T-1:0
+  T0:353: Read^req Volatile DefaultId#92.tags final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    hb: T-1:0
+  T0:354: Read^rsp Volatile DefaultId#92.tags final read=ArrayTagSet#91 at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    rf: T0:261
+    hb: T-1:0
+  T0:355: Read^req Volatile ArrayTagSet#91.cachedHashCode at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    hb: T-1:0
+  T0:356: Read^rsp Volatile ArrayTagSet#91.cachedHashCode read=1 at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    rf: T-1:0
+    hb: T-1:0
+  T0:357: Read^req Volatile ConcurrentHashMap#21.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:358: Read^rsp Volatile ConcurrentHashMap#21.table read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:43
+    hb: T-1:0
+  T0:359: Read^req Volatile ConcurrentHashMap#21.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:360: Read^rsp Volatile ConcurrentHashMap#21.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T0:43
+    hb: T-1:0
+  T0:361: Read^req Volatile ConcurrentHashMap#21.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:362: Read^rsp Volatile ConcurrentHashMap#21.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T0:43
+    hb: T-1:0
+  T0:363: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:364: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:365: Read^req Volatile ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:366: Read^rsp Volatile ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:367: Read^req Volatile ConcurrentHashMap#21.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:368: Read^rsp Volatile ConcurrentHashMap#21.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T0:43
+    hb: T-1:0
+  T0:369: Write Volatile ConcurrentHashMap#21.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:370: Read^req Volatile ConcurrentHashMap#21.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:371: Read^rsp Volatile ConcurrentHashMap#21.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T0:43
+    hb: T-1:0
+  T0:372: Alloc Node[]#99
+    hb: T-1:0
+  T0:373: Write Volatile ConcurrentHashMap#21.table write=Node[]#99 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:374: Write Volatile ConcurrentHashMap#21.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:375: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:376: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:377: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:378: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:379: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:380: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:381: Read^req Volatile Node[]#99[1] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:382: Read^rsp Volatile Node[]#99[1] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:372
+    hb: T-1:0
+  T0:383: Alloc Node#100
+    hb: T-1:0
+  T0:384: Write Volatile Node#100.ConcurrentHashMap$Node.hash final write=693940705 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:385: Write Volatile Node#100.ConcurrentHashMap$Node.key final write=DefaultId#92 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:386: Write Volatile Node#100.ConcurrentHashMap$Node.val write=DefaultCounter#97 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:387: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:388: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:389: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:390: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:391: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:392: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:393: Read^req Volatile Node[]#99[1] compareAndSet(null, Node#100) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:394: Read^rsp Volatile Node[]#99[1] read=null compareAndSet(null, Node#100) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:372
+    hb: T-1:0
+  T0:395: Write Volatile Node[]#99[1] write=Node#100 compareAndSet(null, Node#100) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:396: Read^req Volatile ConcurrentHashMap#21.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:397: Read^rsp Volatile ConcurrentHashMap#21.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:43
+    hb: T-1:0
+  T0:398: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:399: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:400: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:401: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:402: Read^req Volatile ConcurrentHashMap#21.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:403: Read^rsp Volatile ConcurrentHashMap#21.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:43
+    hb: T-1:0
+  T0:404: Read^req Volatile ConcurrentHashMap#21.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:405: Read^rsp Volatile ConcurrentHashMap#21.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:43
+    hb: T-1:0
+  T0:406: Write Volatile ConcurrentHashMap#21.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:407: Read^req Volatile ConcurrentHashMap#21.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:408: Read^rsp Volatile ConcurrentHashMap#21.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:374
+    hb: T-1:0
+  T0:409: Read^req Volatile AbstractRegistry.VERSION final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:254)
+    hb: T-1:0
+  T0:410: Read^rsp Volatile AbstractRegistry.VERSION final read=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:254)
+    rf: T-1:0
+    hb: T-1:0
+  T0:411: Read^req Volatile DefaultCounter#97.id final at com/netflix/spectator/api/DefaultCounter.id(DefaultCounter.java:37)
+    hb: T-1:0
+  T0:412: Read^rsp Volatile DefaultCounter#97.id final read=DefaultId#92 at com/netflix/spectator/api/DefaultCounter.id(DefaultCounter.java:37)
+    rf: T0:345
+    hb: T-1:0
+  T0:413: Alloc SwapCounter#102
+    hb: T-1:0
+  T0:414: Write Volatile SwapCounter#102.SwapMeter.registry final write=DefaultRegistry#14 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:49)
+    hb: T-1:0
+  T0:415: Write Volatile SwapCounter#102.SwapMeter.versionSupplier final write=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:50)
+    hb: T-1:0
+  T0:416: Write Volatile SwapCounter#102.SwapMeter.currentVersion write=0 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:51)
+    hb: T-1:0
+  T0:417: Write Volatile SwapCounter#102.SwapMeter.id final write=DefaultId#92 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:52)
+    hb: T-1:0
+  T0:418: Write Volatile SwapCounter#102.SwapMeter.underlying write=DefaultCounter#97 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:53)
+    hb: T-1:0
+  T0:419: Alloc SwapCounter#103
+    hb: T-1:0
+  T0:420: Write Volatile SwapCounter#103.SwapMeter.registry final write=CompositeRegistry#5 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:49)
+    hb: T-1:0
+  T0:421: Write Volatile SwapCounter#103.SwapMeter.versionSupplier final write=CompositeRegistry$$Lambda$181#11 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:50)
+    hb: T-1:0
+  T0:422: Write Volatile SwapCounter#103.SwapMeter.currentVersion write=1 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:51)
+    hb: T-1:0
+  T0:423: Write Volatile SwapCounter#103.SwapMeter.id final write=DefaultId#92 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:52)
+    hb: T-1:0
+  T0:424: Read^req Volatile SwapCounter#103.SwapMeter.registry final at com/netflix/spectator/impl/SwapMeter.unwrap(SwapMeter.java:149)
+    hb: T-1:0
+  T0:425: Read^rsp Volatile SwapCounter#103.SwapMeter.registry final read=CompositeRegistry#5 at com/netflix/spectator/impl/SwapMeter.unwrap(SwapMeter.java:149)
+    rf: T0:420
+    hb: T-1:0
+  T0:426: Read^req Volatile SwapCounter#102.SwapMeter.registry final at com/netflix/spectator/impl/SwapMeter.unwrap(SwapMeter.java:149)
+    hb: T-1:0
+  T0:427: Read^rsp Volatile SwapCounter#102.SwapMeter.registry final read=DefaultRegistry#14 at com/netflix/spectator/impl/SwapMeter.unwrap(SwapMeter.java:149)
+    rf: T0:414
+    hb: T-1:0
+  T0:428: Write Volatile SwapCounter#103.SwapMeter.underlying write=SwapCounter#102 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:53)
+    hb: T-1:0
+  T0:429: Write Volatile FindingCompositeRegistryAddTest#1.counter write=SwapCounter#103 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:35)
+    hb: T-1:0
+  T0:430: Read^req Volatile FindingCompositeRegistryAddTest#1.composite at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:36)
+    hb: T-1:0
+  T0:431: Read^rsp Volatile FindingCompositeRegistryAddTest#1.composite read=CompositeRegistry#5 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:36)
+    rf: T0:26
+    hb: T-1:0
+  T0:432: Read^req Volatile FindingCompositeRegistryAddTest#1.r2 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:36)
+    hb: T-1:0
+  T0:433: Read^rsp Volatile FindingCompositeRegistryAddTest#1.r2 read=DefaultRegistry#46 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.setup(FindingCompositeRegistryAddTest.kt:36)
+    rf: T0:178
+    hb: T-1:0
+  T0:434: Read^req Volatile CompositeRegistry#5.lock final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:90)
+    hb: T-1:0
+  T0:435: Read^rsp Volatile CompositeRegistry#5.lock final read=ReentrantLock#6 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:90)
+    rf: T0:13
+    hb: T-1:0
+  T0:436: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0
+  T0:437: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T0:12
+    hb: T-1:0
+  T0:438: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:439: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#94 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:440: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:441: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:442: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:443: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:302
+    hb: T-1:0
+  T0:444: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:445: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#95 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:446: Read^req Volatile CompositeRegistry#5.registries final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    hb: T-1:0
+  T0:447: Read^rsp Volatile CompositeRegistry#5.registries final read=AtomicReference#9 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    rf: T0:17
+    hb: T-1:0
+  T0:448: Read^req Volatile AtomicReference#9.value at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    hb: T-1:0
+  T0:449: Read^rsp Volatile AtomicReference#9.value read=Registry[]#96 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    rf: T0:287
+    hb: T-1:0
+  T0:450: Read^req Volatile Registry[]#96[0] at com/netflix/spectator/api/CompositeRegistry.indexOf(CompositeRegistry.java:82)
+    hb: T-1:0
+  T0:451: Read^rsp Volatile Registry[]#96[0] read=DefaultRegistry#14 at com/netflix/spectator/api/CompositeRegistry.indexOf(CompositeRegistry.java:82)
+    rf: T0:284
+    hb: T-1:0
+  T0:452: Alloc Registry[]#104
+    hb: T-1:0
+  T0:453: Read^req Volatile Registry[]#96[0]
+    hb: T-1:0
+  T0:454: Read^rsp Volatile Registry[]#96[0] read=DefaultRegistry#14
+    rf: T0:284
+    hb: T-1:0
+  T0:455: Write Volatile Registry[]#104[0] write=DefaultRegistry#14
+    hb: T-1:0
+  T0:456: Write Volatile Registry[]#104[1] write=DefaultRegistry#46 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:97)
+    hb: T-1:0
+  T0:457: Read^req Volatile CompositeRegistry#5.registries final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:98)
+    hb: T-1:0
+  T0:458: Read^rsp Volatile CompositeRegistry#5.registries final read=AtomicReference#9 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:98)
+    rf: T0:17
+    hb: T-1:0
+  T0:459: Write Volatile AtomicReference#9.value write=Registry[]#104 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:98)
+    hb: T-1:0
+  T0:460: Read^req Volatile CompositeRegistry#5.version final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    hb: T-1:0
+  T0:461: Read^rsp Volatile CompositeRegistry#5.version final read=AtomicLong#10 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    rf: T0:19
+    hb: T-1:0
+  T0:462: Read^req Volatile AtomicLong#10.value fetchAndAdd(1, Post) at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    hb: T-1:0
+  T0:463: Read^rsp Volatile AtomicLong#10.value read=1 fetchAndAdd(1, Post) at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    rf: T0:292
+    hb: T-1:0
+  T0:464: Write Volatile AtomicLong#10.value write=2 fetchAndAdd(1, Post) at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    hb: T-1:0
+  T0:465: Read^req Volatile CompositeRegistry#5.lock final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:102)
+    hb: T-1:0
+  T0:466: Read^rsp Volatile CompositeRegistry#5.lock final read=ReentrantLock#6 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:102)
+    rf: T0:13
+    hb: T-1:0
+  T0:467: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:468: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T0:12
+    hb: T-1:0
+  T0:469: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:470: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:444
+    hb: T-1:0
+  T0:471: Read^req Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:472: Read^rsp Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#95 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:445
+    hb: T-1:0
+  T0:473: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:474: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:475: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:476: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T0:11
+    hb: T-1:0
+  T0:477: Actor End setup()
+    hb: T-1:0
+  T0:478: ThreadFinish [0]
+    hb: T-1:0
+  T0:479: ThreadFork [1]
+    hb: T-1:0
+  T0:480: Actor Start inc()
+    hb: T-1:0
+  T0:481: Read^req Volatile FindingCompositeRegistryAddTest#1.counter at com/netflix/spectator/api/FindingCompositeRegistryAddTest.inc(FindingCompositeRegistryAddTest.kt:39)
+    hb: T-1:0
+  T0:482: Read^rsp Volatile FindingCompositeRegistryAddTest#1.counter read=SwapCounter#103 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.inc(FindingCompositeRegistryAddTest.kt:39)
+    rf: T0:429
+    hb: T-1:0
+  T0:483: Read^req Volatile SwapCounter#103.SwapMeter.underlying at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:120)
+    hb: T-1:0
+  T0:484: Read^rsp Volatile SwapCounter#103.SwapMeter.underlying read=SwapCounter#102 at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:120)
+    rf: T0:428
+    hb: T-1:0
+  T0:485: Read^req Volatile SwapCounter#103.SwapMeter.versionSupplier final at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:123)
+    hb: T-1:0
+  T0:486: Read^rsp Volatile SwapCounter#103.SwapMeter.versionSupplier final read=CompositeRegistry$$Lambda$181#11 at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:123)
+    rf: T0:421
+    hb: T-1:0
+  T0:487: Read^req Volatile SwapCounter#102.SwapMeter.currentVersion at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    hb: T-1:0
+  T0:488: Read^rsp Volatile SwapCounter#102.SwapMeter.currentVersion read=0 at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    rf: T0:416
+    hb: T-1:0
+  T0:489: Read^req Volatile SwapCounter#102.SwapMeter.versionSupplier final at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    hb: T-1:0
+  T0:490: Read^rsp Volatile SwapCounter#102.SwapMeter.versionSupplier final read=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    rf: T0:415
+    hb: T-1:0
+  T0:491: Read^req Volatile SwapCounter#102.SwapMeter.underlying at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    hb: T-1:0
+  T0:492: Read^rsp Volatile SwapCounter#102.SwapMeter.underlying read=DefaultCounter#97 at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    rf: T0:418
+    hb: T-1:0
+  T0:493: Read^req Volatile SwapCounter#103.SwapMeter.currentVersion at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:124)
+    hb: T-1:0
+  T0:494: Read^rsp Volatile SwapCounter#103.SwapMeter.currentVersion read=1 at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:124)
+    rf: T0:422
+    hb: T-1:0
+  T0:495: Write Volatile SwapCounter#103.SwapMeter.currentVersion write=2 at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:125)
+    hb: T-1:0
+  T0:496: Read^req Volatile SwapCounter#103.SwapMeter.registry final at com/netflix/spectator/api/SwapCounter.lookup(SwapCounter.java:33)
+    hb: T-1:0
+  T0:497: Read^rsp Volatile SwapCounter#103.SwapMeter.registry final read=CompositeRegistry#5 at com/netflix/spectator/api/SwapCounter.lookup(SwapCounter.java:33)
+    rf: T0:420
+    hb: T-1:0
+  T0:498: Read^req Volatile SwapCounter#103.SwapMeter.id final at com/netflix/spectator/api/SwapCounter.lookup(SwapCounter.java:33)
+    hb: T-1:0
+  T0:499: Read^rsp Volatile SwapCounter#103.SwapMeter.id final read=DefaultId#92 at com/netflix/spectator/api/SwapCounter.lookup(SwapCounter.java:33)
+    rf: T0:423
+    hb: T-1:0
+  T0:500: Read^req Volatile CompositeRegistry#5.versionSupplier final at com/netflix/spectator/api/CompositeRegistry.counter(CompositeRegistry.java:228)
+    hb: T-1:0
+  T0:501: Read^rsp Volatile CompositeRegistry#5.versionSupplier final read=CompositeRegistry$$Lambda$181#11 at com/netflix/spectator/api/CompositeRegistry.counter(CompositeRegistry.java:228)
+    rf: T0:23
+    hb: T-1:0
+  T0:502: Read^req Volatile CompositeRegistry#5.registries final at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    hb: T-1:0
+  T0:503: Read^rsp Volatile CompositeRegistry#5.registries final read=AtomicReference#9 at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    rf: T0:17
+    hb: T-1:0
+  T0:504: Read^req Volatile AtomicReference#9.value at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    hb: T-1:0
+  T0:505: Read^rsp Volatile AtomicReference#9.value read=Registry[]#104 at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    rf: T0:459
+    hb: T-1:0
+  T0:506: Alloc CompositeRegistry$$Lambda$200#105
+    hb: T-1:0
+  T0:507: Alloc ArrayList#106
+    hb: T-1:0
+  T0:508: Write Volatile ArrayList#106.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:509: Alloc Object[]#107
+    hb: T-1:0
+  T0:510: Write Volatile ArrayList#106.elementData write=Object[]#107 at java/util/ArrayList.<init>(ArrayList.java:156)
+    hb: T-1:0
+  T0:511: Read^req Volatile Registry[]#104[0] at com/netflix/spectator/api/CompositeRegistry.meters(CompositeRegistry.java:203)
+    hb: T-1:0
+  T0:512: Read^rsp Volatile Registry[]#104[0] read=DefaultRegistry#14 at com/netflix/spectator/api/CompositeRegistry.meters(CompositeRegistry.java:203)
+    rf: T0:455
+    hb: T-1:0
+  T0:513: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0
+  T0:514: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T-1:0
+    hb: T-1:0
+  T0:515: Read^req Volatile DefaultRegistry#14.AbstractRegistry.counterFactory final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0
+  T0:516: Read^rsp Volatile DefaultRegistry#14.AbstractRegistry.counterFactory final read=AbstractRegistry$$Lambda$186#15 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T0:30
+    hb: T-1:0
+  T0:517: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    hb: T-1:0
+  T0:518: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:519: Read^req Volatile DefaultRegistry#14.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    hb: T-1:0
+  T0:520: Read^rsp Volatile DefaultRegistry#14.AbstractRegistry.meters final read=ConcurrentHashMap#21 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    rf: T0:44
+    hb: T-1:0
+  T0:521: Read^req Volatile DefaultId#92.name final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    hb: T-1:0
+  T0:522: Read^rsp Volatile DefaultId#92.name final read=String#93("requests") at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    rf: T0:260
+    hb: T-1:0
+  T0:523: Read^req Volatile DefaultId#92.tags final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    hb: T-1:0
+  T0:524: Read^rsp Volatile DefaultId#92.tags final read=ArrayTagSet#91 at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    rf: T0:261
+    hb: T-1:0
+  T0:525: Read^req Volatile ArrayTagSet#91.cachedHashCode at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    hb: T-1:0
+  T0:526: Read^rsp Volatile ArrayTagSet#91.cachedHashCode read=1 at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    rf: T-1:0
+    hb: T-1:0
+  T0:527: Read^req Volatile ConcurrentHashMap#21.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:528: Read^rsp Volatile ConcurrentHashMap#21.table read=Node[]#99 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:373
+    hb: T-1:0
+  T0:529: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:530: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:531: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:532: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:533: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:534: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:535: Read^req Volatile Node[]#99[1] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:536: Read^rsp Volatile Node[]#99[1] read=Node#100 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:395
+    hb: T-1:0
+  T0:537: Read^req Volatile Node#100.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0
+  T0:538: Read^rsp Volatile Node#100.ConcurrentHashMap$Node.hash final read=693940705 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:384
+    hb: T-1:0
+  T0:539: Read^req Volatile Node#100.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0
+  T0:540: Read^rsp Volatile Node#100.ConcurrentHashMap$Node.key final read=DefaultId#92 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:385
+    hb: T-1:0
+  T0:541: Read^req Volatile Node#100.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0
+  T0:542: Read^rsp Volatile Node#100.ConcurrentHashMap$Node.val read=DefaultCounter#97 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:386
+    hb: T-1:0
+  T0:543: Read^req Volatile AbstractRegistry.VERSION final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:254)
+    hb: T-1:0
+  T0:544: Read^rsp Volatile AbstractRegistry.VERSION final read=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:254)
+    rf: T-1:0
+    hb: T-1:0
+  T0:545: Read^req Volatile DefaultCounter#97.id final at com/netflix/spectator/api/DefaultCounter.id(DefaultCounter.java:37)
+    hb: T-1:0
+  T0:546: Read^rsp Volatile DefaultCounter#97.id final read=DefaultId#92 at com/netflix/spectator/api/DefaultCounter.id(DefaultCounter.java:37)
+    rf: T0:345
+    hb: T-1:0
+  T0:547: Alloc SwapCounter#108
+    hb: T-1:0
+  T0:548: Write Volatile SwapCounter#108.SwapMeter.registry final write=DefaultRegistry#14 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:49)
+    hb: T-1:0
+  T0:549: Write Volatile SwapCounter#108.SwapMeter.versionSupplier final write=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:50)
+    hb: T-1:0
+  T0:550: Write Volatile SwapCounter#108.SwapMeter.currentVersion write=0 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:51)
+    hb: T-1:0
+  T0:551: Write Volatile SwapCounter#108.SwapMeter.id final write=DefaultId#92 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:52)
+    hb: T-1:0
+  T0:552: Write Volatile SwapCounter#108.SwapMeter.underlying write=DefaultCounter#97 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:53)
+    hb: T-1:0
+  T0:553: Read^req Volatile ArrayList#106.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:554: Read^rsp Volatile ArrayList#106.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:508
+    hb: T-1:0
+  T0:555: Write Volatile ArrayList#106.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:556: Read^req Volatile ArrayList#106.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:557: Read^rsp Volatile ArrayList#106.elementData read=Object[]#107 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:510
+    hb: T-1:0
+  T0:558: Read^req Volatile ArrayList#106.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:559: Read^rsp Volatile ArrayList#106.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:507
+    hb: T-1:0
+  T0:560: Write Volatile Object[]#107[0] write=SwapCounter#108 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:561: Write Volatile ArrayList#106.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:562: Read^req Volatile Registry[]#104[1] at com/netflix/spectator/api/CompositeRegistry.meters(CompositeRegistry.java:203)
+    hb: T-1:0
+  T0:563: Read^rsp Volatile Registry[]#104[1] read=DefaultRegistry#46 at com/netflix/spectator/api/CompositeRegistry.meters(CompositeRegistry.java:203)
+    rf: T0:456
+    hb: T-1:0
+  T0:564: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0
+  T0:565: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T-1:0
+    hb: T-1:0
+  T0:566: Read^req Volatile DefaultRegistry#46.AbstractRegistry.counterFactory final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0
+  T0:567: Read^rsp Volatile DefaultRegistry#46.AbstractRegistry.counterFactory final read=AbstractRegistry$$Lambda$186#47 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T0:106
+    hb: T-1:0
+  T0:568: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    hb: T-1:0
+  T0:569: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:570: Read^req Volatile DefaultRegistry#46.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    hb: T-1:0
+  T0:571: Read^rsp Volatile DefaultRegistry#46.AbstractRegistry.meters final read=ConcurrentHashMap#52 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    rf: T0:120
+    hb: T-1:0
+  T0:572: Read^req Volatile DefaultId#92.name final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    hb: T-1:0
+  T0:573: Read^rsp Volatile DefaultId#92.name final read=String#93("requests") at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    rf: T0:260
+    hb: T-1:0
+  T0:574: Read^req Volatile DefaultId#92.tags final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    hb: T-1:0
+  T0:575: Read^rsp Volatile DefaultId#92.tags final read=ArrayTagSet#91 at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    rf: T0:261
+    hb: T-1:0
+  T0:576: Read^req Volatile ArrayTagSet#91.cachedHashCode at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    hb: T-1:0
+  T0:577: Read^rsp Volatile ArrayTagSet#91.cachedHashCode read=1 at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    rf: T-1:0
+    hb: T-1:0
+  T0:578: Read^req Volatile ConcurrentHashMap#52.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:579: Read^rsp Volatile ConcurrentHashMap#52.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:119
+    hb: T-1:0
+  T0:580: Read^req Volatile DefaultRegistry#46.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.isFull(AbstractRegistry.java:240)
+    hb: T-1:0
+  T0:581: Read^rsp Volatile DefaultRegistry#46.AbstractRegistry.meters final read=ConcurrentHashMap#52 at com/netflix/spectator/api/AbstractRegistry.isFull(AbstractRegistry.java:240)
+    rf: T0:120
+    hb: T-1:0
+  T0:582: Read^req Volatile ConcurrentHashMap#52.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0
+  T0:583: Read^rsp Volatile ConcurrentHashMap#52.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T0:119
+    hb: T-1:0
+  T0:584: Read^req Volatile ConcurrentHashMap#52.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0
+  T0:585: Read^rsp Volatile ConcurrentHashMap#52.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T0:119
+    hb: T-1:0
+  T0:586: Read^req Volatile DefaultRegistry#46.AbstractRegistry.maxNumberOfMeters final at com/netflix/spectator/api/AbstractRegistry.isFull(AbstractRegistry.java:240)
+    hb: T-1:0
+  T0:587: Read^rsp Volatile DefaultRegistry#46.AbstractRegistry.maxNumberOfMeters final read=2147483647 at com/netflix/spectator/api/AbstractRegistry.isFull(AbstractRegistry.java:240)
+    rf: T0:118
+    hb: T-1:0
+  T0:588: Read^req Volatile DefaultRegistry#46.AbstractRegistry.clock final at com/netflix/spectator/api/AbstractRegistry.clock(AbstractRegistry.java:148)
+    hb: T-1:0
+  T0:589: Read^rsp Volatile DefaultRegistry#46.AbstractRegistry.clock final read=ManualClock#2 at com/netflix/spectator/api/AbstractRegistry.clock(AbstractRegistry.java:148)
+    rf: T0:116
+    hb: T-1:0
+  T0:590: Alloc DefaultCounter#109
+    hb: T-1:0
+  T0:591: Write Volatile DefaultCounter#109.clock final write=ManualClock#2 at com/netflix/spectator/api/DefaultCounter.<init>(DefaultCounter.java:31)
+    hb: T-1:0
+  T0:592: Write Volatile DefaultCounter#109.id final write=DefaultId#92 at com/netflix/spectator/api/DefaultCounter.<init>(DefaultCounter.java:32)
+    hb: T-1:0
+  T0:593: Alloc AtomicDouble#110
+    hb: T-1:0
+  T0:594: Write Volatile AtomicDouble#110.value write=0 at com/netflix/spectator/impl/AtomicDouble.<init>(AtomicDouble.java:42)
+    hb: T-1:0
+  T0:595: Write Volatile DefaultCounter#109.count final write=AtomicDouble#110 at com/netflix/spectator/api/DefaultCounter.<init>(DefaultCounter.java:33)
+    hb: T-1:0
+  T0:596: Read^req Volatile DefaultRegistry#46.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:337)
+    hb: T-1:0
+  T0:597: Read^rsp Volatile DefaultRegistry#46.AbstractRegistry.meters final read=ConcurrentHashMap#52 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:337)
+    rf: T0:120
+    hb: T-1:0
+  T0:598: Read^req Volatile DefaultId#92.name final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    hb: T-1:0
+  T0:599: Read^rsp Volatile DefaultId#92.name final read=String#93("requests") at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    rf: T0:260
+    hb: T-1:0
+  T0:600: Read^req Volatile DefaultId#92.tags final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    hb: T-1:0
+  T0:601: Read^rsp Volatile DefaultId#92.tags final read=ArrayTagSet#91 at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    rf: T0:261
+    hb: T-1:0
+  T0:602: Read^req Volatile ArrayTagSet#91.cachedHashCode at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    hb: T-1:0
+  T0:603: Read^rsp Volatile ArrayTagSet#91.cachedHashCode read=1 at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    rf: T-1:0
+    hb: T-1:0
+  T0:604: Read^req Volatile ConcurrentHashMap#52.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:605: Read^rsp Volatile ConcurrentHashMap#52.table read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:119
+    hb: T-1:0
+  T0:606: Read^req Volatile ConcurrentHashMap#52.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:607: Read^rsp Volatile ConcurrentHashMap#52.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T0:119
+    hb: T-1:0
+  T0:608: Read^req Volatile ConcurrentHashMap#52.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:609: Read^rsp Volatile ConcurrentHashMap#52.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T0:119
+    hb: T-1:0
+  T0:610: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:611: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:612: Read^req Volatile ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:613: Read^rsp Volatile ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:614: Read^req Volatile ConcurrentHashMap#52.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:615: Read^rsp Volatile ConcurrentHashMap#52.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T0:119
+    hb: T-1:0
+  T0:616: Write Volatile ConcurrentHashMap#52.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:617: Read^req Volatile ConcurrentHashMap#52.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:618: Read^rsp Volatile ConcurrentHashMap#52.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T0:119
+    hb: T-1:0
+  T0:619: Alloc Node[]#111
+    hb: T-1:0
+  T0:620: Write Volatile ConcurrentHashMap#52.table write=Node[]#111 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:621: Write Volatile ConcurrentHashMap#52.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:622: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:623: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:624: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:625: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:626: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:627: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:628: Read^req Volatile Node[]#111[1] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:629: Read^rsp Volatile Node[]#111[1] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:619
+    hb: T-1:0
+  T0:630: Alloc Node#112
+    hb: T-1:0
+  T0:631: Write Volatile Node#112.ConcurrentHashMap$Node.hash final write=693940705 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:632: Write Volatile Node#112.ConcurrentHashMap$Node.key final write=DefaultId#92 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:633: Write Volatile Node#112.ConcurrentHashMap$Node.val write=DefaultCounter#109 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:634: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:635: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:636: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:637: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:638: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:639: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:640: Read^req Volatile Node[]#111[1] compareAndSet(null, Node#112) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:641: Read^rsp Volatile Node[]#111[1] read=null compareAndSet(null, Node#112) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:619
+    hb: T-1:0
+  T0:642: Write Volatile Node[]#111[1] write=Node#112 compareAndSet(null, Node#112) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:643: Read^req Volatile ConcurrentHashMap#52.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:644: Read^rsp Volatile ConcurrentHashMap#52.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:119
+    hb: T-1:0
+  T0:645: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:646: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:647: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:648: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:649: Read^req Volatile ConcurrentHashMap#52.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:650: Read^rsp Volatile ConcurrentHashMap#52.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:119
+    hb: T-1:0
+  T0:651: Read^req Volatile ConcurrentHashMap#52.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:652: Read^rsp Volatile ConcurrentHashMap#52.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:119
+    hb: T-1:0
+  T0:653: Write Volatile ConcurrentHashMap#52.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:654: Read^req Volatile ConcurrentHashMap#52.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:655: Read^rsp Volatile ConcurrentHashMap#52.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:621
+    hb: T-1:0
+  T0:656: Read^req Volatile AbstractRegistry.VERSION final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:254)
+    hb: T-1:0
+  T0:657: Read^rsp Volatile AbstractRegistry.VERSION final read=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:254)
+    rf: T-1:0
+    hb: T-1:0
+  T0:658: Read^req Volatile DefaultCounter#109.id final at com/netflix/spectator/api/DefaultCounter.id(DefaultCounter.java:37)
+    hb: T-1:0
+  T0:659: Read^rsp Volatile DefaultCounter#109.id final read=DefaultId#92 at com/netflix/spectator/api/DefaultCounter.id(DefaultCounter.java:37)
+    rf: T0:592
+    hb: T-1:0
+  T0:660: Alloc SwapCounter#113
+    hb: T-1:0
+  T0:661: Write Volatile SwapCounter#113.SwapMeter.registry final write=DefaultRegistry#46 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:49)
+    hb: T-1:0
+  T0:662: Write Volatile SwapCounter#113.SwapMeter.versionSupplier final write=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:50)
+    hb: T-1:0
+  T0:663: Write Volatile SwapCounter#113.SwapMeter.currentVersion write=0 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:51)
+    hb: T-1:0
+  T0:664: Write Volatile SwapCounter#113.SwapMeter.id final write=DefaultId#92 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:52)
+    hb: T-1:0
+  T0:665: Write Volatile SwapCounter#113.SwapMeter.underlying write=DefaultCounter#109 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:53)
+    hb: T-1:0
+  T0:666: Read^req Volatile ArrayList#106.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:667: Read^rsp Volatile ArrayList#106.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:555
+    hb: T-1:0
+  T0:668: Write Volatile ArrayList#106.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:669: Read^req Volatile ArrayList#106.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:670: Read^rsp Volatile ArrayList#106.elementData read=Object[]#107 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:510
+    hb: T-1:0
+  T0:671: Read^req Volatile ArrayList#106.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:672: Read^rsp Volatile ArrayList#106.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:561
+    hb: T-1:0
+  T0:673: Write Volatile Object[]#107[1] write=SwapCounter#113 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:674: Write Volatile ArrayList#106.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:675: Alloc CompositeCounter#114
+    hb: T-1:0
+  T0:676: Write Volatile CompositeCounter#114.CompositeMeter.id final write=DefaultId#92 at com/netflix/spectator/api/CompositeMeter.<init>(CompositeMeter.java:48)
+    hb: T-1:0
+  T0:677: Write Volatile CompositeCounter#114.CompositeMeter.meters final write=ArrayList#106 at com/netflix/spectator/api/CompositeMeter.<init>(CompositeMeter.java:49)
+    hb: T-1:0
+  T0:678: Alloc SwapCounter#115
+    hb: T-1:0
+  T0:679: Write Volatile SwapCounter#115.SwapMeter.registry final write=CompositeRegistry#5 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:49)
+    hb: T-1:0
+  T0:680: Write Volatile SwapCounter#115.SwapMeter.versionSupplier final write=CompositeRegistry$$Lambda$181#11 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:50)
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:479
+    hb: T-1:0, T0:479
+  T1:2: Actor Start addR3()
+    hb: T-1:0, T0:479
+  T1:3: Read^req Volatile FindingCompositeRegistryAddTest#1.composite at com/netflix/spectator/api/FindingCompositeRegistryAddTest.addR3(FindingCompositeRegistryAddTest.kt:40)
+    hb: T-1:0, T0:479
+  T1:4: Read^rsp Volatile FindingCompositeRegistryAddTest#1.composite read=CompositeRegistry#5 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.addR3(FindingCompositeRegistryAddTest.kt:40)
+    rf: T0:26
+    hb: T-1:0, T0:479
+  T1:5: Read^req Volatile FindingCompositeRegistryAddTest#1.r3 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.addR3(FindingCompositeRegistryAddTest.kt:40)
+    hb: T-1:0, T0:479
+  T1:6: Read^rsp Volatile FindingCompositeRegistryAddTest#1.r3 read=DefaultRegistry#69 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.addR3(FindingCompositeRegistryAddTest.kt:40)
+    rf: T0:254
+    hb: T-1:0, T0:479
+  T1:7: Read^req Volatile CompositeRegistry#5.lock final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:90)
+    hb: T-1:0, T0:479
+  T1:8: Read^rsp Volatile CompositeRegistry#5.lock final read=ReentrantLock#6 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:90)
+    rf: T0:13
+    hb: T-1:0, T0:479
+  T1:9: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0, T0:479
+  T1:10: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T0:12
+    hb: T-1:0, T0:479
+  T1:11: Read^req Volatile AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:479
+  T1:12: Read^rsp Volatile AbstractQueuedSynchronizer.U final read=Unsafe#94 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:479
+  T1:13: Read^req Volatile AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:479
+  T1:14: Read^rsp Volatile AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:479
+  T1:15: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:479
+  T1:16: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T0:474
+    hb: T-1:0, T0:479
+  T1:17: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:479
+  T1:18: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#116 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:479
+  T1:19: Read^req Volatile CompositeRegistry#5.registries final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    hb: T-1:0, T0:479
+  T1:20: Read^rsp Volatile CompositeRegistry#5.registries final read=AtomicReference#9 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    rf: T0:17
+    hb: T-1:0, T0:479
+  T1:21: Read^req Volatile AtomicReference#9.value at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    hb: T-1:0, T0:479
+  T1:22: Read^rsp Volatile AtomicReference#9.value read=Registry[]#104 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:92)
+    rf: T0:459
+    hb: T-1:0, T0:479
+  T1:23: Read^req Volatile Registry[]#104[0] at com/netflix/spectator/api/CompositeRegistry.indexOf(CompositeRegistry.java:82)
+    hb: T-1:0, T0:479
+  T1:24: Read^rsp Volatile Registry[]#104[0] read=DefaultRegistry#14 at com/netflix/spectator/api/CompositeRegistry.indexOf(CompositeRegistry.java:82)
+    rf: T0:455
+    hb: T-1:0, T0:479
+  T1:25: Read^req Volatile Registry[]#104[1] at com/netflix/spectator/api/CompositeRegistry.indexOf(CompositeRegistry.java:82)
+    hb: T-1:0, T0:479
+  T1:26: Read^rsp Volatile Registry[]#104[1] read=DefaultRegistry#46 at com/netflix/spectator/api/CompositeRegistry.indexOf(CompositeRegistry.java:82)
+    rf: T0:456
+    hb: T-1:0, T0:479
+  T1:27: Alloc Registry[]#117
+    hb: T-1:0, T0:479
+  T1:28: Read^req Volatile Registry[]#104[0]
+    hb: T-1:0, T0:479
+  T1:29: Read^rsp Volatile Registry[]#104[0] read=DefaultRegistry#14
+    rf: T0:455
+    hb: T-1:0, T0:479
+  T1:30: Write Volatile Registry[]#117[0] write=DefaultRegistry#14
+    hb: T-1:0, T0:479
+  T1:31: Read^req Volatile Registry[]#104[1]
+    hb: T-1:0, T0:479
+  T1:32: Read^rsp Volatile Registry[]#104[1] read=DefaultRegistry#46
+    rf: T0:456
+    hb: T-1:0, T0:479
+  T1:33: Write Volatile Registry[]#117[1] write=DefaultRegistry#46
+    hb: T-1:0, T0:479
+  T1:34: Write Volatile Registry[]#117[2] write=DefaultRegistry#69 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:97)
+    hb: T-1:0, T0:479
+  T1:35: Read^req Volatile CompositeRegistry#5.registries final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:98)
+    hb: T-1:0, T0:479
+  T1:36: Read^rsp Volatile CompositeRegistry#5.registries final read=AtomicReference#9 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:98)
+    rf: T0:17
+    hb: T-1:0, T0:479
+  T1:37: Write Volatile AtomicReference#9.value write=Registry[]#117 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:98)
+    hb: T-1:0, T0:479
+  T1:38: Read^req Volatile CompositeRegistry#5.version final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    hb: T-1:0, T0:479
+  T1:39: Read^rsp Volatile CompositeRegistry#5.version final read=AtomicLong#10 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    rf: T0:19
+    hb: T-1:0, T0:479
+  T1:40: Read^req Volatile AtomicLong#10.value fetchAndAdd(1, Post) at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    hb: T-1:0, T0:479
+  T1:41: Read^rsp Volatile AtomicLong#10.value read=2 fetchAndAdd(1, Post) at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    rf: T0:464
+    hb: T-1:0, T0:479
+  T1:42: Write Volatile AtomicLong#10.value write=3 fetchAndAdd(1, Post) at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:99)
+    hb: T-1:0, T0:479
+  T1:43: Read^req Volatile CompositeRegistry#5.lock final at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:102)
+    hb: T-1:0, T0:479
+  T1:44: Read^rsp Volatile CompositeRegistry#5.lock final read=ReentrantLock#6 at com/netflix/spectator/api/CompositeRegistry.add(CompositeRegistry.java:102)
+    rf: T0:13
+    hb: T-1:0, T0:479
+  T1:45: Read^req Volatile ReentrantLock#6.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0, T0:479
+  T1:46: Read^rsp Volatile ReentrantLock#6.sync final read=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T0:12
+    hb: T-1:0, T0:479
+  T1:47: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:479
+  T1:48: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:17
+    hb: T-1:0, T0:479
+  T1:49: Read^req Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0, T0:479
+  T1:50: Read^rsp Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#116 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T1:18
+    hb: T-1:0, T0:479
+  T1:51: Write Volatile NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0, T0:479
+  T1:52: Write Volatile NonfairSync#7.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T0:479
+  T1:53: Read^req Volatile NonfairSync#7.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0, T0:479
+  T1:54: Read^rsp Volatile NonfairSync#7.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T0:11
+    hb: T-1:0, T0:479
+  T1:55: Actor End addR3()
+    hb: T-1:0, T0:479
+  T1:56: Actor Start inc()
+    hb: T-1:0, T0:479
+  T1:57: Read^req Volatile FindingCompositeRegistryAddTest#1.counter at com/netflix/spectator/api/FindingCompositeRegistryAddTest.inc(FindingCompositeRegistryAddTest.kt:39)
+    hb: T-1:0, T0:479
+  T1:58: Read^rsp Volatile FindingCompositeRegistryAddTest#1.counter read=SwapCounter#103 at com/netflix/spectator/api/FindingCompositeRegistryAddTest.inc(FindingCompositeRegistryAddTest.kt:39)
+    rf: T0:429
+    hb: T-1:0, T0:479
+  T1:59: Read^req Volatile SwapCounter#103.SwapMeter.underlying at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:120)
+    hb: T-1:0, T0:479
+  T1:60: Read^rsp Volatile SwapCounter#103.SwapMeter.underlying read=SwapCounter#102 at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:120)
+    rf: T0:428
+    hb: T-1:0, T0:479
+  T1:61: Read^req Volatile SwapCounter#103.SwapMeter.versionSupplier final at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:123)
+    hb: T-1:0, T0:479
+  T1:62: Read^rsp Volatile SwapCounter#103.SwapMeter.versionSupplier final read=CompositeRegistry$$Lambda$181#11 at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:123)
+    rf: T0:421
+    hb: T-1:0, T0:479
+  T1:63: Read^req Volatile SwapCounter#102.SwapMeter.currentVersion at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    hb: T-1:0, T0:479
+  T1:64: Read^rsp Volatile SwapCounter#102.SwapMeter.currentVersion read=0 at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    rf: T0:416
+    hb: T-1:0, T0:479
+  T1:65: Read^req Volatile SwapCounter#102.SwapMeter.versionSupplier final at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    hb: T-1:0, T0:479
+  T1:66: Read^rsp Volatile SwapCounter#102.SwapMeter.versionSupplier final read=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    rf: T0:415
+    hb: T-1:0, T0:479
+  T1:67: Read^req Volatile SwapCounter#102.SwapMeter.underlying at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    hb: T-1:0, T0:479
+  T1:68: Read^rsp Volatile SwapCounter#102.SwapMeter.underlying read=DefaultCounter#97 at com/netflix/spectator/impl/SwapMeter.isRemoved(SwapMeter.java:91)
+    rf: T0:418
+    hb: T-1:0, T0:479
+  T1:69: Read^req Volatile SwapCounter#103.SwapMeter.currentVersion at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:124)
+    hb: T-1:0, T0:479
+  T1:70: Read^rsp Volatile SwapCounter#103.SwapMeter.currentVersion read=2 at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:124)
+    rf: T0:495
+    hb: T-1:0, T0:495
+  T1:71: Write Volatile SwapCounter#103.SwapMeter.currentVersion write=3 at com/netflix/spectator/impl/SwapMeter.get(SwapMeter.java:125)
+    hb: T-1:0, T0:495
+  T1:72: Read^req Volatile SwapCounter#103.SwapMeter.registry final at com/netflix/spectator/api/SwapCounter.lookup(SwapCounter.java:33)
+    hb: T-1:0, T0:495
+  T1:73: Read^rsp Volatile SwapCounter#103.SwapMeter.registry final read=CompositeRegistry#5 at com/netflix/spectator/api/SwapCounter.lookup(SwapCounter.java:33)
+    rf: T0:420
+    hb: T-1:0, T0:495
+  T1:74: Read^req Volatile SwapCounter#103.SwapMeter.id final at com/netflix/spectator/api/SwapCounter.lookup(SwapCounter.java:33)
+    hb: T-1:0, T0:495
+  T1:75: Read^rsp Volatile SwapCounter#103.SwapMeter.id final read=DefaultId#92 at com/netflix/spectator/api/SwapCounter.lookup(SwapCounter.java:33)
+    rf: T0:423
+    hb: T-1:0, T0:495
+  T1:76: Read^req Volatile CompositeRegistry#5.versionSupplier final at com/netflix/spectator/api/CompositeRegistry.counter(CompositeRegistry.java:228)
+    hb: T-1:0, T0:495
+  T1:77: Read^rsp Volatile CompositeRegistry#5.versionSupplier final read=CompositeRegistry$$Lambda$181#11 at com/netflix/spectator/api/CompositeRegistry.counter(CompositeRegistry.java:228)
+    rf: T0:23
+    hb: T-1:0, T0:495
+  T1:78: Read^req Volatile CompositeRegistry#5.registries final at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    hb: T-1:0, T0:495
+  T1:79: Read^rsp Volatile CompositeRegistry#5.registries final read=AtomicReference#9 at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    rf: T0:17
+    hb: T-1:0, T0:495
+  T1:80: Read^req Volatile AtomicReference#9.value at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    hb: T-1:0, T0:495
+  T1:81: Read^rsp Volatile AtomicReference#9.value read=Registry[]#117 at com/netflix/spectator/api/CompositeRegistry.newCounter(CompositeRegistry.java:210)
+    rf: T1:37
+    hb: T-1:0, T0:495
+  T1:82: Alloc CompositeRegistry$$Lambda$200#118
+    hb: T-1:0, T0:495
+  T1:83: Alloc ArrayList#119
+    hb: T-1:0, T0:495
+  T1:84: Write Volatile ArrayList#119.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:495
+  T1:85: Alloc Object[]#120
+    hb: T-1:0, T0:495
+  T1:86: Write Volatile ArrayList#119.elementData write=Object[]#120 at java/util/ArrayList.<init>(ArrayList.java:156)
+    hb: T-1:0, T0:495
+  T1:87: Read^req Volatile Registry[]#117[0] at com/netflix/spectator/api/CompositeRegistry.meters(CompositeRegistry.java:203)
+    hb: T-1:0, T0:495
+  T1:88: Read^rsp Volatile Registry[]#117[0] read=DefaultRegistry#14 at com/netflix/spectator/api/CompositeRegistry.meters(CompositeRegistry.java:203)
+    rf: T1:30
+    hb: T-1:0, T0:495
+  T1:89: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0, T0:495
+  T1:90: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T-1:0
+    hb: T-1:0, T0:495
+  T1:91: Read^req Volatile DefaultRegistry#14.AbstractRegistry.counterFactory final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0, T0:495
+  T1:92: Read^rsp Volatile DefaultRegistry#14.AbstractRegistry.counterFactory final read=AbstractRegistry$$Lambda$186#15 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T0:30
+    hb: T-1:0, T0:495
+  T1:93: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    hb: T-1:0, T0:495
+  T1:94: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    rf: T-1:0
+    hb: T-1:0, T0:495
+  T1:95: Read^req Volatile DefaultRegistry#14.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    hb: T-1:0, T0:495
+  T1:96: Read^rsp Volatile DefaultRegistry#14.AbstractRegistry.meters final read=ConcurrentHashMap#21 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    rf: T0:44
+    hb: T-1:0, T0:495
+  T1:97: Read^req Volatile DefaultId#92.name final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    hb: T-1:0, T0:495
+  T1:98: Read^rsp Volatile DefaultId#92.name final read=String#93("requests") at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    rf: T0:260
+    hb: T-1:0, T0:495
+  T1:99: Read^req Volatile DefaultId#92.tags final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    hb: T-1:0, T0:495
+  T1:100: Read^rsp Volatile DefaultId#92.tags final read=ArrayTagSet#91 at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    rf: T0:261
+    hb: T-1:0, T0:495
+  T1:101: Read^req Volatile ArrayTagSet#91.cachedHashCode at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    hb: T-1:0, T0:495
+  T1:102: Read^rsp Volatile ArrayTagSet#91.cachedHashCode read=1 at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    rf: T-1:0
+    hb: T-1:0, T0:495
+  T1:103: Read^req Volatile ConcurrentHashMap#21.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T0:495
+  T1:104: Read^rsp Volatile ConcurrentHashMap#21.table read=Node[]#99 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:373
+    hb: T-1:0, T0:495
+  T1:105: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:495
+  T1:106: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:495
+  T1:107: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:495
+  T1:108: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:495
+  T1:109: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:495
+  T1:110: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:495
+  T1:111: Read^req Volatile Node[]#99[1] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:495
+  T1:112: Read^rsp Volatile Node[]#99[1] read=Node#100 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:395
+    hb: T-1:0, T0:495
+  T1:113: Read^req Volatile Node#100.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0, T0:495
+  T1:114: Read^rsp Volatile Node#100.ConcurrentHashMap$Node.hash final read=693940705 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:384
+    hb: T-1:0, T0:495
+  T1:115: Read^req Volatile Node#100.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0, T0:495
+  T1:116: Read^rsp Volatile Node#100.ConcurrentHashMap$Node.key final read=DefaultId#92 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:385
+    hb: T-1:0, T0:495
+  T1:117: Read^req Volatile Node#100.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0, T0:495
+  T1:118: Read^rsp Volatile Node#100.ConcurrentHashMap$Node.val read=DefaultCounter#97 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:386
+    hb: T-1:0, T0:495
+  T1:119: Read^req Volatile AbstractRegistry.VERSION final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:254)
+    hb: T-1:0, T0:495
+  T1:120: Read^rsp Volatile AbstractRegistry.VERSION final read=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:254)
+    rf: T-1:0
+    hb: T-1:0, T0:495
+  T1:121: Read^req Volatile DefaultCounter#97.id final at com/netflix/spectator/api/DefaultCounter.id(DefaultCounter.java:37)
+    hb: T-1:0, T0:495
+  T1:122: Read^rsp Volatile DefaultCounter#97.id final read=DefaultId#92 at com/netflix/spectator/api/DefaultCounter.id(DefaultCounter.java:37)
+    rf: T0:345
+    hb: T-1:0, T0:495
+  T1:123: Alloc SwapCounter#121
+    hb: T-1:0, T0:495
+  T1:124: Write Volatile SwapCounter#121.SwapMeter.registry final write=DefaultRegistry#14 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:49)
+    hb: T-1:0, T0:495
+  T1:125: Write Volatile SwapCounter#121.SwapMeter.versionSupplier final write=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:50)
+    hb: T-1:0, T0:495
+  T1:126: Write Volatile SwapCounter#121.SwapMeter.currentVersion write=0 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:51)
+    hb: T-1:0, T0:495
+  T1:127: Write Volatile SwapCounter#121.SwapMeter.id final write=DefaultId#92 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:52)
+    hb: T-1:0, T0:495
+  T1:128: Write Volatile SwapCounter#121.SwapMeter.underlying write=DefaultCounter#97 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:53)
+    hb: T-1:0, T0:495
+  T1:129: Read^req Volatile ArrayList#119.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:495
+  T1:130: Read^rsp Volatile ArrayList#119.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T1:84
+    hb: T-1:0, T0:495
+  T1:131: Write Volatile ArrayList#119.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:495
+  T1:132: Read^req Volatile ArrayList#119.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:495
+  T1:133: Read^rsp Volatile ArrayList#119.elementData read=Object[]#120 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:86
+    hb: T-1:0, T0:495
+  T1:134: Read^req Volatile ArrayList#119.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:495
+  T1:135: Read^rsp Volatile ArrayList#119.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:83
+    hb: T-1:0, T0:495
+  T1:136: Write Volatile Object[]#120[0] write=SwapCounter#121 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:495
+  T1:137: Write Volatile ArrayList#119.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:495
+  T1:138: Read^req Volatile Registry[]#117[1] at com/netflix/spectator/api/CompositeRegistry.meters(CompositeRegistry.java:203)
+    hb: T-1:0, T0:495
+  T1:139: Read^rsp Volatile Registry[]#117[1] read=DefaultRegistry#46 at com/netflix/spectator/api/CompositeRegistry.meters(CompositeRegistry.java:203)
+    rf: T1:33
+    hb: T-1:0, T0:495
+  T1:140: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0, T0:495
+  T1:141: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T-1:0
+    hb: T-1:0, T0:495
+  T1:142: Read^req Volatile DefaultRegistry#46.AbstractRegistry.counterFactory final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0, T0:495
+  T1:143: Read^rsp Volatile DefaultRegistry#46.AbstractRegistry.counterFactory final read=AbstractRegistry$$Lambda$186#47 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T0:106
+    hb: T-1:0, T0:495
+  T1:144: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    hb: T-1:0, T0:495
+  T1:145: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    rf: T-1:0
+    hb: T-1:0, T0:495
+  T1:146: Read^req Volatile DefaultRegistry#46.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    hb: T-1:0, T0:495
+  T1:147: Read^rsp Volatile DefaultRegistry#46.AbstractRegistry.meters final read=ConcurrentHashMap#52 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    rf: T0:120
+    hb: T-1:0, T0:495
+  T1:148: Read^req Volatile DefaultId#92.name final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    hb: T-1:0, T0:495
+  T1:149: Read^rsp Volatile DefaultId#92.name final read=String#93("requests") at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    rf: T0:260
+    hb: T-1:0, T0:495
+  T1:150: Read^req Volatile DefaultId#92.tags final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    hb: T-1:0, T0:495
+  T1:151: Read^rsp Volatile DefaultId#92.tags final read=ArrayTagSet#91 at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    rf: T0:261
+    hb: T-1:0, T0:495
+  T1:152: Read^req Volatile ArrayTagSet#91.cachedHashCode at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    hb: T-1:0, T0:495
+  T1:153: Read^rsp Volatile ArrayTagSet#91.cachedHashCode read=1 at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    rf: T-1:0
+    hb: T-1:0, T0:495
+  T1:154: Read^req Volatile ConcurrentHashMap#52.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T0:495
+  T1:155: Read^rsp Volatile ConcurrentHashMap#52.table read=Node[]#111 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:620
+    hb: T-1:0, T0:620
+  T1:156: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:620
+  T1:157: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#94 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:620
+  T1:158: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:620
+  T1:159: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:620
+  T1:160: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:620
+  T1:161: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:620
+  T1:162: Read^req Volatile Node[]#111[1] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:620
+  T1:163: Read^rsp Volatile Node[]#111[1] read=Node#112 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:642
+    hb: T-1:0, T0:642
+  T1:164: Read^req Volatile Node#112.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0, T0:642
+  T1:165: Read^rsp Volatile Node#112.ConcurrentHashMap$Node.hash final read=693940705 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:631
+    hb: T-1:0, T0:642
+  T1:166: Read^req Volatile Node#112.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0, T0:642
+  T1:167: Read^rsp Volatile Node#112.ConcurrentHashMap$Node.key final read=DefaultId#92 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:632
+    hb: T-1:0, T0:642
+  T1:168: Read^req Volatile Node#112.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0, T0:642
+  T1:169: Read^rsp Volatile Node#112.ConcurrentHashMap$Node.val read=DefaultCounter#109 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:633
+    hb: T-1:0, T0:642
+  T1:170: Read^req Volatile AbstractRegistry.VERSION final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:254)
+    hb: T-1:0, T0:642
+  T1:171: Read^rsp Volatile AbstractRegistry.VERSION final read=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:254)
+    rf: T-1:0
+    hb: T-1:0, T0:642
+  T1:172: Read^req Volatile DefaultCounter#109.id final at com/netflix/spectator/api/DefaultCounter.id(DefaultCounter.java:37)
+    hb: T-1:0, T0:642
+  T1:173: Read^rsp Volatile DefaultCounter#109.id final read=DefaultId#92 at com/netflix/spectator/api/DefaultCounter.id(DefaultCounter.java:37)
+    rf: T0:592
+    hb: T-1:0, T0:642
+  T1:174: Alloc SwapCounter#122
+    hb: T-1:0, T0:642
+  T1:175: Write Volatile SwapCounter#122.SwapMeter.registry final write=DefaultRegistry#46 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:49)
+    hb: T-1:0, T0:642
+  T1:176: Write Volatile SwapCounter#122.SwapMeter.versionSupplier final write=AbstractRegistry$$Lambda$1#101 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:50)
+    hb: T-1:0, T0:642
+  T1:177: Write Volatile SwapCounter#122.SwapMeter.currentVersion write=0 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:51)
+    hb: T-1:0, T0:642
+  T1:178: Write Volatile SwapCounter#122.SwapMeter.id final write=DefaultId#92 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:52)
+    hb: T-1:0, T0:642
+  T1:179: Write Volatile SwapCounter#122.SwapMeter.underlying write=DefaultCounter#109 at com/netflix/spectator/impl/SwapMeter.<init>(SwapMeter.java:53)
+    hb: T-1:0, T0:642
+  T1:180: Read^req Volatile ArrayList#119.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:642
+  T1:181: Read^rsp Volatile ArrayList#119.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T1:131
+    hb: T-1:0, T0:642
+  T1:182: Write Volatile ArrayList#119.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:642
+  T1:183: Read^req Volatile ArrayList#119.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:642
+  T1:184: Read^rsp Volatile ArrayList#119.elementData read=Object[]#120 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:86
+    hb: T-1:0, T0:642
+  T1:185: Read^req Volatile ArrayList#119.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:642
+  T1:186: Read^rsp Volatile ArrayList#119.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:137
+    hb: T-1:0, T0:642
+  T1:187: Write Volatile Object[]#120[1] write=SwapCounter#122 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:642
+  T1:188: Write Volatile ArrayList#119.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:642
+  T1:189: Read^req Volatile Registry[]#117[2] at com/netflix/spectator/api/CompositeRegistry.meters(CompositeRegistry.java:203)
+    hb: T-1:0, T0:642
+  T1:190: Read^rsp Volatile Registry[]#117[2] read=DefaultRegistry#69 at com/netflix/spectator/api/CompositeRegistry.meters(CompositeRegistry.java:203)
+    rf: T1:34
+    hb: T-1:0, T0:642
+  T1:191: Read^req Volatile NoopCounter.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0, T0:642
+  T1:192: Read^rsp Volatile NoopCounter.INSTANCE final read=NoopCounter#32 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T-1:0
+    hb: T-1:0, T0:642
+  T1:193: Read^req Volatile DefaultRegistry#69.AbstractRegistry.counterFactory final at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    hb: T-1:0, T0:642
+  T1:194: Read^rsp Volatile DefaultRegistry#69.AbstractRegistry.counterFactory final read=AbstractRegistry$$Lambda$186#70 at com/netflix/spectator/api/AbstractRegistry.counter(AbstractRegistry.java:253)
+    rf: T0:182
+    hb: T-1:0, T0:642
+  T1:195: Read^req Volatile NoopId.INSTANCE final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    hb: T-1:0, T0:642
+  T1:196: Read^rsp Volatile NoopId.INSTANCE final read=NoopId#31 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:306)
+    rf: T-1:0
+    hb: T-1:0, T0:642
+  T1:197: Read^req Volatile DefaultRegistry#69.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    hb: T-1:0, T0:642
+  T1:198: Read^rsp Volatile DefaultRegistry#69.AbstractRegistry.meters final read=ConcurrentHashMap#75 at com/netflix/spectator/api/AbstractRegistry.getOrCreate(AbstractRegistry.java:318)
+    rf: T0:196
+    hb: T-1:0, T0:642
+  T1:199: Read^req Volatile DefaultId#92.name final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    hb: T-1:0, T0:642
+  T1:200: Read^rsp Volatile DefaultId#92.name final read=String#93("requests") at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:135)
+    rf: T0:260
+    hb: T-1:0, T0:642
+  T1:201: Read^req Volatile DefaultId#92.tags final at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    hb: T-1:0, T0:642
+  T1:202: Read^rsp Volatile DefaultId#92.tags final read=ArrayTagSet#91 at com/netflix/spectator/api/DefaultId.hashCode(DefaultId.java:136)
+    rf: T0:261
+    hb: T-1:0, T0:642
+  T1:203: Read^req Volatile ArrayTagSet#91.cachedHashCode at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    hb: T-1:0, T0:642
+  T1:204: Read^rsp Volatile ArrayTagSet#91.cachedHashCode read=1 at com/netflix/spectator/api/ArrayTagSet.hashCode(ArrayTagSet.java:497)
+    rf: T-1:0
+    hb: T-1:0, T0:642
+  T1:205: Read^req Volatile ConcurrentHashMap#75.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T0:642
+  T1:206: Read^rsp Volatile ConcurrentHashMap#75.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:195
+    hb: T-1:0, T0:642
+  T1:207: Read^req Volatile DefaultRegistry#69.AbstractRegistry.meters final at com/netflix/spectator/api/AbstractRegistry.isFull(AbstractRegistry.java:240)
+    hb: T-1:0, T0:642
+  T1:208: Read^rsp Volatile DefaultRegistry#69.AbstractRegistry.meters final read=ConcurrentHashMap#75 at com/netflix/spectator/api/AbstractRegistry.isFull(AbstractRegistry.java:240)
+    rf: T0:196
+    hb: T-1:0, T0:642
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  AbstractRegistry.VERSION: T-1:0
+  ArrayList#106.AbstractList.modCount: T0:507 -> T0:508 -> T0:555 -> T0:668
+  ArrayList#106.elementData: T0:507 -> T0:510
+  ArrayList#106.size: T0:507 -> T0:561 -> T0:674
+  ArrayList#119.AbstractList.modCount: T1:83 -> T1:84 -> T1:131 -> T1:182
+  ArrayList#119.elementData: T1:83 -> T1:86
+  ArrayList#119.size: T1:83 -> T1:137 -> T1:188
+  ArrayList#40.AbstractList.modCount: T0:90 -> T0:91
+  ArrayList#40.elementData: T0:90 -> T0:93
+  ArrayList#63.AbstractList.modCount: T0:166 -> T0:167
+  ArrayList#63.elementData: T0:166 -> T0:169
+  ArrayList#86.AbstractList.modCount: T0:242 -> T0:243
+  ArrayList#86.elementData: T0:242 -> T0:245
+  ArrayTagSet#91.cachedHashCode: T-1:0
+  ArrayTagSet.EMPTY: T-1:0
+  AtomicDouble#110.value: T0:593 -> T0:594
+  AtomicDouble#98.value: T0:346 -> T0:347
+  AtomicLong#10.value: T0:18 -> T0:292 -> T0:464 -> T1:42
+  AtomicReference#9.value: T0:16 -> T0:287 -> T0:459 -> T1:37
+  CompositeCounter#114.CompositeMeter.id: T0:675 -> T0:676
+  CompositeCounter#114.CompositeMeter.meters: T0:675 -> T0:677
+  CompositeRegistry#5.clock: T0:9 -> T0:14
+  CompositeRegistry#5.lock: T0:9 -> T0:13
+  CompositeRegistry#5.registries: T0:9 -> T0:17
+  CompositeRegistry#5.state: T0:9 -> T0:25
+  CompositeRegistry#5.version: T0:9 -> T0:19
+  CompositeRegistry#5.versionSupplier: T0:9 -> T0:23
+  ConcurrentHashMap#21.baseCount: T0:43 -> T0:406
+  ConcurrentHashMap#21.counterCells: T0:43
+  ConcurrentHashMap#21.sizeCtl: T0:43 -> T0:369 -> T0:374
+  ConcurrentHashMap#21.table: T0:43 -> T0:373
+  ConcurrentHashMap#52.baseCount: T0:119 -> T0:653
+  ConcurrentHashMap#52.counterCells: T0:119
+  ConcurrentHashMap#52.sizeCtl: T0:119 -> T0:616 -> T0:621
+  ConcurrentHashMap#52.table: T0:119 -> T0:620
+  ConcurrentHashMap#75.table: T0:195
+  ConcurrentHashMap.ABASE: T-1:0
+  ConcurrentHashMap.ASHIFT: T-1:0
+  ConcurrentHashMap.BASECOUNT: T-1:0
+  ConcurrentHashMap.SIZECTL: T-1:0
+  ConcurrentHashMap.U: T-1:0
+  DefaultCounter#109.clock: T0:590 -> T0:591
+  DefaultCounter#109.count: T0:590 -> T0:595
+  DefaultCounter#109.id: T0:590 -> T0:592
+  DefaultCounter#97.clock: T0:343 -> T0:344
+  DefaultCounter#97.count: T0:343 -> T0:348
+  DefaultCounter#97.id: T0:343 -> T0:345
+  DefaultId#92.name: T0:259 -> T0:260
+  DefaultId#92.tags: T0:259 -> T0:261
+  DefaultRegistry#14.AbstractRegistry.clock: T0:28 -> T0:40
+  DefaultRegistry#14.AbstractRegistry.config: T0:28 -> T0:41
+  DefaultRegistry#14.AbstractRegistry.counterFactory: T0:28 -> T0:30
+  DefaultRegistry#14.AbstractRegistry.distSummaryFactory: T0:28 -> T0:32
+  DefaultRegistry#14.AbstractRegistry.gaugeFactory: T0:28 -> T0:36
+  DefaultRegistry#14.AbstractRegistry.idNormalizationCache: T0:28 -> T0:101
+  DefaultRegistry#14.AbstractRegistry.logger: T0:28 -> T0:39
+  DefaultRegistry#14.AbstractRegistry.maxGaugeFactory: T0:28 -> T0:38
+  DefaultRegistry#14.AbstractRegistry.maxNumberOfMeters: T0:28 -> T0:42
+  DefaultRegistry#14.AbstractRegistry.meters: T0:28 -> T0:44
+  DefaultRegistry#14.AbstractRegistry.state: T0:28 -> T0:46
+  DefaultRegistry#14.AbstractRegistry.timerFactory: T0:28 -> T0:34
+  DefaultRegistry#46.AbstractRegistry.clock: T0:104 -> T0:116
+  DefaultRegistry#46.AbstractRegistry.config: T0:104 -> T0:117
+  DefaultRegistry#46.AbstractRegistry.counterFactory: T0:104 -> T0:106
+  DefaultRegistry#46.AbstractRegistry.distSummaryFactory: T0:104 -> T0:108
+  DefaultRegistry#46.AbstractRegistry.gaugeFactory: T0:104 -> T0:112
+  DefaultRegistry#46.AbstractRegistry.idNormalizationCache: T0:104 -> T0:177
+  DefaultRegistry#46.AbstractRegistry.logger: T0:104 -> T0:115
+  DefaultRegistry#46.AbstractRegistry.maxGaugeFactory: T0:104 -> T0:114
+  DefaultRegistry#46.AbstractRegistry.maxNumberOfMeters: T0:104 -> T0:118
+  DefaultRegistry#46.AbstractRegistry.meters: T0:104 -> T0:120
+  DefaultRegistry#46.AbstractRegistry.state: T0:104 -> T0:122
+  DefaultRegistry#46.AbstractRegistry.timerFactory: T0:104 -> T0:110
+  DefaultRegistry#69.AbstractRegistry.clock: T0:180 -> T0:192
+  DefaultRegistry#69.AbstractRegistry.config: T0:180 -> T0:193
+  DefaultRegistry#69.AbstractRegistry.counterFactory: T0:180 -> T0:182
+  DefaultRegistry#69.AbstractRegistry.distSummaryFactory: T0:180 -> T0:184
+  DefaultRegistry#69.AbstractRegistry.gaugeFactory: T0:180 -> T0:188
+  DefaultRegistry#69.AbstractRegistry.idNormalizationCache: T0:180 -> T0:253
+  DefaultRegistry#69.AbstractRegistry.logger: T0:180 -> T0:191
+  DefaultRegistry#69.AbstractRegistry.maxGaugeFactory: T0:180 -> T0:190
+  DefaultRegistry#69.AbstractRegistry.maxNumberOfMeters: T0:180 -> T0:194
+  DefaultRegistry#69.AbstractRegistry.meters: T0:180 -> T0:196
+  DefaultRegistry#69.AbstractRegistry.state: T0:180 -> T0:198
+  DefaultRegistry#69.AbstractRegistry.timerFactory: T0:180 -> T0:186
+  FindingCompositeRegistryAddTest#1.composite: T0:2 -> T0:26
+  FindingCompositeRegistryAddTest#1.counter: T0:2 -> T0:429
+  FindingCompositeRegistryAddTest#1.id: T0:2 -> T0:262
+  FindingCompositeRegistryAddTest#1.r1: T0:2 -> T0:102
+  FindingCompositeRegistryAddTest#1.r2: T0:2 -> T0:178
+  FindingCompositeRegistryAddTest#1.r3: T0:2 -> T0:254
+  LfuCache#25.baseSize: T0:50 -> T0:81
+  LfuCache#25.compactionSize: T0:50 -> T0:82
+  LfuCache#25.compactions: T0:50 -> T0:78
+  LfuCache#25.data: T0:50 -> T0:80
+  LfuCache#25.hits: T0:50 -> T0:60
+  LfuCache#25.lock: T0:50 -> T0:100
+  LfuCache#25.misses: T0:50 -> T0:70
+  LfuCache#25.mostFrequentItems: T0:50 -> T0:89
+  LfuCache#25.mostFrequentKeys: T0:50 -> T0:94
+  LfuCache#25.size: T0:50 -> T0:96
+  LfuCache#56.baseSize: T0:126 -> T0:157
+  LfuCache#56.compactionSize: T0:126 -> T0:158
+  LfuCache#56.compactions: T0:126 -> T0:154
+  LfuCache#56.data: T0:126 -> T0:156
+  LfuCache#56.hits: T0:126 -> T0:136
+  LfuCache#56.lock: T0:126 -> T0:176
+  LfuCache#56.misses: T0:126 -> T0:146
+  LfuCache#56.mostFrequentItems: T0:126 -> T0:165
+  LfuCache#56.mostFrequentKeys: T0:126 -> T0:170
+  LfuCache#56.size: T0:126 -> T0:172
+  LfuCache#79.baseSize: T0:202 -> T0:233
+  LfuCache#79.compactionSize: T0:202 -> T0:234
+  LfuCache#79.compactions: T0:202 -> T0:230
+  LfuCache#79.data: T0:202 -> T0:232
+  LfuCache#79.hits: T0:202 -> T0:212
+  LfuCache#79.lock: T0:202 -> T0:252
+  LfuCache#79.misses: T0:202 -> T0:222
+  LfuCache#79.mostFrequentItems: T0:202 -> T0:241
+  LfuCache#79.mostFrequentKeys: T0:202 -> T0:246
+  LfuCache#79.size: T0:202 -> T0:248
+  LfuCache.SNAPSHOT_COMPARATOR: T-1:0
+  ManualClock#2.monotonic: T0:4 -> T0:8
+  ManualClock#2.wall: T0:4 -> T0:6
+  Node#100.ConcurrentHashMap$Node.hash: T0:383 -> T0:384
+  Node#100.ConcurrentHashMap$Node.key: T0:383 -> T0:385
+  Node#100.ConcurrentHashMap$Node.val: T0:383 -> T0:386
+  Node#112.ConcurrentHashMap$Node.hash: T0:630 -> T0:631
+  Node#112.ConcurrentHashMap$Node.key: T0:630 -> T0:632
+  Node#112.ConcurrentHashMap$Node.val: T0:630 -> T0:633
+  Node[]#111[1]: T0:619 -> T0:642
+  Node[]#99[1]: T0:372 -> T0:395
+  NonfairSync#7.AbstractOwnableSynchronizer.exclusiveOwnerThread: T0:11 -> T0:278 -> T0:301 -> T0:445 -> T0:473 -> T1:18 -> T1:51
+  NonfairSync#7.AbstractQueuedSynchronizer.head: T0:11
+  NonfairSync#7.AbstractQueuedSynchronizer.state: T0:11 -> T0:277 -> T0:302 -> T0:444 -> T0:474 -> T1:17 -> T1:52
+  NoopCounter.INSTANCE: T-1:0
+  NoopId.INSTANCE: T-1:0
+  NoopRegistry#23.state: T0:47 -> T0:49
+  NoopRegistry#54.state: T0:123 -> T0:125
+  NoopRegistry#77.state: T0:199 -> T0:201
+  Object[]#107[0]: T0:509 -> T0:560
+  Object[]#107[1]: T0:509 -> T0:673
+  Object[]#120[0]: T1:85 -> T1:136
+  Object[]#120[1]: T1:85 -> T1:187
+  PriorityQueue#38.comparator: T0:85 -> T0:88
+  PriorityQueue#38.queue: T0:85 -> T0:87
+  PriorityQueue#61.comparator: T0:161 -> T0:164
+  PriorityQueue#61.queue: T0:161 -> T0:163
+  PriorityQueue#84.comparator: T0:237 -> T0:240
+  PriorityQueue#84.queue: T0:237 -> T0:239
+  ReentrantLock#43.sync: T0:97 -> T0:99
+  ReentrantLock#6.sync: T0:10 -> T0:12
+  ReentrantLock#66.sync: T0:173 -> T0:175
+  ReentrantLock#89.sync: T0:249 -> T0:251
+  Registry[]#104[0]: T0:452 -> T0:455
+  Registry[]#104[1]: T0:452 -> T0:456
+  Registry[]#117[0]: T1:27 -> T1:30
+  Registry[]#117[1]: T1:27 -> T1:33
+  Registry[]#117[2]: T1:27 -> T1:34
+  Registry[]#96[0]: T0:283 -> T0:284
+  String[]#26[0]: T0:51 -> T0:52
+  String[]#26[1]: T0:51 -> T0:53
+  String[]#26[2]: T0:51 -> T0:54
+  String[]#26[3]: T0:51 -> T0:55
+  String[]#33[0]: T0:61 -> T0:62
+  String[]#33[1]: T0:61 -> T0:63
+  String[]#33[2]: T0:61 -> T0:64
+  String[]#33[3]: T0:61 -> T0:65
+  String[]#35[0]: T0:71 -> T0:72
+  String[]#35[1]: T0:71 -> T0:73
+  String[]#57[0]: T0:127 -> T0:128
+  String[]#57[1]: T0:127 -> T0:129
+  String[]#57[2]: T0:127 -> T0:130
+  String[]#57[3]: T0:127 -> T0:131
+  String[]#58[0]: T0:137 -> T0:138
+  String[]#58[1]: T0:137 -> T0:139
+  String[]#58[2]: T0:137 -> T0:140
+  String[]#58[3]: T0:137 -> T0:141
+  String[]#59[0]: T0:147 -> T0:148
+  String[]#59[1]: T0:147 -> T0:149
+  String[]#80[0]: T0:203 -> T0:204
+  String[]#80[1]: T0:203 -> T0:205
+  String[]#80[2]: T0:203 -> T0:206
+  String[]#80[3]: T0:203 -> T0:207
+  String[]#81[0]: T0:213 -> T0:214
+  String[]#81[1]: T0:213 -> T0:215
+  String[]#81[2]: T0:213 -> T0:216
+  String[]#81[3]: T0:213 -> T0:217
+  String[]#82[0]: T0:223 -> T0:224
+  String[]#82[1]: T0:223 -> T0:225
+  SwapCounter#102.SwapMeter.currentVersion: T0:413 -> T0:416
+  SwapCounter#102.SwapMeter.id: T0:413 -> T0:417
+  SwapCounter#102.SwapMeter.registry: T0:413 -> T0:414
+  SwapCounter#102.SwapMeter.underlying: T0:413 -> T0:418
+  SwapCounter#102.SwapMeter.versionSupplier: T0:413 -> T0:415
+  SwapCounter#103.SwapMeter.currentVersion: T0:419 -> T0:422 -> T0:495 -> T1:71
+  SwapCounter#103.SwapMeter.id: T0:419 -> T0:423
+  SwapCounter#103.SwapMeter.registry: T0:419 -> T0:420
+  SwapCounter#103.SwapMeter.underlying: T0:419 -> T0:428
+  SwapCounter#103.SwapMeter.versionSupplier: T0:419 -> T0:421
+  SwapCounter#108.SwapMeter.currentVersion: T0:547 -> T0:550
+  SwapCounter#108.SwapMeter.id: T0:547 -> T0:551
+  SwapCounter#108.SwapMeter.registry: T0:547 -> T0:548
+  SwapCounter#108.SwapMeter.underlying: T0:547 -> T0:552
+  SwapCounter#108.SwapMeter.versionSupplier: T0:547 -> T0:549
+  SwapCounter#113.SwapMeter.currentVersion: T0:660 -> T0:663
+  SwapCounter#113.SwapMeter.id: T0:660 -> T0:664
+  SwapCounter#113.SwapMeter.registry: T0:660 -> T0:661
+  SwapCounter#113.SwapMeter.underlying: T0:660 -> T0:665
+  SwapCounter#113.SwapMeter.versionSupplier: T0:660 -> T0:662
+  SwapCounter#115.SwapMeter.registry: T0:678 -> T0:679
+  SwapCounter#115.SwapMeter.versionSupplier: T0:678 -> T0:680
+  SwapCounter#121.SwapMeter.currentVersion: T1:123 -> T1:126
+  SwapCounter#121.SwapMeter.id: T1:123 -> T1:127
+  SwapCounter#121.SwapMeter.registry: T1:123 -> T1:124
+  SwapCounter#121.SwapMeter.underlying: T1:123 -> T1:128
+  SwapCounter#121.SwapMeter.versionSupplier: T1:123 -> T1:125
+  SwapCounter#122.SwapMeter.currentVersion: T1:174 -> T1:177
+  SwapCounter#122.SwapMeter.id: T1:174 -> T1:178
+  SwapCounter#122.SwapMeter.registry: T1:174 -> T1:175
+  SwapCounter#122.SwapMeter.underlying: T1:174 -> T1:179
+  SwapCounter#122.SwapMeter.versionSupplier: T1:174 -> T1:176
+
+---- FAILURE: sc(com.netflix.spectator.api.FindingCompositeRegistryAddTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at com.netflix.spectator.api.FindingCompositeRegistryAddTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.netflix.spectator.api.FindingCompositeRegistryAddTest method=sc status=FAIL millis=56747

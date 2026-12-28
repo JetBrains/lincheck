@@ -1,0 +1,13 @@
+AArch64 AccountInstanceDcl-c1
+"AccountInstance.getInstance as C1 compiles it: the store-store barrier after the allocation (C1_MacroAssembler::initialize_object), then the constructor's plain store currentAccount = 1 (AccountInstance.java:26), then the plain array store that publishes the object (line 18); no barrier at the end of the constructor, because AccountInstance has no final field. The reader loads the slot (line 13) and, through the loaded address, currentAccount (line 106)."
+{
+acc=0; dummy=7; slot=dummy;
+0:X1=slot; 0:X2=acc;
+1:X1=slot;
+0:X5=1;
+}
+ P0             | P1            ;
+ DMB ISHST      | LDR X3,[X1]   ;
+ STR W5,[X2]    | LDR W4,[X3]   ;
+ STR X2,[X1]    |               ;
+exists (1:X3=acc /\ 1:X4=0)

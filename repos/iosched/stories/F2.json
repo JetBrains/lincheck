@@ -1,0 +1,35 @@
+{
+  "finding": "F2",
+  "caption": "An empty SnackbarMessageManager; two Dispatchers.Default workers run addMessage for messages 2 and 3; afterwards the Snackbar showing the first message is dismissed.",
+  "threads": [
+    {"id": "T1", "name": "worker A (addMessage 2)"},
+    {"id": "T2", "name": "worker B (addMessage 3)"}
+  ],
+  "state": [
+    {"key": "size", "label": "messages.size", "kind": "value"},
+    {"key": "array", "label": "backing array", "kind": "text"},
+    {"key": "slots", "label": "messages backing array (slots 0-1)", "kind": "array"},
+    {"key": "s", "label": "T2's copy of size (ArrayList.add, parameter s)", "kind": "value"},
+    {"key": "current", "label": "currentSnackbar", "kind": "value"}
+  ],
+  "initial": {"size": 0, "array": "shared empty array (0 slots)", "slots": [null, null], "s": "-", "current": "null"},
+  "steps": [
+    {"thread": "T2", "op": "add(3)", "action": "the list is empty, so the size check passes and find sees nothing",
+     "src": "SnackbarMessageManager.kt:65, 70-72", "reads": "messages.size → 0"},
+    {"thread": "T2", "op": "add(3)", "action": "ArrayList.add copies size into s; the array has no room, so it allocates a 10-slot array and installs it",
+     "src": "SnackbarMessageManager.kt:74; ArrayList.java:466-467, 453-454", "reads": "size → 0", "set": {"s": 0, "array": "new array (10 slots)"}},
+    {"thread": "T2", "op": "add(3)", "action": "stores message 3 in slot 0 and pauses before it writes size",
+     "src": "ArrayList.java:455", "set": {"slots": ["3", null]}},
+    {"thread": "T1", "op": "add(2)", "action": "size is still 0: the size check passes, find sees nothing, ArrayList.add copies s = 0, finds room in the new array and stores message 2 in slot 0, over message 3",
+     "src": "SnackbarMessageManager.kt:65-74; ArrayList.java:455-456", "reads": "size → 0", "set": {"slots": ["2", null], "size": 1}, "mark": "bad"},
+    {"thread": "T1", "op": "add(2)", "action": "loadNext sees nothing shown and shows the first message, 2",
+     "src": "SnackbarMessageManager.kt:81-85", "set": {"current": "2"}, "result": "ok"},
+    {"thread": "T2", "op": "add(3)", "action": "resumes and writes size = s + 1 = 1; loadNext sees message 2 shown and does nothing",
+     "src": "ArrayList.java:456; SnackbarMessageManager.kt:82", "set": {"size": 1}, "result": "ok"},
+    {"thread": "after", "op": "dismiss()", "action": "the Snackbar timer removes message 2; currentSnackbar becomes null and loadNext finds the list empty",
+     "src": "SnackbarMessageManager.kt:87-93", "set": {"size": 0, "slots": [null, null], "current": "null"}, "result": "2"},
+    {"thread": "after", "op": "current()", "action": "nothing is shown: message 3 is gone",
+     "src": "SnackbarMessageManager.kt:59", "result": "null", "mark": "bad"}
+  ],
+  "outcome": "Both addMessage calls returned, but message 3 was overwritten in slot 0 and is never shown. In either sequential order the list holds both messages, and dismissing the first one shows the other."
+}

@@ -1,0 +1,39 @@
+{
+  "finding": "F4",
+  "caption": "A NonBlockingSetInt holding 1 (old vector: word 0 plus one nested word); thread T1 adds 100, which grows the vector, while thread T2 removes 1.",
+  "threads": [
+    {"id": "T1", "name": "add(100)"},
+    {"id": "T2", "name": "remove(1)"}
+  ],
+  "state": [
+    {"key": "oldw", "label": "old word 0", "kind": "value"},
+    {"key": "neww", "label": "new word 0", "kind": "value"},
+    {"key": "top", "label": "_nbsi (current vector)", "kind": "value"},
+    {"key": "done", "label": "old _copyDone", "kind": "value"},
+    {"key": "t1", "label": "T1 pending CAS", "kind": "pending"}
+  ],
+  "initial": {"oldw": "0", "neww": "-", "top": "old", "done": 0, "t1": []},
+  "steps": [
+    {"thread": "init", "op": "add(1)", "action": "sets bit 1 of old word 0",
+     "src": "NonBlockingSetInt.java:375", "set": {"oldw": "0b10"}, "result": "true"},
+    {"thread": "T1", "op": "add(100)", "action": "100 is out of range: installs the larger vector in _new and starts helping the copy",
+     "src": "NonBlockingSetInt.java:355-357, 490", "set": {"neww": "0"}},
+    {"thread": "T1", "op": "add(100)", "action": "freezes old word 0 by setting its sign bit",
+     "src": "NonBlockingSetInt.java:547-551", "set": {"oldw": "0b10 + frozen"}},
+    {"thread": "T1", "op": "add(100)", "action": "reads new word 0 as 0 ('not copied yet') and is switched out right before its CAS from 0 to 0b10",
+     "src": "NonBlockingSetInt.java:560-565", "reads": "new word 0 → 0", "set": {"t1": ["new word 0: 0 → 0b10"]}},
+    {"thread": "T2", "op": "remove(1)", "action": "finds old word 0 frozen and helps: reads new word 0 as 0, copies 0b10 into it, marks old word 0 done",
+     "src": "NonBlockingSetInt.java:395-398, 560-573", "set": {"neww": "0b10", "oldw": "frozen, empty", "done": 1}},
+    {"thread": "T2", "op": "remove(1)", "action": "freezes the empty nested word, sees every word copied and promotes the new vector",
+     "src": "NonBlockingSetInt.java:551-552, 515-518", "set": {"done": 2, "top": "new"}},
+    {"thread": "T2", "op": "remove(1)", "action": "retries on the new vector: clears bit 1 of new word 0",
+     "src": "NonBlockingSetInt.java:395-400", "set": {"neww": "0"}, "result": "true"},
+    {"thread": "T1", "op": "add(100)", "action": "resumes: its CAS from 0 succeeds because the word is 0 again, so bit 1 comes back",
+     "src": "NonBlockingSetInt.java:565", "set": {"neww": "0b10", "t1": []}, "mark": "bad"},
+    {"thread": "T1", "op": "add(100)", "action": "its CAS on old word 0 fails (already done) and so does its promotion (already promoted); it adds 100 to the new vector",
+     "src": "NonBlockingSetInt.java:572, 515-518, 357, 375", "result": "true"},
+    {"thread": "after", "op": "contains(1)", "action": "reads new word 0 of the current vector",
+     "src": "NonBlockingSetInt.java:117, 418-423", "reads": "new word 0 → 0b10", "result": "true", "mark": "bad"}
+  ],
+  "outcome": "remove(1) returned true and nobody added 1 again, yet contains(1) is true afterwards. In any sequential order of add(100) and remove(1), 1 is absent at the end."
+}

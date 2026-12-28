@@ -1,0 +1,14 @@
+== bin/hunt-herd repos/scala/herd/EnumValuesPublish.java.litmus
+Observation EnumValuesPublish Sometimes 1 3
+== bin/hunt-herd repos/scala/herd/EnumValuesPublishVolatileCache.java.litmus
+Observation EnumValuesPublishVolatileCache Never 0 7
+== bin/hunt-herd repos/scala/herd/EnumValuesPublish.litmus
+Observation EnumValuesPublish Sometimes 2 10
+== bin/hunt-herd repos/scala/herd/EnumValuesPublish-hotspot-c2.litmus
+Observation EnumValuesPublish-hotspot-c2 Never 0 10
+== bin/hunt-herd repos/scala/herd/EnumValuesPublish-hotspot-interpreter.litmus
+Observation EnumValuesPublish-hotspot-interpreter Never 0 10
+== bin/hunt-herd repos/scala/herd/SeqViewSortedElems.java.litmus
+Observation SeqViewSortedElems Sometimes 1 3
+== bin/hunt-herd repos/scala/herd/SeqViewSortedElems.litmus
+Observation SeqViewSortedElems Sometimes 1 3

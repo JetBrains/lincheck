@@ -1,0 +1,113 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| setResponse() | getNow() |
+| ------------------------ |
+| getNow()      |          |
+| ------------------------ |
+
+---- FAILURE: classic(FindingDefaultRequestFutureGetNowTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------ |
+|      Thread 1       |    Thread 2    |
+| ------------------------------------ |
+| setResponse(): void | getNow(): null |
+| ------------------------------------ |
+| getNow(): r1        |                |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------ |
+|                  Thread 1                   |    Thread 2    |
+| ------------------------------------------------------------ |
+| setResponse()                               |                |
+|   future.setResponse(HealthCheckResponse#1) |                |
+|     isDone = true                           |                |
+|     switch                                  |                |
+|                                             | getNow(): null |
+|     response = HealthCheckResponse#1        |                |
+|     response.isSuccess(): true              |                |
+|     isSuccess = true                        |                |
+|     timeoutFuture ➜ null                    |                |
+|     MONITORENTER                            |                |
+|     NOTIFY                                  |                |
+|     MONITOREXIT                             |                |
+|     callBacInvoke()                         |                |
+|   result: void                              |                |
+| ------------------------------------------------------------ |
+| getNow(): r1                                |                |
+| ------------------------------------------------------------ |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                      Thread 1                                                                      |                                                           Thread 2                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| setResponse()                                                                                                                                      |                                                                                                                              |
+|   future.setResponse(HealthCheckResponse#1) at FindingDefaultRequestFutureGetNowTest.<unknown method>(FindingDefaultRequestFutureGetNowTest.kt:20) |                                                                                                                              |
+|     isDone = true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:91)                                                                |                                                                                                                              |
+|     switch                                                                                                                                         |                                                                                                                              |
+|                                                                                                                                                    | getNow(): null                                                                                                               |
+|                                                                                                                                                    |   future.get(0): null at FindingDefaultRequestFutureGetNowTest.<unknown method>(FindingDefaultRequestFutureGetNowTest.kt:25) |
+|                                                                                                                                                    |     isDone ➜ true at DefaultRequestFuture.get(DefaultRequestFuture.java:163)                                                 |
+|                                                                                                                                                    |     response ➜ null at DefaultRequestFuture.get(DefaultRequestFuture.java:164)                                               |
+|                                                                                                                                                    |   result: null                                                                                                               |
+|     response = HealthCheckResponse#1 at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:92)                                             |                                                                                                                              |
+|     response.isSuccess(): true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)                                                   |                                                                                                                              |
+|       resultCode ➜ 200 at Response.isSuccess(Response.java:61)                                                                                     |                                                                                                                              |
+|       SUCCESS.getCode(): 200 at Response.isSuccess(Response.java:61)                                                                               |                                                                                                                              |
+|         code ➜ 200 at ResponseCode.getCode(ResponseCode.java:52)                                                                                   |                                                                                                                              |
+|     isSuccess = true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)                                                             |                                                                                                                              |
+|     timeoutFuture ➜ null at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:94)                                                         |                                                                                                                              |
+|     MONITORENTER at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:97)                                                                 |                                                                                                                              |
+|     NOTIFY at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:98)                                                                       |                                                                                                                              |
+|     MONITOREXIT at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:99)                                                                  |                                                                                                                              |
+|     callBacInvoke() at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:101)                                                             |                                                                                                                              |
+|       requestCallBack ➜ null at DefaultRequestFuture.callBacInvoke(DefaultRequestFuture.java:116)                                                  |                                                                                                                              |
+|   result: void                                                                                                                                     |                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| getNow(): r1                                                                                                                                       |                                                                                                                              |
+|   future.get(0): HealthCheckResponse#1 at FindingDefaultRequestFutureGetNowTest.<unknown method>(FindingDefaultRequestFutureGetNowTest.kt:25)      |                                                                                                                              |
+|     isDone ➜ true at DefaultRequestFuture.get(DefaultRequestFuture.java:163)                                                                       |                                                                                                                              |
+|     response ➜ HealthCheckResponse#1 at DefaultRequestFuture.get(DefaultRequestFuture.java:164)                                                    |                                                                                                                              |
+|   response.getRequestId(): "r1" at FindingDefaultRequestFutureGetNowTest.<unknown method>(FindingDefaultRequestFutureGetNowTest.kt:25)             |                                                                                                                              |
+|     requestId ➜ "r1" at Response.getRequestId(Response.java:43)                                                                                    |                                                                                                                              |
+|   result: r1                                                                                                                                       |                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingDefaultRequestFutureGetNowTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDefaultRequestFutureGetNowTest method=classic status=FAIL millis=5407

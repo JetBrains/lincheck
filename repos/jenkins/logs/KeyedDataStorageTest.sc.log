@@ -1,0 +1,202 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| getOrCreate(2) |                |
+| ------------------------------- |
+| getOrCreate(2) | getOrCreate(2) |
+| get(3)         | get(3)         |
+| ------------------------------- |
+| get(2)         |                |
+| ------------------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| get(2)         |                |
+| ------------------------------- |
+| getOrCreate(2) | getOrCreate(2) |
+| get(2)         | get(3)         |
+| ------------------------------- |
+| getOrCreate(3) |                |
+| ------------------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| getOrCreate(2) |          |
+| ------------------------- |
+| get(3)         | get(2)   |
+| getOrCreate(3) | get(2)   |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| get(3)         |                |
+| ------------------------------- |
+| getOrCreate(2) | get(3)         |
+| getOrCreate(2) | getOrCreate(2) |
+| ------------------------------- |
+| get(3)         |                |
+| ------------------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| getOrCreate(2) |                |
+| ------------------------------- |
+| get(2)         | get(2)         |
+| get(2)         | getOrCreate(2) |
+| ------------------------------- |
+| getOrCreate(3) |                |
+| ------------------------------- |
+
+
+= Scenario 6 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| get(2)         |                |
+| ------------------------------- |
+| get(3)         | get(2)         |
+| getOrCreate(2) | getOrCreate(2) |
+| ------------------------------- |
+| get(2)         |                |
+| ------------------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+| get(3)         | get(2)   |
+| getOrCreate(2) |          |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+
+
+= Scenario 2 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| get(2)         |
+| get(3)         |
+| getOrCreate(2) |
+| get(2)         |
+| -------------- |
+
+
+= Scenario 3 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+| get(3)         | get(2)   |
+| getOrCreate(2) |          |
+| ------------------------- |
+
+
+= Scenario 4 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| get(2)   |          |
+| ------------------- |
+| get(3)   | get(2)   |
+| ------------------- |
+| get(2)   |          |
+| ------------------- |
+
+
+= Scenario 5 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+| getOrCreate(2) | get(2)   |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+
+
+= Scenario 6 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| get(2)         |
+| getOrCreate(2) |
+| get(2)         |
+| -------------- |
+
+
+= Scenario 7 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+| getOrCreate(2) | get(2)   |
+| ------------------------- |
+
+
+= Scenario 8 =
+| -------- |
+| Thread 1 |
+| -------- |
+| get(2)   |
+| get(2)   |
+| get(2)   |
+| -------- |
+
+
+= Scenario 9 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| getOrCreate(2) | get(2)   |
+| ------------------------- |
+| get(2)         |          |
+| ------------------------- |
+
+
+= Scenario 10 =
+| -------------- |
+|    Thread 1    |
+| -------------- |
+| getOrCreate(2) |
+| get(2)         |
+| -------------- |
+
+
+= Scenario 11 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| getOrCreate(2) | get(2)   |
+| ------------------------- |
+
+HUNT_RESULT class=KeyedDataStorageTest method=sc status=TIMEOUT millis=120000

@@ -1,0 +1,942 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| uidOfPkgA() | register() |
+| ------------------------ |
+| uidOfPkgA() |            |
+| ------------------------ |
+
+= Invalid execution results =
+| ----------------------------------------------------------------------- |
+|                       Thread 1                       |     Thread 2     |
+| ----------------------------------------------------------------------- |
+| uidOfPkgA(): UninitializedPropertyAccessException #1 | register(): void |
+| ----------------------------------------------------------------------- |
+| uidOfPkgA(): 10002                                   |                  |
+| ----------------------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                     Thread 1                                     |                                Thread 2                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| uidOfPkgA(): UninitializedPropertyAccessException #1                             |                                                                         |
+|   switch                                                                         |                                                                         |
+|                                                                                  | register()                                                              |
+|                                                                                  |   switch                                                                |
+|   PackageCacheState.INSTANCE ➜ PackageCacheState#1                               |                                                                         |
+|   INSTANCE.uidByPackageName("pkg.a"): threw UninitializedPropertyAccessException |                                                                         |
+|     switch                                                                       |                                                                         |
+|                                                                                  |   switch                                                                |
+|     PackageCache.INSTANCE ➜ PackageCache#1                                       |                                                                         |
+|     INSTANCE.awaitLoadSync()                                                     |                                                                         |
+|       switch                                                                     |                                                                         |
+|                                                                                  |   PackageCache.INSTANCE ➜ PackageCache#1                                |
+|                                                                                  |   INSTANCE.register()                                                   |
+|                                                                                  |     switch                                                              |
+|       packageMap ➜ null                                                          |                                                                         |
+|       switch                                                                     |                                                                         |
+|                                                                                  |     registerd ➜ AtomicBoolean#1                                         |
+|                                                                                  |     switch                                                              |
+|       registerd ➜ AtomicBoolean#1                                                |                                                                         |
+|       AtomicBoolean#1.get(): false                                               |                                                                         |
+|       register()                                                                 |                                                                         |
+|         registerd ➜ AtomicBoolean#1                                              |                                                                         |
+|         switch                                                                   |                                                                         |
+|                                                                                  |     switch                                                              |
+|         AtomicBoolean#1.getAndSet(true): true                                    |                                                                         |
+|     PackageCache.INSTANCE ➜ PackageCache#1                                       |                                                                         |
+|     INSTANCE.get("pkg.a"): threw UninitializedPropertyAccessException            |                                                                         |
+|   result: UninitializedPropertyAccessException #1                                |                                                                         |
+|                                                                                  |     AtomicBoolean#1.getAndSet(true): false                              |
+|                                                                                  |     reload()                                                            |
+|                                                                                  |     KtxKt.getApp(): Context#1                                           |
+|                                                                                  |     KtxKt.listenForPackageChanges(Context#1, false, Lambda#1): Lambda#1 |
+|                                                                                  |     loaded ➜ MutexImpl#1                                                |
+|                                                                                  |     Mutex.DefaultImpls.unlock$default(MutexImpl#1, null, 1, null)       |
+|                                                                                  |   result: void                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| uidOfPkgA(): 10002                                                               |                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: kotlin.UninitializedPropertyAccessException: lateinit property packageMap has not been initialized
+	at io.nekohasekai.sagernet.utils.PackageCache.getPackageMap(PackageCache.kt:21)
+	at io.nekohasekai.sagernet.utils.PackageCache.get(PackageCache.kt:68)
+	at PackageCacheState.uidByPackageName(NekoBoxSupport.kt:52)
+	at FindingPackageCacheEarlyReturnTest.uidOfPkgA(FindingPackageCacheEarlyReturnTest.kt:19)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                  Thread 1                                                                                  |                                                                   Thread 2                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| uidOfPkgA(): UninitializedPropertyAccessException #1                                                                                                                       |                                                                                                                                               |
+|   switch                                                                                                                                                                   |                                                                                                                                               |
+|                                                                                                                                                                            | register()                                                                                                                                    |
+|                                                                                                                                                                            |   switch                                                                                                                                      |
+|   PackageCacheState.INSTANCE ➜ PackageCacheState#1 at FindingPackageCacheEarlyReturnTest.uidOfPkgA(FindingPackageCacheEarlyReturnTest.kt:19)                               |                                                                                                                                               |
+|   INSTANCE.uidByPackageName("pkg.a"): threw UninitializedPropertyAccessException at FindingPackageCacheEarlyReturnTest.uidOfPkgA(FindingPackageCacheEarlyReturnTest.kt:19) |                                                                                                                                               |
+|     switch                                                                                                                                                                 |                                                                                                                                               |
+|                                                                                                                                                                            |   switch                                                                                                                                      |
+|     PackageCache.INSTANCE ➜ PackageCache#1 at PackageCacheState.<unknown method>(NekoBoxSupport.kt:51)                                                                     |                                                                                                                                               |
+|     INSTANCE.awaitLoadSync() at PackageCacheState.<unknown method>(NekoBoxSupport.kt:51)                                                                                   |                                                                                                                                               |
+|       switch                                                                                                                                                               |                                                                                                                                               |
+|                                                                                                                                                                            |   PackageCache.INSTANCE ➜ PackageCache#1 at FindingPackageCacheEarlyReturnTest.register(FindingPackageCacheEarlyReturnTest.kt:18)             |
+|                                                                                                                                                                            |   INSTANCE.register() at FindingPackageCacheEarlyReturnTest.register(FindingPackageCacheEarlyReturnTest.kt:18)                                |
+|                                                                                                                                                                            |     switch                                                                                                                                    |
+|       packageMap ➜ null at PackageCache.<unknown method>(PackageCache.kt:71)                                                                                               |                                                                                                                                               |
+|       switch                                                                                                                                                               |                                                                                                                                               |
+|                                                                                                                                                                            |     registerd ➜ AtomicBoolean#1 at PackageCache.<unknown method>(PackageCache.kt:28)                                                          |
+|                                                                                                                                                                            |     switch                                                                                                                                    |
+|       registerd ➜ AtomicBoolean#1 at PackageCache.<unknown method>(PackageCache.kt:74)                                                                                     |                                                                                                                                               |
+|       AtomicBoolean#1.get(): false at PackageCache.<unknown method>(PackageCache.kt:74)                                                                                    |                                                                                                                                               |
+|       register() at PackageCache.<unknown method>(PackageCache.kt:75)                                                                                                      |                                                                                                                                               |
+|         registerd ➜ AtomicBoolean#1 at PackageCache.<unknown method>(PackageCache.kt:28)                                                                                   |                                                                                                                                               |
+|         switch                                                                                                                                                             |                                                                                                                                               |
+|                                                                                                                                                                            |     switch                                                                                                                                    |
+|         AtomicBoolean#1.getAndSet(true): true at PackageCache.<unknown method>(PackageCache.kt:28)                                                                         |                                                                                                                                               |
+|     PackageCache.INSTANCE ➜ PackageCache#1 at PackageCacheState.<unknown method>(NekoBoxSupport.kt:52)                                                                     |                                                                                                                                               |
+|     INSTANCE.get("pkg.a"): threw UninitializedPropertyAccessException at PackageCacheState.<unknown method>(NekoBoxSupport.kt:52)                                          |                                                                                                                                               |
+|       getPackageMap(): threw UninitializedPropertyAccessException at PackageCache.<unknown method>(PackageCache.kt:68)                                                     |                                                                                                                                               |
+|         packageMap ➜ null at PackageCache.<unknown method>(PackageCache.kt:21)                                                                                             |                                                                                                                                               |
+|   result: UninitializedPropertyAccessException #1                                                                                                                          |                                                                                                                                               |
+|                                                                                                                                                                            |     AtomicBoolean#1.getAndSet(true): false at PackageCache.<unknown method>(PackageCache.kt:28)                                               |
+|                                                                                                                                                                            |     reload() at PackageCache.<unknown method>(PackageCache.kt:29)                                                                             |
+|                                                                                                                                                                            |       KtxKt.getApp(): Context#1 at PackageCache.<unknown method>(PackageCache.kt:39)                                                          |
+|                                                                                                                                                                            |         KtxKt.app ➜ Context#1 at KtxKt.getApp(Ktx.kt:10)                                                                                      |
+|                                                                                                                                                                            |       Context#1.getPackageManager(): PackageManager#1 at PackageCache.<unknown method>(PackageCache.kt:39)                                    |
+|                                                                                                                                                                            |         packageManager ➜ PackageManager#1 at Context.getPackageManager(Context.java:14)                                                       |
+|                                                                                                                                                                            |       PackageManager#1.getInstalledPackages(12424): ArrayList#1 at PackageCache.<unknown method>(PackageCache.kt:39)                          |
+|                                                                                                                                                                            |       ArrayList#1.filter() at PackageCache.<unknown method>(PackageCache.kt:46)                                                               |
+|                                                                                                                                                                            |         modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                            |
+|                                                                                                                                                                            |         DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                           |
+|                                                                                                                                                                            |         elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                                 |
+|                                                                                                                                                                            |         filterTo() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:774)                                                     |
+|                                                                                                                                                                            |           iterator(): Itr#1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                            |
+|                                                                                                                                                                            |           loop(4 iterations) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                           |
+|                                                                                                                                                                            |             <iteration 1> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                              |
+|                                                                                                                                                                            |               Itr#1.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                    |
+|                                                                                                                                                                            |               Itr#1.next(): PackageInfo#1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                              |
+|                                                                                                                                                                            |               filter$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                          |
+|                                                                                                                                                                            |                 it.packageName ➜ "android" at PackageCache.<unknown method>(PackageCache.kt:47)                                               |
+|                                                                                                                                                                            |               destination$iv.add(PackageInfo#1): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                  |
+|                                                                                                                                                                            |             <iteration 2> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                              |
+|                                                                                                                                                                            |               Itr#1.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                    |
+|                                                                                                                                                                            |               Itr#1.next(): PackageInfo#3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                              |
+|                                                                                                                                                                            |               filter$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                          |
+|                                                                                                                                                                            |                 it.packageName ➜ "pkg.a" at PackageCache.<unknown method>(PackageCache.kt:47)                                                 |
+|                                                                                                                                                                            |                 it.requestedPermissions ➜ Array<String>#3 at PackageCache.<unknown method>(PackageCache.kt:49)                                |
+|                                                                                                                                                                            |                 ArraysKt.contains(Array<String>#3, "android.permission.INTERNET"): true at PackageCache.<unknown method>(PackageCache.kt:49)  |
+|                                                                                                                                                                            |                   ArraysKt.indexOf(Array<String>#3, "android.permission.INTERNET"): 0 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:520) |
+|                                                                                                                                                                            |                     loop(1 iterations) at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:1569)                                               |
+|                                                                                                                                                                            |                       <iteration 1> at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:1569)                                                  |
+|                                                                                                                                                                            |                         Array<String>#3[0] ➜ "android.permission.INTERNET" at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:1570)           |
+|                                                                                                                                                                            |               destination$iv.add(PackageInfo#3): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                  |
+|                                                                                                                                                                            |             <iteration 3> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                              |
+|                                                                                                                                                                            |               Itr#1.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                    |
+|                                                                                                                                                                            |               Itr#1.next(): PackageInfo#5 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                              |
+|                                                                                                                                                                            |               filter$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                          |
+|                                                                                                                                                                            |                 it.packageName ➜ "pkg.b" at PackageCache.<unknown method>(PackageCache.kt:47)                                                 |
+|                                                                                                                                                                            |                 it.requestedPermissions ➜ Array<String>#4 at PackageCache.<unknown method>(PackageCache.kt:49)                                |
+|                                                                                                                                                                            |                 ArraysKt.contains(Array<String>#4, "android.permission.INTERNET"): true at PackageCache.<unknown method>(PackageCache.kt:49)  |
+|                                                                                                                                                                            |                   ArraysKt.indexOf(Array<String>#4, "android.permission.INTERNET"): 0 at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:520) |
+|                                                                                                                                                                            |                     loop(1 iterations) at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:1569)                                               |
+|                                                                                                                                                                            |                       <iteration 1> at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:1569)                                                  |
+|                                                                                                                                                                            |                         Array<String>#4[0] ➜ "android.permission.INTERNET" at ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:1570)           |
+|                                                                                                                                                                            |               destination$iv.add(PackageInfo#5): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                  |
+|                                                                                                                                                                            |             <iteration 4> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                              |
+|                                                                                                                                                                            |               Itr#1.hasNext(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                   |
+|                                                                                                                                                                            |       ArrayList#2.associateBy() at PackageCache.<unknown method>(PackageCache.kt:51)                                                          |
+|                                                                                                                                                                            |         CollectionsKt.collectionSizeOrDefault(ArrayList#2, 10): 3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1208)     |
+|                                                                                                                                                                            |           $this$collectionSizeOrDefault.size(): 3 at CollectionsKt__IterablesKt.collectionSizeOrDefault(Iterables.kt:39)                      |
+|                                                                                                                                                                            |         MapsKt.mapCapacity(3): 5 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1208)                                      |
+|                                                                                                                                                                            |         RangesKt.coerceAtLeast(5, 16): 16 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1208)                             |
+|                                                                                                                                                                            |         loadFactor = 0.75 at HashMap.<init>(HashMap.java:450)                                                                                 |
+|                                                                                                                                                                            |         HashMap.tableSizeFor(16): 16 at HashMap.<init>(HashMap.java:451)                                                                      |
+|                                                                                                                                                                            |         threshold = 16 at HashMap.<init>(HashMap.java:451)                                                                                    |
+|                                                                                                                                                                            |         accessOrder = false at LinkedHashMap.<init>(LinkedHashMap.java:361)                                                                   |
+|                                                                                                                                                                            |         associateByTo() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1209)                                               |
+|                                                                                                                                                                            |           iterator(): Itr#2 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                           |
+|                                                                                                                                                                            |           loop(4 iterations) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                          |
+|                                                                                                                                                                            |             <iteration 1> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                             |
+|                                                                                                                                                                            |               Itr#2.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                   |
+|                                                                                                                                                                            |               Itr#2.next(): PackageInfo#1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                             |
+|                                                                                                                                                                            |               associateBy$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)                                    |
+|                                                                                                                                                                            |                 it.packageName ➜ "android" at PackageCache.<unknown method>(PackageCache.kt:51)                                               |
+|                                                                                                                                                                            |               destination$iv.put("android", PackageInfo#1): null at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)      |
+|                                                                                                                                                                            |             <iteration 2> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                             |
+|                                                                                                                                                                            |               Itr#2.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                   |
+|                                                                                                                                                                            |               Itr#2.next(): PackageInfo#3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                             |
+|                                                                                                                                                                            |               associateBy$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)                                    |
+|                                                                                                                                                                            |                 it.packageName ➜ "pkg.a" at PackageCache.<unknown method>(PackageCache.kt:51)                                                 |
+|                                                                                                                                                                            |               destination$iv.put("pkg.a", PackageInfo#3): null at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)        |
+|                                                                                                                                                                            |             <iteration 3> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                             |
+|                                                                                                                                                                            |               Itr#2.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                   |
+|                                                                                                                                                                            |               Itr#2.next(): PackageInfo#5 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                             |
+|                                                                                                                                                                            |               associateBy$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)                                    |
+|                                                                                                                                                                            |                 it.packageName ➜ "pkg.b" at PackageCache.<unknown method>(PackageCache.kt:51)                                                 |
+|                                                                                                                                                                            |               destination$iv.put("pkg.b", PackageInfo#5): null at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)        |
+|                                                                                                                                                                            |             <iteration 4> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                             |
+|                                                                                                                                                                            |               Itr#2.hasNext(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                  |
+|                                                                                                                                                                            |       setInstalledPackages(LinkedHashMap#1) at PackageCache.<unknown method>(PackageCache.kt:46)                                              |
+|                                                                                                                                                                            |         installedPackages = LinkedHashMap#1 at PackageCache.<unknown method>(PackageCache.kt:18)                                              |
+|                                                                                                                                                                            |       ArrayList#1.filter() at PackageCache.<unknown method>(PackageCache.kt:53)                                                               |
+|                                                                                                                                                                            |         modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                            |
+|                                                                                                                                                                            |         DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                           |
+|                                                                                                                                                                            |         elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                                 |
+|                                                                                                                                                                            |         filterTo() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:774)                                                     |
+|                                                                                                                                                                            |           iterator(): Itr#3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                            |
+|                                                                                                                                                                            |           loop(4 iterations) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                           |
+|                                                                                                                                                                            |             <iteration 1> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                              |
+|                                                                                                                                                                            |               Itr#3.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                    |
+|                                                                                                                                                                            |               Itr#3.next(): PackageInfo#1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                              |
+|                                                                                                                                                                            |               filter$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                          |
+|                                                                                                                                                                            |                 Plugins.INSTANCE ➜ Plugins#1 at PackageCache.<unknown method>(PackageCache.kt:54)                                             |
+|                                                                                                                                                                            |                 INSTANCE.isExe(PackageInfo#1): false at PackageCache.<unknown method>(PackageCache.kt:54)                                     |
+|                                                                                                                                                                            |             <iteration 2> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                              |
+|                                                                                                                                                                            |               Itr#3.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                    |
+|                                                                                                                                                                            |               Itr#3.next(): PackageInfo#3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                              |
+|                                                                                                                                                                            |               filter$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                          |
+|                                                                                                                                                                            |                 Plugins.INSTANCE ➜ Plugins#1 at PackageCache.<unknown method>(PackageCache.kt:54)                                             |
+|                                                                                                                                                                            |                 INSTANCE.isExe(PackageInfo#3): false at PackageCache.<unknown method>(PackageCache.kt:54)                                     |
+|                                                                                                                                                                            |             <iteration 3> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                              |
+|                                                                                                                                                                            |               Itr#3.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                    |
+|                                                                                                                                                                            |               Itr#3.next(): PackageInfo#5 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                              |
+|                                                                                                                                                                            |               filter$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                          |
+|                                                                                                                                                                            |                 Plugins.INSTANCE ➜ Plugins#1 at PackageCache.<unknown method>(PackageCache.kt:54)                                             |
+|                                                                                                                                                                            |                 INSTANCE.isExe(PackageInfo#5): false at PackageCache.<unknown method>(PackageCache.kt:54)                                     |
+|                                                                                                                                                                            |             <iteration 4> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                              |
+|                                                                                                                                                                            |               Itr#3.hasNext(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:865)                                   |
+|                                                                                                                                                                            |       ArrayList#3.associateBy() at PackageCache.<unknown method>(PackageCache.kt:55)                                                          |
+|                                                                                                                                                                            |         CollectionsKt.collectionSizeOrDefault(ArrayList#3, 10): 0 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1208)     |
+|                                                                                                                                                                            |           $this$collectionSizeOrDefault.size(): 0 at CollectionsKt__IterablesKt.collectionSizeOrDefault(Iterables.kt:39)                      |
+|                                                                                                                                                                            |         MapsKt.mapCapacity(0): 1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1208)                                      |
+|                                                                                                                                                                            |         RangesKt.coerceAtLeast(1, 16): 16 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1208)                             |
+|                                                                                                                                                                            |         loadFactor = 0.75 at HashMap.<init>(HashMap.java:450)                                                                                 |
+|                                                                                                                                                                            |         HashMap.tableSizeFor(16): 16 at HashMap.<init>(HashMap.java:451)                                                                      |
+|                                                                                                                                                                            |         threshold = 16 at HashMap.<init>(HashMap.java:451)                                                                                    |
+|                                                                                                                                                                            |         accessOrder = false at LinkedHashMap.<init>(LinkedHashMap.java:361)                                                                   |
+|                                                                                                                                                                            |         associateByTo() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1209)                                               |
+|                                                                                                                                                                            |           iterator(): Itr#4 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                           |
+|                                                                                                                                                                            |           loop(1 iterations) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                          |
+|                                                                                                                                                                            |             <iteration 1> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                             |
+|                                                                                                                                                                            |               Itr#4.hasNext(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                  |
+|                                                                                                                                                                            |       setInstalledPluginPackages(LinkedHashMap#2) at PackageCache.<unknown method>(PackageCache.kt:53)                                        |
+|                                                                                                                                                                            |         installedPluginPackages = LinkedHashMap#2 at PackageCache.<unknown method>(PackageCache.kt:19)                                        |
+|                                                                                                                                                                            |       KtxKt.getApp(): Context#1 at PackageCache.<unknown method>(PackageCache.kt:57)                                                          |
+|                                                                                                                                                                            |         KtxKt.app ➜ Context#1 at KtxKt.getApp(Ktx.kt:10)                                                                                      |
+|                                                                                                                                                                            |       Context#1.getPackageManager(): PackageManager#1 at PackageCache.<unknown method>(PackageCache.kt:57)                                    |
+|                                                                                                                                                                            |         packageManager ➜ PackageManager#1 at Context.getPackageManager(Context.java:14)                                                       |
+|                                                                                                                                                                            |       PackageManager#1.getInstalledApplications(128): ArrayList#4 at PackageCache.<unknown method>(PackageCache.kt:57)                        |
+|                                                                                                                                                                            |       ArrayList#4.associateBy() at PackageCache.<unknown method>(PackageCache.kt:58)                                                          |
+|                                                                                                                                                                            |         CollectionsKt.collectionSizeOrDefault(ArrayList#4, 10): 3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1208)     |
+|                                                                                                                                                                            |           $this$collectionSizeOrDefault.size(): 3 at CollectionsKt__IterablesKt.collectionSizeOrDefault(Iterables.kt:39)                      |
+|                                                                                                                                                                            |         MapsKt.mapCapacity(3): 5 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1208)                                      |
+|                                                                                                                                                                            |         RangesKt.coerceAtLeast(5, 16): 16 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1208)                             |
+|                                                                                                                                                                            |         loadFactor = 0.75 at HashMap.<init>(HashMap.java:450)                                                                                 |
+|                                                                                                                                                                            |         HashMap.tableSizeFor(16): 16 at HashMap.<init>(HashMap.java:451)                                                                      |
+|                                                                                                                                                                            |         threshold = 16 at HashMap.<init>(HashMap.java:451)                                                                                    |
+|                                                                                                                                                                            |         accessOrder = false at LinkedHashMap.<init>(LinkedHashMap.java:361)                                                                   |
+|                                                                                                                                                                            |         associateByTo() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1209)                                               |
+|                                                                                                                                                                            |           iterator(): Itr#5 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                           |
+|                                                                                                                                                                            |           loop(4 iterations) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                          |
+|                                                                                                                                                                            |             <iteration 1> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                             |
+|                                                                                                                                                                            |               Itr#5.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                   |
+|                                                                                                                                                                            |               Itr#5.next(): ApplicationInfo#1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                         |
+|                                                                                                                                                                            |               associateBy$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)                                    |
+|                                                                                                                                                                            |                 it.packageName ➜ "android" at PackageCache.<unknown method>(PackageCache.kt:58)                                               |
+|                                                                                                                                                                            |               destination$iv.put("android", ApplicationInfo#1): null at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)  |
+|                                                                                                                                                                            |             <iteration 2> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                             |
+|                                                                                                                                                                            |               Itr#5.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                   |
+|                                                                                                                                                                            |               Itr#5.next(): ApplicationInfo#3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                         |
+|                                                                                                                                                                            |               associateBy$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)                                    |
+|                                                                                                                                                                            |                 it.packageName ➜ "pkg.a" at PackageCache.<unknown method>(PackageCache.kt:58)                                                 |
+|                                                                                                                                                                            |               destination$iv.put("pkg.a", ApplicationInfo#3): null at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)    |
+|                                                                                                                                                                            |             <iteration 3> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                             |
+|                                                                                                                                                                            |               Itr#5.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                   |
+|                                                                                                                                                                            |               Itr#5.next(): ApplicationInfo#5 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                         |
+|                                                                                                                                                                            |               associateBy$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)                                    |
+|                                                                                                                                                                            |                 it.packageName ➜ "pkg.b" at PackageCache.<unknown method>(PackageCache.kt:58)                                                 |
+|                                                                                                                                                                            |               destination$iv.put("pkg.b", ApplicationInfo#5): null at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1237)    |
+|                                                                                                                                                                            |             <iteration 4> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                             |
+|                                                                                                                                                                            |               Itr#5.hasNext(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1236)                                  |
+|                                                                                                                                                                            |       setInstalledApps(LinkedHashMap#3) at PackageCache.<unknown method>(PackageCache.kt:58)                                                  |
+|                                                                                                                                                                            |         installedApps = LinkedHashMap#3 at PackageCache.<unknown method>(PackageCache.kt:20)                                                  |
+|                                                                                                                                                                            |       ArrayList#4.associate() at PackageCache.<unknown method>(PackageCache.kt:59)                                                            |
+|                                                                                                                                                                            |         CollectionsKt.collectionSizeOrDefault(ArrayList#4, 10): 3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1193)     |
+|                                                                                                                                                                            |           $this$collectionSizeOrDefault.size(): 3 at CollectionsKt__IterablesKt.collectionSizeOrDefault(Iterables.kt:39)                      |
+|                                                                                                                                                                            |         MapsKt.mapCapacity(3): 5 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1193)                                      |
+|                                                                                                                                                                            |         RangesKt.coerceAtLeast(5, 16): 16 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1193)                             |
+|                                                                                                                                                                            |         loadFactor = 0.75 at HashMap.<init>(HashMap.java:450)                                                                                 |
+|                                                                                                                                                                            |         HashMap.tableSizeFor(16): 16 at HashMap.<init>(HashMap.java:451)                                                                      |
+|                                                                                                                                                                            |         threshold = 16 at HashMap.<init>(HashMap.java:451)                                                                                    |
+|                                                                                                                                                                            |         accessOrder = false at LinkedHashMap.<init>(LinkedHashMap.java:361)                                                                   |
+|                                                                                                                                                                            |         associateTo() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1194)                                                 |
+|                                                                                                                                                                            |           iterator(): Itr#6 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                                           |
+|                                                                                                                                                                            |           loop(4 iterations) at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                                          |
+|                                                                                                                                                                            |             <iteration 1> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                                             |
+|                                                                                                                                                                            |               Itr#6.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                                   |
+|                                                                                                                                                                            |               Itr#6.next(): ApplicationInfo#1 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                         |
+|                                                                                                                                                                            |               associate$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                                      |
+|                                                                                                                                                                            |                 it.packageName ➜ "android" at PackageCache.<unknown method>(PackageCache.kt:59)                                               |
+|                                                                                                                                                                            |                 it.uid ➜ 1000 at PackageCache.<unknown method>(PackageCache.kt:59)                                                            |
+|                                                                                                                                                                            |                 TuplesKt.to("android", 1000): ("android", 1000) at PackageCache.<unknown method>(PackageCache.kt:59)                          |
+|                                                                                                                                                                            |               ("android", 1000).getFirst(): "android" at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                 |
+|                                                                                                                                                                            |               ("android", 1000).getSecond(): 1000 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                     |
+|                                                                                                                                                                            |               destination$iv.put("android", 1000): null at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)               |
+|                                                                                                                                                                            |             <iteration 2> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                                             |
+|                                                                                                                                                                            |               Itr#6.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                                   |
+|                                                                                                                                                                            |               Itr#6.next(): ApplicationInfo#3 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                         |
+|                                                                                                                                                                            |               associate$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                                      |
+|                                                                                                                                                                            |                 it.packageName ➜ "pkg.a" at PackageCache.<unknown method>(PackageCache.kt:59)                                                 |
+|                                                                                                                                                                            |                 it.uid ➜ 10002 at PackageCache.<unknown method>(PackageCache.kt:59)                                                           |
+|                                                                                                                                                                            |                 TuplesKt.to("pkg.a", 10002): ("pkg.a", 10002) at PackageCache.<unknown method>(PackageCache.kt:59)                            |
+|                                                                                                                                                                            |               ("pkg.a", 10002).getFirst(): "pkg.a" at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                    |
+|                                                                                                                                                                            |               ("pkg.a", 10002).getSecond(): 10002 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                     |
+|                                                                                                                                                                            |               destination$iv.put("pkg.a", 10002): null at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                |
+|                                                                                                                                                                            |             <iteration 3> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                                             |
+|                                                                                                                                                                            |               Itr#6.hasNext(): true at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                                   |
+|                                                                                                                                                                            |               Itr#6.next(): ApplicationInfo#5 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                         |
+|                                                                                                                                                                            |               associate$Lambda() at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                                      |
+|                                                                                                                                                                            |                 it.packageName ➜ "pkg.b" at PackageCache.<unknown method>(PackageCache.kt:59)                                                 |
+|                                                                                                                                                                            |                 it.uid ➜ 10003 at PackageCache.<unknown method>(PackageCache.kt:59)                                                           |
+|                                                                                                                                                                            |                 TuplesKt.to("pkg.b", 10003): ("pkg.b", 10003) at PackageCache.<unknown method>(PackageCache.kt:59)                            |
+|                                                                                                                                                                            |               ("pkg.b", 10003).getFirst(): "pkg.b" at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                    |
+|                                                                                                                                                                            |               ("pkg.b", 10003).getSecond(): 10003 at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                     |
+|                                                                                                                                                                            |               destination$iv.put("pkg.b", 10003): null at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1268)                |
+|                                                                                                                                                                            |             <iteration 4> at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                                             |
+|                                                                                                                                                                            |               Itr#6.hasNext(): false at CollectionsKt___CollectionsKt.<unknown method>(_Collections.kt:1267)                                  |
+|                                                                                                                                                                            |       setPackageMap(LinkedHashMap#4) at PackageCache.<unknown method>(PackageCache.kt:59)                                                     |
+|                                                                                                                                                                            |         packageMap = LinkedHashMap#4 at PackageCache.<unknown method>(PackageCache.kt:21)                                                     |
+|                                                                                                                                                                            |       uidMap ➜ HashMap#1 at PackageCache.<unknown method>(PackageCache.kt:60)                                                                 |
+|                                                                                                                                                                            |       uidMap.clear() at PackageCache.<unknown method>(PackageCache.kt:60)                                                                     |
+|                                                                                                                                                                            |       installed.iterator(): Itr#7 at PackageCache.<unknown method>(PackageCache.kt:61)                                                        |
+|                                                                                                                                                                            |       loop(4 iterations) at PackageCache.<unknown method>(PackageCache.kt:61)                                                                 |
+|                                                                                                                                                                            |         <iteration 1> at PackageCache.<unknown method>(PackageCache.kt:61)                                                                    |
+|                                                                                                                                                                            |           Itr#7.hasNext(): true at PackageCache.<unknown method>(PackageCache.kt:61)                                                          |
+|                                                                                                                                                                            |           Itr#7.next(): ApplicationInfo#1 at PackageCache.<unknown method>(PackageCache.kt:61)                                                |
+|                                                                                                                                                                            |           info.uid ➜ 1000 at PackageCache.<unknown method>(PackageCache.kt:62)                                                                |
+|                                                                                                                                                                            |           uidMap ➜ HashMap#1 at PackageCache.<unknown method>(PackageCache.kt:63)                                                             |
+|                                                                                                                                                                            |           uidMap.getOrPut() at PackageCache.<unknown method>(PackageCache.kt:63)                                                              |
+|                                                                                                                                                                            |             get(1000): null at MapsKt__MapsKt.<unknown method>(Maps.kt:382)                                                                   |
+|                                                                                                                                                                            |             getOrPut$Lambda() at MapsKt__MapsKt.<unknown method>(Maps.kt:384)                                                                 |
+|                                                                                                                                                                            |               loadFactor = 0.75 at HashMap.<init>(HashMap.java:470)                                                                           |
+|                                                                                                                                                                            |               map = HashMap#2 at HashSet.<init>(HashSet.java:107)                                                                             |
+|                                                                                                                                                                            |             put(1000, HashSet#1): null at MapsKt__MapsKt.<unknown method>(Maps.kt:385)                                                        |
+|                                                                                                                                                                            |           info.packageName ➜ "android" at PackageCache.<unknown method>(PackageCache.kt:63)                                                   |
+|                                                                                                                                                                            |           HashSet#1.add("android"): true at PackageCache.<unknown method>(PackageCache.kt:63)                                                 |
+|                                                                                                                                                                            |         <iteration 2> at PackageCache.<unknown method>(PackageCache.kt:61)                                                                    |
+|                                                                                                                                                                            |           Itr#7.hasNext(): true at PackageCache.<unknown method>(PackageCache.kt:61)                                                          |
+|                                                                                                                                                                            |           Itr#7.next(): ApplicationInfo#3 at PackageCache.<unknown method>(PackageCache.kt:61)                                                |
+|                                                                                                                                                                            |           info.uid ➜ 10002 at PackageCache.<unknown method>(PackageCache.kt:62)                                                               |
+|                                                                                                                                                                            |           uidMap ➜ HashMap#1 at PackageCache.<unknown method>(PackageCache.kt:63)                                                             |
+|                                                                                                                                                                            |           uidMap.getOrPut() at PackageCache.<unknown method>(PackageCache.kt:63)                                                              |
+|                                                                                                                                                                            |             get(10002): null at MapsKt__MapsKt.<unknown method>(Maps.kt:382)                                                                  |
+|                                                                                                                                                                            |             getOrPut$Lambda() at MapsKt__MapsKt.<unknown method>(Maps.kt:384)                                                                 |
+|                                                                                                                                                                            |               loadFactor = 0.75 at HashMap.<init>(HashMap.java:470)                                                                           |
+|                                                                                                                                                                            |               map = HashMap#3 at HashSet.<init>(HashSet.java:107)                                                                             |
+|                                                                                                                                                                            |             put(10002, HashSet#2): null at MapsKt__MapsKt.<unknown method>(Maps.kt:385)                                                       |
+|                                                                                                                                                                            |           info.packageName ➜ "pkg.a" at PackageCache.<unknown method>(PackageCache.kt:63)                                                     |
+|                                                                                                                                                                            |           HashSet#2.add("pkg.a"): true at PackageCache.<unknown method>(PackageCache.kt:63)                                                   |
+|                                                                                                                                                                            |         <iteration 3> at PackageCache.<unknown method>(PackageCache.kt:61)                                                                    |
+|                                                                                                                                                                            |           Itr#7.hasNext(): true at PackageCache.<unknown method>(PackageCache.kt:61)                                                          |
+|                                                                                                                                                                            |           Itr#7.next(): ApplicationInfo#5 at PackageCache.<unknown method>(PackageCache.kt:61)                                                |
+|                                                                                                                                                                            |           info.uid ➜ 10003 at PackageCache.<unknown method>(PackageCache.kt:62)                                                               |
+|                                                                                                                                                                            |           uidMap ➜ HashMap#1 at PackageCache.<unknown method>(PackageCache.kt:63)                                                             |
+|                                                                                                                                                                            |           uidMap.getOrPut() at PackageCache.<unknown method>(PackageCache.kt:63)                                                              |
+|                                                                                                                                                                            |             get(10003): null at MapsKt__MapsKt.<unknown method>(Maps.kt:382)                                                                  |
+|                                                                                                                                                                            |             getOrPut$Lambda() at MapsKt__MapsKt.<unknown method>(Maps.kt:384)                                                                 |
+|                                                                                                                                                                            |               loadFactor = 0.75 at HashMap.<init>(HashMap.java:470)                                                                           |
+|                                                                                                                                                                            |               map = HashMap#4 at HashSet.<init>(HashSet.java:107)                                                                             |
+|                                                                                                                                                                            |             put(10003, HashSet#3): null at MapsKt__MapsKt.<unknown method>(Maps.kt:385)                                                       |
+|                                                                                                                                                                            |           info.packageName ➜ "pkg.b" at PackageCache.<unknown method>(PackageCache.kt:63)                                                     |
+|                                                                                                                                                                            |           HashSet#3.add("pkg.b"): true at PackageCache.<unknown method>(PackageCache.kt:63)                                                   |
+|                                                                                                                                                                            |         <iteration 4> at PackageCache.<unknown method>(PackageCache.kt:61)                                                                    |
+|                                                                                                                                                                            |           Itr#7.hasNext(): false at PackageCache.<unknown method>(PackageCache.kt:61)                                                         |
+|                                                                                                                                                                            |     KtxKt.getApp(): Context#1 at PackageCache.<unknown method>(PackageCache.kt:30)                                                            |
+|                                                                                                                                                                            |       KtxKt.app ➜ Context#1 at KtxKt.getApp(Ktx.kt:10)                                                                                        |
+|                                                                                                                                                                            |     KtxKt.listenForPackageChanges(Context#1, false, Lambda#1): Lambda#1 at PackageCache.<unknown method>(PackageCache.kt:30)                  |
+|                                                                                                                                                                            |       KtxKt.packageChangeCallback = Lambda#1 at KtxKt.listenForPackageChanges(Ktx.kt:19)                                                      |
+|                                                                                                                                                                            |     loaded ➜ MutexImpl#1 at PackageCache.<unknown method>(PackageCache.kt:34)                                                                 |
+|                                                                                                                                                                            |     Mutex.DefaultImpls.unlock$default(MutexImpl#1, null, 1, null) at PackageCache.<unknown method>(PackageCache.kt:34)                        |
+|                                                                                                                                                                            |       MutexImpl#1.unlock(null) at Mutex.DefaultImpls.unlock$default(Mutex.kt:98)                                                              |
+|                                                                                                                                                                            |         loop(1 iterations) at MutexImpl.<unknown method>(Mutex.kt:211)                                                                        |
+|                                                                                                                                                                            |           <iteration 1> at MutexImpl.<unknown method>(Mutex.kt:211)                                                                           |
+|                                                                                                                                                                            |             isLocked(): true at MutexImpl.<unknown method>(Mutex.kt:213)                                                                      |
+|                                                                                                                                                                            |               getAvailablePermits(): 0 at MutexImpl.<unknown method>(Mutex.kt:149)                                                            |
+|                                                                                                                                                                            |                 SemaphoreImpl._availablePermits$FU ➜ AtomicIntegerFieldUpdaterImpl#1 at SemaphoreImpl.getAvailablePermits(Semaphore.kt:0)     |
+|                                                                                                                                                                            |                 _availablePermits.get(): 0 at SemaphoreImpl.<unknown method>(Semaphore.kt:152)                                                |
+|                                                                                                                                                                            |                 Math.max(0, 0): 0 at SemaphoreImpl.<unknown method>(Semaphore.kt:152)                                                         |
+|                                                                                                                                                                            |             owner$FU ➜ AtomicReferenceFieldUpdaterImpl#1 at MutexImpl.<unknown method>(Mutex.kt:213)                                          |
+|                                                                                                                                                                            |             owner.get(): null at MutexImpl.<unknown method>(Mutex.kt:215)                                                                     |
+|                                                                                                                                                                            |             MutexKt.getNO_OWNER(): <NO_OWNER> at MutexImpl.<unknown method>(Mutex.kt:216)                                                     |
+|                                                                                                                                                                            |               MutexKt.NO_OWNER ➜ <NO_OWNER> at MutexKt.access$getNO_OWNER$p(Mutex.kt:1)                                                       |
+|                                                                                                                                                                            |             owner$FU ➜ AtomicReferenceFieldUpdaterImpl#1 at MutexImpl.<unknown method>(Mutex.kt:220)                                          |
+|                                                                                                                                                                            |             MutexKt.getNO_OWNER(): <NO_OWNER> at MutexImpl.<unknown method>(Mutex.kt:220)                                                     |
+|                                                                                                                                                                            |               MutexKt.NO_OWNER ➜ <NO_OWNER> at MutexKt.access$getNO_OWNER$p(Mutex.kt:1)                                                       |
+|                                                                                                                                                                            |             owner.compareAndSet(null, <NO_OWNER>): true at MutexImpl.<unknown method>(Mutex.kt:220)                                           |
+|                                                                                                                                                                            |         release() at MutexImpl.<unknown method>(Mutex.kt:222)                                                                                 |
+|                                                                                                                                                                            |           loop(1 iterations) at SemaphoreImpl.<unknown method>(Semaphore.kt:248)                                                              |
+|                                                                                                                                                                            |             <iteration 1> at SemaphoreImpl.<unknown method>(Semaphore.kt:248)                                                                 |
+|                                                                                                                                                                            |               SemaphoreImpl._availablePermits$FU ➜ AtomicIntegerFieldUpdaterImpl#1 at SemaphoreImpl.<unknown method>(Semaphore.kt:248)        |
+|                                                                                                                                                                            |               _availablePermits.getAndIncrement(): 0 at SemaphoreImpl.<unknown method>(Semaphore.kt:250)                                      |
+|                                                                                                                                                                            |               permits ➜ 1 at SemaphoreImpl.<unknown method>(Semaphore.kt:253)                                                                 |
+|                                                                                                                                                                            |   result: void                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| uidOfPkgA(): 10002                                                                                                                                                         |                                                                                                                                               |
+|   PackageCacheState.INSTANCE ➜ PackageCacheState#1 at FindingPackageCacheEarlyReturnTest.uidOfPkgA(FindingPackageCacheEarlyReturnTest.kt:19)                               |                                                                                                                                               |
+|   INSTANCE.uidByPackageName("pkg.a"): 10002 at FindingPackageCacheEarlyReturnTest.uidOfPkgA(FindingPackageCacheEarlyReturnTest.kt:19)                                      |                                                                                                                                               |
+|     PackageCache.INSTANCE ➜ PackageCache#1 at PackageCacheState.<unknown method>(NekoBoxSupport.kt:51)                                                                     |                                                                                                                                               |
+|     INSTANCE.awaitLoadSync() at PackageCacheState.<unknown method>(NekoBoxSupport.kt:51)                                                                                   |                                                                                                                                               |
+|       packageMap ➜ LinkedHashMap#4 at PackageCache.<unknown method>(PackageCache.kt:71)                                                                                    |                                                                                                                                               |
+|     PackageCache.INSTANCE ➜ PackageCache#1 at PackageCacheState.<unknown method>(NekoBoxSupport.kt:52)                                                                     |                                                                                                                                               |
+|     INSTANCE.get("pkg.a"): 10002 at PackageCacheState.<unknown method>(NekoBoxSupport.kt:52)                                                                               |                                                                                                                                               |
+|       getPackageMap(): LinkedHashMap#4 at PackageCache.<unknown method>(PackageCache.kt:68)                                                                                |                                                                                                                                               |
+|         packageMap ➜ LinkedHashMap#4 at PackageCache.<unknown method>(PackageCache.kt:21)                                                                                  |                                                                                                                                               |
+|       packageMap.get("pkg.a"): 10002 at PackageCache.<unknown method>(PackageCache.kt:68)                                                                                  |                                                                                                                                               |
+|   result: 10002                                                                                                                                                            |                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingPackageCacheEarlyReturnTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start uidOfPkgA()
+    hb: T-1:0
+  T0:5: Read^req Plain (as Volatile) PackageCacheState.INSTANCE final at FindingPackageCacheEarlyReturnTest.uidOfPkgA(FindingPackageCacheEarlyReturnTest.kt:19)
+    hb: T-1:0
+  T0:6: Read^rsp Plain (as Volatile) PackageCacheState.INSTANCE final read=PackageCacheState#2 at FindingPackageCacheEarlyReturnTest.uidOfPkgA(FindingPackageCacheEarlyReturnTest.kt:19)
+    rf: T-1:0
+    hb: T-1:0
+  T0:7: Read^req Plain (as Volatile) PackageCache.INSTANCE final at PackageCacheState.<unknown method>(NekoBoxSupport.kt:51)
+    hb: T-1:0
+  T0:8: Read^rsp Plain (as Volatile) PackageCache.INSTANCE final read=PackageCache#3 at PackageCacheState.<unknown method>(NekoBoxSupport.kt:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain (as Volatile) PackageCache.packageMap at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:71)
+    hb: T-1:0
+  T0:10: Read^rsp Plain (as Volatile) PackageCache.packageMap read=null at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain (as Volatile) PackageCache.registerd at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:74)
+    hb: T-1:0
+  T0:12: Read^rsp Plain (as Volatile) PackageCache.registerd read=AtomicBoolean#4 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:74)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile AtomicBoolean#4.value at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:74)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile AtomicBoolean#4.value read=false at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:74)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) PackageCache.registerd at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:28)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) PackageCache.registerd read=AtomicBoolean#4 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:28)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile AtomicBoolean#4.value getAndSet(true) at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:28)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile AtomicBoolean#4.value read=true getAndSet(true) at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:28)
+    rf: T1:9
+    hb: T-1:0, T1:9
+  T0:19: Write Volatile AtomicBoolean#4.value write=true getAndSet(true) at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:28)
+    hb: T-1:0, T1:9
+  T0:20: Read^req Plain (as Volatile) PackageCache.INSTANCE final at PackageCacheState.<unknown method>(NekoBoxSupport.kt:52)
+    hb: T-1:0, T1:9
+  T0:21: Read^rsp Plain (as Volatile) PackageCache.INSTANCE final read=PackageCache#3 at PackageCacheState.<unknown method>(NekoBoxSupport.kt:52)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:22: Read^req Plain (as Volatile) PackageCache.packageMap at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:21)
+    hb: T-1:0, T1:9
+  T0:23: Read^rsp Plain (as Volatile) PackageCache.packageMap read=null at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:21)
+    rf: T-1:0
+    hb: T-1:0, T1:9
+  T0:24: Actor End uidOfPkgA()
+    hb: T-1:0, T1:9
+  T0:25: ThreadFinish [0]
+    hb: T-1:0, T1:9
+  T0:26: ThreadJoin^req [1]
+    hb: T-1:0, T1:9
+  T0:27: ThreadJoin^rsp []
+    senders: T1:155
+    hb: T-1:0, T1:155
+  T0:28: Actor Start uidOfPkgA()
+    hb: T-1:0, T1:155
+  T0:29: Read^req Plain (as Volatile) PackageCacheState.INSTANCE final at FindingPackageCacheEarlyReturnTest.uidOfPkgA(FindingPackageCacheEarlyReturnTest.kt:19)
+    hb: T-1:0, T1:155
+  T0:30: Read^rsp Plain (as Volatile) PackageCacheState.INSTANCE final read=PackageCacheState#2 at FindingPackageCacheEarlyReturnTest.uidOfPkgA(FindingPackageCacheEarlyReturnTest.kt:19)
+    rf: T-1:0
+    hb: T-1:0, T1:155
+  T0:31: Read^req Plain (as Volatile) PackageCache.INSTANCE final at PackageCacheState.<unknown method>(NekoBoxSupport.kt:51)
+    hb: T-1:0, T1:155
+  T0:32: Read^rsp Plain (as Volatile) PackageCache.INSTANCE final read=PackageCache#3 at PackageCacheState.<unknown method>(NekoBoxSupport.kt:51)
+    rf: T-1:0
+    hb: T-1:0, T1:155
+  T0:33: Read^req Plain (as Volatile) PackageCache.packageMap at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:71)
+    hb: T-1:0, T1:155
+  T0:34: Read^rsp Plain (as Volatile) PackageCache.packageMap read=LinkedHashMap#5 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:71)
+    rf: T1:91
+    hb: T-1:0, T1:155
+  T0:35: Read^req Plain (as Volatile) PackageCache.INSTANCE final at PackageCacheState.<unknown method>(NekoBoxSupport.kt:52)
+    hb: T-1:0, T1:155
+  T0:36: Read^rsp Plain (as Volatile) PackageCache.INSTANCE final read=PackageCache#3 at PackageCacheState.<unknown method>(NekoBoxSupport.kt:52)
+    rf: T-1:0
+    hb: T-1:0, T1:155
+  T0:37: Read^req Plain (as Volatile) PackageCache.packageMap at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:21)
+    hb: T-1:0, T1:155
+  T0:38: Read^rsp Plain (as Volatile) PackageCache.packageMap read=LinkedHashMap#5 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:21)
+    rf: T1:91
+    hb: T-1:0, T1:155
+  T0:39: Actor End uidOfPkgA()
+    hb: T-1:0, T1:155
+  T0:40: ThreadFinish [0]
+    hb: T-1:0, T1:155
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start register()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain (as Volatile) PackageCache.INSTANCE final at FindingPackageCacheEarlyReturnTest.register(FindingPackageCacheEarlyReturnTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain (as Volatile) PackageCache.INSTANCE final read=PackageCache#3 at FindingPackageCacheEarlyReturnTest.register(FindingPackageCacheEarlyReturnTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain (as Volatile) PackageCache.registerd at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:28)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain (as Volatile) PackageCache.registerd read=AtomicBoolean#4 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:28)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile AtomicBoolean#4.value getAndSet(true) at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:28)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile AtomicBoolean#4.value read=false getAndSet(true) at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:28)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Write Volatile AtomicBoolean#4.value write=true getAndSet(true) at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:28)
+    hb: T-1:0, T0:3
+  T1:10: Read^req Plain (as Volatile) KtxKt.app final at io/nekohasekai/sagernet/ktx/KtxKt.getApp(Ktx.kt:10)
+    hb: T-1:0, T0:3
+  T1:11: Read^rsp Plain (as Volatile) KtxKt.app final read=Context#6 at io/nekohasekai/sagernet/ktx/KtxKt.getApp(Ktx.kt:10)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:12: Read^req Plain (as Volatile) Context#6.packageManager final at android/content/Context.getPackageManager(Context.java:14)
+    hb: T-1:0, T0:3
+  T1:13: Read^rsp Plain (as Volatile) Context#6.packageManager final read=PackageManager#7 at android/content/Context.getPackageManager(Context.java:14)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:14: Alloc ArrayList#8
+    hb: T-1:0, T0:3
+  T1:15: Write Plain (as Volatile) ArrayList#8.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:3
+  T1:16: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:3
+  T1:17: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:18: Write Plain (as Volatile) ArrayList#8.elementData write=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:3
+  T1:19: Read^req Plain (as Volatile) PackageInfo#10.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:47)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Plain (as Volatile) PackageInfo#10.packageName read=String#11("android") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:47)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Plain (as Volatile) PackageInfo#12.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:47)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Plain (as Volatile) PackageInfo#12.packageName read=String#13("pkg.a") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:47)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Plain (as Volatile) PackageInfo#12.requestedPermissions at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:49)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Plain (as Volatile) PackageInfo#12.requestedPermissions read=String[]#14 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:49)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:25: Read^req Plain (as Volatile) String[]#14[0] at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:1570)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Plain (as Volatile) String[]#14[0] read=String#15("android.permission.INTERNET") at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:1570)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Read^req Plain (as Volatile) PackageInfo#16.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:47)
+    hb: T-1:0, T0:3
+  T1:28: Read^rsp Plain (as Volatile) PackageInfo#16.packageName read=String#17("pkg.b") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:47)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:29: Read^req Plain (as Volatile) PackageInfo#16.requestedPermissions at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:49)
+    hb: T-1:0, T0:3
+  T1:30: Read^rsp Plain (as Volatile) PackageInfo#16.requestedPermissions read=String[]#18 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:49)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:31: Read^req Plain (as Volatile) String[]#18[0] at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:1570)
+    hb: T-1:0, T0:3
+  T1:32: Read^rsp Plain (as Volatile) String[]#18[0] read=String#15("android.permission.INTERNET") at kotlin/collections/ArraysKt___ArraysKt.<unknown method>(_Arrays.kt:1570)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:33: Alloc LinkedHashMap#19
+    hb: T-1:0, T0:3
+  T1:34: Write Plain (as Volatile) LinkedHashMap#19.HashMap.loadFactor final write=Float#20(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0, T0:3
+  T1:35: Write Plain (as Volatile) LinkedHashMap#19.HashMap.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0, T0:3
+  T1:36: Write Plain (as Volatile) LinkedHashMap#19.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:361)
+    hb: T-1:0, T0:3
+  T1:37: Read^req Plain (as Volatile) PackageInfo#10.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:51)
+    hb: T-1:0, T0:3
+  T1:38: Read^rsp Plain (as Volatile) PackageInfo#10.packageName read=String#11("android") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:51)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:39: Read^req Plain (as Volatile) PackageInfo#12.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:51)
+    hb: T-1:0, T0:3
+  T1:40: Read^rsp Plain (as Volatile) PackageInfo#12.packageName read=String#13("pkg.a") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:51)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:41: Read^req Plain (as Volatile) PackageInfo#16.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:51)
+    hb: T-1:0, T0:3
+  T1:42: Read^rsp Plain (as Volatile) PackageInfo#16.packageName read=String#17("pkg.b") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:51)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:43: Write Plain (as Volatile) PackageCache.installedPackages write=LinkedHashMap#19 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:18)
+    hb: T-1:0, T0:3
+  T1:44: Alloc ArrayList#21
+    hb: T-1:0, T0:3
+  T1:45: Write Plain (as Volatile) ArrayList#21.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:3
+  T1:46: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:3
+  T1:47: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:48: Write Plain (as Volatile) ArrayList#21.elementData write=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:3
+  T1:49: Read^req Plain (as Volatile) Plugins.INSTANCE final at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:54)
+    hb: T-1:0, T0:3
+  T1:50: Read^rsp Plain (as Volatile) Plugins.INSTANCE final read=Plugins#22 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:54)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:51: Read^req Plain (as Volatile) Plugins.INSTANCE final at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:54)
+    hb: T-1:0, T0:3
+  T1:52: Read^rsp Plain (as Volatile) Plugins.INSTANCE final read=Plugins#22 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:54)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:53: Read^req Plain (as Volatile) Plugins.INSTANCE final at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:54)
+    hb: T-1:0, T0:3
+  T1:54: Read^rsp Plain (as Volatile) Plugins.INSTANCE final read=Plugins#22 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:54)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:55: Alloc LinkedHashMap#23
+    hb: T-1:0, T0:3
+  T1:56: Write Plain (as Volatile) LinkedHashMap#23.HashMap.loadFactor final write=Float#20(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0, T0:3
+  T1:57: Write Plain (as Volatile) LinkedHashMap#23.HashMap.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0, T0:3
+  T1:58: Write Plain (as Volatile) LinkedHashMap#23.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:361)
+    hb: T-1:0, T0:3
+  T1:59: Write Plain (as Volatile) PackageCache.installedPluginPackages write=LinkedHashMap#23 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:19)
+    hb: T-1:0, T0:3
+  T1:60: Read^req Plain (as Volatile) KtxKt.app final at io/nekohasekai/sagernet/ktx/KtxKt.getApp(Ktx.kt:10)
+    hb: T-1:0, T0:3
+  T1:61: Read^rsp Plain (as Volatile) KtxKt.app final read=Context#6 at io/nekohasekai/sagernet/ktx/KtxKt.getApp(Ktx.kt:10)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:62: Read^req Plain (as Volatile) Context#6.packageManager final at android/content/Context.getPackageManager(Context.java:14)
+    hb: T-1:0, T0:3
+  T1:63: Read^rsp Plain (as Volatile) Context#6.packageManager final read=PackageManager#7 at android/content/Context.getPackageManager(Context.java:14)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:64: Alloc LinkedHashMap#24
+    hb: T-1:0, T0:3
+  T1:65: Write Plain (as Volatile) LinkedHashMap#24.HashMap.loadFactor final write=Float#20(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0, T0:3
+  T1:66: Write Plain (as Volatile) LinkedHashMap#24.HashMap.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0, T0:3
+  T1:67: Write Plain (as Volatile) LinkedHashMap#24.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:361)
+    hb: T-1:0, T0:3
+  T1:68: Read^req Plain (as Volatile) ApplicationInfo#25.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:58)
+    hb: T-1:0, T0:3
+  T1:69: Read^rsp Plain (as Volatile) ApplicationInfo#25.packageName read=String#11("android") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:70: Read^req Plain (as Volatile) ApplicationInfo#26.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:58)
+    hb: T-1:0, T0:3
+  T1:71: Read^rsp Plain (as Volatile) ApplicationInfo#26.packageName read=String#13("pkg.a") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:72: Read^req Plain (as Volatile) ApplicationInfo#27.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:58)
+    hb: T-1:0, T0:3
+  T1:73: Read^rsp Plain (as Volatile) ApplicationInfo#27.packageName read=String#17("pkg.b") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:58)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:74: Write Plain (as Volatile) PackageCache.installedApps write=LinkedHashMap#24 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:20)
+    hb: T-1:0, T0:3
+  T1:75: Alloc LinkedHashMap#5
+    hb: T-1:0, T0:3
+  T1:76: Write Plain (as Volatile) LinkedHashMap#5.HashMap.loadFactor final write=Float#20(0.75) at java/util/HashMap.<init>(HashMap.java:450)
+    hb: T-1:0, T0:3
+  T1:77: Write Plain (as Volatile) LinkedHashMap#5.HashMap.threshold write=16 at java/util/HashMap.<init>(HashMap.java:451)
+    hb: T-1:0, T0:3
+  T1:78: Write Plain (as Volatile) LinkedHashMap#5.accessOrder final write=false at java/util/LinkedHashMap.<init>(LinkedHashMap.java:361)
+    hb: T-1:0, T0:3
+  T1:79: Read^req Plain (as Volatile) ApplicationInfo#25.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    hb: T-1:0, T0:3
+  T1:80: Read^rsp Plain (as Volatile) ApplicationInfo#25.packageName read=String#11("android") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:81: Read^req Plain (as Volatile) ApplicationInfo#25.uid at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    hb: T-1:0, T0:3
+  T1:82: Read^rsp Plain (as Volatile) ApplicationInfo#25.uid read=1000 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:83: Read^req Plain (as Volatile) ApplicationInfo#26.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    hb: T-1:0, T0:3
+  T1:84: Read^rsp Plain (as Volatile) ApplicationInfo#26.packageName read=String#13("pkg.a") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:85: Read^req Plain (as Volatile) ApplicationInfo#26.uid at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    hb: T-1:0, T0:3
+  T1:86: Read^rsp Plain (as Volatile) ApplicationInfo#26.uid read=10002 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:87: Read^req Plain (as Volatile) ApplicationInfo#27.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    hb: T-1:0, T0:3
+  T1:88: Read^rsp Plain (as Volatile) ApplicationInfo#27.packageName read=String#17("pkg.b") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:89: Read^req Plain (as Volatile) ApplicationInfo#27.uid at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    hb: T-1:0, T0:3
+  T1:90: Read^rsp Plain (as Volatile) ApplicationInfo#27.uid read=10003 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:59)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:91: Write Plain (as Volatile) PackageCache.packageMap write=LinkedHashMap#5 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:21)
+    hb: T-1:0, T0:3
+  T1:92: Read^req Plain (as Volatile) PackageCache.uidMap final at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:60)
+    hb: T-1:0, T0:3
+  T1:93: Read^rsp Plain (as Volatile) PackageCache.uidMap final read=HashMap#28 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:60)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:94: Read^req Plain (as Volatile) ApplicationInfo#25.uid at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:62)
+    hb: T-1:0, T0:3
+  T1:95: Read^rsp Plain (as Volatile) ApplicationInfo#25.uid read=1000 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:62)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:96: Read^req Plain (as Volatile) PackageCache.uidMap final at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    hb: T-1:0, T0:3
+  T1:97: Read^rsp Plain (as Volatile) PackageCache.uidMap final read=HashMap#28 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:98: Alloc HashSet#29
+    hb: T-1:0, T0:3
+  T1:99: Alloc HashMap#30
+    hb: T-1:0, T0:3
+  T1:100: Write Plain (as Volatile) HashMap#30.loadFactor final write=Float#20(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0, T0:3
+  T1:101: Write Plain (as Volatile) HashSet#29.map write=HashMap#30 at java/util/HashSet.<init>(HashSet.java:107)
+    hb: T-1:0, T0:3
+  T1:102: Read^req Plain (as Volatile) ApplicationInfo#25.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    hb: T-1:0, T0:3
+  T1:103: Read^rsp Plain (as Volatile) ApplicationInfo#25.packageName read=String#11("android") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:104: Read^req Plain (as Volatile) ApplicationInfo#26.uid at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:62)
+    hb: T-1:0, T0:3
+  T1:105: Read^rsp Plain (as Volatile) ApplicationInfo#26.uid read=10002 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:62)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:106: Read^req Plain (as Volatile) PackageCache.uidMap final at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    hb: T-1:0, T0:3
+  T1:107: Read^rsp Plain (as Volatile) PackageCache.uidMap final read=HashMap#28 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:108: Alloc HashSet#31
+    hb: T-1:0, T0:3
+  T1:109: Alloc HashMap#32
+    hb: T-1:0, T0:3
+  T1:110: Write Plain (as Volatile) HashMap#32.loadFactor final write=Float#20(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0, T0:3
+  T1:111: Write Plain (as Volatile) HashSet#31.map write=HashMap#32 at java/util/HashSet.<init>(HashSet.java:107)
+    hb: T-1:0, T0:3
+  T1:112: Read^req Plain (as Volatile) ApplicationInfo#26.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    hb: T-1:0, T0:3
+  T1:113: Read^rsp Plain (as Volatile) ApplicationInfo#26.packageName read=String#13("pkg.a") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:114: Read^req Plain (as Volatile) ApplicationInfo#27.uid at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:62)
+    hb: T-1:0, T0:3
+  T1:115: Read^rsp Plain (as Volatile) ApplicationInfo#27.uid read=10003 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:62)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:116: Read^req Plain (as Volatile) PackageCache.uidMap final at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    hb: T-1:0, T0:3
+  T1:117: Read^rsp Plain (as Volatile) PackageCache.uidMap final read=HashMap#28 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:118: Alloc HashSet#33
+    hb: T-1:0, T0:3
+  T1:119: Alloc HashMap#34
+    hb: T-1:0, T0:3
+  T1:120: Write Plain (as Volatile) HashMap#34.loadFactor final write=Float#20(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0, T0:3
+  T1:121: Write Plain (as Volatile) HashSet#33.map write=HashMap#34 at java/util/HashSet.<init>(HashSet.java:107)
+    hb: T-1:0, T0:3
+  T1:122: Read^req Plain (as Volatile) ApplicationInfo#27.packageName at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    hb: T-1:0, T0:3
+  T1:123: Read^rsp Plain (as Volatile) ApplicationInfo#27.packageName read=String#17("pkg.b") at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:63)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:124: Read^req Plain (as Volatile) KtxKt.app final at io/nekohasekai/sagernet/ktx/KtxKt.getApp(Ktx.kt:10)
+    hb: T-1:0, T0:3
+  T1:125: Read^rsp Plain (as Volatile) KtxKt.app final read=Context#6 at io/nekohasekai/sagernet/ktx/KtxKt.getApp(Ktx.kt:10)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:126: Alloc PackageCache$$Lambda#35
+    hb: T-1:0, T0:3
+  T1:127: Write Plain (as Volatile) KtxKt.packageChangeCallback write=PackageCache$$Lambda#35 at io/nekohasekai/sagernet/ktx/KtxKt.listenForPackageChanges(Ktx.kt:19)
+    hb: T-1:0, T0:3
+  T1:128: Read^req Plain (as Volatile) PackageCache.loaded final at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:34)
+    hb: T-1:0, T0:3
+  T1:129: Read^rsp Plain (as Volatile) PackageCache.loaded final read=MutexImpl#36 at io/nekohasekai/sagernet/utils/PackageCache.<unknown method>(PackageCache.kt:34)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:130: Read^req Plain (as Volatile) SemaphoreImpl._availablePermits$FU final at kotlinx/coroutines/sync/SemaphoreImpl.getAvailablePermits(Semaphore.kt:0)
+    hb: T-1:0, T0:3
+  T1:131: Read^rsp Plain (as Volatile) SemaphoreImpl._availablePermits$FU final read=AtomicIntegerFieldUpdaterImpl#37 at kotlinx/coroutines/sync/SemaphoreImpl.getAvailablePermits(Semaphore.kt:0)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:132: Read^req Volatile MutexImpl#36.SemaphoreImpl._availablePermits at kotlinx/coroutines/sync/SemaphoreImpl.<unknown method>(Semaphore.kt:152)
+    hb: T-1:0, T0:3
+  T1:133: Read^rsp Volatile MutexImpl#36.SemaphoreImpl._availablePermits read=0 at kotlinx/coroutines/sync/SemaphoreImpl.<unknown method>(Semaphore.kt:152)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:134: Read^req Plain (as Volatile) MutexImpl.owner$FU final at kotlinx/coroutines/sync/MutexImpl.<unknown method>(Mutex.kt:213)
+    hb: T-1:0, T0:3
+  T1:135: Read^rsp Plain (as Volatile) MutexImpl.owner$FU final read=AtomicReferenceFieldUpdaterImpl#38 at kotlinx/coroutines/sync/MutexImpl.<unknown method>(Mutex.kt:213)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:136: Read^req Volatile MutexImpl#36.owner at kotlinx/coroutines/sync/MutexImpl.<unknown method>(Mutex.kt:215)
+    hb: T-1:0, T0:3
+  T1:137: Read^rsp Volatile MutexImpl#36.owner read=null at kotlinx/coroutines/sync/MutexImpl.<unknown method>(Mutex.kt:215)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:138: Read^req Plain (as Volatile) MutexKt.NO_OWNER final at kotlinx/coroutines/sync/MutexKt.access$getNO_OWNER$p(Mutex.kt:1)
+    hb: T-1:0, T0:3
+  T1:139: Read^rsp Plain (as Volatile) MutexKt.NO_OWNER final read=Symbol#39 at kotlinx/coroutines/sync/MutexKt.access$getNO_OWNER$p(Mutex.kt:1)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:140: Read^req Plain (as Volatile) MutexImpl.owner$FU final at kotlinx/coroutines/sync/MutexImpl.<unknown method>(Mutex.kt:220)
+    hb: T-1:0, T0:3
+  T1:141: Read^rsp Plain (as Volatile) MutexImpl.owner$FU final read=AtomicReferenceFieldUpdaterImpl#38 at kotlinx/coroutines/sync/MutexImpl.<unknown method>(Mutex.kt:220)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:142: Read^req Plain (as Volatile) MutexKt.NO_OWNER final at kotlinx/coroutines/sync/MutexKt.access$getNO_OWNER$p(Mutex.kt:1)
+    hb: T-1:0, T0:3
+  T1:143: Read^rsp Plain (as Volatile) MutexKt.NO_OWNER final read=Symbol#39 at kotlinx/coroutines/sync/MutexKt.access$getNO_OWNER$p(Mutex.kt:1)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:144: Read^req Volatile MutexImpl#36.owner compareAndSet(null, Symbol#39) at kotlinx/coroutines/sync/MutexImpl.<unknown method>(Mutex.kt:220)
+    hb: T-1:0, T0:3
+  T1:145: Read^rsp Volatile MutexImpl#36.owner read=null compareAndSet(null, Symbol#39) at kotlinx/coroutines/sync/MutexImpl.<unknown method>(Mutex.kt:220)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:146: Write Volatile MutexImpl#36.owner write=Symbol#39 compareAndSet(null, Symbol#39) at kotlinx/coroutines/sync/MutexImpl.<unknown method>(Mutex.kt:220)
+    hb: T-1:0, T0:3
+  T1:147: Read^req Plain (as Volatile) SemaphoreImpl._availablePermits$FU final at kotlinx/coroutines/sync/SemaphoreImpl.<unknown method>(Semaphore.kt:248)
+    hb: T-1:0, T0:3
+  T1:148: Read^rsp Plain (as Volatile) SemaphoreImpl._availablePermits$FU final read=AtomicIntegerFieldUpdaterImpl#37 at kotlinx/coroutines/sync/SemaphoreImpl.<unknown method>(Semaphore.kt:248)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:149: Read^req Volatile MutexImpl#36.SemaphoreImpl._availablePermits fetchAndAdd(1, Pre) at kotlinx/coroutines/sync/SemaphoreImpl.<unknown method>(Semaphore.kt:250)
+    hb: T-1:0, T0:3
+  T1:150: Read^rsp Volatile MutexImpl#36.SemaphoreImpl._availablePermits read=0 fetchAndAdd(1, Pre) at kotlinx/coroutines/sync/SemaphoreImpl.<unknown method>(Semaphore.kt:250)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:151: Write Volatile MutexImpl#36.SemaphoreImpl._availablePermits write=1 fetchAndAdd(1, Pre) at kotlinx/coroutines/sync/SemaphoreImpl.<unknown method>(Semaphore.kt:250)
+    hb: T-1:0, T0:3
+  T1:152: Read^req Plain (as Volatile) MutexImpl#36.SemaphoreImpl.permits final at kotlinx/coroutines/sync/SemaphoreImpl.<unknown method>(Semaphore.kt:253)
+    hb: T-1:0, T0:3
+  T1:153: Read^rsp Plain (as Volatile) MutexImpl#36.SemaphoreImpl.permits final read=1 at kotlinx/coroutines/sync/SemaphoreImpl.<unknown method>(Semaphore.kt:253)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:154: Actor End register()
+    hb: T-1:0, T0:3
+  T1:155: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#21.AbstractList.modCount: T1:44 -> T1:45
+  ArrayList#21.elementData: T1:44 -> T1:48
+  ArrayList#8.AbstractList.modCount: T1:14 -> T1:15
+  ArrayList#8.elementData: T1:14 -> T1:18
+  AtomicBoolean#4.value: T-1:0 -> T1:9 -> T0:19
+  HashMap#30.loadFactor: T1:99 -> T1:100
+  HashMap#32.loadFactor: T1:109 -> T1:110
+  HashMap#34.loadFactor: T1:119 -> T1:120
+  HashSet#29.map: T1:98 -> T1:101
+  HashSet#31.map: T1:108 -> T1:111
+  HashSet#33.map: T1:118 -> T1:121
+  KtxKt.packageChangeCallback: T-1:0 -> T1:127
+  LinkedHashMap#19.HashMap.loadFactor: T1:33 -> T1:34
+  LinkedHashMap#19.HashMap.threshold: T1:33 -> T1:35
+  LinkedHashMap#19.accessOrder: T1:33 -> T1:36
+  LinkedHashMap#23.HashMap.loadFactor: T1:55 -> T1:56
+  LinkedHashMap#23.HashMap.threshold: T1:55 -> T1:57
+  LinkedHashMap#23.accessOrder: T1:55 -> T1:58
+  LinkedHashMap#24.HashMap.loadFactor: T1:64 -> T1:65
+  LinkedHashMap#24.HashMap.threshold: T1:64 -> T1:66
+  LinkedHashMap#24.accessOrder: T1:64 -> T1:67
+  LinkedHashMap#5.HashMap.loadFactor: T1:75 -> T1:76
+  LinkedHashMap#5.HashMap.threshold: T1:75 -> T1:77
+  LinkedHashMap#5.accessOrder: T1:75 -> T1:78
+  MutexImpl#36.SemaphoreImpl._availablePermits: T-1:0 -> T1:151
+  MutexImpl#36.owner: T-1:0 -> T1:146
+  PackageCache.INSTANCE: T-1:0
+  PackageCache.installedApps: T-1:0 -> T1:74
+  PackageCache.installedPackages: T-1:0 -> T1:43
+  PackageCache.installedPluginPackages: T-1:0 -> T1:59
+  PackageCache.packageMap: T-1:0 -> T1:91
+  PackageCache.registerd: T-1:0
+  PackageCacheState.INSTANCE: T-1:0
+
+---- FAILURE: sc(FindingPackageCacheEarlyReturnTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingPackageCacheEarlyReturnTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingPackageCacheEarlyReturnTest method=sc status=FAIL millis=40477

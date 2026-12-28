@@ -1,0 +1,61 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== writerTwiceVersusReader under SC
+exhausted=false completed=1582
+values={22=1531, 11=51}
+exceptions={}
+
+#Total invocations   = 2000         
+    #consistent      = 1610    
+    #inconsistent    = 390
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 390
+    #coher.  phase   = 390
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 716.27
+#Events per event struct (avg) = 816.81
+#Events in exec graph    (max) = 1198
+#Events in event struct  (max) = 1284
+#Events ratio (struct / graph) = 1.140
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== twoWriters under SC
+exhausted=true completed=12
+values={22=12}
+exceptions={}
+
+#Total invocations   = 14         
+    #consistent      = 12    
+    #inconsistent    = 2
+    #blocked         = 0
+#Discarded early     = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 190.43
+#Events per event struct (avg) = 229.93
+#Events in exec graph    (max) = 215
+#Events in event struct  (max) = 273
+#Events ratio (struct / graph) = 1.207
+HUNT_RESULT class=OReadersWriterSpinLockLitmusTest method=sc status=PASS millis=61645

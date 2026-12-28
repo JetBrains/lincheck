@@ -1,0 +1,27 @@
+tonsky/FiraCode	82235	Clojure	false	Free monospaced font with programming ligatures
+penpot/penpot	63417	Clojure	false	Penpot: The open-source design platform for Product teams that need scalable collaboration.
+metabase/metabase	50897	Clojure	false	The easy-to-use open source Business Intelligence and Embedded Analytics tool that lets everyone work with data :bar_chart:
+logseq/logseq	45865	Clojure	false	A privacy-first, open-source platform for knowledge management and collaboration. Download link:  http://github.com/logseq/logseq/releases. 
+LightTable/LightTable	11680	Clojure	true	The Light Table IDE ⛺
+clojure/clojurescript	9390	Clojure	false	Clojure to JS compiler
+jepsen-io/jepsen	7619	Clojure	false	A framework for distributed systems verification, with fault injection
+technomancy/leiningen	7289	Clojure	false	Moved to Codeberg; this is a temporary convenience mirror
+omcljs/om	6612	Clojure	false	ClojureScript interface to Facebook's React
+athensresearch/athens	6298	Clojure	false	Athens is no longer maintainted. Athens was an open-source, collaborative knowledge graph, backed by YC W21
+overtone/overtone	6242	Clojure	false	Collaborative Programmable Music 
+tonsky/datascript	5799	Clojure	false	Immutable database and Datalog query engine for Clojure, ClojureScript and JS
+day8/re-frame	5542	Clojure	false	A ClojureScript framework for building user interfaces, leveraging React
+reagent-project/reagent	4899	Clojure	false	A minimalistic ClojureScript interface to React.js
+babashka/babashka	4657	Clojure	false	Native, fast starting Clojure interpreter for scripting
+riemann/riemann	4267	Clojure	false	A network event stream processing system, in Clojure.
+unclebob/swarm-forge	4134	Clojure	false	A simple tool for coordinating several AI agents.
+weavejester/compojure	4115	Clojure	false	A concise routing library for Ring/Clojure
+status-im/status-legacy	4020	Clojure	true	a free (libre) open source, mobile OS for Ethereum
+ring-clojure/ring	3892	Clojure	false	Clojure HTTP server abstraction
+functional-koans/clojure-koans	3801	Clojure	false	A set of exercises for learning Clojure
+jepsen-io/maelstrom	3787	Clojure	false	A workbench for writing toy implementations of distributed systems.
+frankiesardo/icepick	3713	Clojure	false	Android Instance State made easy
+swarmpit/swarmpit	3512	Clojure	false	Lightweight AI-friendly Docker Swarm management
+swannodette/mori	3371	Clojure	false	ClojureScript's persistent data structures and supporting API from the comfort of vanilla JavaScript
+xtdb/xtdb	3114	Clojure	false	An immutable SQL database for application development, time-travel reporting and data compliance. Developed by @juxt
+quil/quil	3055	Clojure	false	Main repo. Quil source code.

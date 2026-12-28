@@ -1,0 +1,3 @@
+org.apache.ignite:ignite-commons:2.18.0
+org.apache.ignite:ignite-core:2.18.0
+org.apache.ignite:ignite-grid-unsafe:2.18.0

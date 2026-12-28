@@ -1,0 +1,26 @@
+Java Utf8BytesToString
+
+{
+s = 0;
+0:S=s;
+1:S=s;
+}
+
+Thread0 {
+  int r0 = S.get();
+  if (r0 == 0) {
+    S.set(1);
+  }
+  int r1 = S.get();
+}
+
+Thread1 {
+  int r2 = S.get();
+  if (r2 == 0) {
+    S.set(1);
+  }
+  int r3 = S.get();
+}
+
+exists
+(0:r0=0 /\ 0:r1=1 /\ 1:r2=1 /\ 1:r3=0)

@@ -1,0 +1,12 @@
+AArch64 OpenComponentTokenMp
+"WxOpenInMemoryConfigStorage: refresh stores the token, then the expiry time (plain STR, STR); the unlocked fast path of getComponentAccessToken loads the expiry time, branches on it, then loads the token (LDR, CBZ, LDR)"
+{
+0:X0=1; 0:X1=t; 0:X2=e;
+1:X1=t; 1:X2=e;
+}
+ P0           | P1            ;
+ STR W0,[X1]  | LDR W3,[X2]   ;
+ STR W0,[X2]  | CBZ W3,LC00   ;
+              | LDR W5,[X1]   ;
+              | LC00:         ;
+exists (1:X3=1 /\ 1:X5=0)

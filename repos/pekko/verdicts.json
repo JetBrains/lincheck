@@ -1,0 +1,63 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "critical",
+      "severity_reason": "messages are silently lost and delivered twice by a BalancingPool that Pekko accepts with this mailbox",
+      "title": "BoundedNodeMessageQueue (NonBlockingBoundedMailbox) is marked MultipleConsumerSemantics, so Pekko accepts it for a BalancingPool, where concurrent dequeues lose and duplicate messages",
+      "structure": "org.apache.pekko.dispatch.BoundedNodeMessageQueue",
+      "summary": "AbstractBoundedNodeQueue.pollNode moves the dequeue pointer with a CAS (AbstractBoundedNodeQueue.java:182) and only then copies the message out of the new dummy node and clears it with plain writes (183, 185), so a second consumer that CASes past that node in between overwrites or clears the message: one message is delivered twice and another lost, or dequeue returns null with a message queued. The queue is single-consumer by algorithm and Scaladoc, but BoundedNodeMessageQueue mixes in MultipleConsumerSemantics, the marker the BalancingDispatcherConfigurator checks, so a BalancingPool configured with NonBlockingBoundedMailbox starts and shares one such queue among its routees.",
+      "evidence": "classic re-run FAIL (dequeue 3 || 3, then null; trace matches AbstractBoundedNodeQueue.java:179-186,170). Real ActorSystem (no Lincheck): BalancingPool with pool-dispatcher.mailbox = NonBlockingBoundedMailbox accepted, all 4 routees on one BoundedNodeMessageQueue; of 2,000,000 messages 1,518 never processed and 1,192 processed twice; deprecated BalancingDispatcherConfigurator + mailbox-type route: 2,369 lost, 2,225 duplicated. Plain threads, 4 consumers on a pre-filled queue, 200 x 20,000: 11,441 lost, 9,580 extra deliveries.",
+      "contract": "Mailbox.scala:529-533: \"This is a marker trait for message queues which support multiple consumers, as is required by the BalancingDispatcher.\" (mixed in at Mailbox.scala:435-439); docs/src/main/paradox/routing.md:415-417 (v2.0.0): \"BalancingDispatcher requires a message queue that must be thread-safe for multiple concurrent consumers. So it is mandatory for the message queue backing a custom mailbox for this kind of dispatcher to implement org.apache.pekko.dispatch.MultipleConsumerSemantics.\" Contrary prose: Mailbox.scala:431-432 and :710 (\"It can't have multiple consumers, which rules out using it with BalancingPool (BalancingDispatcher) for instance\"), AbstractBoundedNodeQueue.java:20.",
+      "upstream": "known in Akka since 2015, never fixed: akka/akka-core#17425 (drewhk: \"Probably no issue apart from ensuring that the corresponding mailbox is marked as SingleConsumerSemantics\"), PR #17267 closed unmerged, PR #18449 changed docs only and kept the marker, PR #19876 dropped the marker removal; not reported in apache/pekko; unchanged in 2.0.0 (newest), main (2026-12-08) and 1.7.1",
+      "repro": [
+        {
+          "class": "FindingBoundedMessageQueueMultiConsumerTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingBoundedMessageQueueMultiConsumerTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingBoundedMessageQueueMultiConsumerTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "VerifyBalancingNonBlockingBoundedTest",
+          "method": "actorSystem",
+          "expect": "FAIL"
+        },
+        {
+          "class": "VerifyBalancingNonBlockingBoundedTest",
+          "method": "threads",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingBoundedMessageQueueMultiConsumerTest.kt",
+        "VerifyBalancingNonBlockingBoundedTest.kt"
+      ],
+      "logs": [
+        "FindingBoundedMessageQueueMultiConsumerTest.classic.log",
+        "FindingBoundedMessageQueueMultiConsumerTest.sc.log",
+        "FindingBoundedMessageQueueMultiConsumerTest.jmm.log",
+        "verify-logs/FindingBoundedMessageQueueMultiConsumerTest.classic.log",
+        "verify-logs/VerifyBalancingNonBlockingBoundedTest.actorSystem.log",
+        "verify-logs/VerifyBalancingNonBlockingBoundedTest.threads.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Tested version: pekko-actor_2.13 2.0.0 (not 1.7.1; 1.7.1 has the same pollNode with Unsafe and the same marker, so the finding applies there too, from reading). The contract conflicts: the type-level marker and the routing guide promise multi-consumer safety and Pekko's own check accepts the configuration (shown with a real ActorSystem), while the Scaladoc of the queue and of NonBlockingBoundedMailbox says single-consumer and warns against BalancingPool. Verdict follows the lead's rule (configuration accepted -> real bug). The defect is the MultipleConsumerSemantics mix-in; the MPSC algorithm is correct for one consumer; removing the marker makes the configurator reject the setting. VerifyBalancingNonBlockingBoundedTest runs real threads without Lincheck."
+    }
+  ]
+}

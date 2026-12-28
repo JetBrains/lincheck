@@ -1,0 +1,2 @@
+== wakeupProgram on real threads: {notified=true pending=true=10, notified=true pending=false=648, notified=false pending=true=4342}
+HUNT_RESULT class=cats.effect.unsafe.WstpLostWakeupLitmusTest method=classic status=PASS millis=17051

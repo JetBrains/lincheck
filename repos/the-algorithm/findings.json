@@ -1,0 +1,270 @@
+{
+  "slug": "the-algorithm",
+  "repo": "twitter/the-algorithm",
+  "artifacts": [
+    "github:twitter/the-algorithm@c54bec0d4e029fe34926ef3258a86ccacc0d0182"
+  ],
+  "jdk": 17,
+  "source": "upstream",
+  "commit": "c54bec0d4e029fe34926ef3258a86ccacc0d0182",
+  "structures": [
+    {
+      "fqn": "com.twitter.search.core.earlybird.index.inverted.SkipListPostingsEnum",
+      "test": "tests/FindingPostingsEnumOffByOneTest.kt",
+      "operations": "index(doc) (single writer: appendPosting for two terms, then publish getMaxPublishedPointer) / search() (one snapshot, docs of both terms)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.twitter.search.core.earlybird.index.inverted.SkipListContainer",
+      "test": "tests/SkipListPostingListTest.kt",
+      "operations": "index(doc) (single writer, via SkipListPostingList.appendPosting, then publish) / search() (SkipListPostingsEnum over two terms)",
+      "classic": "TIMEOUT",
+      "sc": "TIMEOUT",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.twitter.ann.hnsw.HnswIndex",
+      "test": "tests/HnswIndexTest.kt",
+      "operations": "insert / search (searchKnn)",
+      "classic": "TIMEOUT",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "TOOL-GAP"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "Earlybird SkipListPostingsEnum returns the first posting of a document that is still being indexed (pointer <= maxPublishedPointer accepts the slot at the published pool length)",
+      "structure": "com.twitter.search.core.earlybird.index.inverted.SkipListPostingsEnum",
+      "class": "BUG-SC",
+      "test": "tests/FindingPostingsEnumOffByOneTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "The published pointer is SkipListPostingList.getMaxPublishedPointer() = SkipListContainer.getPoolSize() = IntBlockPool.length(), the index of the next free slot (SkipListPostingList.java:141-143, SkipListContainer.java:597-599, IntBlockPool.java:113-115). In a field without positions and payloads, insert stores the next document's ID exactly there (SkipListContainer.java:367-374, IntBlockPool.java:104-110), and isPointerPublished accepts pointer <= maxPublishedPointer (SkipListPostingsEnum.java:133-135), so the searcher returns doc 5 for term 0 (index 26 <= snapshot 26) but not for term 1 (index 28): search() = [[5, 10], [10]]. Plain interleaving; fix: pointer < maxPublishedPointer.",
+      "contract": "'maxPublishedPointer exists to prevent us from returning documents that are partially indexed. These pointers are safe to follow, but the documents should not be returned.' (SkipListPostingsEnum.java:24-28); '@param maxPublishedPointer used by the skip list to enable atomic document updates.' (InvertedIndex.java:64); SyncData distinguishes documents 'fully indexed, and safe to return to searchers and those that are in progress and should not be returned to searchers' (EarlybirdIndexSegmentData.java:45-50)",
+      "herd": "not run (interleaving)",
+      "upstream": "not found (GitHub issue search: 0 results; SkipListPostingsEnum unchanged since the initial dump; pinned commit = head of main)",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "Earlybird SkipListContainer: a searcher follows the link to a node being inserted, reads its forward pointer as the fill value -2 and throws ArrayIndexOutOfBoundsException",
+      "structure": "com.twitter.search.core.earlybird.index.inverted.SkipListContainer",
+      "class": "BUG-JMM-WEAK",
+      "test": "tests/FindingSkipListStaleForwardPointerTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "insert stores the node's position, doc ID and forward pointer with plain stores (SkipListContainer.java:370, 374, 379; IntBlockPool.java:108), then the volatile maxPoolPointer (sync, lines 382, 553), then links the node with a plain store (lines 386, 657; IntBlockPool.java:139), which the volatile store does not order. The reader loads the link (plain, line 624), reads the forward pointer as INITIAL_VALUE -2 (line 74, IntBlockPool.java:183), its recovery reads the old maxPoolPointer (lines 626-634; assert off without -ea) and gets -2 again; -2 <= maxPublishedPointer passes (SkipListPostingsEnum.java:134, 143) and getValue(-2) indexes block 262143 (IntBlockPool.java:131-132).",
+      "contract": "'This implementation is lock free and thread safe with ONE writer thread and MULTIPLE reader threads.' (SkipListContainer.java:25-26); 'These pointers are safe to follow' (SkipListPostingsEnum.java:24-28); 'The returned pointer is guaranteed to be memory safe to follow to its target. The data structure it points to will be consistent and safe to traverse.' (TermsArray.java:111-114)",
+      "herd": "herd/SkipListStaleForwardPointer.java.litmus: JAM21 Sometimes; herd/SkipListStaleForwardPointer.litmus: Arm Sometimes (C2: STR; STLR; STR; STLR vs LDR; addr-dep LDR; LDAR; LDR); herd/SkipListStaleForwardPointer.x86-litmus: x86-TSO Never",
+      "upstream": "not found (GitHub issue search: 0 results; SkipListContainer unchanged since the initial dump; pinned commit = head of main)",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "HnswIndex (per-item ReentrantReadWriteLocks via ConcurrentHashMap.computeIfAbsent + global ReentrantLock): sc and jmm do not finish even two inserts and a search within 120 s (L26, lock-heavy code slow under sc/jmm); classic also too slow at 500-5000 invocations; sc/jmm print '[WARN] Failed to get object field offset for field arg$1/arg$2'",
+      "effect": "hang",
+      "test": "tests/HnswIndexSmallTest.kt"
+    }
+  ],
+  "inventory": [
+    {
+      "fqn": "com.twitter.search.core.earlybird.index.inverted.SkipListContainer",
+      "kind": "other (skip list)",
+      "mechanism": "one writer; plain stores into IntBlockPool blocks, volatile int maxPoolPointer written after the node and after the links; readers re-read after a volatile read",
+      "tested": "tests/SkipListPostingListTest.kt, tests/FindingSkipListStaleForwardPointerTest.kt"
+    },
+    {
+      "fqn": "com.twitter.search.core.earlybird.index.inverted.SkipListPostingList, SkipListPostingsEnum",
+      "kind": "other (posting list + snapshot reader)",
+      "mechanism": "maxPublishedPointer snapshot (pool length) published through the volatile SyncData",
+      "tested": "tests/FindingPostingsEnumOffByOneTest.kt, tests/SkipListPostingListTest.kt"
+    },
+    {
+      "fqn": "com.twitter.search.core.earlybird.index.inverted.IntBlockPool",
+      "kind": "buffer",
+      "mechanism": "plain int[] blocks, final field of an immutable Pool holder for publication",
+      "tested": "indirectly (through the two tests above); new-block publication not exercised (16384-int fill)"
+    },
+    {
+      "fqn": "com.twitter.search.core.earlybird.index.inverted.TermsArray",
+      "kind": "other",
+      "mechanism": "plain arrays; \"The writer must ensure that all updates are visible to readers with an external memory barrier\" (TermsArray.java:16-17)",
+      "tested": "indirectly (through the tests above)"
+    },
+    {
+      "fqn": "com.twitter.ann.hnsw.HnswIndex",
+      "kind": "other (graph index)",
+      "mechanism": "ConcurrentHashMap of per-item ReentrantReadWriteLocks, global ReentrantLock, AtomicReference<HnswMeta>",
+      "tested": "tests/HnswIndexTest.kt, tests/HnswIndexSmallTest.kt (TIMEOUT)"
+    },
+    {
+      "fqn": "com.twitter.search.core.earlybird.index.inverted.InvertedRealtimeIndex (+ TermHashTable, ByteBlockPool)",
+      "kind": "map",
+      "mechanism": "plain pools and hash table, published by SyncData",
+      "tested": "no: needs the Earlybird schema and field types; same pattern as the tested skip list"
+    },
+    {
+      "fqn": "com.twitter.search.core.earlybird.index.EarlybirdIndexSegmentData (SyncData)",
+      "kind": "other",
+      "mechanism": "immutable snapshot in a volatile field",
+      "tested": "no: correct by construction; modelled by the published field of the tests"
+    },
+    {
+      "fqn": "com.twitter.search.earlybird.index.AbstractInMemoryTimeMapper, RealtimeTimeMapper",
+      "kind": "map",
+      "mechanism": "plain arrays + volatile int reverseMapLastIndex",
+      "tested": "no: plain volatile-index message passing, no gap found"
+    },
+    {
+      "fqn": "com.twitter.search.earlybird.index.OutOfOrderRealtimeTweetIDMapper",
+      "kind": "id generator",
+      "mechanism": "fastutil maps, no synchronization",
+      "tested": "no: not documented as thread-safe; written by the indexing thread"
+    },
+    {
+      "fqn": "com.twitter.search.core.earlybird.index.inverted.DeletedDocs.Default",
+      "kind": "map",
+      "mechanism": "fastutil Int2IntOpenHashMap, no synchronization",
+      "tested": "no: not documented as thread-safe"
+    },
+    {
+      "fqn": "com.twitter.ann.hnsw.Hnsw (DefaultLockedAccess)",
+      "kind": "lock",
+      "mechanism": "ConcurrentHashMap.computeIfAbsent of ReentrantLocks",
+      "tested": "no: delegates; wrapper of HnswIndex"
+    },
+    {
+      "fqn": "com.twitter.ann.hnsw.JMapBasedIdEmbeddingMap",
+      "kind": "map",
+      "mechanism": "delegates to ConcurrentHashMap",
+      "tested": "no: only delegates"
+    },
+    {
+      "fqn": "com.twitter.ann.common.Task",
+      "kind": "scheduler",
+      "mechanism": "@volatile task loop, AtomicInteger, synchronized, Finagle DefaultTimer",
+      "tested": "no: timer thread"
+    },
+    {
+      "fqn": "com.twitter.ann.service.query_server.common.RefreshableQueryable",
+      "kind": "cache",
+      "mechanism": "reloads indexes from the file system on a thread pool",
+      "tested": "no: file system, thread pool"
+    },
+    {
+      "fqn": "com.twitter.ann.service.query_server.common.throttling.WindowedThrottlingInstrument",
+      "kind": "rate limiter",
+      "mechanism": "sliding-window statistics",
+      "tested": "no: statistics, wall clock"
+    },
+    {
+      "fqn": "com.twitter.servo.forked.QueueExecutor",
+      "kind": "work queue",
+      "mechanism": "starts its own worker thread, @volatile flags",
+      "tested": "no: own thread"
+    },
+    {
+      "fqn": "com.twitter.servo.util.BatchExecutor",
+      "kind": "work queue",
+      "mechanism": "deprecated; synchronized + util-core Timer",
+      "tested": "no: locked, timer thread"
+    },
+    {
+      "fqn": "com.twitter.servo.util.FrequencyCounter",
+      "kind": "counter",
+      "mechanism": "synchronized",
+      "tested": "no: fully locked"
+    },
+    {
+      "fqn": "com.twitter.servo.util.WindowedAverage, RecentAverage",
+      "kind": "counter",
+      "mechanism": "statistics",
+      "tested": "no: statistics"
+    },
+    {
+      "fqn": "com.twitter.servo.util.EwmaSuccessRateTracker",
+      "kind": "counter",
+      "mechanism": "synchronized decaying rate, clock function",
+      "tested": "no: locked, clock"
+    },
+    {
+      "fqn": "com.twitter.servo.util.RateLimitingLogger",
+      "kind": "rate limiter",
+      "mechanism": "AtomicLong CAS on a wall-clock timestamp",
+      "tested": "no: best effort by design, wall clock"
+    },
+    {
+      "fqn": "com.twitter.servo.cache.MutableMapCache",
+      "kind": "cache",
+      "mechanism": "wraps a mutable.Map",
+      "tested": "no: thin wrapper"
+    },
+    {
+      "fqn": "com.twitter.search.ingester.pipeline.util.BatchingClient",
+      "kind": "work queue",
+      "mechanism": "synchronized HashSet + ConcurrentHashMap of Promises",
+      "tested": "no: read, no gap found; needs util-core Futures; budget"
+    },
+    {
+      "fqn": "com.twitter.search.earlybird.common.CaughtUpMonitor",
+      "kind": "lock",
+      "mechanism": "AtomicBoolean + synchronized + wait/notifyAll",
+      "tested": "no: blocks until a future event; locked"
+    },
+    {
+      "fqn": "com.twitter.search.earlybird.partition.InstrumentedQueue",
+      "kind": "queue",
+      "mechanism": "ConcurrentLinkedDeque + AtomicLong statistic",
+      "tested": "no: delegates"
+    },
+    {
+      "fqn": "com.twitter.search.earlybird.partition.SegmentInfo, SegmentSyncInfo",
+      "kind": "state machine",
+      "mechanism": "independent volatile flags, atomics",
+      "tested": "no: independent flags"
+    },
+    {
+      "fqn": "com.twitter.search.earlybird.EarlybirdStatus",
+      "kind": "state machine",
+      "mechanism": "static fields, static AtomicBooleans",
+      "tested": "no: static state (addendum B3)"
+    },
+    {
+      "fqn": "com.twitter.product_mixer.core.service.component_registry.ComponentRegistry",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMap + synchronized, filled at startup",
+      "tested": "no: startup only, locked"
+    },
+    {
+      "fqn": "com.twitter.recos.hose.common.UnifiedGraphWriter, BufferedEdgeWriter",
+      "kind": "work queue",
+      "mechanism": "Kafka consumers, threads, Semaphore",
+      "tested": "no: Kafka, threads"
+    },
+    {
+      "fqn": "com.twitter.search.common.relevance.classifiers.TweetTrendsExtractor",
+      "kind": "lazy init",
+      "mechanism": "static volatile singleton + synchronized init",
+      "tested": "no: static state"
+    },
+    {
+      "fqn": "com.twitter.search.earlybird.common.config.EarlybirdConfig, com.twitter.search.earlybird.util.EarlybirdDecider",
+      "kind": "other",
+      "mechanism": "static volatile configuration",
+      "tested": "no: static configuration"
+    }
+  ]
+}

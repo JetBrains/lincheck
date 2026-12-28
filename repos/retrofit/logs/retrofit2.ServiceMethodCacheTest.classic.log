@@ -1,0 +1,96 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| bad()    |          |
+| ------------------- |
+| bad()    | bad()    |
+| bad()    | good()   |
+| ------------------- |
+| good()   |          |
+| ------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| good()   |          |
+| ------------------- |
+| good()   | good()   |
+| good()   | good()   |
+| ------------------- |
+| good()   |          |
+| ------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| bad()    |          |
+| ------------------- |
+| bad()    | bad()    |
+| good()   | good()   |
+| ------------------- |
+| good()   |          |
+| ------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| good()   |          |
+| ------------------- |
+| good()   | good()   |
+| good()   | good()   |
+| ------------------- |
+| bad()    |          |
+| ------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| good()   |          |
+| ------------------- |
+| bad()    | bad()    |
+| good()   | bad()    |
+| ------------------- |
+| bad()    |          |
+| ------------------- |
+
+
+= Scenario 6 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| good()   |          |
+| ------------------- |
+| good()   | good()   |
+| good()   | bad()    |
+| ------------------- |
+| bad()    |          |
+| ------------------- |
+
+
+= Scenario 7 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| good()   |          |
+| ------------------- |
+| good()   | good()   |
+| good()   | good()   |
+| ------------------- |
+| bad()    |          |
+| ------------------- |
+
+HUNT_RESULT class=retrofit2.ServiceMethodCacheTest method=classic status=TIMEOUT millis=120000

@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "ValidationResult holding one error E1; thread T1 asks for the errors while thread T2 adds a second error E2.",
+  "threads": [
+    {"id": "T1", "name": "getErrors()"},
+    {"id": "T2", "name": "addResult(E2)"}
+  ],
+  "state": [
+    {"key": "list", "label": "validations (synchronized list)", "kind": "array"},
+    {"key": "modCount", "label": "ArrayList modCount", "kind": "value"},
+    {"key": "lock", "label": "list lock held by", "kind": "value"},
+    {"key": "spl", "label": "T1's spliterator (expected modCount, size)", "kind": "text"}
+  ],
+  "initial": {"list": [], "modCount": 0, "lock": "-", "spl": "-"},
+  "steps": [
+    {"thread": "init", "op": "addResult(E1)", "action": "takes the lock, checks the rule and adds E1",
+     "src": "ValidationResult.java:96-100", "set": {"list": ["E1"], "modCount": 1}},
+    {"thread": "T1", "op": "getErrors()", "action": "streams over the list without the lock; the ArrayList spliterator records the modification count and the size",
+     "src": "ValidationResult.java:70", "reads": "modCount → 1, size → 1", "set": {"spl": "expects 1, size 1"}},
+    {"thread": "T2", "op": "addResult(E2)", "action": "takes the lock, which T1 does not hold, and adds E2",
+     "src": "ValidationResult.java:96-99", "set": {"lock": "T2", "list": ["E1", "E2"], "modCount": 2}},
+    {"thread": "T2", "op": "addResult(E2)", "action": "releases the lock",
+     "src": "ValidationResult.java:101", "set": {"lock": "-"}},
+    {"thread": "T1", "op": "getErrors()", "action": "reads slot 0 and ends the loop after the recorded size",
+     "src": "ValidationResult.java:70-74", "reads": "slot 0 → E1"},
+    {"thread": "T1", "op": "getErrors()", "action": "compares the modification counts: 2 is not the recorded 1",
+     "src": "ValidationResult.java:74", "reads": "modCount → 2", "result": "ConcurrentModificationException", "mark": "bad"},
+    {"thread": "after", "op": "getErrors()", "action": "the list now holds both errors",
+     "src": "ValidationResult.java:69-75", "result": "2"}
+  ],
+  "outcome": "getErrors() threw ConcurrentModificationException while addResult(E2) ran. In any order of the two calls, getErrors() returns one error (before the add) or two (after it)."
+}

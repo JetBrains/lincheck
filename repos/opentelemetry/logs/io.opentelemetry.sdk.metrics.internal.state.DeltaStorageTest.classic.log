@@ -1,0 +1,61 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| add(1, 1) |           |
+| --------------------- |
+| add(1, 2) | collect() |
+| --------------------- |
+| collect() |           |
+| --------------------- |
+
+
+= Scenario 2 / 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| add(1, 1) | collect() |
+| --------------------- |
+| collect() |           |
+| --------------------- |
+
+
+= Scenario 3 / 5 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| addBound(1) |           |
+| ----------------------- |
+| addBound(2) | collect() |
+| ----------------------- |
+| collect()   |           |
+| ----------------------- |
+
+
+= Scenario 4 / 5 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1, 1)  |           |
+| ---------------------- |
+| bindAdd(2) | collect() |
+| ---------------------- |
+| collect()  |           |
+| ---------------------- |
+
+
+= Scenario 5 / 5 =
+| ----------------------- |
+|  Thread 1   | Thread 2  |
+| ----------------------- |
+| addBound(1) |           |
+| ----------------------- |
+| add(0, 2)   | collect() |
+| add(0, 4)   |           |
+| ----------------------- |
+| collect()   |           |
+| ----------------------- |
+
+HUNT_RESULT class=io.opentelemetry.sdk.metrics.internal.state.DeltaStorageTest method=classic status=PASS millis=105465

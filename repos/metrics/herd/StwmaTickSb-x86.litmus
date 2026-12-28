@@ -1,0 +1,12 @@
+X86_64 StwmaTickSb-x86
+"SlidingTimeWindowMovingAverages + Meter on x86-64 (TSO). The two CASes are written as XCHG, which is a locked instruction like LOCK CMPXCHG. P0 = tick, then Meter.getCount(): locked RMW of lastTick, plain store of currentBucketIndex, load of count.base. P1 = Meter.mark(): load of lastTick, locked RMW of count.base, load of currentBucketIndex"
+{
+t=0; x=0; c=0;
+0:rbx=1;
+1:rbx=1;
+}
+ P0                | P1                ;
+ xchgl %ebx,(t)    | movl (t),%edx     ;
+ movl $1,(x)       | xchgl %ebx,(c)    ;
+ movl (c),%ecx     | movl (x),%ecx     ;
+exists (1:rdx=1 /\ 0:rcx=0 /\ 1:rcx=0)

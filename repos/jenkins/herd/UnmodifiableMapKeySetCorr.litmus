@@ -1,0 +1,10 @@
+AArch64 UnmodifiableMapKeySetCorr
+"Collections.UnmodifiableMap.keySet() (JDK 21 Collections.java:1677-1679) on the view shared by CopyOnWriteMap: thread 0 stores the lazily built key set into the plain field keySet (STR); thread 1 loads keySet for the null check and loads it again for the return (two LDRs). 1 = the set, 0 = null. No compiler reordering."
+{
+0:X0=1; 0:X1=k;
+1:X1=k;
+}
+ P0           | P1           ;
+ STR W0,[X1]  | LDR W3,[X1]  ;
+              | LDR W5,[X1]  ;
+exists (1:X3=1 /\ 1:X5=0)

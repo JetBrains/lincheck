@@ -1,0 +1,13 @@
+AArch64 ObjectCacheEntryPublish-nobarrier
+"As ObjectCacheEntryPublish without the constructor-exit barrier: what the Arm architecture would allow if nothing ordered the value store before the slot store."
+{
+val=0; slot=0;
+0:X1=slot; 0:X2=val;
+1:X1=slot; 1:X2=val;
+0:X5=1; 0:X6=1;
+}
+ P0             | P1                   ;
+ STR W5,[X2]    | LDR W3,[X1]          ;
+ STR W6,[X1]    | EOR W7,W3,W3         ;
+                | LDR W4,[X2,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

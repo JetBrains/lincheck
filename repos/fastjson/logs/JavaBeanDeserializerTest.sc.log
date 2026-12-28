@@ -1,0 +1,92 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| smartMatch(1) | smartMatch(1) |
+| smartMatch(1) | byHash(2)     |
+| ----------------------------- |
+| byHash(1)     |               |
+| ----------------------------- |
+
+
+= Scenario 2 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| byHash(2)     | byHash(1)     |
+| smartMatch(2) | smartMatch(2) |
+| ----------------------------- |
+| byHash(0)     |               |
+| ----------------------------- |
+
+
+= Scenario 3 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| byHash(1)     | smartMatch(2) |
+| smartMatch(2) | byHash(2)     |
+| ----------------------------- |
+| byHash(2)     |               |
+| ----------------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| smartMatch(1) | byHash(1) |
+| byHash(1)     | byHash(1) |
+| ------------------------- |
+| smartMatch(1) |           |
+| ------------------------- |
+
+
+= Scenario 5 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| byHash(1)     | smartMatch(2) |
+| smartMatch(1) | byHash(0)     |
+| ----------------------------- |
+| smartMatch(0) |               |
+| ----------------------------- |
+
+
+= Scenario 6 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| byHash(1)     | byHash(1)     |
+| byHash(1)     | smartMatch(2) |
+| ----------------------------- |
+| smartMatch(1) |               |
+| ----------------------------- |
+
+
+= Scenario 7 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| byHash(2)     | byHash(1)     |
+| byHash(0)     | smartMatch(3) |
+| ----------------------------- |
+| smartMatch(2) |               |
+| ----------------------------- |
+
+
+= Scenario 8 / 8 =
+| ------------------------- |
+|   Thread 1    | Thread 2  |
+| ------------------------- |
+| byHash(1)     | byHash(2) |
+| smartMatch(0) | byHash(0) |
+| ------------------------- |
+| smartMatch(1) |           |
+| ------------------------- |
+
+
+= No failure found: 8 scenarios, 1154 invocations (fewest in one scenario: 36); exploration exhausted in 8 of 8 scenarios =
+HUNT_RESULT class=JavaBeanDeserializerTest method=sc status=PASS millis=45126

@@ -1,0 +1,12 @@
+github:yuliskov/SmartTube@d0f199eee5db3b46e2a6af54c75bd3c1efea9831
+# copied unmodified into java-src/ and compiled with bin/hunt-javac:
+#   exoplayer-amzn-2.10.6/library/sabr/src/main/java/com/google/android/exoplayer2/source/sabr/SabrLivePrefetcher.java
+#   exoplayer-amzn-2.10.6/library/core/src/main/java/com/google/android/exoplayer2/{ExoPlayerLibraryInfo,
+#     upstream/DataSource,upstream/DataSpec,upstream/TransferListener,util/Log,util/Assertions,util/TimestampAdjuster,
+#     decoder/SimpleDecoder,decoder/Decoder,decoder/DecoderInputBuffer,decoder/OutputBuffer,decoder/Buffer}.java
+# stubs (java-src/, listed in RESULT.md): com.google.android.exoplayer2.C, com.google.android.exoplayer2.decoder.CryptoInfo,
+#   com.liskovsoft.sharedutils.helpers.Helpers, android.net.Uri, android.os.SystemClock, android.os.Looper,
+#   android.util.Log, android.text.TextUtils
+# annotations needed to compile them (HUNT_REPOS=https://dl.google.com/dl/android/maven2/ for androidx):
+androidx.annotation:annotation:1.1.0
+org.checkerframework:checker-qual:2.5.0

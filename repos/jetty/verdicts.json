@@ -1,0 +1,52 @@
+{"verdicts": [
+  {
+    "key": "F1",
+    "verdict": "REAL-BUG",
+    "class": "BUG-SC",
+    "fp_kind": null,
+    "severity": "low",
+    "severity_reason": "acquire() wrongly returns null, but every Jetty caller then creates a new entry (buffer, Deflater/Inflater, connection) and the remover re-processes queued requests: one extra allocation, no failed or stuck request",
+    "title": "ConcurrentPool.acquire() returns null while an idle entry stays in the pool, when another thread removes an entry during the scan",
+    "structure": "org.eclipse.jetty.util.ConcurrentPool",
+    "summary": "acquire() reads entries.size() once and tries that many indexes of the CopyOnWriteArrayList, keeping its index and try counter when the list changes (ConcurrentPool.java:184-232). Another thread's Entry.remove() (CAS at line 612, entries.remove(holder) at line 264) shifts every later entry one index down, so the idle entry moves to an index the scan has already passed; the scan then hits ArrayIndexOutOfBoundsException (caught at line 217), wraps to index 0 with no tries left and returns null (line 232).",
+    "evidence": "classic: FindingConcurrentPoolAcquireSkipsTest re-run FAILS with acquire(0): 1 | acquire(1): 2, remove(1): true || acquire(2): null | size(): 2 (verify-logs/FindingConcurrentPoolAcquireSkipsTest.classic.log, same trace as the agent's log: T2 holds the old array, T1 CASes e2 0->1 and -2/0, setArray, T2 reads e2 removed, get(2) throws, size 2, null). A plain interleaving of CASes and volatile reads; no relaxed memory involved.",
+    "contract": "Pool.java:51 (acquire): '@return an entry from the pool or null if none is available.' with Pool.java:266-267 (Entry.enable): 'The entry may be enabled and not acquired, in which case it is immediately available to be acquired, potentially by another thread'. e3 is enabled and never acquired during the call. Nothing in Pool/ConcurrentPool allows misses (no 'best effort', 'may fail', retry note).",
+    "upstream": "not found (issue searches; acquire() unchanged on jetty-12.1.x (default) and jetty-13.0.x, same loop in Jetty 10); related index race in sweep() fixed in #12289/#12290",
+    "repro": [{"class": "FindingConcurrentPoolAcquireSkipsTest", "method": "classic", "expect": "FAIL"}],
+    "tests": ["FindingConcurrentPoolAcquireSkipsTest.kt"],
+    "logs": ["verify-logs/FindingConcurrentPoolAcquireSkipsTest.classic.log", "FindingConcurrentPoolAcquireSkipsTest.classic.log", "ConcurrentPoolTest.classic.log"],
+    "litmus": [],
+    "jcstress": [],
+    "jdk": 17,
+    "jvm_args": null,
+    "lincheck_issues": [],
+    "notes": "sc/jmm cannot check ConcurrentPool at all because of G1 (L22): the sc re-run of the finding test hangs (verify-logs/FindingConcurrentPoolAcquireSkipsTest.sc.log); classic is the evidence. ConcurrentPoolTest.sc.log/.jmm.log are byte-identical to the .v1. copies (version 1, a wrong test with composite operations); ConcurrentPoolTest.classic.log is version 2 (scenario 3 = the F1 shape). Severity follows the callers' fallback (CompressionPool.java:73-84 via Pool.acquire(creator); upstream ArrayByteBufferPool.java:247-252, AbstractConnectionPool.java:229-239, HttpDestination.java:489, 513-521); by the generic rubric (core operation returns a wrong result) it would be high. The agent's 'request stays queued although an idle connection exists' is not supported by the client code and was removed from the explanation."
+  },
+  {
+    "key": "G1",
+    "verdict": "LINCHECK-FALSE-POSITIVE",
+    "class": null,
+    "fp_kind": "tool",
+    "severity": null,
+    "severity_reason": "Lincheck defect, not a library bug",
+    "title": "The experimental checker models an AtomicLong subclass's compareAndSet(long, int, int) (Jetty's AtomicBiInteger) as AtomicLong.compareAndSet(expect, update) and writes the wrong value",
+    "structure": "org.eclipse.jetty.util.AtomicBiInteger (via org.eclipse.jetty.util.ConcurrentPool)",
+    "summary": "getAtomicMethodDescriptor matches atomic calls by method name only for any receiver that is an AtomicLong, subclasses included (AtomicMethods.kt:108-110, 482-491, 788), and trackAtomicMethodMemoryAccess reads a CAS's arguments by position as (expected, new) = (params[0], params[1]) (MemoryTracker.kt:105-109). So compareAndSet(encoded, hi, lo) becomes CAS(encoded -> hi): for ConcurrentPool.java:541 it writes 0 instead of encode(0, 1), the entry stays idle, and the next acquire() spins forever in Holder.acquired().",
+    "evidence": "tests/ToolGapAtomicSubclassCasTest.kt (no library code: class PackedLong : AtomicLong(0L) with compareAndSet(expect: Long, hi: Int, lo: Int)): sc and jmm FAIL with cas(): true, get(): 0 | cas(): true || get(): 0 and 'Write Volatile PackedLong#2.value write=0 compareAndSet(0, 0)'; classic PASS (verify-logs/ToolGapAtomicSubclassCasTest.{sc,jmm,classic}.log). In Jetty: AtomicBiInteger#10.value write=0 compareAndSet(0, 0) at ConcurrentPool.java:541 (verify-logs/FindingConcurrentPoolAcquireSkipsTest.sc.log, out/logs/ConcurrentPoolTest.v1.jmm.log).",
+    "contract": "n/a",
+    "upstream": "same root cause as L22 of LINCHECK-OPEN-DEFECTS.md (name-only match in getAtomicMethodDescriptor; L22 lists the other atomic classes and other signatures as an untested hypothesis, which this confirms for AtomicLong.compareAndSet); present in lincheck-src 64b0c39d",
+    "repro": [
+      {"class": "ToolGapAtomicSubclassCasTest", "method": "sc", "expect": "FAIL"},
+      {"class": "ToolGapAtomicSubclassCasTest", "method": "jmm", "expect": "FAIL"},
+      {"class": "ToolGapAtomicSubclassCasTest", "method": "classic", "expect": "PASS"}
+    ],
+    "tests": ["ToolGapAtomicSubclassCasTest.kt"],
+    "logs": ["verify-logs/ToolGapAtomicSubclassCasTest.sc.log", "verify-logs/ToolGapAtomicSubclassCasTest.jmm.log", "verify-logs/ToolGapAtomicSubclassCasTest.classic.log", "verify-logs/FindingConcurrentPoolAcquireSkipsTest.sc.log", "ConcurrentPoolTest.v1.jmm.log"],
+    "litmus": [],
+    "jcstress": [],
+    "jdk": 17,
+    "jvm_args": null,
+    "lincheck_issues": ["L22"],
+    "notes": "Not a new defect: L22's 'Seen in' should add jetty and its symptom list a CAS overload that writes the wrong value (hang). The call is an ATOMIC section (ShadowStack.kt:122-123), so the subclass body is not analysed; the result is replaced by the modelled one (ManagedStrategy.kt:1823-1830, 1844-1845). By the same lookup AtomicBiInteger.compareAndSet(int, int, int, int) and set(int, int) are misread too (code reading, not run). Consequence: ConcurrentPool and anything built on AtomicBiInteger cannot be checked with sc/jmm."
+  }
+]}

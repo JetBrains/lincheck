@@ -1,0 +1,115 @@
+{
+  "finding": "F2",
+  "caption": "SizeAwareMetric with limit 1 and lower mark 1 (message-count limit off), size 0; one thread adds 1 while another removes 1.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "adder"
+    },
+    {
+      "id": "T2",
+      "name": "remover"
+    }
+  ],
+  "state": [
+    {
+      "key": "size",
+      "label": "size",
+      "kind": "value"
+    },
+    {
+      "key": "flag",
+      "label": "flag",
+      "kind": "value"
+    },
+    {
+      "key": "t1size",
+      "label": "T1's currentSize",
+      "kind": "value"
+    },
+    {
+      "key": "t2size",
+      "label": "T2's currentSize",
+      "kind": "value"
+    },
+    {
+      "key": "calls",
+      "label": "callbacks run",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "size": 0,
+    "flag": "NOT_USED",
+    "t1size": "—",
+    "t2size": "—",
+    "calls": "none"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "addSize(1)",
+      "action": "moves the flag from NOT_USED to FREE and adds 1 to the size with addAndGet",
+      "src": "SizeAwareMetric.java:162, 172",
+      "set": {
+        "flag": "FREE",
+        "size": 1,
+        "t1size": 1
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "addSize(1)",
+      "action": "calls checkOver: its value 1 reaches the limit 1; paused before the CAS of the flag",
+      "src": "SizeAwareMetric.java:184, 240, 252"
+    },
+    {
+      "thread": "T2",
+      "op": "addSize(-1)",
+      "action": "the flag is already FREE; subtracts 1 with addAndGet",
+      "src": "SizeAwareMetric.java:162, 172",
+      "set": {
+        "size": 0,
+        "t2size": 0
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "addSize(-1)",
+      "action": "calls checkUnder: 0 is below the lower mark, but the CAS from OVER_SIZE fails because the flag is FREE, so under() is not called",
+      "src": "SizeAwareMetric.java:186, 236, 204",
+      "reads": "flag → FREE",
+      "result": "0"
+    },
+    {
+      "thread": "T1",
+      "op": "addSize(1)",
+      "action": "resumes with its old value 1: CAS FREE → PENDING_OVER_SIZE succeeds and over() runs",
+      "src": "SizeAwareMetric.java:252, 255",
+      "set": {
+        "flag": "PENDING_OVER_SIZE",
+        "calls": "over()"
+      },
+      "mark": "stale"
+    },
+    {
+      "thread": "T1",
+      "op": "addSize(1)",
+      "action": "sets the flag to OVER_SIZE; nobody checks the size again",
+      "src": "SizeAwareMetric.java:257",
+      "set": {
+        "flag": "OVER_SIZE"
+      },
+      "result": "1"
+    },
+    {
+      "thread": "after",
+      "op": "isOver(); getSize()",
+      "action": "the flag says over, the size says 0",
+      "src": "SizeAwareMetric.java:80, 92",
+      "mark": "bad",
+      "result": "true; 0"
+    }
+  ],
+  "outcome": "After addSize(1) and addSize(-1) the size is 0 but isOver() is true, and over() ran without a matching under(). Run one after the other in either order, the two calls leave the metric free; here the adder set OVER_SIZE from a size it had read before the remover's update, and the remover's under-check had already given up."
+}

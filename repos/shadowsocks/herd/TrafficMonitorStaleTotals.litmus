@@ -1,0 +1,13 @@
+AArch64 TrafficMonitorStaleTotals
+"shadowsocks TrafficMonitor: the listener thread stores current.txTotal, then dirty (plain stores, no allocation between, TrafficMonitor.kt:48-49); the service loads dirty, branches on it, then loads current.txTotal (plain loads, lines 70-71)"
+{
+tx=0; dirty=0;
+0:X1=tx; 0:X2=dirty; 0:X5=5; 0:X6=1;
+1:X1=tx; 1:X2=dirty;
+}
+ P0           | P1           ;
+ STR W5,[X1]  | LDR W4,[X2]  ;
+ STR W6,[X2]  | CBZ W4,Lend  ;
+              | LDR W3,[X1]  ;
+              | Lend:        ;
+exists (1:X4=1 /\ 1:X3=0)

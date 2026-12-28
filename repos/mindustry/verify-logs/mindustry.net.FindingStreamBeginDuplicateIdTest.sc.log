@@ -1,0 +1,344 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+== outcomes under SC
+exhausted=true completed=3
+values={distinct ids=2, same id=1}
+exceptions={}
+
+#Total invocations   = 3         
+    #consistent      = 3    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 54.00
+#Events per event struct (avg) = 58.33
+#Events in exec graph    (max) = 54
+#Events in event struct  (max) = 65
+#Events ratio (struct / graph) = 1.080
+== first execution with a duplicate id under SC
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+exhausted=false completed=3
+values={distinct ids=2}
+exceptions={java.lang.IllegalStateException: two concurrent streams got the same id=1}
+failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: two concurrent streams got the same id
+	at mindustry.net.FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(FindingStreamBeginDuplicateIdTest.kt:33)
+	at mindustry.net.FindingStreamBeginDuplicateIdTest.exploreAll$lambda$2(FindingStreamBeginDuplicateIdTest.kt:45)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                          Main Thread                                           |              Thread 1              |              Thread 2              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): "same id"                               |                                    |                                    |
+|   a.element = -1                                                                               |                                    |                                    |
+|   b.element = -2                                                                               |                                    |                                    |
+|   thread(block = Lambda#1): Thread#1                                                           |                                    |                                    |
+|   thread(block = Lambda#2): Thread#2                                                           |                                    |                                    |
+|     switch                                                                                     |                                    |                                    |
+|                                                                                                | run()                              |                                    |
+|                                                                                                |   switch                           |                                    |
+|     switch                                                                                     |                                    |                                    |
+|                                                                                                |   Thread#1.$block ➜ Lambda#1       |                                    |
+|                                                                                                |   $block.invoke()                  |                                    |
+|                                                                                                |     switch                         |                                    |
+|     Thread#2.start()                                                                           |                                    |                                    |
+|       switch                                                                                   |                                    |                                    |
+|                                                                                                |     switch                         |                                    |
+|   Thread#1.join()                                                                              |                                    |                                    |
+|     switch (reason: waiting for Thread 1 to finish)                                            |                                    |                                    |
+|                                                                                                |     Packets$StreamBegin.lastid ➜ 2 |                                    |
+|                                                                                                |     switch                         |                                    |
+|                                                                                                |                                    | run()                              |
+|                                                                                                |                                    |   Thread#2.$block ➜ Lambda#2       |
+|                                                                                                |                                    |   $block.invoke()                  |
+|                                                                                                |                                    |     Packets$StreamBegin.lastid ➜ 2 |
+|                                                                                                |                                    |     switch                         |
+|                                                                                                |     Packets$StreamBegin.lastid = 3 |                                    |
+|                                                                                                |     id = 2                         |                                    |
+|                                                                                                |     StreamBegin#1.id ➜ 2           |                                    |
+|                                                                                                |     a = 2                          |                                    |
+|                                                                                                |     Unit.INSTANCE ➜ Unit           |                                    |
+|   Thread#2.join()                                                                              |                                    |                                    |
+|     switch (reason: waiting for Thread 2 to finish)                                            |                                    |                                    |
+|                                                                                                |                                    |     Packets$StreamBegin.lastid = 3 |
+|                                                                                                |                                    |     id = 2                         |
+|                                                                                                |                                    |     StreamBegin#2.id ➜ 2           |
+|                                                                                                |                                    |     b = 2                          |
+|                                                                                                |                                    |     Unit.INSTANCE ➜ Unit           |
+|   a.element ➜ 2                                                                                |                                    |                                    |
+|   b.element ➜ 2                                                                                |                                    |                                    |
+| FindingStreamBeginDuplicateIdTestKt.requireDistinctIds("same id"): threw IllegalStateException |                                    |                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                          Main Thread                                                                                          |                                                             Thread 1                                                              |                                                             Thread 2                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): "same id" at FindingStreamBeginDuplicateIdTest.<unknown method>(FindingStreamBeginDuplicateIdTest.kt:45)                               |                                                                                                                                   |                                                                                                                                   |
+|   a.element = -1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:23)                                                                              |                                                                                                                                   |                                                                                                                                   |
+|   b.element = -2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:24)                                                                              |                                                                                                                                   |                                                                                                                                   |
+|   thread(block = Lambda#1): Thread#1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:25)                                                          |                                                                                                                                   |                                                                                                                                   |
+|     Thread#1.start() at ThreadsKt.<unknown method>(Thread.kt:42)                                                                                                                              |                                                                                                                                   |                                                                                                                                   |
+|   thread(block = Lambda#2): Thread#2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:26)                                                          |                                                                                                                                   |                                                                                                                                   |
+|     switch                                                                                                                                                                                    |                                                                                                                                   |                                                                                                                                   |
+|                                                                                                                                                                                               | run()                                                                                                                             |                                                                                                                                   |
+|                                                                                                                                                                                               |   switch                                                                                                                          |                                                                                                                                   |
+|     switch                                                                                                                                                                                    |                                                                                                                                   |                                                                                                                                   |
+|                                                                                                                                                                                               |   Thread#1.$block ➜ Lambda#1 at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                       |                                                                                                                                   |
+|                                                                                                                                                                                               |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                                  |                                                                                                                                   |
+|                                                                                                                                                                                               |     switch                                                                                                                        |                                                                                                                                   |
+|     Thread#2.start() at ThreadsKt.<unknown method>(Thread.kt:42)                                                                                                                              |                                                                                                                                   |                                                                                                                                   |
+|       switch                                                                                                                                                                                  |                                                                                                                                   |                                                                                                                                   |
+|                                                                                                                                                                                               |     switch                                                                                                                        |                                                                                                                                   |
+|   Thread#1.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:27)                                                                             |                                                                                                                                   |                                                                                                                                   |
+|     switch (reason: waiting for Thread 1 to finish)                                                                                                                                           |                                                                                                                                   |                                                                                                                                   |
+|                                                                                                                                                                                               |     Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.<init>(Packets.java:94)                                                 |                                                                                                                                   |
+|                                                                                                                                                                                               |     switch                                                                                                                        |                                                                                                                                   |
+|                                                                                                                                                                                               |                                                                                                                                   | run()                                                                                                                             |
+|                                                                                                                                                                                               |                                                                                                                                   |   Thread#2.$block ➜ Lambda#2 at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                       |
+|                                                                                                                                                                                               |                                                                                                                                   |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)                                                                  |
+|                                                                                                                                                                                               |                                                                                                                                   |     Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.<init>(Packets.java:94)                                                 |
+|                                                                                                                                                                                               |                                                                                                                                   |     switch                                                                                                                        |
+|                                                                                                                                                                                               |     Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.<init>(Packets.java:94)                                                 |                                                                                                                                   |
+|                                                                                                                                                                                               |     id = 2 at Packets.StreamBegin.<init>(Packets.java:94)                                                                         |                                                                                                                                   |
+|                                                                                                                                                                                               |     StreamBegin#1.id ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25) |                                                                                                                                   |
+|                                                                                                                                                                                               |     a = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)                |                                                                                                                                   |
+|                                                                                                                                                                                               |     Unit.INSTANCE ➜ Unit at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25) |                                                                                                                                   |
+|   Thread#2.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:28)                                                                             |                                                                                                                                   |                                                                                                                                   |
+|     switch (reason: waiting for Thread 2 to finish)                                                                                                                                           |                                                                                                                                   |                                                                                                                                   |
+|                                                                                                                                                                                               |                                                                                                                                   |     Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.<init>(Packets.java:94)                                                 |
+|                                                                                                                                                                                               |                                                                                                                                   |     id = 2 at Packets.StreamBegin.<init>(Packets.java:94)                                                                         |
+|                                                                                                                                                                                               |                                                                                                                                   |     StreamBegin#2.id ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26) |
+|                                                                                                                                                                                               |                                                                                                                                   |     b = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)                |
+|                                                                                                                                                                                               |                                                                                                                                   |     Unit.INSTANCE ➜ Unit at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26) |
+|   a.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)                                                                               |                                                                                                                                   |                                                                                                                                   |
+|   b.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)                                                                               |                                                                                                                                   |                                                                                                                                   |
+| FindingStreamBeginDuplicateIdTestKt.requireDistinctIds("same id"): threw IllegalStateException at FindingStreamBeginDuplicateIdTest.<unknown method>(FindingStreamBeginDuplicateIdTest.kt:45) |                                                                                                                                   |                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc IntRef#1
+    hb: T-1:0
+  T0:3: Write Plain (as Volatile) IntRef#1.Ref$IntRef.element write=-1 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:23)
+    hb: T-1:0
+  T0:4: Alloc IntRef#2
+    hb: T-1:0
+  T0:5: Write Plain (as Volatile) IntRef#2.Ref$IntRef.element write=-2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:24)
+    hb: T-1:0
+  T0:6: Alloc FindingStreamBeginDuplicateIdTestKt$$Lambda#3
+    hb: T-1:0
+  T0:7: Alloc #4
+    hb: T-1:0
+  T0:8: Write Plain (as Volatile) #4.ThreadsKt$thread$thread$1.$block final write=FindingStreamBeginDuplicateIdTestKt$$Lambda#3 at kotlin/concurrent/ThreadsKt$thread$thread$1.<init>(Thread.kt:0)
+    hb: T-1:0
+  T0:9: ThreadFork [1]
+    hb: T-1:0
+  T0:10: Alloc FindingStreamBeginDuplicateIdTestKt$$Lambda#5
+    hb: T-1:0
+  T0:11: Alloc #6
+    hb: T-1:0
+  T0:12: Write Plain (as Volatile) #6.ThreadsKt$thread$thread$1.$block final write=FindingStreamBeginDuplicateIdTestKt$$Lambda#5 at kotlin/concurrent/ThreadsKt$thread$thread$1.<init>(Thread.kt:0)
+    hb: T-1:0
+  T0:13: ThreadFork [2]
+    hb: T-1:0
+  T0:14: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:15: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:16: ThreadJoin^req [2]
+    hb: T-1:0, T1:14
+  T0:17: ThreadJoin^rsp []
+    senders: T2:14
+    hb: T-1:0, T1:14, T2:14
+  T0:18: Read^req Plain (as Volatile) IntRef#1.Ref$IntRef.element at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    hb: T-1:0, T1:14, T2:14
+  T0:19: Read^rsp Plain (as Volatile) IntRef#1.Ref$IntRef.element read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    rf: T1:11
+    hb: T-1:0, T1:14, T2:14
+  T0:20: Read^req Plain (as Volatile) IntRef#2.Ref$IntRef.element at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    hb: T-1:0, T1:14, T2:14
+  T0:21: Read^rsp Plain (as Volatile) IntRef#2.Ref$IntRef.element read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    rf: T2:11
+    hb: T-1:0, T1:14, T2:14
+  T0:22: Alloc String#7("two concurrent streams got the same id")
+    hb: T-1:0, T1:14, T2:14
+  T0:23: Alloc IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:24: Write Plain (as Volatile) IllegalStateException#8.Throwable.cause write=IllegalStateException#8 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:14, T2:14
+  T0:25: Read^req Plain (as Volatile) Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:14, T2:14
+  T0:26: Read^rsp Plain (as Volatile) Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#9 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:27: Write Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace write=StackTraceElement[]#9 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:14, T2:14
+  T0:28: Read^req Plain (as Volatile) Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:14, T2:14
+  T0:29: Read^rsp Plain (as Volatile) Throwable.SUPPRESSED_SENTINEL final read=EmptyList#10 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:30: Write Plain (as Volatile) IllegalStateException#8.Throwable.suppressedExceptions write=EmptyList#10 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:14, T2:14
+  T0:31: Lock^req IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:32: Lock^rsp IllegalStateException#8
+    senders: T0:23
+    hb: T-1:0, T1:14, T2:14
+  T0:33: Read^req Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:14, T2:14
+  T0:34: Read^rsp Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace read=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:27
+    hb: T-1:0, T1:14, T2:14
+  T0:35: Read^req Plain (as Volatile) Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:14, T2:14
+  T0:36: Read^rsp Plain (as Volatile) Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:37: Write Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace write=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:14, T2:14
+  T0:38: Unlock IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:39: Write Plain (as Volatile) IllegalStateException#8.Throwable.detailMessage write=String#7("two concurrent streams got the same id") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:14, T2:14
+  T0:40: ThreadFinish [0]
+    hb: T-1:0, T1:14, T2:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:9
+    hb: T-1:0, T0:9
+  T1:2: Read^req Plain (as Volatile) #4.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:9
+  T1:3: Read^rsp Plain (as Volatile) #4.ThreadsKt$thread$thread$1.$block final read=FindingStreamBeginDuplicateIdTestKt$$Lambda#3 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:8
+    hb: T-1:0, T0:9
+  T1:4: Alloc StreamBegin#11
+    hb: T-1:0, T0:9
+  T1:5: Read^req Plain (as Volatile) Packets$StreamBegin.lastid at mindustry/net/Packets$StreamBegin.<init>(Packets.java:94)
+    hb: T-1:0, T0:9
+  T1:6: Read^rsp Plain (as Volatile) Packets$StreamBegin.lastid read=2 at mindustry/net/Packets$StreamBegin.<init>(Packets.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:9
+  T1:7: Write Plain (as Volatile) Packets$StreamBegin.lastid write=3 at mindustry/net/Packets$StreamBegin.<init>(Packets.java:94)
+    hb: T-1:0, T0:9
+  T1:8: Write Plain (as Volatile) StreamBegin#11.Packets$StreamBegin.id write=2 at mindustry/net/Packets$StreamBegin.<init>(Packets.java:94)
+    hb: T-1:0, T0:9
+  T1:9: Read^req Plain (as Volatile) StreamBegin#11.Packets$StreamBegin.id at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:9
+  T1:10: Read^rsp Plain (as Volatile) StreamBegin#11.Packets$StreamBegin.id read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    rf: T1:8
+    hb: T-1:0, T0:9
+  T1:11: Write Plain (as Volatile) IntRef#1.Ref$IntRef.element write=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:9
+  T1:12: Read^req Plain (as Volatile) Unit.INSTANCE final at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:9
+  T1:13: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#12 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    rf: T-1:0
+    hb: T-1:0, T0:9
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:9
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:13
+    hb: T-1:0, T0:13
+  T2:2: Read^req Plain (as Volatile) #6.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:13
+  T2:3: Read^rsp Plain (as Volatile) #6.ThreadsKt$thread$thread$1.$block final read=FindingStreamBeginDuplicateIdTestKt$$Lambda#5 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:12
+    hb: T-1:0, T0:13
+  T2:4: Alloc StreamBegin#13
+    hb: T-1:0, T0:13
+  T2:5: Read^req Plain (as Volatile) Packets$StreamBegin.lastid at mindustry/net/Packets$StreamBegin.<init>(Packets.java:94)
+    hb: T-1:0, T0:13
+  T2:6: Read^rsp Plain (as Volatile) Packets$StreamBegin.lastid read=2 at mindustry/net/Packets$StreamBegin.<init>(Packets.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T2:7: Write Plain (as Volatile) Packets$StreamBegin.lastid write=3 at mindustry/net/Packets$StreamBegin.<init>(Packets.java:94)
+    hb: T-1:0, T0:13
+  T2:8: Write Plain (as Volatile) StreamBegin#13.Packets$StreamBegin.id write=2 at mindustry/net/Packets$StreamBegin.<init>(Packets.java:94)
+    hb: T-1:0, T0:13
+  T2:9: Read^req Plain (as Volatile) StreamBegin#13.Packets$StreamBegin.id at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:13
+  T2:10: Read^rsp Plain (as Volatile) StreamBegin#13.Packets$StreamBegin.id read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    rf: T2:8
+    hb: T-1:0, T0:13
+  T2:11: Write Plain (as Volatile) IntRef#2.Ref$IntRef.element write=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:13
+  T2:12: Read^req Plain (as Volatile) Unit.INSTANCE final at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:13
+  T2:13: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#12 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T2:14: ThreadFinish [2]
+    hb: T-1:0, T0:13
+Coherence (adjacent atomic writes, including initialization):
+  #4.ThreadsKt$thread$thread$1.$block: T0:7 -> T0:8
+  #6.ThreadsKt$thread$thread$1.$block: T0:11 -> T0:12
+  IllegalStateException#8.Throwable.cause: T0:23 -> T0:24
+  IllegalStateException#8.Throwable.detailMessage: T0:23 -> T0:39
+  IllegalStateException#8.Throwable.stackTrace: T0:23 -> T0:27 -> T0:37
+  IllegalStateException#8.Throwable.suppressedExceptions: T0:23 -> T0:30
+  IntRef#1.Ref$IntRef.element: T0:2 -> T0:3 -> T1:11
+  IntRef#2.Ref$IntRef.element: T0:4 -> T0:5 -> T2:11
+  Packets$StreamBegin.lastid: T-1:0 -> T1:7 -> T2:7
+  StreamBegin#11.Packets$StreamBegin.id: T1:4 -> T1:8
+  StreamBegin#13.Packets$StreamBegin.id: T2:4 -> T2:8
+  Unit.INSTANCE: T-1:0
+
+
+---- FAILURE: sc(mindustry.net.FindingStreamBeginDuplicateIdTest)
+java.lang.IllegalStateException: outcomes outside the specification under SC: [distinct ids, same id]
+	at mindustry.net.FindingStreamBeginDuplicateIdTest.exploreAll(Unknown Source)
+	at mindustry.net.FindingStreamBeginDuplicateIdTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=mindustry.net.FindingStreamBeginDuplicateIdTest method=sc status=FAIL millis=16669

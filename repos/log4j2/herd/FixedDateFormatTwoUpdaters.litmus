@@ -1,0 +1,16 @@
+AArch64 FixedDateFormatTwoUpdaters
+"Hypothesis, not a Lincheck candidate: two threads update FixedDateFormat's cache for the same new day. P0 updated first (STR cachedDate, STLR midnightToday, STLR = monitor exit) and then formats (LDAR midnightToday line 558, LDR cachedDate line 652, address-dependent LDR of a char of the array). P1 entered the monitor after P0 left it (LDAR), fills a fresh char[] in String.toCharArray (STR, after the allocation barrier), stores it to cachedDate (STR, line 604) and writes midnightToday (STLR, line 565). c = 2 stands for P1's array."
+{
+d=0; c=0; m=0; l=0;
+0:X1=c; 0:X2=m; 0:X3=l; 0:X4=d; 0:X5=1;
+1:X1=c; 1:X2=m; 1:X3=l; 1:X4=d; 1:X5=1; 1:X6=2;
+}
+ P0                   | P1             ;
+ STR W5,[X1]          | LDAR W7,[X3]   ;
+ STLR W5,[X2]         | DMB ISHST      ;
+ STLR W5,[X3]         | STR W5,[X4]    ;
+ LDAR W6,[X2]         | STR W6,[X1]    ;
+ LDR W7,[X1]          | STLR W6,[X2]   ;
+ EOR W8,W7,W7         |                ;
+ LDR W9,[X4,W8,SXTW]  |                ;
+exists (1:X7=1 /\ 0:X6=1 /\ 0:X7=2 /\ 0:X9=0)

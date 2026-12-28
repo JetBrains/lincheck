@@ -1,0 +1,307 @@
+HUNT_JVM handoff: 100 real-thread runs of each variant returned 1; waitOnce outcomes {untimed 0,1=82, timed 0,1=81, timed 1,1=19, untimed 1,1=18}; timedJoin isAlive in 0 of 20
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== classic handoff, untimed wait (control) (200 invocations, 8162 ms): PASS
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== classic handoff, timed wait (200 invocations, 3197 ms): FAIL
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Concurrent test has hung =
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                   Main Thread                   |                                                Thread 1                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| $body.invoke()                                  |                                                                                                         |
+|   ToolGapTimedWaitTestKt.timedWaitHandoff(true) |                                                                                                         |
+|     Object.<init>(): Object#1                   |                                                                                                         |
+|     ReadyFlag.<init>(): ReadyFlag#1             |                                                                                                         |
+|     Thread.<init>(Lambda#1): Thread#1           |                                                                                                         |
+|     Thread#1.start()                            |                                                                                                         |
+|     switch                                      |                                                                                                         |
+|                                                 | run()                                                                                                   |
+|                                                 |   MONITORENTER                                                                                          |
+|                                                 |   loop(5001 iterations) at ToolGapTimedWaitTestKt.timedWaitHandoff$lambda$1(ToolGapTimedWaitTest.kt:24) |
+|                                                 |     <iterations 1-9>                                                                                    |
+|                                                 |     <iteration 10>                                                                                      |
+|                                                 |       switch (reason: active lock detected)                                                             |
+|     MONITORENTER                                |                                                                                                         |
+|     switch (reason: lock is already acquired)   |                                                                                                         |
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== classic waitOnce, untimed wait (control): looking for 0,1 (200 invocations, 2738 ms): FAIL
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Concurrent test failed =
+
+java.lang.IllegalStateException: Check failed.
+	at ToolGapTimedWaitMonitorTest.all$lambda$5(ToolGapTimedWaitMonitorTest.kt:78)
+	at ToolGapTimedWaitMonitorTest.classicCheck$lambda$0(ToolGapTimedWaitMonitorTest.kt:60)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                               Main Thread                                |                                                  Thread 1                                                  |    Thread 2    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| $body.invoke(): threw IllegalStateException                              |                                                                                                            |                |
+|   ToolGapTimedWaitMonitorTestKt.waitOnce(false): "0,1"                   |                                                                                                            |                |
+|     Object.<init>(): Object#1                                            |                                                                                                            |                |
+|     WaitOnceBox.<init>(): WaitOnceBox#1                                  |                                                                                                            |                |
+|     Ref.IntRef.<init>(): IntRef#1                                        |                                                                                                            |                |
+|     Ref.IntRef.<init>(): IntRef#2                                        |                                                                                                            |                |
+|     Thread.<init>(Lambda#1): Thread#1                                    |                                                                                                            |                |
+|     Thread.<init>(Lambda#2): Thread#2                                    |                                                                                                            |                |
+|     Thread#1.start()                                                     |                                                                                                            |                |
+|     Thread#2.start()                                                     |                                                                                                            |                |
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== classic waitOnce, timed wait: looking for 0,1 (200 invocations, 3552 ms): PASS
+[WARN] Failed to get object field offset for field arg$1
+== classic timedJoin: isAlive after join(500) (3 invocations, 1766 ms): FAIL
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Concurrent test failed =
+
+java.lang.IllegalStateException: Check failed.
+	at ToolGapTimedWaitMonitorTest.all$lambda$7(ToolGapTimedWaitMonitorTest.kt:80)
+	at ToolGapTimedWaitMonitorTest.classicCheck$lambda$0(ToolGapTimedWaitMonitorTest.kt:60)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| ------------------------------------------------------ |
+|                 Main Thread                 | Thread 1 |
+| ------------------------------------------------------ |
+| $body.invoke(): threw IllegalStateException |          |
+|                                             | run()    |
+| ------------------------------------------------------ |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Main Thread                                                                         | Thread 1 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| $body.invoke(): threw IllegalStateException at ToolGapTimedWaitMonitorTest.<unknown method>(ToolGapTimedWaitMonitorTest.kt:60)                              |          |
+|   ToolGapTimedWaitMonitorTestKt.timedJoin(): true at ToolGapTimedWaitMonitorTest.<unknown method>(ToolGapTimedWaitMonitorTest.kt:80)                        |          |
+== handoff, untimed wait (control) under SC: exhausted=true completed=2 values={1=2} failure=false
+== handoff, timed wait under SC: exhausted=false completed=1 values={1=1} failure=true
+= Concurrent test has hung =
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                  Main Thread                  |                                                Thread 1                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ToolGapTimedWaitTestKt.timedWaitHandoff(true) |                                                                                                        |
+|   Thread#1.start()                            |                                                                                                        |
+|   MONITORENTER                                |                                                                                                        |
+|   switch (reason: lock is already acquired)   |                                                                                                        |
+|                                               | run()                                                                                                  |
+|                                               |   MONITORENTER                                                                                         |
+|                                               |   loop(101 iterations) at ToolGapTimedWaitTestKt.timedWaitHandoff$lambda$1(ToolGapTimedWaitTest.kt:24) |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+All unfinished threads are in livelock due to non-terminating loops
+A loop or a recursion is taken as non-terminating when it exceeds the bounds of `loopDetection { loopBound; recursionBound }`; raise them if it terminates
+
+Detailed trace:
+== waitOnce, untimed wait (control) under SC: exhausted=true completed=2 values={0,1=1, 1,1=1} failure=false
+== waitOnce, timed wait under SC: exhausted=true completed=2 values={0,0=1, 1,1=1} failure=false
+== handoff, untimed wait (control) under JMM: exhausted=true completed=2 values={1=2} failure=false
+== handoff, timed wait under JMM: exhausted=false completed=1 values={1=1} failure=true
+= Concurrent test has hung =
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                  Main Thread                  |                                                Thread 1                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ToolGapTimedWaitTestKt.timedWaitHandoff(true) |                                                                                                        |
+|   Thread#1.start()                            |                                                                                                        |
+|   MONITORENTER                                |                                                                                                        |
+|   switch (reason: lock is already acquired)   |                                                                                                        |
+|                                               | run()                                                                                                  |
+|                                               |   MONITORENTER                                                                                         |
+|                                               |   loop(101 iterations) at ToolGapTimedWaitTestKt.timedWaitHandoff$lambda$1(ToolGapTimedWaitTest.kt:24) |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+All unfinished threads are in livelock due to non-terminating loops
+A loop or a recursion is taken as non-terminating when it exceeds the bounds of `loopDetection { loopBound; recursionBound }`; raise them if it terminates
+
+Detailed trace:
+== waitOnce, untimed wait (control) under JMM: exhausted=true completed=2 values={0,1=1, 1,1=1} failure=false
+== waitOnce, timed wait under JMM: exhausted=true completed=2 values={0,0=1, 1,1=1} failure=false
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addBarrierSynchronizedEvents(EventStructure.kt:1058)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:964)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:958)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1132)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadJoinEvent(EventStructure.kt:1396)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadJoin(EventStructureStrategy.kt:599)
+		at sun.nio.ch.lincheck.Injections.onThreadJoin(Injections.java:581)
+		at ToolGapTimedWaitMonitorTestKt.timedJoin(ToolGapTimedWaitMonitorTest.kt:52)
+		at ToolGapTimedWaitMonitorTest.all$lambda$12(ToolGapTimedWaitMonitorTest.kt:88)
+		at org.jetbrains.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:46)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addBarrierSynchronizedEvents(EventStructure.kt:1058)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:964)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:958)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1132)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadJoinEvent(EventStructure.kt:1396)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadJoin(EventStructureStrategy.kt:599)
+		at sun.nio.ch.lincheck.Injections.onThreadJoin(Injections.java:581)
+		at ToolGapTimedWaitMonitorTestKt.timedJoin(ToolGapTimedWaitMonitorTest.kt:52)
+		at ToolGapTimedWaitMonitorTest.all$lambda$12(ToolGapTimedWaitMonitorTest.kt:88)
+		at org.jetbrains.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:46)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+== timedJoin under SC: exhausted=true completed=2 values={false=1} failure=false
+   (678 ms)
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.inReplayPhase(EventStructure.kt:1883)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.shouldSwitch(EventStructureStrategy.kt:431)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.newSwitchPoint(ManagedStrategy.kt:448)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1320)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at java.base/java.util.regex.Matcher.match(Matcher.java:1755)
+		at java.base/java.util.regex.Matcher.matches(Matcher.java:712)
+		at kotlin.text.Regex.matches(Regex.kt:108)
+		at li.gkd.app.logging.FileLogWriter.managedFiles(FileLogWriter.kt:252)
+		at li.gkd.app.logging.FileLogWriter.writeBatch(FileLogWriter.kt:324)
+		at li.gkd.app.logging.FileLogWriter.drain(FileLogWriter.kt:222)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.inReplayPhase(EventStructure.kt:1883)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEventToCurrentExecution(EventStructure.kt:732)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1100)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent(EventStructure.kt:1529)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent$default(EventStructure.kt:1520)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.issueUnlock(EventStructureStrategy.kt:1120)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.releaseMonitor(EventStructureStrategy.kt:1076)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.unlock(ManagedStrategy.kt:1069)
+		at sun.nio.ch.lincheck.Injections.unlock(Injections.java:609)
+		at li.gkd.app.logging.FileLogWriter.drain(FileLogWriter.kt:222)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.inReplayPhase(EventStructure.kt:1883)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.shouldSwitch(EventStructureStrategy.kt:431)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.newSwitchPoint(ManagedStrategy.kt:448)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1320)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at li.gkd.app.logging.FileLogWriter.drain(FileLogWriter.kt:226)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.inReplayPhase(EventStructure.kt:1883)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.shouldSwitch(EventStructureStrategy.kt:431)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.newSwitchPoint(ManagedStrategy.kt:448)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1320)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:698)
+		at li.gkd.app.logging.FileLogWriter.drain(FileLogWriter.kt:240)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.inReplayPhase(EventStructure.kt:1883)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEventToCurrentExecution(EventStructure.kt:732)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1100)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at java.base/java.lang.Thread.run(Thread.java:842)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.inReplayPhase(EventStructure.kt:1883)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEventToCurrentExecution(EventStructure.kt:732)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1100)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+		at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+		at java.base/java.lang.Thread.run(Thread.java:842)
+	
+Uncaught in gkd-log-writer: java.lang.IllegalStateException: Check failed.
+java.lang.IllegalStateException: Check failed.
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.inReplayPhase(EventStructure.kt:1883)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEventToCurrentExecution(EventStructure.kt:732)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1100)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunException(ManagedStrategy.kt:745)
+	at sun.nio.ch.lincheck.Injections.afterThreadRunException(Injections.java:570)
+	at java.base/java.lang.Thread.run(Thread.java:842)
+[+107659 ms] end of exploration: failure=TimeoutFailure | total=1 consistent=1 inconsistent=0 blocked=0 restarted=0 maxEvents=3556 avgEvents=3556
+#Total invocations   = 1         
+    #consistent      = 1    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 3556.00
+#Events per event struct (avg) = 3572.00
+#Events in exec graph    (max) = 3556
+#Events in event struct  (max) = 3572
+#Events ratio (struct / graph) = 1.004
+== thread dump of the timed-out invocation (dropped by the report):
+Thread Lincheck-FunctionLambdaBlock-0 (WAITING):
+	at java.base@17.0.21.1/jdk.internal.misc.Unsafe.park(Native Method)
+	at java.base@17.0.21.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	at app//org.jetbrains.lincheck.strategy.managed.ManagedThreadScheduler.awaitTurn(ManagedThreadScheduler.kt:130)
+	at app//org.jetbrains.lincheck.strategy.managed.ManagedStrategy.switchCurrentThread(ManagedStrategy.kt:503)
+	at app//org.jetbrains.lincheck.strategy.managed.ManagedStrategy.wait(ManagedStrategy.kt:1235)
+	at sun.nio.ch.lincheck.Injections.wait(Injections.java:662)
+	at app//LogDirectory.awaitStopped(Support.kt:48)
+	at app//SupportKt.program(Support.kt:180)
+	at app//SupportKt.program$default(Support.kt:147)
+	at app//ToolGapDrainTimeoutTest.probe$lambda$1(ToolGapDrainTimeoutTest.kt:36)
+	at app//ToolGapDrainTimeoutTest$$Lambda$280/0x00007ddc0824cc78.invoke(Unknown Source)
+	at app//org.jetbrains.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:46)
+	at app//org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+	at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$109/0x00007ddc081c6bf0.run(Unknown Source)
+	at java.base@17.0.21.1/java.lang.Thread.run(Unknown Source)
+HUNT_RESULT class=ToolGapDrainTimeoutTest method=timedWaitThenJmm status=PASS millis=143041

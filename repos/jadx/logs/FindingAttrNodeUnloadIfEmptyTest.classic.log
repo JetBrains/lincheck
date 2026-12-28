@@ -1,0 +1,243 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| add(2)    |          |
+| -------------------- |
+| remove(2) | add(3)   |
+| -------------------- |
+| has(3)    |          |
+| -------------------- |
+
+---- FAILURE: classic(FindingAttrNodeUnloadIfEmptyTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------ |
+|    Thread 1     |   Thread 2   |
+| ------------------------------ |
+| add(2): void    |              |
+| ------------------------------ |
+| remove(2): void | add(3): void |
+| ------------------------------ |
+| has(3): false   |              |
+| ------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| -------------------------------------------------------------------- |
+|   Thread 1    |                       Thread 2                       |
+| -------------------------------------------------------------------- |
+| add(2)        |                                                      |
+| -------------------------------------------------------------------- |
+|               | add(3)                                               |
+|               |   type(3): IJadxAttrType$1                           |
+|               |   TestAttr.<init>(IJadxAttrType$1): TestAttr#2       |
+|               |   node.addAttr(TestAttr#2)                           |
+|               |     initStorage(): AttributeStorage#1                |
+|               |     storage.add(TestAttr#2)                          |
+|               |       writeAttributes(Lambda#2)                      |
+|               |         switch                                       |
+| remove(2)     |                                                      |
+|               |         MONITORENTER                                 |
+|               |         attributes ➜ EmptyMap#1                      |
+|               |         IdentityHashMap.<init>(2): IdentityHashMap#2 |
+|               |         attributes = IdentityHashMap#2               |
+|               |         attributes ➜ IdentityHashMap#2               |
+|               |         mapConsumer.accept(IdentityHashMap#2)        |
+|               |         attributes ➜ IdentityHashMap#2               |
+|               |         attributes.isEmpty(): false                  |
+|               |         MONITOREXIT                                  |
+|               |   result: void                                       |
+| -------------------------------------------------------------------- |
+| has(3): false |                                                      |
+| -------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                            Thread 1                                                            |                                                            Thread 2                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(2)                                                                                                                         |                                                                                                                                |
+|   type(2): IJadxAttrType$1 at FindingAttrNodeUnloadIfEmptyTest.add(FindingAttrNodeUnloadIfEmptyTest.kt:19)                     |                                                                                                                                |
+|   TestAttr.<init>(IJadxAttrType$1): TestAttr#1 at FindingAttrNodeUnloadIfEmptyTest.add(FindingAttrNodeUnloadIfEmptyTest.kt:19) |                                                                                                                                |
+|     Object.<init>(): TestAttr#1 at TestAttr.<init>(Support.kt:29)                                                              |                                                                                                                                |
+|   node.addAttr(TestAttr#1) at FindingAttrNodeUnloadIfEmptyTest.add(FindingAttrNodeUnloadIfEmptyTest.kt:19)                     |                                                                                                                                |
+|     initStorage(): AttributeStorage#1 at AttrNode.addAttr(AttrNode.java:29)                                                    |                                                                                                                                |
+|       storage ➜ EmptyAttrStorage#1 at AttrNode.initStorage(AttrNode.java:82)                                                   |                                                                                                                                |
+|       AttributeStorage.<init>(): AttributeStorage#1 at AttrNode.initStorage(AttrNode.java:84)                                  |                                                                                                                                |
+|         Object.<init>(): AttributeStorage#1 at AttributeStorage.<init>(AttributeStorage.java:47)                               |                                                                                                                                |
+|         EnumSet.noneOf(AFlag.class): RegularEnumSet#1 at AttributeStorage.<init>(AttributeStorage.java:48)                     |                                                                                                                                |
+|           EnumSet.getUniverse(AFlag.class): Array<AFlag>#1 at EnumSet.noneOf(EnumSet.java:111)                                 |                                                                                                                                |
+|             SharedSecrets.getJavaLangAccess(): System$2 at EnumSet.getUniverse(EnumSet.java:407)                               |                                                                                                                                |
+|             System$2.getEnumConstantsShared(AFlag.class): Array<AFlag>#1 at EnumSet.getUniverse(EnumSet.java:408)              |                                                                                                                                |
+|           RegularEnumSet.<init>(AFlag.class, Array<AFlag>#1): RegularEnumSet#1 at EnumSet.noneOf(EnumSet.java:116)             |                                                                                                                                |
+|             EnumSet.<init>(AFlag.class, Array<AFlag>#1): RegularEnumSet#1 at RegularEnumSet.<init>(RegularEnumSet.java:46)     |                                                                                                                                |
+|               AbstractSet.<init>(): RegularEnumSet#1 at EnumSet.<init>(EnumSet.java:96)                                        |                                                                                                                                |
+|                 AbstractCollection.<init>(): RegularEnumSet#1 at AbstractSet.<init>(AbstractSet.java:63)                       |                                                                                                                                |
+|                   Object.<init>(): RegularEnumSet#1 at AbstractCollection.<init>(AbstractCollection.java:68)                   |                                                                                                                                |
+|       storage = AttributeStorage#1 at AttrNode.initStorage(AttrNode.java:85)                                                   |                                                                                                                                |
+|     storage.add(TestAttr#1) at AttrNode.addAttr(AttrNode.java:29)                                                              |                                                                                                                                |
+|       writeAttributes(Lambda#1) at AttributeStorage.add(AttributeStorage.java:57)                                              |                                                                                                                                |
+|         MONITORENTER at AttributeStorage.writeAttributes(AttributeStorage.java:142)                                            |                                                                                                                                |
+|         attributes ➜ EmptyMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:143)                                 |                                                                                                                                |
+|         IdentityHashMap.<init>(2): IdentityHashMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:144)            |                                                                                                                                |
+|           AbstractMap.<init>(): IdentityHashMap#1 at IdentityHashMap.<init>(IdentityHashMap.java:227)                          |                                                                                                                                |
+|             Object.<init>(): IdentityHashMap#1 at AbstractMap.<init>(AbstractMap.java:73)                                      |                                                                                                                                |
+|           IdentityHashMap.capacity(2): 4 at IdentityHashMap.<init>(IdentityHashMap.java:231)                                   |                                                                                                                                |
+|           init(4) at IdentityHashMap.<init>(IdentityHashMap.java:231)                                                          |                                                                                                                                |
+|         attributes = IdentityHashMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:144)                          |                                                                                                                                |
+|         attributes ➜ IdentityHashMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:146)                          |                                                                                                                                |
+|         mapConsumer.accept(IdentityHashMap#1) at AttributeStorage.writeAttributes(AttributeStorage.java:146)                   |                                                                                                                                |
+|           attr.getAttrType(): IJadxAttrType$1 at AttributeStorage.lambda$add$0(AttributeStorage.java:57)                       |                                                                                                                                |
+|           map.put(IJadxAttrType$1, TestAttr#1): null at AttributeStorage.lambda$add$0(AttributeStorage.java:57)                |                                                                                                                                |
+|             maskNull(IJadxAttrType$1): IJadxAttrType$1 at IdentityHashMap.put(IdentityHashMap.java:425)                        |                                                                                                                                |
+|             loop(1 iterations) at IdentityHashMap.put(IdentityHashMap.java:428)                                                |                                                                                                                                |
+|               <iteration 1> at IdentityHashMap.put(IdentityHashMap.java:428)                                                   |                                                                                                                                |
+|                 table ➜ Array<Object>#1 at IdentityHashMap.put(IdentityHashMap.java:428)                                       |                                                                                                                                |
+|                 hash(IJadxAttrType$1, 8): 0 at IdentityHashMap.put(IdentityHashMap.java:430)                                   |                                                                                                                                |
+|                 loop(1 iterations) at IdentityHashMap.put(IdentityHashMap.java:432)                                            |                                                                                                                                |
+|                   <iteration 1> at IdentityHashMap.put(IdentityHashMap.java:432)                                               |                                                                                                                                |
+|                     Array<Object>#1[0] ➜ null at IdentityHashMap.put(IdentityHashMap.java:432)                                 |                                                                                                                                |
+|                 size ➜ 0 at IdentityHashMap.put(IdentityHashMap.java:442)                                                      |                                                                                                                                |
+|             modCount ➜ 0 at IdentityHashMap.put(IdentityHashMap.java:448)                                                      |                                                                                                                                |
+|             modCount = 1 at IdentityHashMap.put(IdentityHashMap.java:448)                                                      |                                                                                                                                |
+|             Array<Object>#1[0] = IJadxAttrType$1 at IdentityHashMap.put(IdentityHashMap.java:449)                              |                                                                                                                                |
+|             Array<Object>#1[1] = TestAttr#1 at IdentityHashMap.put(IdentityHashMap.java:450)                                   |                                                                                                                                |
+|             size = 1 at IdentityHashMap.put(IdentityHashMap.java:451)                                                          |                                                                                                                                |
+|         attributes ➜ IdentityHashMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:147)                          |                                                                                                                                |
+|         attributes.isEmpty(): false at AttributeStorage.writeAttributes(AttributeStorage.java:147)                             |                                                                                                                                |
+|           size ➜ 1 at IdentityHashMap.isEmpty(IdentityHashMap.java:292)                                                        |                                                                                                                                |
+|         MONITOREXIT at AttributeStorage.writeAttributes(AttributeStorage.java:150)                                             |                                                                                                                                |
+|   result: void                                                                                                                 |                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                | add(3)                                                                                                                         |
+|                                                                                                                                |   type(3): IJadxAttrType$1 at FindingAttrNodeUnloadIfEmptyTest.add(FindingAttrNodeUnloadIfEmptyTest.kt:19)                     |
+|                                                                                                                                |   TestAttr.<init>(IJadxAttrType$1): TestAttr#2 at FindingAttrNodeUnloadIfEmptyTest.add(FindingAttrNodeUnloadIfEmptyTest.kt:19) |
+|                                                                                                                                |     Object.<init>(): TestAttr#2 at TestAttr.<init>(Support.kt:29)                                                              |
+|                                                                                                                                |   node.addAttr(TestAttr#2) at FindingAttrNodeUnloadIfEmptyTest.add(FindingAttrNodeUnloadIfEmptyTest.kt:19)                     |
+|                                                                                                                                |     initStorage(): AttributeStorage#1 at AttrNode.addAttr(AttrNode.java:29)                                                    |
+|                                                                                                                                |       storage ➜ AttributeStorage#1 at AttrNode.initStorage(AttrNode.java:82)                                                   |
+|                                                                                                                                |     storage.add(TestAttr#2) at AttrNode.addAttr(AttrNode.java:29)                                                              |
+|                                                                                                                                |       writeAttributes(Lambda#2) at AttributeStorage.add(AttributeStorage.java:57)                                              |
+|                                                                                                                                |         switch                                                                                                                 |
+| remove(2)                                                                                                                      |                                                                                                                                |
+|   type(2): IJadxAttrType$1 at FindingAttrNodeUnloadIfEmptyTest.remove(FindingAttrNodeUnloadIfEmptyTest.kt:20)                  |                                                                                                                                |
+|   node.remove(IJadxAttrType$1) at FindingAttrNodeUnloadIfEmptyTest.remove(FindingAttrNodeUnloadIfEmptyTest.kt:20)              |                                                                                                                                |
+|     storage ➜ AttributeStorage#1 at AttrNode.remove(AttrNode.java:129)                                                         |                                                                                                                                |
+|     storage.remove(IJadxAttrType$1) at AttrNode.remove(AttrNode.java:129)                                                      |                                                                                                                                |
+|       attributes ➜ IdentityHashMap#1 at AttributeStorage.remove(AttributeStorage.java:124)                                     |                                                                                                                                |
+|       attributes.isEmpty(): false at AttributeStorage.remove(AttributeStorage.java:124)                                        |                                                                                                                                |
+|         size ➜ 1 at IdentityHashMap.isEmpty(IdentityHashMap.java:292)                                                          |                                                                                                                                |
+|       writeAttributes(Lambda#3) at AttributeStorage.remove(AttributeStorage.java:125)                                          |                                                                                                                                |
+|         MONITORENTER at AttributeStorage.writeAttributes(AttributeStorage.java:142)                                            |                                                                                                                                |
+|         attributes ➜ IdentityHashMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:143)                          |                                                                                                                                |
+|         attributes ➜ IdentityHashMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:146)                          |                                                                                                                                |
+|         mapConsumer.accept(IdentityHashMap#1) at AttributeStorage.writeAttributes(AttributeStorage.java:146)                   |                                                                                                                                |
+|           map.remove(IJadxAttrType$1): TestAttr#1 at AttributeStorage.lambda$remove$4(AttributeStorage.java:125)               |                                                                                                                                |
+|             maskNull(IJadxAttrType$1): IJadxAttrType$1 at IdentityHashMap.remove(IdentityHashMap.java:524)                     |                                                                                                                                |
+|             table ➜ Array<Object>#1 at IdentityHashMap.remove(IdentityHashMap.java:525)                                        |                                                                                                                                |
+|             hash(IJadxAttrType$1, 8): 0 at IdentityHashMap.remove(IdentityHashMap.java:527)                                    |                                                                                                                                |
+|             loop(1 iterations) at IdentityHashMap.remove(IdentityHashMap.java:530)                                             |                                                                                                                                |
+|               <iteration 1> at IdentityHashMap.remove(IdentityHashMap.java:530)                                                |                                                                                                                                |
+|                 Array<Object>#1[0] ➜ IJadxAttrType$1 at IdentityHashMap.remove(IdentityHashMap.java:530)                       |                                                                                                                                |
+|             modCount ➜ 1 at IdentityHashMap.remove(IdentityHashMap.java:532)                                                   |                                                                                                                                |
+|             modCount = 2 at IdentityHashMap.remove(IdentityHashMap.java:532)                                                   |                                                                                                                                |
+|             size ➜ 1 at IdentityHashMap.remove(IdentityHashMap.java:533)                                                       |                                                                                                                                |
+|             size = 0 at IdentityHashMap.remove(IdentityHashMap.java:533)                                                       |                                                                                                                                |
+|             Array<Object>#1[1] ➜ TestAttr#1 at IdentityHashMap.remove(IdentityHashMap.java:535)                                |                                                                                                                                |
+|             Array<Object>#1[1] = null at IdentityHashMap.remove(IdentityHashMap.java:536)                                      |                                                                                                                                |
+|             Array<Object>#1[0] = null at IdentityHashMap.remove(IdentityHashMap.java:537)                                      |                                                                                                                                |
+|             closeDeletion(0) at IdentityHashMap.remove(IdentityHashMap.java:538)                                               |                                                                                                                                |
+|               table ➜ Array<Object>#1 at IdentityHashMap.closeDeletion(IdentityHashMap.java:588)                               |                                                                                                                                |
+|               nextKeyIndex(0, 8): 2 at IdentityHashMap.closeDeletion(IdentityHashMap.java:596)                                 |                                                                                                                                |
+|               loop(1 iterations) at IdentityHashMap.closeDeletion(IdentityHashMap.java:596)                                    |                                                                                                                                |
+|                 <iteration 1> at IdentityHashMap.closeDeletion(IdentityHashMap.java:596)                                       |                                                                                                                                |
+|                   Array<Object>#1[2] ➜ null at IdentityHashMap.closeDeletion(IdentityHashMap.java:596)                         |                                                                                                                                |
+|         attributes ➜ IdentityHashMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:147)                          |                                                                                                                                |
+|         attributes.isEmpty(): true at AttributeStorage.writeAttributes(AttributeStorage.java:147)                              |                                                                                                                                |
+|           size ➜ 0 at IdentityHashMap.isEmpty(IdentityHashMap.java:292)                                                        |                                                                                                                                |
+|         attributes = EmptyMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:148)                                 |                                                                                                                                |
+|         MONITOREXIT at AttributeStorage.writeAttributes(AttributeStorage.java:150)                                             |                                                                                                                                |
+|     unloadIfEmpty() at AttrNode.remove(AttrNode.java:130)                                                                      |                                                                                                                                |
+|       storage ➜ AttributeStorage#1 at AttrNode.unloadIfEmpty(AttrNode.java:91)                                                 |                                                                                                                                |
+|       storage.isEmpty(): true at AttrNode.unloadIfEmpty(AttrNode.java:91)                                                      |                                                                                                                                |
+|         flags.isEmpty(): true at AttributeStorage.isEmpty(AttributeStorage.java:176)                                           |                                                                                                                                |
+|           elements ➜ 0 at RegularEnumSet.isEmpty(RegularEnumSet.java:132)                                                      |                                                                                                                                |
+|         attributes ➜ EmptyMap#1 at AttributeStorage.isEmpty(AttributeStorage.java:176)                                         |                                                                                                                                |
+|         attributes.isEmpty(): true at AttributeStorage.isEmpty(AttributeStorage.java:176)                                      |                                                                                                                                |
+|       storage ➜ AttributeStorage#1 at AttrNode.unloadIfEmpty(AttrNode.java:91)                                                 |                                                                                                                                |
+|       storage = EmptyAttrStorage#1 at AttrNode.unloadIfEmpty(AttrNode.java:92)                                                 |                                                                                                                                |
+|   result: void                                                                                                                 |                                                                                                                                |
+|                                                                                                                                |         MONITORENTER at AttributeStorage.writeAttributes(AttributeStorage.java:142)                                            |
+|                                                                                                                                |         attributes ➜ EmptyMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:143)                                 |
+|                                                                                                                                |         IdentityHashMap.<init>(2): IdentityHashMap#2 at AttributeStorage.writeAttributes(AttributeStorage.java:144)            |
+|                                                                                                                                |           AbstractMap.<init>(): IdentityHashMap#2 at IdentityHashMap.<init>(IdentityHashMap.java:227)                          |
+|                                                                                                                                |             Object.<init>(): IdentityHashMap#2 at AbstractMap.<init>(AbstractMap.java:73)                                      |
+|                                                                                                                                |           IdentityHashMap.capacity(2): 4 at IdentityHashMap.<init>(IdentityHashMap.java:231)                                   |
+|                                                                                                                                |           init(4) at IdentityHashMap.<init>(IdentityHashMap.java:231)                                                          |
+|                                                                                                                                |         attributes = IdentityHashMap#2 at AttributeStorage.writeAttributes(AttributeStorage.java:144)                          |
+|                                                                                                                                |         attributes ➜ IdentityHashMap#2 at AttributeStorage.writeAttributes(AttributeStorage.java:146)                          |
+|                                                                                                                                |         mapConsumer.accept(IdentityHashMap#2) at AttributeStorage.writeAttributes(AttributeStorage.java:146)                   |
+|                                                                                                                                |           attr.getAttrType(): IJadxAttrType$1 at AttributeStorage.lambda$add$0(AttributeStorage.java:57)                       |
+|                                                                                                                                |           map.put(IJadxAttrType$1, TestAttr#2): null at AttributeStorage.lambda$add$0(AttributeStorage.java:57)                |
+|                                                                                                                                |             maskNull(IJadxAttrType$1): IJadxAttrType$1 at IdentityHashMap.put(IdentityHashMap.java:425)                        |
+|                                                                                                                                |             loop(1 iterations) at IdentityHashMap.put(IdentityHashMap.java:428)                                                |
+|                                                                                                                                |               <iteration 1> at IdentityHashMap.put(IdentityHashMap.java:428)                                                   |
+|                                                                                                                                |                 table ➜ Array<Object>#2 at IdentityHashMap.put(IdentityHashMap.java:428)                                       |
+|                                                                                                                                |                 hash(IJadxAttrType$1, 8): 0 at IdentityHashMap.put(IdentityHashMap.java:430)                                   |
+|                                                                                                                                |                 loop(1 iterations) at IdentityHashMap.put(IdentityHashMap.java:432)                                            |
+|                                                                                                                                |                   <iteration 1> at IdentityHashMap.put(IdentityHashMap.java:432)                                               |
+|                                                                                                                                |                     Array<Object>#2[0] ➜ null at IdentityHashMap.put(IdentityHashMap.java:432)                                 |
+|                                                                                                                                |                 size ➜ 0 at IdentityHashMap.put(IdentityHashMap.java:442)                                                      |
+|                                                                                                                                |             modCount ➜ 0 at IdentityHashMap.put(IdentityHashMap.java:448)                                                      |
+|                                                                                                                                |             modCount = 1 at IdentityHashMap.put(IdentityHashMap.java:448)                                                      |
+|                                                                                                                                |             Array<Object>#2[0] = IJadxAttrType$1 at IdentityHashMap.put(IdentityHashMap.java:449)                              |
+|                                                                                                                                |             Array<Object>#2[1] = TestAttr#2 at IdentityHashMap.put(IdentityHashMap.java:450)                                   |
+|                                                                                                                                |             size = 1 at IdentityHashMap.put(IdentityHashMap.java:451)                                                          |
+|                                                                                                                                |         attributes ➜ IdentityHashMap#2 at AttributeStorage.writeAttributes(AttributeStorage.java:147)                          |
+|                                                                                                                                |         attributes.isEmpty(): false at AttributeStorage.writeAttributes(AttributeStorage.java:147)                             |
+|                                                                                                                                |           size ➜ 1 at IdentityHashMap.isEmpty(IdentityHashMap.java:292)                                                        |
+|                                                                                                                                |         MONITOREXIT at AttributeStorage.writeAttributes(AttributeStorage.java:150)                                             |
+|                                                                                                                                |   result: void                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| has(3): false                                                                                                                  |                                                                                                                                |
+|   type(3): IJadxAttrType$1 at FindingAttrNodeUnloadIfEmptyTest.has(FindingAttrNodeUnloadIfEmptyTest.kt:21)                     |                                                                                                                                |
+|   node.contains(IJadxAttrType$1): false at FindingAttrNodeUnloadIfEmptyTest.has(FindingAttrNodeUnloadIfEmptyTest.kt:21)        |                                                                                                                                |
+|     storage ➜ EmptyAttrStorage#1 at AttrNode.contains(AttrNode.java:103)                                                       |                                                                                                                                |
+|     storage.contains(IJadxAttrType$1): false at AttrNode.contains(AttrNode.java:103)                                           |                                                                                                                                |
+|   result: false                                                                                                                |                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingAttrNodeUnloadIfEmptyTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingAttrNodeUnloadIfEmptyTest method=classic status=FAIL millis=8927

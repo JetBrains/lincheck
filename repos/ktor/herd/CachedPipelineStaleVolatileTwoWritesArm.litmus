@@ -1,0 +1,13 @@
+AArch64 CachedPipelineStaleVolatileTwoWritesArm
+"Two volatile stores (STLR) to Pipeline.interceptors (the empty list of a merge, then null from resetInterceptorsList), then the plain store to RoutingNode.cachedPipeline; the reader loads cachedPipeline and then, through it, interceptors twice with LDAR"
+{
+0:X0=1; 0:X7=2; 0:X3=c; 0:X5=v;
+1:X3=c; 1:X5=v;
+}
+ P0            | P1                  ;
+ STLR W0,[X5]  | LDR W0,[X3]         ;
+ STLR W7,[X5]  | EOR W2,W0,W0        ;
+ STR W0,[X3]   | ADD X6,X5,W2,SXTW   ;
+               | LDAR W8,[X6]        ;
+               | LDAR W9,[X6]        ;
+exists (1:X0=1 /\ 1:X8=1 /\ 1:X9=1)

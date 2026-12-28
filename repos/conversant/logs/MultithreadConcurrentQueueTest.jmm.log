@@ -1,0 +1,28 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+| offer(1) | offer(1) |
+| poll()   | poll()   |
+| ------------------- |
+| offer(1) |          |
+| ------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| poll()    |           |
+| --------------------- |
+| offer(1)  | offer(-1) |
+| offer(-1) | offer(2)  |
+| --------------------- |
+| offer(0)  |           |
+| --------------------- |
+
+HUNT_RESULT class=MultithreadConcurrentQueueTest method=jmm status=TIMEOUT millis=120000

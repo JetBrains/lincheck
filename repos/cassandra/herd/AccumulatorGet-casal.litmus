@@ -1,0 +1,14 @@
+AArch64 AccumulatorGet-casal
+"Cassandra Accumulator: adder A stores a slot (plain); adder B sees it (plain load) and CASes presentCount; reader loads presentCount (volatile) then the slot (plain)"
+{
+v=0; p=0;
+0:X1=v; 0:X0=1;
+1:X1=v; 1:X2=p; 1:X5=0; 1:X6=1;
+2:X1=v; 2:X2=p;
+}
+ P0           | P1                | P2            ;
+ STR W0,[X1]  | LDR W3,[X1]       | LDAR W3,[X2]  ;
+              | CBZ W3,Lend       | LDR W4,[X1]   ;
+              | CASAL W5,W6,[X2]  |               ;
+              | Lend:             |               ;
+exists (1:X3=1 /\ 2:X3=1 /\ 2:X4=0)

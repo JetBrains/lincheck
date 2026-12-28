@@ -1,0 +1,1792 @@
+{
+ "JCTools/JCTools": {
+  "nameWithOwner": "JCTools/JCTools",
+  "stargazerCount": 3888,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-11T13:04:33Z",
+  "description": null
+ },
+ "LMAX-Exchange/disruptor": {
+  "nameWithOwner": "LMAX-Exchange/disruptor",
+  "stargazerCount": 18499,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-04-02T13:03:33Z",
+  "description": "High Performance Inter-Thread Messaging Library"
+ },
+ "ben-manes/caffeine": {
+  "nameWithOwner": "ben-manes/caffeine",
+  "stargazerCount": 17951,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T02:26:56Z",
+  "description": "A high performance caching library for Java"
+ },
+ "google/guava": {
+  "nameWithOwner": "google/guava",
+  "stargazerCount": 51925,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T01:11:03Z",
+  "description": "Google core libraries for Java"
+ },
+ "aeron-io/agrona": {
+  "nameWithOwner": "aeron-io/agrona",
+  "stargazerCount": 3269,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T22:03:50Z",
+  "description": "High Performance data structures and utility methods for Java"
+ },
+ "aeron-io/aeron": {
+  "nameWithOwner": "aeron-io/aeron",
+  "stargazerCount": 8968,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:41:27Z",
+  "description": "Efficient reliable UDP unicast, UDP multicast, and IPC message transport"
+ },
+ "Kotlin/kotlinx.coroutines": {
+  "nameWithOwner": "Kotlin/kotlinx.coroutines",
+  "stargazerCount": 13818,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:11:16Z",
+  "description": "Library support for Kotlin coroutines "
+ },
+ "Kotlin/kotlinx-atomicfu": {
+  "nameWithOwner": "Kotlin/kotlinx-atomicfu",
+  "stargazerCount": 1113,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-10-30T09:41:34Z",
+  "description": "The idiomatic way to use atomic operations in Kotlin"
+ },
+ "ReactiveX/RxJava": {
+  "nameWithOwner": "ReactiveX/RxJava",
+  "stargazerCount": 48148,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T16:04:40Z",
+  "description": "RxJava \u2013 Reactive Extensions for the JVM \u2013 a library for composing asynchronous and event-based programs using observable sequences for the Java VM."
+ },
+ "reactor/reactor-core": {
+  "nameWithOwner": "reactor/reactor-core",
+  "stargazerCount": 5241,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T07:35:49Z",
+  "description": "Non-Blocking Reactive Foundation for the JVM"
+ },
+ "netty/netty": {
+  "nameWithOwner": "netty/netty",
+  "stargazerCount": 35067,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:50:15Z",
+  "description": "Netty project - an event-driven asynchronous network application framework"
+ },
+ "eclipse-collections/eclipse-collections": {
+  "nameWithOwner": "eclipse-collections/eclipse-collections",
+  "stargazerCount": 2663,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T04:28:43Z",
+  "description": "Eclipse Collections is a collections framework for Java with optimized data structures and a rich, functional and fluent API."
+ },
+ "OpenHFT/Chronicle-Queue": {
+  "nameWithOwner": "OpenHFT/Chronicle-Queue",
+  "stargazerCount": 3851,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:10:47Z",
+  "description": "Micro second messaging that stores everything to disk"
+ },
+ "OpenHFT/Chronicle-Map": {
+  "nameWithOwner": "OpenHFT/Chronicle-Map",
+  "stargazerCount": 2997,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T23:32:43Z",
+  "description": "Replicate your Key Value Store across your network, with consistency, persistance and performance."
+ },
+ "jankotek/mapdb": {
+  "nameWithOwner": "jankotek/mapdb",
+  "stargazerCount": 5053,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-03T01:24:12Z",
+  "description": "MapDB provides concurrent Maps, Sets and Queues backed by disk storage or off-heap-memory. It is a fast and easy to use embedded Java database engine."
+ },
+ "boundary/high-scale-lib": {
+  "nameWithOwner": "boundary/high-scale-lib",
+  "stargazerCount": 420,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2015-03-28T02:14:13Z",
+  "description": "A fork of Cliff Click's High Scale Library.  Improved with bug fixes and a real build system."
+ },
+ "conversant/disruptor": {
+  "nameWithOwner": "conversant/disruptor",
+  "stargazerCount": 324,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-03-03T14:24:05Z",
+  "description": "Disruptor BlockingQueue"
+ },
+ "brettwooldridge/HikariCP": {
+  "nameWithOwner": "brettwooldridge/HikariCP",
+  "stargazerCount": 21256,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-06-14T21:05:22Z",
+  "description": "\u5149 HikariCP\u30fbA solid, high-performance, JDBC connection pool at last."
+ },
+ "cache2k/cache2k": {
+  "nameWithOwner": "cache2k/cache2k",
+  "stargazerCount": 745,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-07-22T12:34:48Z",
+  "description": "Lightweight, high performance Java caching"
+ },
+ "ehcache/ehcache3": {
+  "nameWithOwner": "ehcache/ehcache3",
+  "stargazerCount": 2089,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-09-30T11:00:37Z",
+  "description": "Ehcache 3.x line "
+ },
+ "apache/ignite": {
+  "nameWithOwner": "apache/ignite",
+  "stargazerCount": 5091,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:01:09Z",
+  "description": "Apache Ignite"
+ },
+ "hazelcast/hazelcast": {
+  "nameWithOwner": "hazelcast/hazelcast",
+  "stargazerCount": 6636,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:27:56Z",
+  "description": "Hazelcast is a unified real-time data platform combining stream processing with a fast data store, allowing customers to act instantly on data-in-motion for real-time insights."
+ },
+ "spring-projects/spring-framework": {
+  "nameWithOwner": "spring-projects/spring-framework",
+  "stargazerCount": 60320,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-16T23:48:38Z",
+  "description": "Spring Framework"
+ },
+ "lysine-dev/okhttp": {
+  "nameWithOwner": "lysine-dev/okhttp",
+  "stargazerCount": 47111,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T10:23:23Z",
+  "description": "A meticulous HTTP client for the JVM, Android, and GraalVM."
+ },
+ "lysine-dev/okio": {
+  "nameWithOwner": "lysine-dev/okio",
+  "stargazerCount": 9052,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T19:43:22Z",
+  "description": "A modern I/O library for Android, Java, and Kotlin Multiplatform."
+ },
+ "apache/kafka": {
+  "nameWithOwner": "apache/kafka",
+  "stargazerCount": 34229,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:11:48Z",
+  "description": "Apache Kafka - A distributed event streaming platform"
+ },
+ "apache/cassandra": {
+  "nameWithOwner": "apache/cassandra",
+  "stargazerCount": 10152,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:42:07Z",
+  "description": "Open source transactional distributed database. Linear scalability and proven fault-tolerance on commodity hardware or cloud infrastructure without compromising performance."
+ },
+ "elastic/elasticsearch": {
+  "nameWithOwner": "elastic/elasticsearch",
+  "stargazerCount": 78686,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:13:56Z",
+  "description": "Free and Open Source, Distributed, RESTful Search Engine"
+ },
+ "apache/lucene": {
+  "nameWithOwner": "apache/lucene",
+  "stargazerCount": 3613,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T08:34:04Z",
+  "description": "Apache Lucene open-source search software"
+ },
+ "apache/hbase": {
+  "nameWithOwner": "apache/hbase",
+  "stargazerCount": 5571,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T13:48:03Z",
+  "description": "Apache HBase"
+ },
+ "apache/hadoop": {
+  "nameWithOwner": "apache/hadoop",
+  "stargazerCount": 15717,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:35:31Z",
+  "description": "Apache Hadoop"
+ },
+ "apache/flink": {
+  "nameWithOwner": "apache/flink",
+  "stargazerCount": 26479,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T10:33:30Z",
+  "description": "Apache Flink"
+ },
+ "akka/akka-core": {
+  "nameWithOwner": "akka/akka-core",
+  "stargazerCount": 13290,
+  "primaryLanguage": {
+   "name": "Scala"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-16T08:34:42Z",
+  "description": "A platform to build and run apps that are elastic, agile, and resilient. SDK, libraries, and hosted environments."
+ },
+ "apache/pekko": {
+  "nameWithOwner": "apache/pekko",
+  "stargazerCount": 1673,
+  "primaryLanguage": {
+   "name": "Scala"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T16:29:21Z",
+  "description": "Build highly concurrent, distributed, and resilient message-driven applications using Java/Scala"
+ },
+ "scala/scala": {
+  "nameWithOwner": "scala/scala",
+  "stargazerCount": 14541,
+  "primaryLanguage": {
+   "name": "Scala"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-16T09:30:54Z",
+  "description": "Scala 2 compiler and standard library. Scala 2 bugs at https://github.com/scala/bug; Scala 3 at https://github.com/scala/scala3"
+ },
+ "clojure/clojure": {
+  "nameWithOwner": "clojure/clojure",
+  "stargazerCount": 10997,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-11T17:24:38Z",
+  "description": "The Clojure programming language"
+ },
+ "eclipse-vertx/vert.x": {
+  "nameWithOwner": "eclipse-vertx/vert.x",
+  "stargazerCount": 14686,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T10:42:34Z",
+  "description": "Vert.x is a tool-kit for building reactive applications on the JVM"
+ },
+ "undertow-io/undertow": {
+  "nameWithOwner": "undertow-io/undertow",
+  "stargazerCount": 3761,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-10-20T11:09:14Z",
+  "description": "High performance non-blocking webserver"
+ },
+ "jetty/jetty.project": {
+  "nameWithOwner": "jetty/jetty.project",
+  "stargazerCount": 4101,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T10:51:56Z",
+  "description": "Eclipse Jetty\u00ae - Web Container & Clients - supports HTTP/3, HTTP/2, HTTP/1, websocket, servlets, and more"
+ },
+ "apache/tomcat": {
+  "nameWithOwner": "apache/tomcat",
+  "stargazerCount": 8278,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:06:59Z",
+  "description": "Apache Tomcat"
+ },
+ "JetBrains/intellij-community": {
+  "nameWithOwner": "JetBrains/intellij-community",
+  "stargazerCount": 20742,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:14:49Z",
+  "description": "IntelliJ IDEA & IntelliJ Platform"
+ },
+ "JetBrains/kotlin": {
+  "nameWithOwner": "JetBrains/kotlin",
+  "stargazerCount": 53589,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:16:24Z",
+  "description": "The Kotlin Programming Language. "
+ },
+ "apache/commons-lang": {
+  "nameWithOwner": "apache/commons-lang",
+  "stargazerCount": 3018,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T13:20:34Z",
+  "description": "Apache Commons Lang"
+ },
+ "apache/commons-pool": {
+  "nameWithOwner": "apache/commons-pool",
+  "stargazerCount": 556,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T13:20:56Z",
+  "description": "Apache Commons Pool"
+ },
+ "apache/dubbo": {
+  "nameWithOwner": "apache/dubbo",
+  "stargazerCount": 41567,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T10:36:58Z",
+  "description": "The java implementation of Apache Dubbo. An RPC and microservice framework."
+ },
+ "alibaba/Sentinel": {
+  "nameWithOwner": "alibaba/Sentinel",
+  "stargazerCount": 23145,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-05-27T08:58:51Z",
+  "description": "A powerful flow control component enabling reliability, resilience and monitoring for microservices. (\u9762\u5411\u4e91\u539f\u751f\u5fae\u670d\u52a1\u7684\u9ad8\u53ef\u7528\u6d41\u63a7\u9632\u62a4\u7ec4\u4ef6)"
+ },
+ "Netflix/Hystrix": {
+  "nameWithOwner": "Netflix/Hystrix",
+  "stargazerCount": 24477,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-12-17T03:21:02Z",
+  "description": "Hystrix is a latency and fault tolerance library designed to isolate points of access to remote systems, services and 3rd party libraries, stop cascading failure and enable resilience in complex distributed systems where failure is inevitable."
+ },
+ "Netflix/concurrency-limits": {
+  "nameWithOwner": "Netflix/concurrency-limits",
+  "stargazerCount": 3623,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-10-21T19:48:35Z",
+  "description": null
+ },
+ "Netflix/spectator": {
+  "nameWithOwner": "Netflix/spectator",
+  "stargazerCount": 768,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-14T19:51:14Z",
+  "description": "Client library for collecting metrics."
+ },
+ "micrometer-metrics/micrometer": {
+  "nameWithOwner": "micrometer-metrics/micrometer",
+  "stargazerCount": 4912,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T21:15:21Z",
+  "description": "An application observability facade for the most popular observability tools. Think SLF4J, but for observability."
+ },
+ "dropwizard/metrics": {
+  "nameWithOwner": "dropwizard/metrics",
+  "stargazerCount": 7845,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-14T20:03:17Z",
+  "description": ":chart_with_upwards_trend: Capturing JVM- and application-level metrics. So you know what's going on."
+ },
+ "HdrHistogram/HdrHistogram": {
+  "nameWithOwner": "HdrHistogram/HdrHistogram",
+  "stargazerCount": 2319,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2024-06-27T13:01:32Z",
+  "description": "A High Dynamic Range (HDR) Histogram"
+ },
+ "prometheus/client_java": {
+  "nameWithOwner": "prometheus/client_java",
+  "stargazerCount": 2291,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T04:15:13Z",
+  "description": "Prometheus instrumentation library for JVM applications"
+ },
+ "open-telemetry/opentelemetry-java": {
+  "nameWithOwner": "open-telemetry/opentelemetry-java",
+  "stargazerCount": 2485,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T06:28:52Z",
+  "description": "OpenTelemetry Java SDK"
+ },
+ "grpc/grpc-java": {
+  "nameWithOwner": "grpc/grpc-java",
+  "stargazerCount": 12078,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T03:34:57Z",
+  "description": "The Java gRPC implementation. HTTP/2 based RPC"
+ },
+ "vavr-io/vavr": {
+  "nameWithOwner": "vavr-io/vavr",
+  "stargazerCount": 6183,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T02:03:41Z",
+  "description": "v\u028cvr (formerly called Javaslang) is a non-commercial, non-profit object-functional library that runs with Java 8+. It aims to reduce the lines of code and increase code quality."
+ },
+ "redisson/redisson": {
+  "nameWithOwner": "redisson/redisson",
+  "stargazerCount": 24434,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:24:24Z",
+  "description": "Redisson: Valkey & Redis Java Client and Real-Time Data Platform. Sync/Async/RxJava/Reactive API. Extends Valkey and Redis with over 60 objects and services: Set, Multimap, SortedSet, Map, List, Queue, Deque, Semaphore, Lock, AtomicLong, Map Reduce, Bloom filter, Spring, Tomcat, Scheduler, JCache API, Hibernate, RPC, local cache.."
+ },
+ "apache/rocketmq": {
+  "nameWithOwner": "apache/rocketmq",
+  "stargazerCount": 22656,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T08:44:08Z",
+  "description": "Apache RocketMQ is a cloud native messaging and streaming platform, making it simple to build event-driven applications."
+ },
+ "apache/pulsar": {
+  "nameWithOwner": "apache/pulsar",
+  "stargazerCount": 15364,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T10:15:34Z",
+  "description": "Apache Pulsar - distributed pub-sub messaging system"
+ },
+ "apache/bookkeeper": {
+  "nameWithOwner": "apache/bookkeeper",
+  "stargazerCount": 2018,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-02T05:12:20Z",
+  "description": "Apache BookKeeper - a scalable, fault tolerant and low latency storage service optimized for append-only workloads"
+ },
+ "apache/skywalking": {
+  "nameWithOwner": "apache/skywalking",
+  "stargazerCount": 25012,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T23:47:42Z",
+  "description": "APM, Application Performance Monitoring System"
+ },
+ "apache/skywalking-java": {
+  "nameWithOwner": "apache/skywalking-java",
+  "stargazerCount": 929,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-03T02:04:05Z",
+  "description": "The Java agent for Apache SkyWalking"
+ },
+ "apache/logging-log4j2": {
+  "nameWithOwner": "apache/logging-log4j2",
+  "stargazerCount": 3643,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T06:19:28Z",
+  "description": "Apache Log4j is a versatile, feature-rich, efficient logging API and backend for Java."
+ },
+ "qos-ch/logback": {
+  "nameWithOwner": "qos-ch/logback",
+  "stargazerCount": 3242,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-16T15:30:30Z",
+  "description": "The reliable, generic, fast and flexible logging framework for Java."
+ },
+ "FasterXML/jackson-core": {
+  "nameWithOwner": "FasterXML/jackson-core",
+  "stargazerCount": 2379,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-16T21:27:06Z",
+  "description": "Core part of Jackson that defines Streaming API as well as basic shared abstractions"
+ },
+ "FasterXML/jackson-databind": {
+  "nameWithOwner": "FasterXML/jackson-databind",
+  "stargazerCount": 3756,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T04:41:02Z",
+  "description": "General data-binding package for Jackson: works on streaming API (core) implementation(s)"
+ },
+ "ben-manes/concurrentlinkedhashmap": {
+  "nameWithOwner": "ben-manes/concurrentlinkedhashmap",
+  "stargazerCount": 479,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2020-10-01T19:03:55Z",
+  "description": "A ConcurrentLinkedHashMap for Java"
+ },
+ "smallrye/smallrye-mutiny": {
+  "nameWithOwner": "smallrye/smallrye-mutiny",
+  "stargazerCount": 938,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T09:13:27Z",
+  "description": "An Intuitive Event-Driven Reactive Programming Library for Java"
+ },
+ "apple/servicetalk": {
+  "nameWithOwner": "apple/servicetalk",
+  "stargazerCount": 1052,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T22:45:16Z",
+  "description": "A networking framework that evolves with your application"
+ },
+ "line/armeria": {
+  "nameWithOwner": "line/armeria",
+  "stargazerCount": 5155,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T01:44:17Z",
+  "description": "Your go-to microservice framework for any situation, from the creator of Netty et al. You can build any type of microservice leveraging your favorite technologies,  including gRPC, Thrift, Kotlin, Retrofit, Reactive Streams, Spring Boot and Dropwizard."
+ },
+ "mongodb/mongo-java-driver": {
+  "nameWithOwner": "mongodb/mongo-java-driver",
+  "stargazerCount": 2663,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T16:45:16Z",
+  "description": "The official MongoDB drivers for Java, Kotlin, and Scala"
+ },
+ "h2database/h2database": {
+  "nameWithOwner": "h2database/h2database",
+  "stargazerCount": 4644,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:39:22Z",
+  "description": "H2 is an embeddable RDBMS written in Java."
+ },
+ "npgall/concurrent-trees": {
+  "nameWithOwner": "npgall/concurrent-trees",
+  "stargazerCount": 518,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2021-07-27T21:19:30Z",
+  "description": "Concurrent Radix and Suffix Trees for Java"
+ },
+ "romix/java-concurrent-hash-trie-map": {
+  "nameWithOwner": "romix/java-concurrent-hash-trie-map",
+  "stargazerCount": 155,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2020-10-13T08:29:38Z",
+  "description": "Java port of a concurrent trie hash map implementation from the Scala collections library"
+ },
+ "wildfly/wildfly-common": {
+  "nameWithOwner": "wildfly/wildfly-common",
+  "stargazerCount": 16,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-10-26T18:49:13Z",
+  "description": "A WildFly common utilities project"
+ },
+ "zio/zio": {
+  "nameWithOwner": "zio/zio",
+  "stargazerCount": 4435,
+  "primaryLanguage": {
+   "name": "Scala"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T09:13:53Z",
+  "description": "ZIO \u2014 A type-safe, composable library for async and concurrent programming in Scala"
+ },
+ "typelevel/cats-effect": {
+  "nameWithOwner": "typelevel/cats-effect",
+  "stargazerCount": 2252,
+  "primaryLanguage": {
+   "name": "Scala"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:16:35Z",
+  "description": "The pure asynchronous runtime for Scala"
+ },
+ "twitter/util": {
+  "nameWithOwner": "twitter/util",
+  "stargazerCount": 2719,
+  "primaryLanguage": {
+   "name": "Scala"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-12-08T14:10:27Z",
+  "description": "Wonderful reusable code from Twitter"
+ },
+ "apache/druid": {
+  "nameWithOwner": "apache/druid",
+  "stargazerCount": 14097,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T08:34:45Z",
+  "description": "Apache Druid: a high performance real-time analytics database."
+ },
+ "alibaba/druid": {
+  "nameWithOwner": "alibaba/druid",
+  "stargazerCount": 28142,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-08-01T11:32:54Z",
+  "description": "\u963f\u91cc\u4e91\u8ba1\u7b97\u5e73\u53f0DataWorks(https://help.aliyun.com/document_detail/137663.html) \u56e2\u961f\u51fa\u54c1\uff0c\u4e3a\u76d1\u63a7\u800c\u751f\u7684\u6570\u636e\u5e93\u8fde\u63a5\u6c60"
+ },
+ "apache/zookeeper": {
+  "nameWithOwner": "apache/zookeeper",
+  "stargazerCount": 12831,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T16:53:54Z",
+  "description": "Apache ZooKeeper"
+ },
+ "apache/curator": {
+  "nameWithOwner": "apache/curator",
+  "stargazerCount": 3169,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-10-26T12:01:38Z",
+  "description": "Apache Curator"
+ },
+ "apache/storm": {
+  "nameWithOwner": "apache/storm",
+  "stargazerCount": 6703,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T09:29:27Z",
+  "description": "Apache Storm"
+ },
+ "apache/geode": {
+  "nameWithOwner": "apache/geode",
+  "stargazerCount": 2382,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-16T18:08:06Z",
+  "description": "Apache Geode"
+ },
+ "infinispan/infinispan": {
+  "nameWithOwner": "infinispan/infinispan",
+  "stargazerCount": 1362,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:11:50Z",
+  "description": "Infinispan is an open source data grid platform and highly scalable NoSQL cloud data store."
+ },
+ "jgroups-extras/jgroups-raft": {
+  "nameWithOwner": "jgroups-extras/jgroups-raft",
+  "stargazerCount": 286,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T20:00:40Z",
+  "description": "Implementation of the Raft consensus protocol in JGroups"
+ },
+ "belaban/JGroups": {
+  "nameWithOwner": "belaban/JGroups",
+  "stargazerCount": 1079,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T10:05:37Z",
+  "description": "The JGroups project"
+ },
+ "apache/commons-collections": {
+  "nameWithOwner": "apache/commons-collections",
+  "stargazerCount": 728,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T13:19:40Z",
+  "description": "Apache Commons Collections"
+ },
+ "apache/artemis": {
+  "nameWithOwner": "apache/artemis",
+  "stargazerCount": 1073,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-16T17:25:44Z",
+  "description": "Apache Artemis"
+ },
+ "apache/camel": {
+  "nameWithOwner": "apache/camel",
+  "stargazerCount": 6414,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T09:52:06Z",
+  "description": "Apache Camel is an open source integration framework with 350+ connectors. Write routes in Java, YAML, or XML. Run on Spring Boot, Quarkus, or standalone. Apache License 2.0."
+ },
+ "quarkusio/quarkus": {
+  "nameWithOwner": "quarkusio/quarkus",
+  "stargazerCount": 15986,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:12:28Z",
+  "description": "Quarkus: Supersonic Subatomic Java. "
+ },
+ "micronaut-projects/micronaut-core": {
+  "nameWithOwner": "micronaut-projects/micronaut-core",
+  "stargazerCount": 6437,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:00:59Z",
+  "description": "Micronaut Application Framework"
+ },
+ "helidon-io/helidon": {
+  "nameWithOwner": "helidon-io/helidon",
+  "stargazerCount": 3846,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:13:05Z",
+  "description": "Java libraries for writing microservices"
+ },
+ "ktorio/ktor": {
+  "nameWithOwner": "ktorio/ktor",
+  "stargazerCount": 14570,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:51:23Z",
+  "description": "Framework for quickly creating connected applications in Kotlin with minimal effort"
+ },
+ "Netflix/zuul": {
+  "nameWithOwner": "Netflix/zuul",
+  "stargazerCount": 14099,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T16:33:17Z",
+  "description": "Zuul is a gateway service that provides dynamic routing, monitoring, resiliency, security, and more."
+ },
+ "Netflix/eureka": {
+  "nameWithOwner": "Netflix/eureka",
+  "stargazerCount": 12752,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-08-24T17:23:12Z",
+  "description": "AWS Service registry for resilient mid-tier load balancing and failover."
+ },
+ "redis/lettuce": {
+  "nameWithOwner": "redis/lettuce",
+  "stargazerCount": 5786,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T01:43:41Z",
+  "description": "Redis Java client"
+ },
+ "alibaba/nacos": {
+  "nameWithOwner": "alibaba/nacos",
+  "stargazerCount": 33528,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T03:44:45Z",
+  "description": "an easy-to-use dynamic service discovery, configuration and service management platform for building AI cloud native applications."
+ },
+ "apache/shardingsphere": {
+  "nameWithOwner": "apache/shardingsphere",
+  "stargazerCount": 20832,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:11:17Z",
+  "description": "Empowering Data Intelligence with Distributed SQL for Sharding, Scalability, and Security Across All Databases."
+ },
+ "apache/seatunnel": {
+  "nameWithOwner": "apache/seatunnel",
+  "stargazerCount": 9815,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T01:53:56Z",
+  "description": "SeaTunnel is a multimodal, high-performance, distributed, massive data integration tool."
+ },
+ "apache/iotdb": {
+  "nameWithOwner": "apache/iotdb",
+  "stargazerCount": 6436,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:15:37Z",
+  "description": "Apache IoTDB"
+ },
+ "apache/ratis": {
+  "nameWithOwner": "apache/ratis",
+  "stargazerCount": 1491,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T15:15:57Z",
+  "description": "Open source Java implementation for Raft consensus protocol."
+ },
+ "atomix/atomix": {
+  "nameWithOwner": "atomix/atomix",
+  "stargazerCount": 2354,
+  "primaryLanguage": {
+   "name": "Go"
+  },
+  "isArchived": false,
+  "pushedAt": "2024-06-23T16:22:54Z",
+  "description": "A Kubernetes toolkit for building distributed applications using cloud native principles"
+ },
+ "OpenHFT/Chronicle-Core": {
+  "nameWithOwner": "OpenHFT/Chronicle-Core",
+  "stargazerCount": 646,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T03:12:27Z",
+  "description": "Low level access to native memory, JVM and OS."
+ },
+ "OpenHFT/Java-Thread-Affinity": {
+  "nameWithOwner": "OpenHFT/Java-Thread-Affinity",
+  "stargazerCount": 1899,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-16T22:13:55Z",
+  "description": "Bind a java thread to a given core"
+ },
+ "stephenc/high-scale-lib": {
+  "nameWithOwner": "stephenc/high-scale-lib",
+  "stargazerCount": 165,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2024-01-24T22:12:12Z",
+  "description": "A Mavenized fork of http://high-scale-lib.sourceforge.net/"
+ },
+ "cliffclick/aa": {
+  "nameWithOwner": "cliffclick/aa",
+  "stargazerCount": 294,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-11-04T00:32:12Z",
+  "description": "Cliff Click Language Hacking"
+ },
+ "EsotericSoftware/kryo": {
+  "nameWithOwner": "EsotericSoftware/kryo",
+  "stargazerCount": 6551,
+  "primaryLanguage": {
+   "name": "HTML"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-16T11:54:24Z",
+  "description": "Java binary serialization and cloning: fast, efficient, automatic"
+ },
+ "google/guice": {
+  "nameWithOwner": "google/guice",
+  "stargazerCount": 12732,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-12T20:19:26Z",
+  "description": "Guice (pronounced 'juice') is a lightweight dependency injection framework for Java 11 and above, brought to you by Google."
+ },
+ "bumptech/glide": {
+  "nameWithOwner": "bumptech/glide",
+  "stargazerCount": 35011,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T01:28:37Z",
+  "description": "An image loading and caching library for Android focused on smooth scrolling"
+ },
+ "meta/fresco": {
+  "nameWithOwner": "meta/fresco",
+  "stargazerCount": 17164,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T19:17:33Z",
+  "description": "An Android library for managing images and the memory they use."
+ },
+ "ReactiveX/RxAndroid": {
+  "nameWithOwner": "ReactiveX/RxAndroid",
+  "stargazerCount": 19893,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-02T11:56:35Z",
+  "description": "RxJava bindings for Android"
+ },
+ "androidx/androidx": {
+  "nameWithOwner": "androidx/androidx",
+  "stargazerCount": 6140,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:05:53Z",
+  "description": "Development environment for Android Jetpack extension libraries under the androidx namespace. Synchronized with Android Jetpack's primary development branch on AOSP."
+ },
+ "apache/commons-jcs": {
+  "nameWithOwner": "apache/commons-jcs",
+  "stargazerCount": 108,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T13:20:24Z",
+  "description": "Apache Commons JCS"
+ },
+ "killme2008/Metamorphosis": {
+  "nameWithOwner": "killme2008/Metamorphosis",
+  "stargazerCount": 1328,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2020-04-07T12:11:35Z",
+  "description": "A  high available,high performance distributed messaging system."
+ },
+ "apache/incubator-seata": {
+  "nameWithOwner": "apache/incubator-seata",
+  "stargazerCount": 26005,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T08:06:20Z",
+  "description": ":fire: Seata is an easy-to-use, high-performance, open source distributed transaction solution."
+ },
+ "xuxueli/xxl-job": {
+  "nameWithOwner": "xuxueli/xxl-job",
+  "stargazerCount": 30674,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-10-09T15:01:06Z",
+  "description": "A distributed task scheduling framework.\uff08\u5206\u5e03\u5f0f\u4efb\u52a1\u8c03\u5ea6\u5e73\u53f0XXL-JOB\uff09"
+ },
+ "crossoverJie/JCSprout": {
+  "nameWithOwner": "crossoverJie/JCSprout",
+  "stargazerCount": 26784,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2024-05-21T02:46:20Z",
+  "description": "\ud83d\udc68\u200d\ud83c\udf93 Java Core Sprout : basic, concurrent, algorithm "
+ },
+ "alibaba/arthas": {
+  "nameWithOwner": "alibaba/arthas",
+  "stargazerCount": 37620,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T08:09:00Z",
+  "description": "Alibaba Java Diagnostic Tool Arthas/Alibaba Java\u8bca\u65ad\u5229\u5668Arthas"
+ },
+ "alibaba/canal": {
+  "nameWithOwner": "alibaba/canal",
+  "stargazerCount": 29747,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-07-30T07:40:52Z",
+  "description": "\u963f\u91cc\u5df4\u5df4 MySQL binlog \u589e\u91cf\u8ba2\u9605&\u6d88\u8d39\u7ec4\u4ef6 "
+ },
+ "alibaba/transmittable-thread-local": {
+  "nameWithOwner": "alibaba/transmittable-thread-local",
+  "stargazerCount": 8303,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-06-18T20:17:43Z",
+  "description": "\ud83d\udccc a missing Java std lib(simple & 0-dependency) for framework/middleware, provide an enhanced InheritableThreadLocal that transmits values between threads even using thread pooling components."
+ },
+ "oshi/oshi": {
+  "nameWithOwner": "oshi/oshi",
+  "stargazerCount": 5280,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T03:56:16Z",
+  "description": "Native Operating System and Hardware Information"
+ },
+ "EnterpriseQualityCoding/FizzBuzzEnterpriseEdition": {
+  "nameWithOwner": "EnterpriseQualityCoding/FizzBuzzEnterpriseEdition",
+  "stargazerCount": 23948,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2024-07-15T08:04:08Z",
+  "description": "FizzBuzz Enterprise Edition is a no-nonsense implementation of FizzBuzz made by serious businessmen for serious business purposes."
+ },
+ "TheAlgorithms/Java": {
+  "nameWithOwner": "TheAlgorithms/Java",
+  "stargazerCount": 67279,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T23:01:45Z",
+  "description": "All Algorithms implemented in Java"
+ },
+ "williamfiset/algorithms": {
+  "nameWithOwner": "williamfiset/algorithms",
+  "stargazerCount": 18909,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-09T15:46:08Z",
+  "description": "A collection of algorithms and data structures"
+ },
+ "kdn251/interviews": {
+  "nameWithOwner": "kdn251/interviews",
+  "stargazerCount": 65567,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-05-12T12:56:04Z",
+  "description": "Everything you need to know to get the job."
+ },
+ "aeron-io/simple-binary-encoding": {
+  "nameWithOwner": "aeron-io/simple-binary-encoding",
+  "stargazerCount": 3533,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T13:05:48Z",
+  "description": "Simple Binary Encoding (SBE) - High Performance Message Codec"
+ },
+ "OpenHFT/Chronicle-Wire": {
+  "nameWithOwner": "OpenHFT/Chronicle-Wire",
+  "stargazerCount": 607,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-16T17:10:27Z",
+  "description": "A Low Garbage Java Serialisation Library that supports multiple formats"
+ },
+ "airlift/airlift": {
+  "nameWithOwner": "airlift/airlift",
+  "stargazerCount": 644,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T19:44:41Z",
+  "description": "Airlift framework for building REST services"
+ },
+ "trinodb/trino": {
+  "nameWithOwner": "trinodb/trino",
+  "stargazerCount": 13525,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T08:49:09Z",
+  "description": "Official repository of Trino, the distributed SQL query engine for big data, formerly known as PrestoSQL (https://trino.io)"
+ },
+ "prestodb/presto": {
+  "nameWithOwner": "prestodb/presto",
+  "stargazerCount": 16775,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T03:07:07Z",
+  "description": "The official home of the Presto distributed SQL query engine for big data"
+ },
+ "apache/spark": {
+  "nameWithOwner": "apache/spark",
+  "stargazerCount": 44561,
+  "primaryLanguage": {
+   "name": "Scala"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T09:55:26Z",
+  "description": "Apache Spark - A unified analytics engine for large-scale data processing"
+ },
+ "neo4j/neo4j": {
+  "nameWithOwner": "neo4j/neo4j",
+  "stargazerCount": 17454,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-06T14:03:21Z",
+  "description": "Graphs for Everyone"
+ },
+ "orientechnologies/orientdb": {
+  "nameWithOwner": "orientechnologies/orientdb",
+  "stargazerCount": 5001,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T15:23:52Z",
+  "description": "OrientDB is the most versatile DBMS supporting Graph, Document, Reactive, Full-Text and Geospatial models in one Multi-Model product. OrientDB can run distributed (Multi-Master), supports SQL, ACID Transactions, Full-Text indexing and Reactive Queries."
+ },
+ "questdb/questdb": {
+  "nameWithOwner": "questdb/questdb",
+  "stargazerCount": 17543,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T10:59:37Z",
+  "description": "QuestDB is a high performance, open-source, time-series database"
+ },
+ "crate/crate": {
+  "nameWithOwner": "crate/crate",
+  "stargazerCount": 4455,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:02:50Z",
+  "description": "CrateDB is a distributed and scalable SQL database for storing and analyzing massive amounts of data in near real-time, even with complex queries. It is PostgreSQL-compatible, and based on Lucene."
+ },
+ "apache/tinkerpop": {
+  "nameWithOwner": "apache/tinkerpop",
+  "stargazerCount": 2157,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T05:48:15Z",
+  "description": "Apache TinkerPop - a graph computing framework"
+ },
+ "JanusGraph/janusgraph": {
+  "nameWithOwner": "JanusGraph/janusgraph",
+  "stargazerCount": 5867,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-10-28T23:51:25Z",
+  "description": "JanusGraph: an open-source, distributed graph database"
+ },
+ "eclipse-openj9/openj9": {
+  "nameWithOwner": "eclipse-openj9/openj9",
+  "stargazerCount": 3549,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T15:54:06Z",
+  "description": "Eclipse OpenJ9: A Java Virtual Machine for OpenJDK that's optimized for small footprint, fast start-up, and high throughput.   Builds on Eclipse OMR (https://github.com/eclipse/omr) and combines with the Extensions for OpenJDK for OpenJ9 repo."
+ },
+ "openjdk/jdk": {
+  "nameWithOwner": "openjdk/jdk",
+  "stargazerCount": 23540,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:21:57Z",
+  "description": "JDK main-line development https://openjdk.org/projects/jdk"
+ },
+ "openjdk/jcstress": {
+  "nameWithOwner": "openjdk/jcstress",
+  "stargazerCount": 531,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-06-19T09:58:41Z",
+  "description": "https://openjdk.org/projects/code-tools/jcstress"
+ },
+ "devexperts/dlcheck": {
+  "nameWithOwner": "devexperts/dlcheck",
+  "stargazerCount": 87,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2019-02-01T06:56:28Z",
+  "description": "Potential deadlocks checker"
+ },
+ "jgrapht/jgrapht": {
+  "nameWithOwner": "jgrapht/jgrapht",
+  "stargazerCount": 2785,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T01:42:31Z",
+  "description": "Master repository for the JGraphT project"
+ },
+ "mapstruct/mapstruct": {
+  "nameWithOwner": "mapstruct/mapstruct",
+  "stargazerCount": 7698,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-02T21:13:01Z",
+  "description": "An annotation processor for generating type-safe bean mappers"
+ },
+ "graphhopper/graphhopper": {
+  "nameWithOwner": "graphhopper/graphhopper",
+  "stargazerCount": 6824,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T18:04:48Z",
+  "description": "Open source routing engine for OpenStreetMap. Use it as Java library or standalone web server."
+ },
+ "linkedin/parseq": {
+  "nameWithOwner": "linkedin/parseq",
+  "stargazerCount": 1174,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-07-28T16:24:34Z",
+  "description": "Asynchronous Java made easier"
+ },
+ "linkedin/rest.li": {
+  "nameWithOwner": "linkedin/rest.li",
+  "stargazerCount": 2535,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": true,
+  "pushedAt": "2026-07-22T16:32:14Z",
+  "description": "Rest.li is a REST+JSON framework for building robust, scalable service architectures using dynamic discovery and simple asynchronous APIs."
+ },
+ "jdbi/jdbi": {
+  "nameWithOwner": "jdbi/jdbi",
+  "stargazerCount": 2146,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-10T22:49:35Z",
+  "description": "The Jdbi library provides convenient, idiomatic access to relational databases in Java and other JVM technologies such as Kotlin, Clojure or Scala."
+ },
+ "vladmihalcea/flexy-pool": {
+  "nameWithOwner": "vladmihalcea/flexy-pool",
+  "stargazerCount": 1182,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-02-25T18:40:07Z",
+  "description": "FlexyPool adds metrics and failover strategies to a given Connection Pool, allowing it to resize on demand."
+ },
+ "apache/commons-dbcp": {
+  "nameWithOwner": "apache/commons-dbcp",
+  "stargazerCount": 373,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T13:19:53Z",
+  "description": "Apache Commons DBCP"
+ },
+ "failsafe-lib/failsafe": {
+  "nameWithOwner": "failsafe-lib/failsafe",
+  "stargazerCount": 4319,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-12-28T01:41:28Z",
+  "description": "Fault tolerance and resilience patterns for the JVM"
+ },
+ "resilience4j/resilience4j": {
+  "nameWithOwner": "resilience4j/resilience4j",
+  "stargazerCount": 10809,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-10-30T08:19:21Z",
+  "description": "Resilience4j is a fault tolerance library designed for Java8 and functional programming"
+ },
+ "vert-x3/vertx-rx": {
+  "nameWithOwner": "vert-x3/vertx-rx",
+  "stargazerCount": 154,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-03T09:45:43Z",
+  "description": "Reactive Extensions for Vert.x"
+ },
+ "bytedeco/javacpp": {
+  "nameWithOwner": "bytedeco/javacpp",
+  "stargazerCount": 4705,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-08-10T23:19:17Z",
+  "description": "The missing bridge between Java and native C++"
+ },
+ "puniverse/quasar": {
+  "nameWithOwner": "puniverse/quasar",
+  "stargazerCount": 4541,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2024-01-21T07:18:32Z",
+  "description": "Fibers, Channels and Actors for the JVM"
+ },
+ "ReactiveX/RxNetty": {
+  "nameWithOwner": "ReactiveX/RxNetty",
+  "stargazerCount": 1370,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2022-01-05T08:58:30Z",
+  "description": "Reactive Extension (Rx) Adaptor for Netty"
+ },
+ "rsocket/rsocket-java": {
+  "nameWithOwner": "rsocket/rsocket-java",
+  "stargazerCount": 2382,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-02-10T08:21:56Z",
+  "description": "Java implementation of RSocket"
+ },
+ "aws/aws-sdk-java-v2": {
+  "nameWithOwner": "aws/aws-sdk-java-v2",
+  "stargazerCount": 2632,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T02:39:59Z",
+  "description": "The official AWS SDK for Java - Version 2"
+ },
+ "Azure/azure-sdk-for-java": {
+  "nameWithOwner": "Azure/azure-sdk-for-java",
+  "stargazerCount": 2564,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:44:30Z",
+  "description": "This repository is for active development of the Azure SDK for Java. For consumers of the SDK we recommend visiting our public developer docs at https://docs.microsoft.com/java/azure/ or our versioned developer docs at https://azure.github.io/azure-sdk-for-java. "
+ },
+ "googleapis/google-cloud-java": {
+  "nameWithOwner": "googleapis/google-cloud-java",
+  "stargazerCount": 2113,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T12:05:47Z",
+  "description": "Google Cloud Client Library for Java"
+ },
+ "apache/httpcomponents-core": {
+  "nameWithOwner": "apache/httpcomponents-core",
+  "stargazerCount": 367,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-15T20:36:09Z",
+  "description": "Mirror of Apache HttpCore"
+ },
+ "AsyncHttpClient/async-http-client": {
+  "nameWithOwner": "AsyncHttpClient/async-http-client",
+  "stargazerCount": 6397,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-14T18:58:47Z",
+  "description": "Asynchronous, non-blocking HTTP & WebSocket client for the JVM"
+ },
+ "eclipse-paho/paho.mqtt.java": {
+  "nameWithOwner": "eclipse-paho/paho.mqtt.java",
+  "stargazerCount": 2297,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2024-08-14T05:58:05Z",
+  "description": "Eclipse Paho Java MQTT client library.  Paho is an Eclipse IoT project."
+ },
+ "moquette-io/moquette": {
+  "nameWithOwner": "moquette-io/moquette",
+  "stargazerCount": 2464,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-15T20:25:12Z",
+  "description": "Java MQTT lightweight broker"
+ },
+ "emqx/emqx": {
+  "nameWithOwner": "emqx/emqx",
+  "stargazerCount": 16922,
+  "primaryLanguage": {
+   "name": "Erlang"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:42:31Z",
+  "description": "The most scalable and reliable MQTT broker for AI, IoT, IIoT and connected vehicles"
+ },
+ "OpenHFT/Chronicle-Bytes": {
+  "nameWithOwner": "OpenHFT/Chronicle-Bytes",
+  "stargazerCount": 438,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T16:32:41Z",
+  "description": "Chronicle Bytes has a similar purpose to Java NIO's ByteBuffer with many extensions"
+ },
+ "lmdbjava/lmdbjava": {
+  "nameWithOwner": "lmdbjava/lmdbjava",
+  "stargazerCount": 876,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-03T18:48:52Z",
+  "description": "Lightning Memory Database (LMDB) for Java: a low latency, transactional, sorted, embedded, key-value store"
+ },
+ "OpenHFT/Chronicle-Threads": {
+  "nameWithOwner": "OpenHFT/Chronicle-Threads",
+  "stargazerCount": 196,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-17T13:57:16Z",
+  "description": null
+ },
+ "fmeum/jazzer": {
+  "nameWithOwner": "fmeum/jazzer",
+  "stargazerCount": 0,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2025-12-07T10:09:38Z",
+  "description": "Coverage-guided, in-process fuzzing for the JVM"
+ },
+ "JetBrains/lincheck": {
+  "nameWithOwner": "JetBrains/lincheck",
+  "stargazerCount": 706,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-12T12:25:42Z",
+  "description": "Framework for testing concurrent code on JVM languages"
+ },
+ "JetBrains/xodus": {
+  "nameWithOwner": "JetBrains/xodus",
+  "stargazerCount": 1261,
+  "primaryLanguage": {
+   "name": "Java"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-02T13:54:34Z",
+  "description": "Transactional schema-less embedded database used by JetBrains YouTrack and JetBrains Hub."
+ },
+ "JetBrains/Exposed": {
+  "nameWithOwner": "JetBrains/Exposed",
+  "stargazerCount": 9306,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:19:44Z",
+  "description": "Kotlin SQL Framework"
+ },
+ "Kotlin/kotlinx.collections.immutable": {
+  "nameWithOwner": "Kotlin/kotlinx.collections.immutable",
+  "stargazerCount": 1427,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-11T17:58:37Z",
+  "description": "Immutable persistent collections for Kotlin"
+ },
+ "arrow-kt/arrow": {
+  "nameWithOwner": "arrow-kt/arrow",
+  "stargazerCount": 6590,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T11:31:49Z",
+  "description": "The perfect companion for your Kotlin journey - Inspired by functional, data-oriented and concurrent programming"
+ },
+ "sqldelight/sqldelight": {
+  "nameWithOwner": "sqldelight/sqldelight",
+  "stargazerCount": 6905,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-12T19:43:41Z",
+  "description": "SQLDelight - Generates typesafe Kotlin APIs from SQL"
+ },
+ "cashapp/turbine": {
+  "nameWithOwner": "cashapp/turbine",
+  "stargazerCount": 2875,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-11T00:45:06Z",
+  "description": "A testing library for kotlinx.coroutines Flow"
+ },
+ "InsertKoinIO/koin": {
+  "nameWithOwner": "InsertKoinIO/koin",
+  "stargazerCount": 10027,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-06T15:35:13Z",
+  "description": "Koin - pragmatic dependency injection for Kotlin & Kotlin Multiplatform. Koin DSL or Koin Annotations (JSR-330), compile safe with the Koin Compiler Plugin."
+ },
+ "coil-kt/coil": {
+  "nameWithOwner": "coil-kt/coil",
+  "stargazerCount": 11959,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-11-18T05:16:21Z",
+  "description": "Image loading for Android and Compose Multiplatform."
+ },
+ "square/leakcanary": {
+  "nameWithOwner": "square/leakcanary",
+  "stargazerCount": 30008,
+  "primaryLanguage": {
+   "name": "Kotlin"
+  },
+  "isArchived": false,
+  "pushedAt": "2026-10-21T15:42:05Z",
+  "description": "A memory leak detection library for Android."
+ }
+}

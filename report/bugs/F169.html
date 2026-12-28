@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F169 romix/java-concurrent-hash-trie-map · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=ctrie">romix/java-concurrent-hash-trie-map</a>
+  <span class="pager">
+    <a href="F115.html" id="prev" title="Previous (F115) — key ←">←&nbsp;F115</a>
+    <a href="F114.html" id="next" title="Next (F114) — key →">F114&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F169</span>On keys with equal hash codes, putIfAbsent stores nothing, replace(key, value) inserts an absent key, and replace(key, old, new) and remove(key, value) throw: the list-node branches test ListMap.get&#x27;s Option against null</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-critical"></i>critical</span>
+    <a class="tag" href="../index.html#cause=sequential">Sequential logic error</a>
+    <a class="tag" href="../index.html#model=single-thread">Single thread</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/romix/java-concurrent-hash-trie-map">romix/java-concurrent-hash-trie-map</a> <span class="muted">★ 155 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.github.romix:java-concurrent-hash-trie-map:0.2.23</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.romix.scala.collection.concurrent.TrieMap</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker NONE">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">not run</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker NONE">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">not run</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingLNodeConditionalOpsClassicTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>sequential<span class="tab-src">FindingLNodeConditionalOpsTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck PASS"></b>sequential<span class="tab-src">PortSequentialDefectsTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingLNodeConditionalOpsTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/ctrie/FindingLNodeConditionalOpsClassicTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>putIfAbsentC()</td><td class='t1'>removeA9()</td></tr></tbody><tbody><tr><td class='t0'>getC()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>putIfAbsentC(): null [0,1]</td><td class='t1'>removeA9(): RuntimeException #1</td></tr></tbody><tbody><tr><td class='t0'>getC(): null</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>Values in &quot;[..]&quot; brackets indicate the number of completed operations</div><div class='lc-text'>in each of the parallel threads seen at the beginning of the current operation</div><div class='lc-text'>The number next to an exception name helps you find its stack trace provided after the interleaving section</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>removeA9(): RuntimeException #1</td></tr><tr><td class='t0'>putIfAbsentC(): null</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getC(): null</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>Exception stack traces:</div><div class='lc-text'>#1: java.lang.RuntimeException: Should not happen</div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>removeA9(): RuntimeException #1</td></tr><tr><td class='t0 e'></td><td class='t1'>  map.remove(&quot;Aa&quot;, 9): threw RuntimeException at LNodeConditionalOps.removeA9(ClassicSequentialSpecTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ensureReadWrite() at TrieMap.remove(TrieMap.java:1428)</td></tr><tr><td class='t0 e'></td><td class='t1'>      isReadOnly(): false at TrieMap.ensureReadWrite(TrieMap.java:1229)</td></tr><tr><td class='t0 e'></td><td class='t1'>    computeHash(&quot;Aa&quot;): 2260 at TrieMap.remove(TrieMap.java:1429)</td></tr><tr><td class='t0 e'></td><td class='t1'>      hashingobj.hash(&quot;Aa&quot;): 2260 at TrieMap.computeHash(TrieMap.java:1327)</td></tr><tr><td class='t0 e'></td><td class='t1'>    removehc(&quot;Aa&quot;, 9, 2260): threw RuntimeException at TrieMap.remove(TrieMap.java:1430)</td></tr><tr><td class='t0 e'></td><td class='t1'>      loop(1 iterations) at TrieMap.removehc(TrieMap.java:1212)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 1&gt; at TrieMap.removehc(TrieMap.java:1212)</td></tr><tr><td class='t0 e'></td><td class='t1'>          RDCSS_READ_ROOT(): INode#1 at TrieMap.removehc(TrieMap.java:1212) [recursive call x 2 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>            root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)</td></tr><tr><td class='t0 e'></td><td class='t1'>          r.rec_remove(&quot;Aa&quot;, 9, 2260, 0, null, Gen#1, TrieMap#1): threw RuntimeException at TrieMap.removehc(TrieMap.java:1213) [recursive call x 8 times]</td></tr><tr><td class='t0 e'></td><td class='t1'>            GCAS_READ(TrieMap#1): CNode#1 at TrieMap.INode.rec_remove(TrieMap.java:483)</td></tr><tr><td class='t0 e'></td><td class='t1'>              mainnode ➜ CNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)</td></tr><tr><td class='t0 e'></td><td class='t1'>              m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)</td></tr><tr><td class='t0 e'></td><td class='t1'>            Array&lt;BasicNode&gt;#1[0] ➜ INode#2 at TrieMap.INode.rec_remove(TrieMap.java:494)</td></tr><tr><td class='t0 e'></td><td class='t1'>            GCAS_READ(TrieMap#1): LNode#1 at TrieMap.INode.rec_remove(TrieMap.java:483)</td></tr><tr><td class='t0 e'></td><td class='t1'>              mainnode ➜ LNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)</td></tr><tr><td class='t0 e'></td><td class='t1'>              m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)</td></tr><tr><td class='t0 e'></td><td class='t1'>            ln.get(&quot;Aa&quot;): Some#1 at TrieMap.INode.rec_remove(TrieMap.java:544)</td></tr><tr><td class='t0 e'></td><td class='t1'>              listmap.get(&quot;Aa&quot;): Some#1 at TrieMap.LNode.get(TrieMap.java:755)</td></tr><tr><td class='t0 e'></td><td class='t1'>                key.equals(&quot;Aa&quot;): true at ListMap.Node.get(ListMap.java:185)</td></tr><tr><td class='t0 e'></td><td class='t1'>                Option.makeOption(1): Some#1 at ListMap.Node.get(ListMap.java:186)</td></tr><tr><td class='t0 e'></td><td class='t1'>                  Some.&lt;init&gt;(1): Some#1 at Option.makeOption(Option.java:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>                    Option.&lt;init&gt;(): Some#1 at Some.&lt;init&gt;(Some.java:12)</td></tr><tr><td class='t0 e'></td><td class='t1'>                      Object.&lt;init&gt;(): Some#1 at Option.&lt;init&gt;(Option.java:11)</td></tr><tr><td class='t0 e'></td><td class='t1'>            tmp1.get(): 1 at TrieMap.INode.rec_remove(TrieMap.java:547)</td></tr><tr><td class='t0 e'></td><td class='t1'>            RuntimeException.&lt;init&gt;(&quot;Should not happen&quot;): RuntimeException#1 at TrieMap.INode.rec_remove(TrieMap.java:557)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: RuntimeException #1</td></tr><tr><td class='t0'>putIfAbsentC(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.putIfAbsent(&quot;C#&quot;, 3): null at LNodeConditionalOps.putIfAbsentC(ClassicSequentialSpecTest.kt:16)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ensureReadWrite() at TrieMap.putIfAbsent(TrieMap.java:1416)</td><td class='t1 e'></td></tr><tr><td class='t0'>      isReadOnly(): false at TrieMap.ensureReadWrite(TrieMap.java:1229)</td><td class='t1 e'></td></tr><tr><td class='t0'>    computeHash(&quot;C#&quot;): 2260 at TrieMap.putIfAbsent(TrieMap.java:1417)</td><td class='t1 e'></td></tr><tr><td class='t0'>      hashingobj.hash(&quot;C#&quot;): 2260 at TrieMap.computeHash(TrieMap.java:1327)</td><td class='t1 e'></td></tr><tr><td class='t0'>    insertifhc(&quot;C#&quot;, 2260, 3, Object#1): None#1 at TrieMap.putIfAbsent(TrieMap.java:1418)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at TrieMap.insertifhc(TrieMap.java:1185)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at TrieMap.insertifhc(TrieMap.java:1185)</td><td class='t1 e'></td></tr><tr><td class='t0'>          RDCSS_READ_ROOT(): INode#1 at TrieMap.insertifhc(TrieMap.java:1185) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>            root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)</td><td class='t1 e'></td></tr><tr><td class='t0'>          r.rec_insertif(&quot;C#&quot;, 3, 2260, Object#1, 0, null, Gen#1, TrieMap#1): None#1 at TrieMap.insertifhc(TrieMap.java:1187) [recursive call x 8 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>            loop(1 iterations) at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>              &lt;iteration 1&gt; at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>                GCAS_READ(TrieMap#1): CNode#1 at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  mainnode ➜ CNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>                Array&lt;BasicNode&gt;#1[0] ➜ INode#2 at TrieMap.INode.rec_insertif(TrieMap.java:276)</td><td class='t1 e'></td></tr><tr><td class='t0'>            loop(1 iterations) at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>              &lt;iteration 1&gt; at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>                GCAS_READ(TrieMap#1): LNode#1 at TrieMap.INode.rec_insertif(TrieMap.java:263)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  mainnode ➜ LNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>            ln.get(&quot;C#&quot;): None#1 at TrieMap.INode.rec_insertif(TrieMap.java:362)</td><td class='t1 e'></td></tr><tr><td class='t0'>              listmap.get(&quot;C#&quot;): None#1 at TrieMap.LNode.get(TrieMap.java:755) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>                key.equals(&quot;Aa&quot;): false at ListMap.Node.get(ListMap.java:185)</td><td class='t1 e'></td></tr><tr><td class='t0'>                next ➜ Node#2 at ListMap.Node.get(ListMap.java:187)</td><td class='t1 e'></td></tr><tr><td class='t0'>                next ➜ Node#2 at ListMap.Node.get(ListMap.java:188)</td><td class='t1 e'></td></tr><tr><td class='t0'>                key.equals(&quot;BB&quot;): false at ListMap.Node.get(ListMap.java:185)</td><td class='t1 e'></td></tr><tr><td class='t0'>                next ➜ null at ListMap.Node.get(ListMap.java:187)</td><td class='t1 e'></td></tr><tr><td class='t0'>                Option.makeOption(null): None#1 at ListMap.Node.get(ListMap.java:189)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  Option.none ➜ None#1 at Option.makeOption(Option.java:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getC(): null</td><td class='t1 e'></td></tr><tr><td class='t0'>  map.get(&quot;C#&quot;): null at LNodeConditionalOps.getC(ClassicSequentialSpecTest.kt:19)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lookup(&quot;C#&quot;): null at TrieMap.get(TrieMap.java:1357)</td><td class='t1 e'></td></tr><tr><td class='t0'>      computeHash(&quot;C#&quot;): 2260 at TrieMap.lookup(TrieMap.java:1331)</td><td class='t1 e'></td></tr><tr><td class='t0'>        hashingobj.hash(&quot;C#&quot;): 2260 at TrieMap.computeHash(TrieMap.java:1327)</td><td class='t1 e'></td></tr><tr><td class='t0'>      lookuphc(&quot;C#&quot;, 2260): None#1 at TrieMap.lookup(TrieMap.java:1333)</td><td class='t1 e'></td></tr><tr><td class='t0'>        loop(1 iterations) at TrieMap.lookuphc(TrieMap.java:1199)</td><td class='t1 e'></td></tr><tr><td class='t0'>          &lt;iteration 1&gt; at TrieMap.lookuphc(TrieMap.java:1199)</td><td class='t1 e'></td></tr><tr><td class='t0'>            RDCSS_READ_ROOT(): INode#1 at TrieMap.lookuphc(TrieMap.java:1199) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>              root ➜ INode#1 at TrieMap.RDCSS_READ_ROOT(TrieMap.java:1106)</td><td class='t1 e'></td></tr><tr><td class='t0'>            r.rec_lookup(&quot;C#&quot;, 2260, 0, null, Gen#1, TrieMap#1): None#1 at TrieMap.lookuphc(TrieMap.java:1200) [recursive call x 8 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>              loop(1 iterations) at TrieMap.INode.rec_lookup(TrieMap.java:411)</td><td class='t1 e'></td></tr><tr><td class='t0'>                &lt;iteration 1&gt; at TrieMap.INode.rec_lookup(TrieMap.java:411)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  GCAS_READ(TrieMap#1): CNode#1 at TrieMap.INode.rec_lookup(TrieMap.java:411)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    mainnode ➜ CNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  Array&lt;BasicNode&gt;#1[0] ➜ INode#2 at TrieMap.INode.rec_lookup(TrieMap.java:423)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  ct.isReadOnly(): false at TrieMap.INode.rec_lookup(TrieMap.java:426)</td><td class='t1 e'></td></tr><tr><td class='t0'>              loop(1 iterations) at TrieMap.INode.rec_lookup(TrieMap.java:411)</td><td class='t1 e'></td></tr><tr><td class='t0'>                &lt;iteration 1&gt; at TrieMap.INode.rec_lookup(TrieMap.java:411)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  GCAS_READ(TrieMap#1): LNode#1 at TrieMap.INode.rec_lookup(TrieMap.java:411)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    mainnode ➜ LNode#1 at TrieMap.INode.GCAS_READ(TrieMap.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    m.prev ➜ null at TrieMap.INode.GCAS_READ(TrieMap.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>              m.get(&quot;C#&quot;): None#1 at TrieMap.INode.rec_lookup(TrieMap.java:452)</td><td class='t1 e'></td></tr><tr><td class='t0'>                listmap.get(&quot;C#&quot;): None#1 at TrieMap.LNode.get(TrieMap.java:755) [recursive call x 2 times]</td><td class='t1 e'></td></tr><tr><td class='t0'>                  key.equals(&quot;Aa&quot;): false at ListMap.Node.get(ListMap.java:185)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  next ➜ Node#2 at ListMap.Node.get(ListMap.java:187)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  next ➜ Node#2 at ListMap.Node.get(ListMap.java:188)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  key.equals(&quot;BB&quot;): false at ListMap.Node.get(ListMap.java:185)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  next ➜ null at ListMap.Node.get(ListMap.java:187)</td><td class='t1 e'></td></tr><tr><td class='t0'>                  Option.makeOption(null): None#1 at ListMap.Node.get(ListMap.java:189)</td><td class='t1 e'></td></tr><tr><td class='t0'>                    Option.none ➜ None#1 at Option.makeOption(Option.java:17)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: null</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/ctrie/verify-logs/FindingLNodeConditionalOpsTest.sequential.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>HUNT_OBS name=control-putIfAbsent-snode expected=[null,3] observed=[null,3]
+HUNT_OBS name=putIfAbsent expected=[null,3] observed=[null,null]
+HUNT_OBS name=computeIfAbsent expected=[3,3] observed=[3,null]
+HUNT_OBS name=replace expected=[null,null] observed=[null,3]
+HUNT_OBS name=replace3 expected=[false] observed=[threw java.lang.ClassCastException: class com.romix.scala.None cannot be cast to class com.romix.scala.Some (com.romix.scala.None and com.romix.scala.Some are in unnamed module of loader &#x27;app&#x27;)]
+HUNT_OBS name=remove2 expected=[false] observed=[threw java.lang.RuntimeException: Should not happen]
+HUNT_OBS name=remove2-other-value expected=[false] observed=[threw java.lang.RuntimeException: Should not happen]
+java.lang.IllegalStateException: ConcurrentMap contract violated on an LNode: [putIfAbsent, computeIfAbsent, replace, replace3, remove2, remove2-other-value]</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../repos/ctrie/logs/PortSequentialDefectsTest.sequential.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>HUNT_OBS name=putIfAbsent-on-lnode verdict=DEFECT expected=[null,3] observed=[null,null]
+HUNT_OBS name=replace-absent-on-lnode verdict=DEFECT expected=[null,null] observed=[null,3]
+HUNT_OBS name=replace3-absent-on-lnode verdict=DEFECT expected=[false] observed=[threw java.lang.ClassCastException: class com.romix.scala.None cannot be cast to class com.romix.scala.Some (com.romix.scala.None and com.romix.scala.Some are in unnamed module of loader &#x27;app&#x27;)]
+HUNT_OBS name=remove2-absent-on-lnode verdict=DEFECT expected=[false] observed=[threw java.lang.RuntimeException: Should not happen]
+HUNT_OBS name=replace3-equal-value verdict=DEFECT expected=[true,w] observed=[false,v]
+HUNT_OBS name=snapshot-get-after-lnode-remove verdict=DEFECT expected=[1,1] observed=[null,1]
+HUNT_OBS name=empty-is-shared verdict=DEFECT expected=[0] observed=[1]</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/ctrie/tests/FindingLNodeConditionalOpsTest.kt</span><a class="raw" href="../../repos/ctrie/tests/FindingLNodeConditionalOpsTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// java-concurrent-hash-trie-map 0.2.23 — F3 (verifier): on keys whose hash codes are equal, the conditional</span>
+<span class="c1">// updates go wrong in one thread. Such keys share a list node (LNode); its lookup ListMap.get returns None, never</span>
+<span class="c1">// null (ListMap.java:77-79, 184-190), but the LNode branches of rec_insertif and rec_remove test the result</span>
+<span class="c1">// against null (TrieMap.java:363, 372, 381) or only handle Some (545-557).</span>
+<span class="c1">// "Aa", "BB" and "C#" all have the String hash code 2112. Plain JUnit, no Lincheck: the test fails on a plain JVM.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.romix.scala.collection.concurrent.TrieMap</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ConcurrentMap</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingLNodeConditionalOpsTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cm">/** A map holding "Aa" -&gt; 1 and "BB" -&gt; 2 in one LNode; "C#" (same hash code) is absent. */</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">lnodeMap</span><span class="p">():</span><span class="w"> </span><span class="n">ConcurrentMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span>
+<span class="w">        </span><span class="n">TrieMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">().</span><span class="na">also</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"Aa"</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"BB"</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sequential</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">violations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mutableListOf</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="kd">fun</span><span class="w"> </span><span class="nf">observe</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">expected</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">block</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Any?</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">observed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">block</span><span class="p">().</span><span class="na">toString</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"threw </span><span class="si">$</span><span class="n">e</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"HUNT_OBS name=</span><span class="si">$</span><span class="n">name</span><span class="s"> expected=[</span><span class="si">$</span><span class="n">expected</span><span class="s">] observed=[</span><span class="si">$</span><span class="n">observed</span><span class="s">]"</span><span class="p">)</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">observed</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">expected</span><span class="p">)</span><span class="w"> </span><span class="n">violations</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">name</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// Control: the same call on a key that does not collide (an SNode) behaves as specified.</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"control-putIfAbsent-snode"</span><span class="p">,</span><span class="w"> </span><span class="s">"null,3"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lnodeMap</span><span class="p">();</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">putIfAbsent</span><span class="p">(</span><span class="s">"Zz"</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">);</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">r</span><span class="s">,</span><span class="si">${</span><span class="n">m</span><span class="o">[</span><span class="s">"</span><span class="n">Zz</span><span class="s">"</span><span class="o">]</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// putIfAbsent of an absent key: must insert and return null (TrieMap.java:361-369).</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"putIfAbsent"</span><span class="p">,</span><span class="w"> </span><span class="s">"null,3"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lnodeMap</span><span class="p">();</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">putIfAbsent</span><span class="p">(</span><span class="s">"C#"</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">);</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">r</span><span class="s">,</span><span class="si">${</span><span class="n">m</span><span class="o">[</span><span class="s">"</span><span class="n">C</span><span class="err">#</span><span class="s">"</span><span class="o">]</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// ConcurrentMap.computeIfAbsent (JDK default method) stores through putIfAbsent.</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"computeIfAbsent"</span><span class="p">,</span><span class="w"> </span><span class="s">"3,3"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lnodeMap</span><span class="p">();</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">computeIfAbsent</span><span class="p">(</span><span class="s">"C#"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="p">};</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">r</span><span class="s">,</span><span class="si">${</span><span class="n">m</span><span class="o">[</span><span class="s">"</span><span class="n">C</span><span class="err">#</span><span class="s">"</span><span class="o">]</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// replace of an absent key: must not insert (TrieMap.java:370-378).</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"replace"</span><span class="p">,</span><span class="w"> </span><span class="s">"null,null"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lnodeMap</span><span class="p">();</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">.</span><span class="na">replace</span><span class="p">(</span><span class="s">"C#"</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">);</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">r</span><span class="s">,</span><span class="si">${</span><span class="n">m</span><span class="o">[</span><span class="s">"</span><span class="n">C</span><span class="err">#</span><span class="s">"</span><span class="o">]</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// replace with an expected value, absent key: must return false (TrieMap.java:379-382).</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"replace3"</span><span class="p">,</span><span class="w"> </span><span class="s">"false"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">lnodeMap</span><span class="p">().</span><span class="na">replace</span><span class="p">(</span><span class="s">"C#"</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">,</span><span class="w"> </span><span class="m">4</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// remove with an expected value, absent key: must return false (TrieMap.java:543-557).</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"remove2"</span><span class="p">,</span><span class="w"> </span><span class="s">"false"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">lnodeMap</span><span class="p">().</span><span class="na">remove</span><span class="p">(</span><span class="s">"C#"</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// remove with an expected value that differs from the present one: must return false (TrieMap.java:545-557).</span>
+<span class="w">        </span><span class="n">observe</span><span class="p">(</span><span class="s">"remove2-other-value"</span><span class="p">,</span><span class="w"> </span><span class="s">"false"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">lnodeMap</span><span class="p">().</span><span class="na">remove</span><span class="p">(</span><span class="s">"Aa"</span><span class="p">,</span><span class="w"> </span><span class="m">9</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">violations</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"ConcurrentMap contract violated on an LNode: </span><span class="si">$</span><span class="n">violations</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F169</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

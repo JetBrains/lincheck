@@ -1,0 +1,210 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== waiters under JMM
+exhausted=true completed=10820
+values={r1=1 r2=1=10820}
+exceptions={}
+
+#Total invocations   = 11039         
+    #consistent      = 11036    
+    #inconsistent    = 3
+    #blocked         = 0
+#Discarded early     = 258
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 3
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 951.01
+#Events per event struct (avg) = 1002.18
+#Events in exec graph    (max) = 1768
+#Events in event struct  (max) = 1826
+#Events ratio (struct / graph) = 1.054
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+== listeners under JMM
+exhausted=true completed=46
+values={listeners=2=46}
+exceptions={}
+
+#Total invocations   = 49         
+    #consistent      = 46    
+    #inconsistent    = 3
+    #blocked         = 0
+#Discarded early     = 34
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 3
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 108.29
+#Events per event struct (avg) = 121.35
+#Events in exec graph    (max) = 139
+#Events in event struct  (max) = 174
+#Events ratio (struct / graph) = 1.121
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1356)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:110)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:523)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:514)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1516)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:95)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1034)
+		at java.base/java.util.AbstractCollection.<init>(AbstractCollection.java:68)
+		at java.base/java.util.AbstractList.<init>(AbstractList.java:78)
+		at java.base/java.util.Arrays$ArrayList.<init>(Arrays.java:4136)
+		at java.base/java.util.Arrays.asList(Arrays.java:4122)
+		at kotlin.collections.ArraysUtilJVM.asList(ArraysUtilJVM.java:13)
+		at kotlin.collections.ArraysKt___ArraysJvmKt.asList(_ArraysJvm.kt:133)
+		at kotlin.collections.CollectionsKt__CollectionsKt.listOf(Collections.kt:81)
+		at FuturesLitmusTest.inCompletionOrder$lambda$10(FuturesLitmusTest.kt:46)
+		at org.jetbrains.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:46)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunReturn(ManagedStrategy.kt:673)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.onFinish(LambdaRunner.kt:123)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:105)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunReturn(ManagedStrategy.kt:673)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.onFinish(LambdaRunner.kt:123)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:105)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1356)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:110)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:523)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:514)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1516)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:95)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1034)
+		at java.base/java.util.AbstractCollection.<init>(AbstractCollection.java:68)
+		at java.base/java.util.AbstractList.<init>(AbstractList.java:78)
+		at java.base/java.util.Arrays$ArrayList.<init>(Arrays.java:4136)
+		at java.base/java.util.Arrays.asList(Arrays.java:4122)
+		at kotlin.collections.ArraysUtilJVM.asList(ArraysUtilJVM.java:13)
+		at kotlin.collections.ArraysKt___ArraysJvmKt.asList(_ArraysJvm.kt:133)
+		at kotlin.collections.CollectionsKt__CollectionsKt.listOf(Collections.kt:81)
+		at FuturesLitmusTest.inCompletionOrder$lambda$10(FuturesLitmusTest.kt:46)
+		at org.jetbrains.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:46)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:103)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunReturn(ManagedStrategy.kt:673)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.onFinish(LambdaRunner.kt:123)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:105)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterThreadRunReturn(ManagedStrategy.kt:673)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.onFinish(LambdaRunner.kt:123)
+		at org.jetbrains.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:105)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+== inCompletionOrder under JMM
+exhausted=true completed=3
+values={cancel=true out0=cancelled out1=value=5 in1=cancelled=1}
+exceptions={java.lang.IllegalStateException: Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish=2}
+
+#Total invocations   = 3         
+    #consistent      = 3    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 308.67
+#Events per event struct (avg) = 312.33
+#Events in exec graph    (max) = 438
+#Events in event struct  (max) = 440
+#Events ratio (struct / graph) = 1.012
+---- FAILURE: jmm(FuturesLitmusTest)
+java.lang.IllegalStateException: inCompletionOrder: exceptions [java.lang.IllegalStateException: Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish, java.lang.IllegalStateException: Expected to replay event with label [0, 8] Alloc(InCompletionOrderState@6) but got ThreadFinish]
+	at FuturesLitmusTest.verifyAll(Unknown Source)
+	at FuturesLitmusTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FuturesLitmusTest method=jmm status=FAIL millis=224806

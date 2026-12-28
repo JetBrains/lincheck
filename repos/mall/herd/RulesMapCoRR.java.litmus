@@ -1,0 +1,19 @@
+Java RulesMapCoRR
+
+{
+map = 0;
+0:MAP=map;
+1:MAP=map;
+}
+
+Thread0 {
+  MAP.set(1);
+}
+
+Thread1 {
+  int r1 = MAP.get();
+  int r2 = MAP.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

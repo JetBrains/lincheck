@@ -1,0 +1,118 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ---------------------------- |
+|  Thread 1   |    Thread 2    |
+| ---------------------------- |
+| request()   | emitResponse() |
+| ---------------------------- |
+| delivered() |                |
+| ---------------------------- |
+
+
+= Scenario 2 / 9 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| delivered() |             |
+| ------------------------- |
+| request()   | delivered() |
+| delivered() | request()   |
+| ------------------------- |
+| delivered() |             |
+| ------------------------- |
+
+
+= Scenario 3 / 9 =
+| ---------------------------- |
+|    Thread 1    |  Thread 2   |
+| ---------------------------- |
+| emitResponse() |             |
+| ---------------------------- |
+| request()      | delivered() |
+| request()      | delivered() |
+| ---------------------------- |
+| emitResponse() |             |
+| ---------------------------- |
+
+
+= Scenario 4 / 9 =
+| ---------------------------- |
+|    Thread 1    |  Thread 2   |
+| ---------------------------- |
+| request()      |             |
+| ---------------------------- |
+| emitResponse() | delivered() |
+| emitResponse() | delivered() |
+| ---------------------------- |
+| delivered()    |             |
+| ---------------------------- |
+
+
+= Scenario 5 / 9 =
+| ---------------------------- |
+|    Thread 1    |  Thread 2   |
+| ---------------------------- |
+| emitResponse() |             |
+| ---------------------------- |
+| delivered()    | delivered() |
+| delivered()    | request()   |
+| ---------------------------- |
+| emitResponse() |             |
+| ---------------------------- |
+
+
+= Scenario 6 / 9 =
+| ---------------------------- |
+|    Thread 1    |  Thread 2   |
+| ---------------------------- |
+| request()      |             |
+| ---------------------------- |
+| emitResponse() | request()   |
+| request()      | delivered() |
+| ---------------------------- |
+| request()      |             |
+| ---------------------------- |
+
+
+= Scenario 7 / 9 =
+| ---------------------------- |
+|    Thread 1    |  Thread 2   |
+| ---------------------------- |
+| request()      |             |
+| ---------------------------- |
+| emitResponse() | delivered() |
+| request()      | request()   |
+| ---------------------------- |
+| emitResponse() |             |
+| ---------------------------- |
+
+
+= Scenario 8 / 9 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| request() |           |
+| --------------------- |
+| request() | request() |
+| request() | request() |
+| --------------------- |
+| request() |           |
+| --------------------- |
+
+
+= Scenario 9 / 9 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| delivered() |             |
+| ------------------------- |
+| delivered() | request()   |
+| delivered() | delivered() |
+| ------------------------- |
+| request()   |             |
+| ------------------------- |
+
+
+= No failure found: 9 scenarios, 27 invocations (fewest in one scenario: 1); exploration exhausted in 9 of 9 scenarios =
+HUNT_RESULT class=retrofit2.adapter.rxjava.CallArbiterTest method=jmm status=PASS millis=20755

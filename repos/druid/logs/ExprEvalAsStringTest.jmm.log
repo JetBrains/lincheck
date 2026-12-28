@@ -1,0 +1,119 @@
+HUNT_FACT ExprEval.ofLongBoolean(true) returns one shared instance: true
+HUNT_FACT class of ofLongBoolean(true): org.apache.druid.math.expr.ExprEval$LongExprEval; class of ofLong(1): org.apache.druid.math.expr.ExprEval$LongExprEval
+HUNT_FACT ofLong(1).asString() = 1
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| -------------------------------- |
+|   Thread 1    |     Thread 2     |
+| -------------------------------- |
+| asString(): 1 | asString(): null |
+| -------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ExprEvalAsStringTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start asString()
+    hb: T-1:0
+  T0:5: Read^req Plain ExprEvalAsStringTest#1.eval final at ExprEvalAsStringTest.<unknown method>(ExprEvalAsStringTest.kt:24)
+    hb: T-1:0
+  T0:6: Read^rsp Plain ExprEvalAsStringTest#1.eval final read=LongExprEval#2 at ExprEvalAsStringTest.<unknown method>(ExprEvalAsStringTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain LongExprEval#2.ExprEval.stringValueCached at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:736)
+    hb: T-1:0
+  T0:8: Read^rsp Plain LongExprEval#2.ExprEval.stringValueCached read=false at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:736)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain LongExprEval#2.ExprEval.value final at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:737)
+    hb: T-1:0
+  T0:10: Read^rsp Plain LongExprEval#2.ExprEval.value final read=Long#3(1) at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:737)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Write Plain LongExprEval#2.ExprEval.stringValue write=String#4("1") at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:737)
+    hb: T-1:0
+  T0:12: Write Plain LongExprEval#2.ExprEval.stringValueCached write=true at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:738)
+    hb: T-1:0
+  T0:13: Read^req Plain LongExprEval#2.ExprEval.stringValue at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:741)
+    hb: T-1:0
+  T0:14: Read^rsp Plain LongExprEval#2.ExprEval.stringValue read=String#4("1") at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:741)
+    rf: T0:11
+    hb: T-1:0
+  T0:15: Actor End asString()
+    hb: T-1:0
+  T0:16: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start asString()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain ExprEvalAsStringTest#1.eval final at ExprEvalAsStringTest.<unknown method>(ExprEvalAsStringTest.kt:24)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain ExprEvalAsStringTest#1.eval final read=LongExprEval#2 at ExprEvalAsStringTest.<unknown method>(ExprEvalAsStringTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain LongExprEval#2.ExprEval.stringValueCached at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:736)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain LongExprEval#2.ExprEval.stringValueCached read=true at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:736)
+    rf: T0:12
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain LongExprEval#2.ExprEval.stringValue at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:741)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain LongExprEval#2.ExprEval.stringValue read=null at org/apache/druid/math/expr/ExprEval.asString(ExprEval.java:741)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Actor End asString()
+    hb: T-1:0, T0:3
+  T1:10: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  ExprEvalAsStringTest#1.eval: T0:2
+  LongExprEval#2.ExprEval.stringValue: T-1:0
+  LongExprEval#2.ExprEval.stringValueCached: T-1:0
+  LongExprEval#2.ExprEval.value: T-1:0
+Additional coherence edges involving plain writes:
+  LongExprEval#2.ExprEval.stringValue: T-1:0 -> T0:11
+  LongExprEval#2.ExprEval.stringValueCached: T-1:0 -> T0:12
+
+---- FAILURE: jmm(ExprEvalAsStringTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at ExprEvalAsStringTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ExprEvalAsStringTest method=jmm status=FAIL millis=2419

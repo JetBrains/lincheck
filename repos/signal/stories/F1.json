@@ -1,0 +1,26 @@
+{
+  "finding": "F1",
+  "caption": "ResettableLazy<Int> whose initializer returns ++created, read through a delegated property; its value is computed (1) before one thread reads it while another resets it.",
+  "threads": [{"id": "T1", "name": "reader"}, {"id": "T2", "name": "resetter"}],
+  "state": [
+    {"key": "value", "label": "value (volatile field)", "kind": "value"},
+    {"key": "created", "label": "created (initializer runs)", "kind": "value"},
+    {"key": "local", "label": "what T1's getValue returns", "kind": "value"}
+  ],
+  "initial": {"value": "UNINITIALIZED", "created": 0, "local": ""},
+  "steps": [
+    {"thread": "init", "op": "get()", "action": "sees the marker, takes the lock, runs the initializer and stores 1; reads the field again and returns it",
+     "src": "ResettableLazy.kt:29-38", "set": {"value": 1, "created": 1}, "result": "1"},
+    {"thread": "T1", "op": "get()", "action": "checks the field: it holds a value, so the lock is skipped",
+     "src": "ResettableLazy.kt:29", "reads": "value → 1"},
+    {"thread": "T2", "op": "reset()", "action": "stores the marker without taking the lock",
+     "src": "ResettableLazy.kt:42", "set": {"value": "UNINITIALIZED"}, "result": "void"},
+    {"thread": "T1", "op": "get()", "action": "reads the field a second time to return it and gets the marker",
+     "src": "ResettableLazy.kt:38", "reads": "value → UNINITIALIZED", "set": {"local": "UNINITIALIZED"}, "mark": "stale"},
+    {"thread": "T1", "op": "get()", "action": "the delegated property's getter casts the marker (a plain Object) to Int",
+     "src": "FindingResettableLazyResetTest.kt:14", "result": "ClassCastException", "mark": "bad"},
+    {"thread": "after", "op": "get()", "action": "sees the marker, computes the value again and returns it",
+     "src": "ResettableLazy.kt:29-38", "set": {"value": 2, "created": 2, "local": ""}, "result": "2"}
+  ],
+  "outcome": "The read threw ClassCastException. Before the reset it would have returned 1, after it 2; the check on line 29 and the return on line 38 are two reads of the field, and the reset fell between them."
+}

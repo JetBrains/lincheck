@@ -1,0 +1,1203 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| subscribe() | complete() |
+| ------------------------ |
+| received()  |            |
+| ------------------------ |
+
+= Invalid execution results =
+| ------------------------------------------------- |
+|            Thread 1            |     Thread 2     |
+| ------------------------------------------------- |
+| subscribe(): void              | complete(): void |
+| ------------------------------------------------- |
+| received(): complete,subscribe |                  |
+| ------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                           Thread 1                                            |                                                           Thread 2                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| subscribe()                                                                                   |                                                                                                                              |
+|   publisher ➜ SimplePublisher#1                                                               |                                                                                                                              |
+|   subscriber ➜ Recorder#1                                                                     |                                                                                                                              |
+|   publisher.subscribe(Recorder#1)                                                             |                                                                                                                              |
+|     subscribed ➜ AtomicBoolean#1                                                              |                                                                                                                              |
+|     subscribed.compareAndSet(false, true): true                                               |                                                                                                                              |
+|     subscriber = Recorder#1                                                                   |                                                                                                                              |
+|     onSubscribeInProgress = true                                                              |                                                                                                                              |
+|     s.onSubscribe(SubscriptionImpl#167)                                                       |                                                                                                                              |
+|       subscribeLoggedOnReturn ➜ true                                                          |                                                                                                                              |
+|       subscription = SubscriptionImpl#167                                                     |                                                                                                                              |
+|       initialRequest ➜ 1                                                                      |                                                                                                                              |
+|       initialRequest ➜ 1                                                                      |                                                                                                                              |
+|       s.request(1)                                                                            |                                                                                                                              |
+|         SimplePublisher.access$1100(): Logger#1                                               |                                                                                                                              |
+|         Logger#1.trace(Lambda#997)                                                            |                                                                                                                              |
+|         this$0 ➜ SimplePublisher#1                                                            |                                                                                                                              |
+|         SimplePublisher.access$1400(SimplePublisher#1): AtomicLong#1                          |                                                                                                                              |
+|         AtomicLong#1.updateAndGet(Lambda#998): 1                                              |                                                                                                                              |
+|         SimplePublisher.access$1100(): Logger#1                                               |                                                                                                                              |
+|         Logger#1.trace(Lambda#999)                                                            |                                                                                                                              |
+|         this$0 ➜ SimplePublisher#1                                                            |                                                                                                                              |
+|         SimplePublisher.access$1300(SimplePublisher#1)                                        |                                                                                                                              |
+|           x0.processEventQueue()                                                              |                                                                                                                              |
+|             loop(1 iterations) at SimplePublisher.processEventQueue(SimplePublisher.java:240) |                                                                                                                              |
+|               <iteration 1>                                                                   |                                                                                                                              |
+|                 processingQueue ➜ AtomicBoolean#2                                             |                                                                                                                              |
+|                 switch                                                                        |                                                                                                                              |
+|                                                                                               | complete()                                                                                                                   |
+|                                                                                               |   publisher ➜ SimplePublisher#1                                                                                              |
+|                                                                                               |   publisher.complete(): CompletableFuture#167                                                                                |
+|                                                                                               |     log ➜ Logger#1                                                                                                           |
+|                                                                                               |     log.trace(Lambda#1000)                                                                                                   |
+|                                                                                               |     resultFuture = CompletableFuture#167                                                                                     |
+|                                                                                               |     standardPriorityQueue ➜ ConcurrentLinkedQueue#2                                                                          |
+|                                                                                               |     standardPriorityQueue.add(OnCompleteQueueEntry#167): true                                                                |
+|                                                                                               |     processEventQueue()                                                                                                      |
+|                                                                                               |       loop(1 iterations) at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                      |
+|                                                                                               |         <iteration 1>                                                                                                        |
+|                                                                                               |           processingQueue ➜ AtomicBoolean#2                                                                                  |
+|                                                                                               |           switch                                                                                                             |
+|                 processingQueue.compareAndSet(false, true): false                             |                                                                                                                              |
+|       subscribeLoggedOnReturn ➜ true                                                          |                                                                                                                              |
+|       record("subscribe")                                                                     |                                                                                                                              |
+|         MONITORENTER                                                                          |                                                                                                                              |
+|         switch                                                                                |                                                                                                                              |
+|                                                                                               |           processingQueue.compareAndSet(false, true): true                                                                   |
+|                                                                                               |           doProcessQueue()                                                                                                   |
+|                                                                                               |             loop(2 iterations) at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                   |
+|                                                                                               |               <iteration 1>                                                                                                  |
+|                                                                                               |                 highPriorityQueue ➜ ConcurrentLinkedQueue#1                                                                  |
+|                                                                                               |                 highPriorityQueue.peek(): null                                                                               |
+|                                                                                               |                 highPriorityQueue ➜ ConcurrentLinkedQueue#1                                                                  |
+|                                                                                               |                 standardPriorityQueue ➜ ConcurrentLinkedQueue#2                                                              |
+|                                                                                               |                 standardPriorityQueue.peek(): OnCompleteQueueEntry#167                                                       |
+|                                                                                               |                 standardPriorityQueue ➜ ConcurrentLinkedQueue#2                                                              |
+|                                                                                               |                 shouldProcessQueueEntry(OnCompleteQueueEntry#167): true                                                      |
+|                                                                                               |                 failureMessage ➜ FailureMessage#1                                                                            |
+|                                                                                               |                 SimplePublisher.FailureMessage.access$600(FailureMessage#1): false                                           |
+|                                                                                               |                 SimplePublisher$1.$SwitchMap$software$amazon$awssdk$utils$async$SimplePublisher$QueueEntry$Type ➜ IntArray#1 |
+|                                                                                               |                 entry.type(): ON_COMPLETE                                                                                    |
+|                                                                                               |                 ON_COMPLETE.ordinal(): 1                                                                                     |
+|                                                                                               |                 IntArray#1[1] ➜ 2                                                                                            |
+|                                                                                               |                 failureMessage ➜ FailureMessage#1                                                                            |
+|                                                                                               |                 SimplePublisher.FailureMessage.access$900(FailureMessage#1, Lambda#1001)                                     |
+|                                                                                               |                 log ➜ Logger#1                                                                                               |
+|                                                                                               |                 log.trace(Lambda#1002)                                                                                       |
+|                                                                                               |                 subscriber ➜ Recorder#1                                                                                      |
+|                                                                                               |                 subscriber.onComplete()                                                                                      |
+|                                                                                               |                 switch                                                                                                       |
+|         switch                                                                                |                                                                                                                              |
+|                                                                                               |                 subscriber = null                                                                                            |
+|                                                                                               |                 entry.resultFuture ➜ CompletableFuture#167                                                                   |
+|                                                                                               |                 entry.resultFuture.complete(null): true                                                                      |
+|                                                                                               |                 sourceQueue.remove(): OnCompleteQueueEntry#167                                                               |
+|                                                                                               |               <iteration 2>                                                                                                  |
+|                                                                                               |           processingQueue ➜ AtomicBoolean#2                                                                                  |
+|                                                                                               |           processingQueue.set(false)                                                                                         |
+|                                                                                               |           standardPriorityQueue ➜ ConcurrentLinkedQueue#2                                                                    |
+|                                                                                               |           standardPriorityQueue.peek(): null                                                                                 |
+|                                                                                               |           shouldProcessQueueEntry(null): false                                                                               |
+|                                                                                               |           highPriorityQueue ➜ ConcurrentLinkedQueue#1                                                                        |
+|                                                                                               |           highPriorityQueue.peek(): null                                                                                     |
+|                                                                                               |           shouldProcessQueueEntry(null): false                                                                               |
+|                                                                                               |     entry.resultFuture ➜ CompletableFuture#167                                                                               |
+|                                                                                               |   result: void                                                                                                               |
+|         events ➜ "complete"                                                                   |                                                                                                                              |
+|         events.length(): 8                                                                    |                                                                                                                              |
+|         events ➜ "complete"                                                                   |                                                                                                                              |
+|         events = "complete,subscribe"                                                         |                                                                                                                              |
+|         Unit.INSTANCE ➜ Unit                                                                  |                                                                                                                              |
+|         MONITOREXIT                                                                           |                                                                                                                              |
+|     onSubscribeInProgress = false                                                             |                                                                                                                              |
+|     processEventQueue()                                                                       |                                                                                                                              |
+|   result: void                                                                                |                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| received(): complete,subscribe                                                                |                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                            Thread 1                                                                             |                                                                                         Thread 2                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| subscribe()                                                                                                                                                     |                                                                                                                                                                                          |
+|   publisher ➜ SimplePublisher#1 at FindingSimplePublisherCompleteBeforeSubscribeTest.subscribe(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:19)         |                                                                                                                                                                                          |
+|   subscriber ➜ Recorder#1 at FindingSimplePublisherCompleteBeforeSubscribeTest.subscribe(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:19)               |                                                                                                                                                                                          |
+|   publisher.subscribe(Recorder#1) at FindingSimplePublisherCompleteBeforeSubscribeTest.subscribe(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:19)       |                                                                                                                                                                                          |
+|     subscribed ➜ AtomicBoolean#1 at SimplePublisher.subscribe(SimplePublisher.java:214)                                                                         |                                                                                                                                                                                          |
+|     subscribed.compareAndSet(false, true): true at SimplePublisher.subscribe(SimplePublisher.java:214)                                                          |                                                                                                                                                                                          |
+|     subscriber = Recorder#1 at SimplePublisher.subscribe(SimplePublisher.java:220)                                                                              |                                                                                                                                                                                          |
+|     onSubscribeInProgress = true at SimplePublisher.subscribe(SimplePublisher.java:221)                                                                         |                                                                                                                                                                                          |
+|     s.onSubscribe(SubscriptionImpl#167) at SimplePublisher.subscribe(SimplePublisher.java:223)                                                                  |                                                                                                                                                                                          |
+|       subscribeLoggedOnReturn ➜ true at Recorder.<unknown method>(Support.kt:31)                                                                                |                                                                                                                                                                                          |
+|       subscription = SubscriptionImpl#167 at Recorder.<unknown method>(Support.kt:32)                                                                           |                                                                                                                                                                                          |
+|       initialRequest ➜ 1 at Recorder.<unknown method>(Support.kt:33)                                                                                            |                                                                                                                                                                                          |
+|       initialRequest ➜ 1 at Recorder.<unknown method>(Support.kt:33)                                                                                            |                                                                                                                                                                                          |
+|       s.request(1) at Recorder.<unknown method>(Support.kt:33)                                                                                                  |                                                                                                                                                                                          |
+|         SimplePublisher.access$1100(): Logger#1 at SimplePublisher.SubscriptionImpl.request(SimplePublisher.java:394)                                           |                                                                                                                                                                                          |
+|           SimplePublisher.log ➜ Logger#1 at SimplePublisher.access$1100(SimplePublisher.java:58)                                                                |                                                                                                                                                                                          |
+|         Logger#1.trace(Lambda#997) at SimplePublisher.SubscriptionImpl.request(SimplePublisher.java:394)                                                        |                                                                                                                                                                                          |
+|           log ➜ NOPLogger#1 at Logger.trace(Logger.java:126)                                                                                                    |                                                                                                                                                                                          |
+|         this$0 ➜ SimplePublisher#1 at SimplePublisher.SubscriptionImpl.request(SimplePublisher.java:402)                                                        |                                                                                                                                                                                          |
+|         SimplePublisher.access$1400(SimplePublisher#1): AtomicLong#1 at SimplePublisher.SubscriptionImpl.request(SimplePublisher.java:402)                      |                                                                                                                                                                                          |
+|           x0.outstandingDemand ➜ AtomicLong#1 at SimplePublisher.access$1400(SimplePublisher.java:58)                                                           |                                                                                                                                                                                          |
+|         AtomicLong#1.updateAndGet(Lambda#998): 1 at SimplePublisher.SubscriptionImpl.request(SimplePublisher.java:402)                                          |                                                                                                                                                                                          |
+|           AtomicLong#1.get(): 0 at AtomicLong.updateAndGet(AtomicLong.java:293)                                                                                 |                                                                                                                                                                                          |
+|           updateFunction.applyAsLong(0): 1 at AtomicLong.updateAndGet(AtomicLong.java:296)                                                                      |                                                                                                                                                                                          |
+|           AtomicLong#1.weakCompareAndSetVolatile(0, 1): true at AtomicLong.updateAndGet(AtomicLong.java:297)                                                    |                                                                                                                                                                                          |
+|         SimplePublisher.access$1100(): Logger#1 at SimplePublisher.SubscriptionImpl.request(SimplePublisher.java:409)                                           |                                                                                                                                                                                          |
+|           SimplePublisher.log ➜ Logger#1 at SimplePublisher.access$1100(SimplePublisher.java:58)                                                                |                                                                                                                                                                                          |
+|         Logger#1.trace(Lambda#999) at SimplePublisher.SubscriptionImpl.request(SimplePublisher.java:409)                                                        |                                                                                                                                                                                          |
+|           log ➜ NOPLogger#1 at Logger.trace(Logger.java:126)                                                                                                    |                                                                                                                                                                                          |
+|         this$0 ➜ SimplePublisher#1 at SimplePublisher.SubscriptionImpl.request(SimplePublisher.java:410)                                                        |                                                                                                                                                                                          |
+|         SimplePublisher.access$1300(SimplePublisher#1) at SimplePublisher.SubscriptionImpl.request(SimplePublisher.java:410)                                    |                                                                                                                                                                                          |
+|           x0.processEventQueue() at SimplePublisher.access$1300(SimplePublisher.java:58)                                                                        |                                                                                                                                                                                          |
+|             loop(1 iterations) at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                                                   |                                                                                                                                                                                          |
+|               <iteration 1> at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                                                      |                                                                                                                                                                                          |
+|                 processingQueue ➜ AtomicBoolean#2 at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                                |                                                                                                                                                                                          |
+|                 switch                                                                                                                                          |                                                                                                                                                                                          |
+|                                                                                                                                                                 | complete()                                                                                                                                                                               |
+|                                                                                                                                                                 |   publisher ➜ SimplePublisher#1 at FindingSimplePublisherCompleteBeforeSubscribeTest.complete(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:21)                                   |
+|                                                                                                                                                                 |   publisher.complete(): CompletableFuture#167 at FindingSimplePublisherCompleteBeforeSubscribeTest.complete(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:21)                     |
+|                                                                                                                                                                 |     log ➜ Logger#1 at SimplePublisher.complete(SimplePublisher.java:166)                                                                                                                 |
+|                                                                                                                                                                 |     log.trace(Lambda#1000) at SimplePublisher.complete(SimplePublisher.java:166)                                                                                                         |
+|                                                                                                                                                                 |       log ➜ NOPLogger#1 at Logger.trace(Logger.java:126)                                                                                                                                 |
+|                                                                                                                                                                 |     resultFuture = CompletableFuture#167 at SimplePublisher.QueueEntry.<init>(SimplePublisher.java:457)                                                                                  |
+|                                                                                                                                                                 |     standardPriorityQueue ➜ ConcurrentLinkedQueue#2 at SimplePublisher.complete(SimplePublisher.java:171)                                                                                |
+|                                                                                                                                                                 |     standardPriorityQueue.add(OnCompleteQueueEntry#167): true at SimplePublisher.complete(SimplePublisher.java:171)                                                                      |
+|                                                                                                                                                                 |       offer(OnCompleteQueueEntry#167): true at ConcurrentLinkedQueue.add(ConcurrentLinkedQueue.java:283)                                                                                 |
+|                                                                                                                                                                 |         ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                                             |
+|                                                                                                                                                                 |         item.set(OnCompleteQueueEntry#167) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                                          |
+|                                                                                                                                                                 |         tail ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                                                                                     |
+|                                                                                                                                                                 |         loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                                                |
+|                                                                                                                                                                 |           <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                                                   |
+|                                                                                                                                                                 |             p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                                                 |
+|                                                                                                                                                                 |             NEXT ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                                                               |
+|                                                                                                                                                                 |             p.next.compareAndSet(null, Node#169): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                                                    |
+|                                                                                                                                                                 |     processEventQueue() at SimplePublisher.complete(SimplePublisher.java:172)                                                                                                            |
+|                                                                                                                                                                 |       loop(1 iterations) at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                                                                                  |
+|                                                                                                                                                                 |         <iteration 1> at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                                                                                     |
+|                                                                                                                                                                 |           processingQueue ➜ AtomicBoolean#2 at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                                                               |
+|                                                                                                                                                                 |           switch                                                                                                                                                                         |
+|                 processingQueue.compareAndSet(false, true): false at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                |                                                                                                                                                                                          |
+|       subscribeLoggedOnReturn ➜ true at Recorder.<unknown method>(Support.kt:34)                                                                                |                                                                                                                                                                                          |
+|       record("subscribe") at Recorder.<unknown method>(Support.kt:34)                                                                                           |                                                                                                                                                                                          |
+|         MONITORENTER at Recorder.<unknown method>(Support.kt:50)                                                                                                |                                                                                                                                                                                          |
+|         switch                                                                                                                                                  |                                                                                                                                                                                          |
+|                                                                                                                                                                 |           processingQueue.compareAndSet(false, true): true at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                                                |
+|                                                                                                                                                                 |           doProcessQueue() at SimplePublisher.processEventQueue(SimplePublisher.java:246)                                                                                                |
+|                                                                                                                                                                 |             loop(2 iterations) at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                                                                               |
+|                                                                                                                                                                 |               <iteration 1> at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                                                                                  |
+|                                                                                                                                                                 |                 highPriorityQueue ➜ ConcurrentLinkedQueue#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                                                  |
+|                                                                                                                                                                 |                 highPriorityQueue.peek(): null at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                                                               |
+|                                                                                                                                                                 |                   loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                       |
+|                                                                                                                                                                 |                     <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                          |
+|                                                                                                                                                                 |                       head ➜ Node#1 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                        |
+|                                                                                                                                                                 |                       loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                   |
+|                                                                                                                                                                 |                         <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                      |
+|                                                                                                                                                                 |                           p.item ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                    |
+|                                                                                                                                                                 |                           p.next ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                    |
+|                                                                                                                                                                 |                   updateHead(Node#1, Node#1) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:410)                                                                               |
+|                                                                                                                                                                 |                 highPriorityQueue ➜ ConcurrentLinkedQueue#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:269)                                                                  |
+|                                                                                                                                                                 |                 standardPriorityQueue ➜ ConcurrentLinkedQueue#2 at SimplePublisher.doProcessQueue(SimplePublisher.java:272)                                                              |
+|                                                                                                                                                                 |                 standardPriorityQueue.peek(): OnCompleteQueueEntry#167 at SimplePublisher.doProcessQueue(SimplePublisher.java:272)                                                       |
+|                                                                                                                                                                 |                   loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                       |
+|                                                                                                                                                                 |                     <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                          |
+|                                                                                                                                                                 |                       head ➜ Node#2 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                        |
+|                                                                                                                                                                 |                       loop(2 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                   |
+|                                                                                                                                                                 |                         <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                      |
+|                                                                                                                                                                 |                           p.item ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                    |
+|                                                                                                                                                                 |                           p.next ➜ Node#169 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                |
+|                                                                                                                                                                 |                         <iteration 2> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                      |
+|                                                                                                                                                                 |                           p.item ➜ OnCompleteQueueEntry#167 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                |
+|                                                                                                                                                                 |                   updateHead(Node#2, Node#169) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:410)                                                                             |
+|                                                                                                                                                                 |                     HEAD ➜ FieldInstanceReadWrite#3 at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)                                                                  |
+|                                                                                                                                                                 |                     head.compareAndSet(Node#2, Node#169): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)                                                       |
+|                                                                                                                                                                 |                     NEXT ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                                                                  |
+|                                                                                                                                                                 |                     h.next.setRelease(Node#2) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                                                                        |
+|                                                                                                                                                                 |                 standardPriorityQueue ➜ ConcurrentLinkedQueue#2 at SimplePublisher.doProcessQueue(SimplePublisher.java:273)                                                              |
+|                                                                                                                                                                 |                 shouldProcessQueueEntry(OnCompleteQueueEntry#167): true at SimplePublisher.doProcessQueue(SimplePublisher.java:276)                                                      |
+|                                                                                                                                                                 |                   failureMessage ➜ FailureMessage#1 at SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:334)                                                                 |
+|                                                                                                                                                                 |                   SimplePublisher.FailureMessage.access$600(FailureMessage#1): false at SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:334)                                |
+|                                                                                                                                                                 |                     x0.isSet(): false at SimplePublisher.FailureMessage.access$600(SimplePublisher.java:428)                                                                             |
+|                                                                                                                                                                 |                       failureMessageSupplier ➜ null at SimplePublisher.FailureMessage.isSet(SimplePublisher.java:439)                                                                    |
+|                                                                                                                                                                 |                   subscriber ➜ Recorder#1 at SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:338)                                                                           |
+|                                                                                                                                                                 |                   onSubscribeInProgress ➜ false at SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:343)                                                                     |
+|                                                                                                                                                                 |                   entry.type(): ON_COMPLETE at SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:348)                                                                         |
+|                                                                                                                                                                 |                     SimplePublisher$QueueEntry$Type.ON_COMPLETE ➜ ON_COMPLETE at SimplePublisher.OnCompleteQueueEntry.type(SimplePublisher.java:494)                                     |
+|                                                                                                                                                                 |                   SimplePublisher$QueueEntry$Type.ON_NEXT ➜ ON_NEXT at SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:348)                                                 |
+|                                                                                                                                                                 |                 failureMessage ➜ FailureMessage#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:281)                                                                            |
+|                                                                                                                                                                 |                 SimplePublisher.FailureMessage.access$600(FailureMessage#1): false at SimplePublisher.doProcessQueue(SimplePublisher.java:281)                                           |
+|                                                                                                                                                                 |                   x0.isSet(): false at SimplePublisher.FailureMessage.access$600(SimplePublisher.java:428)                                                                               |
+|                                                                                                                                                                 |                     failureMessageSupplier ➜ null at SimplePublisher.FailureMessage.isSet(SimplePublisher.java:439)                                                                      |
+|                                                                                                                                                                 |                 SimplePublisher$1.$SwitchMap$software$amazon$awssdk$utils$async$SimplePublisher$QueueEntry$Type ➜ IntArray#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:284) |
+|                                                                                                                                                                 |                 entry.type(): ON_COMPLETE at SimplePublisher.doProcessQueue(SimplePublisher.java:284)                                                                                    |
+|                                                                                                                                                                 |                   SimplePublisher$QueueEntry$Type.ON_COMPLETE ➜ ON_COMPLETE at SimplePublisher.OnCompleteQueueEntry.type(SimplePublisher.java:494)                                       |
+|                                                                                                                                                                 |                 ON_COMPLETE.ordinal(): 1 at SimplePublisher.doProcessQueue(SimplePublisher.java:284)                                                                                     |
+|                                                                                                                                                                 |                 IntArray#1[1] ➜ 2 at SimplePublisher.doProcessQueue(SimplePublisher.java:284)                                                                                            |
+|                                                                                                                                                                 |                 failureMessage ➜ FailureMessage#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:294)                                                                            |
+|                                                                                                                                                                 |                 SimplePublisher.FailureMessage.access$900(FailureMessage#1, Lambda#1001) at SimplePublisher.doProcessQueue(SimplePublisher.java:294)                                     |
+|                                                                                                                                                                 |                   x0.trySet(Lambda#1001) at SimplePublisher.FailureMessage.access$900(SimplePublisher.java:428)                                                                          |
+|                                                                                                                                                                 |                     failureMessageSupplier ➜ null at SimplePublisher.FailureMessage.trySet(SimplePublisher.java:433)                                                                     |
+|                                                                                                                                                                 |                     failureMessageSupplier = Lambda#1001 at SimplePublisher.FailureMessage.trySet(SimplePublisher.java:434)                                                              |
+|                                                                                                                                                                 |                 log ➜ Logger#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:296)                                                                                               |
+|                                                                                                                                                                 |                 log.trace(Lambda#1002) at SimplePublisher.doProcessQueue(SimplePublisher.java:296)                                                                                       |
+|                                                                                                                                                                 |                   log ➜ NOPLogger#1 at Logger.trace(Logger.java:126)                                                                                                                     |
+|                                                                                                                                                                 |                 subscriber ➜ Recorder#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:297)                                                                                      |
+|                                                                                                                                                                 |                 subscriber.onComplete() at SimplePublisher.doProcessQueue(SimplePublisher.java:297)                                                                                      |
+|                                                                                                                                                                 |                   record("complete") at Recorder.<unknown method>(Support.kt:39)                                                                                                         |
+|                                                                                                                                                                 |                     MONITORENTER at Recorder.<unknown method>(Support.kt:50)                                                                                                             |
+|                                                                                                                                                                 |                     events ➜ "" at Recorder.<unknown method>(Support.kt:50)                                                                                                              |
+|                                                                                                                                                                 |                     events.length(): 0 at Recorder.<unknown method>(Support.kt:50)                                                                                                       |
+|                                                                                                                                                                 |                     events = "complete" at Recorder.<unknown method>(Support.kt:50)                                                                                                      |
+|                                                                                                                                                                 |                     Unit.INSTANCE ➜ Unit at Recorder.<unknown method>(Support.kt:50)                                                                                                     |
+|                                                                                                                                                                 |                     MONITOREXIT at Recorder.<unknown method>(Support.kt:50)                                                                                                              |
+|                                                                                                                                                                 |                 switch                                                                                                                                                                   |
+|         switch                                                                                                                                                  |                                                                                                                                                                                          |
+|                                                                                                                                                                 |                 subscriber = null at SimplePublisher.doProcessQueue(SimplePublisher.java:298)                                                                                            |
+|                                                                                                                                                                 |                 entry.resultFuture ➜ CompletableFuture#167 at SimplePublisher.doProcessQueue(SimplePublisher.java:318)                                                                   |
+|                                                                                                                                                                 |                 entry.resultFuture.complete(null): true at SimplePublisher.doProcessQueue(SimplePublisher.java:318)                                                                      |
+|                                                                                                                                                                 |                   completeValue(null): true at CompletableFuture.complete(CompletableFuture.java:2146)                                                                                   |
+|                                                                                                                                                                 |                     RESULT ➜ FieldInstanceReadWrite#4 at CompletableFuture.completeValue(CompletableFuture.java:306)                                                                     |
+|                                                                                                                                                                 |                     NIL ➜ AltResult#1 at CompletableFuture.completeValue(CompletableFuture.java:306)                                                                                     |
+|                                                                                                                                                                 |                     result.compareAndSet(null, AltResult#1): true at CompletableFuture.completeValue(CompletableFuture.java:306)                                                         |
+|                                                                                                                                                                 |                   postComplete() at CompletableFuture.complete(CompletableFuture.java:2147)                                                                                              |
+|                                                                                                                                                                 |                     loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                     |
+|                                                                                                                                                                 |                       <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                        |
+|                                                                                                                                                                 |                         stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                                                       |
+|                                                                                                                                                                 |                 sourceQueue.remove(): OnCompleteQueueEntry#167 at SimplePublisher.doProcessQueue(SimplePublisher.java:321)                                                               |
+|                                                                                                                                                                 |                   poll(): OnCompleteQueueEntry#167 at AbstractQueue.remove(AbstractQueue.java:113)                                                                                       |
+|                                                                                                                                                                 |                     loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                                     |
+|                                                                                                                                                                 |                       <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                                        |
+|                                                                                                                                                                 |                         head ➜ Node#169 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)                                                                                    |
+|                                                                                                                                                                 |                         loop(1 iterations) at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                                 |
+|                                                                                                                                                                 |                           <iteration 1> at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                                                    |
+|                                                                                                                                                                 |                             p.item ➜ OnCompleteQueueEntry#167 at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                              |
+|                                                                                                                                                                 |                             p.casItem(OnCompleteQueueEntry#167, null): true at ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)                                                |
+|                                                                                                                                                                 |                               ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)                                |
+|                                                                                                                                                                 |                               item.compareAndSet(OnCompleteQueueEntry#167, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)                             |
+|                                                                                                                                                                 |               <iteration 2> at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                                                                                  |
+|                                                                                                                                                                 |                 highPriorityQueue ➜ ConcurrentLinkedQueue#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                                                  |
+|                                                                                                                                                                 |                 highPriorityQueue.peek(): null at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                                                               |
+|                                                                                                                                                                 |                   loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                       |
+|                                                                                                                                                                 |                     <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                          |
+|                                                                                                                                                                 |                       head ➜ Node#1 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                        |
+|                                                                                                                                                                 |                       loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                   |
+|                                                                                                                                                                 |                         <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                      |
+|                                                                                                                                                                 |                           p.item ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                    |
+|                                                                                                                                                                 |                           p.next ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                    |
+|                                                                                                                                                                 |                   updateHead(Node#1, Node#1) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:410)                                                                               |
+|                                                                                                                                                                 |                 highPriorityQueue ➜ ConcurrentLinkedQueue#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:269)                                                                  |
+|                                                                                                                                                                 |                 standardPriorityQueue ➜ ConcurrentLinkedQueue#2 at SimplePublisher.doProcessQueue(SimplePublisher.java:272)                                                              |
+|                                                                                                                                                                 |                 standardPriorityQueue.peek(): null at SimplePublisher.doProcessQueue(SimplePublisher.java:272)                                                                           |
+|                                                                                                                                                                 |                   loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                       |
+|                                                                                                                                                                 |                     <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                          |
+|                                                                                                                                                                 |                       head ➜ Node#169 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                      |
+|                                                                                                                                                                 |                       loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                   |
+|                                                                                                                                                                 |                         <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                      |
+|                                                                                                                                                                 |                           p.item ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                    |
+|                                                                                                                                                                 |                           p.next ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                    |
+|                                                                                                                                                                 |                   updateHead(Node#169, Node#169) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:410)                                                                           |
+|                                                                                                                                                                 |                 standardPriorityQueue ➜ ConcurrentLinkedQueue#2 at SimplePublisher.doProcessQueue(SimplePublisher.java:273)                                                              |
+|                                                                                                                                                                 |                 shouldProcessQueueEntry(null): false at SimplePublisher.doProcessQueue(SimplePublisher.java:276)                                                                         |
+|                                                                                                                                                                 |           processingQueue ➜ AtomicBoolean#2 at SimplePublisher.processEventQueue(SimplePublisher.java:251)                                                                               |
+|                                                                                                                                                                 |           processingQueue.set(false) at SimplePublisher.processEventQueue(SimplePublisher.java:251)                                                                                      |
+|                                                                                                                                                                 |           standardPriorityQueue ➜ ConcurrentLinkedQueue#2 at SimplePublisher.processEventQueue(SimplePublisher.java:256)                                                                 |
+|                                                                                                                                                                 |           standardPriorityQueue.peek(): null at SimplePublisher.processEventQueue(SimplePublisher.java:256)                                                                              |
+|                                                                                                                                                                 |             loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                             |
+|                                                                                                                                                                 |               <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                                |
+|                                                                                                                                                                 |                 head ➜ Node#169 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                            |
+|                                                                                                                                                                 |                 loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                         |
+|                                                                                                                                                                 |                   <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                            |
+|                                                                                                                                                                 |                     p.item ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                          |
+|                                                                                                                                                                 |                     p.next ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                          |
+|                                                                                                                                                                 |             updateHead(Node#169, Node#169) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:410)                                                                                 |
+|                                                                                                                                                                 |           shouldProcessQueueEntry(null): false at SimplePublisher.processEventQueue(SimplePublisher.java:256)                                                                            |
+|                                                                                                                                                                 |           highPriorityQueue ➜ ConcurrentLinkedQueue#1 at SimplePublisher.processEventQueue(SimplePublisher.java:256)                                                                     |
+|                                                                                                                                                                 |           highPriorityQueue.peek(): null at SimplePublisher.processEventQueue(SimplePublisher.java:257)                                                                                  |
+|                                                                                                                                                                 |             loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                             |
+|                                                                                                                                                                 |               <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                                |
+|                                                                                                                                                                 |                 head ➜ Node#1 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                                              |
+|                                                                                                                                                                 |                 loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                         |
+|                                                                                                                                                                 |                   <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                            |
+|                                                                                                                                                                 |                     p.item ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                          |
+|                                                                                                                                                                 |                     p.next ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                                          |
+|                                                                                                                                                                 |             updateHead(Node#1, Node#1) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:410)                                                                                     |
+|                                                                                                                                                                 |           shouldProcessQueueEntry(null): false at SimplePublisher.processEventQueue(SimplePublisher.java:257)                                                                            |
+|                                                                                                                                                                 |     entry.resultFuture ➜ CompletableFuture#167 at SimplePublisher.complete(SimplePublisher.java:176)                                                                                     |
+|                                                                                                                                                                 |   result: void                                                                                                                                                                           |
+|         events ➜ "complete" at Recorder.<unknown method>(Support.kt:50)                                                                                         |                                                                                                                                                                                          |
+|         events.length(): 8 at Recorder.<unknown method>(Support.kt:50)                                                                                          |                                                                                                                                                                                          |
+|         events ➜ "complete" at Recorder.<unknown method>(Support.kt:50)                                                                                         |                                                                                                                                                                                          |
+|         events = "complete,subscribe" at Recorder.<unknown method>(Support.kt:50)                                                                               |                                                                                                                                                                                          |
+|         Unit.INSTANCE ➜ Unit at Recorder.<unknown method>(Support.kt:50)                                                                                        |                                                                                                                                                                                          |
+|         MONITOREXIT at Recorder.<unknown method>(Support.kt:50)                                                                                                 |                                                                                                                                                                                          |
+|     onSubscribeInProgress = false at SimplePublisher.subscribe(SimplePublisher.java:225)                                                                        |                                                                                                                                                                                          |
+|     processEventQueue() at SimplePublisher.subscribe(SimplePublisher.java:227)                                                                                  |                                                                                                                                                                                          |
+|       loop(1 iterations) at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                                                         |                                                                                                                                                                                          |
+|         <iteration 1> at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                                                            |                                                                                                                                                                                          |
+|           processingQueue ➜ AtomicBoolean#2 at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                                      |                                                                                                                                                                                          |
+|           processingQueue.compareAndSet(false, true): true at SimplePublisher.processEventQueue(SimplePublisher.java:240)                                       |                                                                                                                                                                                          |
+|           doProcessQueue() at SimplePublisher.processEventQueue(SimplePublisher.java:246)                                                                       |                                                                                                                                                                                          |
+|             loop(1 iterations) at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                                                      |                                                                                                                                                                                          |
+|               <iteration 1> at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                                                         |                                                                                                                                                                                          |
+|                 highPriorityQueue ➜ ConcurrentLinkedQueue#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                         |                                                                                                                                                                                          |
+|                 highPriorityQueue.peek(): null at SimplePublisher.doProcessQueue(SimplePublisher.java:268)                                                      |                                                                                                                                                                                          |
+|                   loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                              |                                                                                                                                                                                          |
+|                     <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                 |                                                                                                                                                                                          |
+|                       head ➜ Node#1 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                               |                                                                                                                                                                                          |
+|                       loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                          |                                                                                                                                                                                          |
+|                         <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                             |                                                                                                                                                                                          |
+|                           p.item ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                           |                                                                                                                                                                                          |
+|                           p.next ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                           |                                                                                                                                                                                          |
+|                   updateHead(Node#1, Node#1) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:410)                                                      |                                                                                                                                                                                          |
+|                 highPriorityQueue ➜ ConcurrentLinkedQueue#1 at SimplePublisher.doProcessQueue(SimplePublisher.java:269)                                         |                                                                                                                                                                                          |
+|                 standardPriorityQueue ➜ ConcurrentLinkedQueue#2 at SimplePublisher.doProcessQueue(SimplePublisher.java:272)                                     |                                                                                                                                                                                          |
+|                 standardPriorityQueue.peek(): null at SimplePublisher.doProcessQueue(SimplePublisher.java:272)                                                  |                                                                                                                                                                                          |
+|                   loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                              |                                                                                                                                                                                          |
+|                     <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                 |                                                                                                                                                                                          |
+|                       head ➜ Node#169 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                             |                                                                                                                                                                                          |
+|                       loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                          |                                                                                                                                                                                          |
+|                         <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                             |                                                                                                                                                                                          |
+|                           p.item ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                           |                                                                                                                                                                                          |
+|                           p.next ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                           |                                                                                                                                                                                          |
+|                   updateHead(Node#169, Node#169) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:410)                                                  |                                                                                                                                                                                          |
+|                 standardPriorityQueue ➜ ConcurrentLinkedQueue#2 at SimplePublisher.doProcessQueue(SimplePublisher.java:273)                                     |                                                                                                                                                                                          |
+|                 shouldProcessQueueEntry(null): false at SimplePublisher.doProcessQueue(SimplePublisher.java:276)                                                |                                                                                                                                                                                          |
+|           processingQueue ➜ AtomicBoolean#2 at SimplePublisher.processEventQueue(SimplePublisher.java:251)                                                      |                                                                                                                                                                                          |
+|           processingQueue.set(false) at SimplePublisher.processEventQueue(SimplePublisher.java:251)                                                             |                                                                                                                                                                                          |
+|           standardPriorityQueue ➜ ConcurrentLinkedQueue#2 at SimplePublisher.processEventQueue(SimplePublisher.java:256)                                        |                                                                                                                                                                                          |
+|           standardPriorityQueue.peek(): null at SimplePublisher.processEventQueue(SimplePublisher.java:256)                                                     |                                                                                                                                                                                          |
+|             loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                    |                                                                                                                                                                                          |
+|               <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                       |                                                                                                                                                                                          |
+|                 head ➜ Node#169 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                   |                                                                                                                                                                                          |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                |                                                                                                                                                                                          |
+|                   <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                   |                                                                                                                                                                                          |
+|                     p.item ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                 |                                                                                                                                                                                          |
+|                     p.next ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                 |                                                                                                                                                                                          |
+|             updateHead(Node#169, Node#169) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:410)                                                        |                                                                                                                                                                                          |
+|           shouldProcessQueueEntry(null): false at SimplePublisher.processEventQueue(SimplePublisher.java:256)                                                   |                                                                                                                                                                                          |
+|           highPriorityQueue ➜ ConcurrentLinkedQueue#1 at SimplePublisher.processEventQueue(SimplePublisher.java:256)                                            |                                                                                                                                                                                          |
+|           highPriorityQueue.peek(): null at SimplePublisher.processEventQueue(SimplePublisher.java:257)                                                         |                                                                                                                                                                                          |
+|             loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                    |                                                                                                                                                                                          |
+|               <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                       |                                                                                                                                                                                          |
+|                 head ➜ Node#1 at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)                                                                     |                                                                                                                                                                                          |
+|                 loop(1 iterations) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                |                                                                                                                                                                                          |
+|                   <iteration 1> at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                   |                                                                                                                                                                                          |
+|                     p.item ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                 |                                                                                                                                                                                          |
+|                     p.next ➜ null at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)                                                                 |                                                                                                                                                                                          |
+|             updateHead(Node#1, Node#1) at ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:410)                                                            |                                                                                                                                                                                          |
+|           shouldProcessQueueEntry(null): false at SimplePublisher.processEventQueue(SimplePublisher.java:257)                                                   |                                                                                                                                                                                          |
+|   result: void                                                                                                                                                  |                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| received(): complete,subscribe                                                                                                                                  |                                                                                                                                                                                          |
+|   subscriber ➜ Recorder#1 at FindingSimplePublisherCompleteBeforeSubscribeTest.received(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:25)                |                                                                                                                                                                                          |
+|   subscriber.log(): "complete,subscribe" at FindingSimplePublisherCompleteBeforeSubscribeTest.received(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:25) |                                                                                                                                                                                          |
+|     MONITORENTER at Recorder.<unknown method>(Support.kt:54)                                                                                                    |                                                                                                                                                                                          |
+|     events ➜ "complete,subscribe" at Recorder.<unknown method>(Support.kt:54)                                                                                   |                                                                                                                                                                                          |
+|     MONITOREXIT at Recorder.<unknown method>(Support.kt:54)                                                                                                     |                                                                                                                                                                                          |
+|   result: complete,subscribe                                                                                                                                    |                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingSimplePublisherCompleteBeforeSubscribeTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start subscribe()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingSimplePublisherCompleteBeforeSubscribeTest#1.publisher final at FindingSimplePublisherCompleteBeforeSubscribeTest.subscribe(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:19)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingSimplePublisherCompleteBeforeSubscribeTest#1.publisher final read=SimplePublisher#2 at FindingSimplePublisherCompleteBeforeSubscribeTest.subscribe(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain FindingSimplePublisherCompleteBeforeSubscribeTest#1.subscriber final at FindingSimplePublisherCompleteBeforeSubscribeTest.subscribe(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:19)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FindingSimplePublisherCompleteBeforeSubscribeTest#1.subscriber final read=Recorder#3 at FindingSimplePublisherCompleteBeforeSubscribeTest.subscribe(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain SimplePublisher#2.subscribed final at software/amazon/awssdk/utils/async/SimplePublisher.subscribe(SimplePublisher.java:214)
+    hb: T-1:0
+  T0:10: Read^rsp Plain SimplePublisher#2.subscribed final read=AtomicBoolean#4 at software/amazon/awssdk/utils/async/SimplePublisher.subscribe(SimplePublisher.java:214)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicBoolean#4.value compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.subscribe(SimplePublisher.java:214)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicBoolean#4.value read=false compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.subscribe(SimplePublisher.java:214)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Write Volatile AtomicBoolean#4.value write=true compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.subscribe(SimplePublisher.java:214)
+    hb: T-1:0
+  T0:14: Write Plain SimplePublisher#2.subscriber write=Recorder#3 at software/amazon/awssdk/utils/async/SimplePublisher.subscribe(SimplePublisher.java:220)
+    hb: T-1:0
+  T0:15: Write Volatile SimplePublisher#2.onSubscribeInProgress write=true at software/amazon/awssdk/utils/async/SimplePublisher.subscribe(SimplePublisher.java:221)
+    hb: T-1:0
+  T0:16: Alloc SubscriptionImpl#5
+    hb: T-1:0
+  T0:17: Freeze SubscriptionImpl#5.SimplePublisher$SubscriptionImpl.this$0
+    hb: T-1:0
+  T0:18: Read^req Plain Recorder#3.subscribeLoggedOnReturn final at Recorder.<unknown method>(Support.kt:31)
+    hb: T-1:0
+  T0:19: Read^rsp Plain Recorder#3.subscribeLoggedOnReturn final read=true at Recorder.<unknown method>(Support.kt:31)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Write Volatile Recorder#3.subscription write=SubscriptionImpl#5 at Recorder.<unknown method>(Support.kt:32)
+    hb: T-1:0
+  T0:21: Read^req Plain Recorder#3.initialRequest final at Recorder.<unknown method>(Support.kt:33)
+    hb: T-1:0
+  T0:22: Read^rsp Plain Recorder#3.initialRequest final read=1 at Recorder.<unknown method>(Support.kt:33)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Plain Recorder#3.initialRequest final at Recorder.<unknown method>(Support.kt:33)
+    hb: T-1:0
+  T0:24: Read^rsp Plain Recorder#3.initialRequest final read=1 at Recorder.<unknown method>(Support.kt:33)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Plain SimplePublisher.log final at software/amazon/awssdk/utils/async/SimplePublisher.access$1100(SimplePublisher.java:58)
+    hb: T-1:0
+  T0:26: Read^rsp Plain SimplePublisher.log final read=Logger#6 at software/amazon/awssdk/utils/async/SimplePublisher.access$1100(SimplePublisher.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Alloc SimplePublisher$SubscriptionImpl$$Lambda$207#7
+    hb: T-1:0
+  T0:28: Read^req Plain Logger#6.log final at software/amazon/awssdk/utils/Logger.trace(Logger.java:126)
+    hb: T-1:0
+  T0:29: Read^rsp Plain Logger#6.log final read=NOPLogger#8 at software/amazon/awssdk/utils/Logger.trace(Logger.java:126)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Plain SubscriptionImpl#5.SimplePublisher$SubscriptionImpl.this$0 final at software/amazon/awssdk/utils/async/SimplePublisher$SubscriptionImpl.request(SimplePublisher.java:402)
+    hb: T-1:0
+  T0:31: Read^rsp Plain SubscriptionImpl#5.SimplePublisher$SubscriptionImpl.this$0 final read=SimplePublisher#2 at software/amazon/awssdk/utils/async/SimplePublisher$SubscriptionImpl.request(SimplePublisher.java:402)
+    rf: T0:16
+    hb: T-1:0
+  T0:32: Read^req Plain SimplePublisher#2.outstandingDemand final at software/amazon/awssdk/utils/async/SimplePublisher.access$1400(SimplePublisher.java:58)
+    hb: T-1:0
+  T0:33: Read^rsp Plain SimplePublisher#2.outstandingDemand final read=AtomicLong#9 at software/amazon/awssdk/utils/async/SimplePublisher.access$1400(SimplePublisher.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Alloc SimplePublisher$SubscriptionImpl$$Lambda$212#10
+    hb: T-1:0
+  T0:35: Read^req Volatile AtomicLong#9.value at java/util/concurrent/atomic/AtomicLong.updateAndGet(AtomicLong.java:293)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile AtomicLong#9.value read=0 at java/util/concurrent/atomic/AtomicLong.updateAndGet(AtomicLong.java:293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Volatile AtomicLong#9.value compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicLong.updateAndGet(AtomicLong.java:297)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile AtomicLong#9.value read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicLong.updateAndGet(AtomicLong.java:297)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Write Volatile AtomicLong#9.value write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/AtomicLong.updateAndGet(AtomicLong.java:297)
+    hb: T-1:0
+  T0:40: Read^req Plain SimplePublisher.log final at software/amazon/awssdk/utils/async/SimplePublisher.access$1100(SimplePublisher.java:58)
+    hb: T-1:0
+  T0:41: Read^rsp Plain SimplePublisher.log final read=Logger#6 at software/amazon/awssdk/utils/async/SimplePublisher.access$1100(SimplePublisher.java:58)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Alloc SimplePublisher$SubscriptionImpl$$Lambda$213#11
+    hb: T-1:0
+  T0:43: Read^req Plain Logger#6.log final at software/amazon/awssdk/utils/Logger.trace(Logger.java:126)
+    hb: T-1:0
+  T0:44: Read^rsp Plain Logger#6.log final read=NOPLogger#8 at software/amazon/awssdk/utils/Logger.trace(Logger.java:126)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Read^req Plain SubscriptionImpl#5.SimplePublisher$SubscriptionImpl.this$0 final at software/amazon/awssdk/utils/async/SimplePublisher$SubscriptionImpl.request(SimplePublisher.java:410)
+    hb: T-1:0
+  T0:46: Read^rsp Plain SubscriptionImpl#5.SimplePublisher$SubscriptionImpl.this$0 final read=SimplePublisher#2 at software/amazon/awssdk/utils/async/SimplePublisher$SubscriptionImpl.request(SimplePublisher.java:410)
+    rf: T0:16
+    hb: T-1:0
+  T0:47: Read^req Plain SimplePublisher#2.processingQueue final at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    hb: T-1:0
+  T0:48: Read^rsp Plain SimplePublisher#2.processingQueue final read=AtomicBoolean#12 at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Volatile AtomicBoolean#12.value compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile AtomicBoolean#12.value read=true compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    rf: T1:33
+    hb: T-1:0, T1:33
+  T0:51: Read^req Plain Recorder#3.subscribeLoggedOnReturn final at Recorder.<unknown method>(Support.kt:34)
+    hb: T-1:0, T1:33
+  T0:52: Read^rsp Plain Recorder#3.subscribeLoggedOnReturn final read=true at Recorder.<unknown method>(Support.kt:34)
+    rf: T-1:0
+    hb: T-1:0, T1:33
+  T0:53: Lock^req Recorder#3
+    hb: T-1:0, T1:33
+  T0:54: Lock^rsp Recorder#3
+    senders: T1:106
+    hb: T-1:0, T1:106
+  T0:55: Read^req Plain Recorder#3.events at Recorder.<unknown method>(Support.kt:50)
+    hb: T-1:0, T1:106
+  T0:56: Read^rsp Plain Recorder#3.events read=String#13("complete") at Recorder.<unknown method>(Support.kt:50)
+    rf: T1:103
+    hb: T-1:0, T1:106
+  T0:57: Read^req Plain Recorder#3.events at Recorder.<unknown method>(Support.kt:50)
+    hb: T-1:0, T1:106
+  T0:58: Read^rsp Plain Recorder#3.events read=String#13("complete") at Recorder.<unknown method>(Support.kt:50)
+    rf: T1:103
+    hb: T-1:0, T1:106
+  T0:59: Alloc String#14("complete,subscribe")
+    hb: T-1:0, T1:106
+  T0:60: Write Plain Recorder#3.events write=String#14("complete,subscribe") at Recorder.<unknown method>(Support.kt:50)
+    hb: T-1:0, T1:106
+  T0:61: Read^req Plain Unit.INSTANCE final at Recorder.<unknown method>(Support.kt:50)
+    hb: T-1:0, T1:106
+  T0:62: Read^rsp Plain Unit.INSTANCE final read=Unit#15 at Recorder.<unknown method>(Support.kt:50)
+    rf: T-1:0
+    hb: T-1:0, T1:106
+  T0:63: Unlock Recorder#3
+    hb: T-1:0, T1:106
+  T0:64: Write Volatile SimplePublisher#2.onSubscribeInProgress write=false at software/amazon/awssdk/utils/async/SimplePublisher.subscribe(SimplePublisher.java:225)
+    hb: T-1:0, T1:106
+  T0:65: Read^req Plain SimplePublisher#2.processingQueue final at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    hb: T-1:0, T1:106
+  T0:66: Read^rsp Plain SimplePublisher#2.processingQueue final read=AtomicBoolean#12 at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    rf: T-1:0
+    hb: T-1:0, T1:106
+  T0:67: Read^req Volatile AtomicBoolean#12.value compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    hb: T-1:0, T1:106
+  T0:68: Read^rsp Volatile AtomicBoolean#12.value read=false compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    rf: T1:150
+    hb: T-1:0, T1:150
+  T0:69: Write Volatile AtomicBoolean#12.value write=true compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    hb: T-1:0, T1:150
+  T0:70: Read^req Plain SimplePublisher#2.highPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:268)
+    hb: T-1:0, T1:150
+  T0:71: Read^rsp Plain SimplePublisher#2.highPriorityQueue final read=ConcurrentLinkedQueue#16 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:268)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:72: Read^req Volatile ConcurrentLinkedQueue#16.head at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    hb: T-1:0, T1:150
+  T0:73: Read^rsp Volatile ConcurrentLinkedQueue#16.head read=Node#17 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:74: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T1:150
+  T0:75: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:76: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T1:150
+  T0:77: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:78: Read^req Plain SimplePublisher#2.highPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:269)
+    hb: T-1:0, T1:150
+  T0:79: Read^rsp Plain SimplePublisher#2.highPriorityQueue final read=ConcurrentLinkedQueue#16 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:269)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:80: Read^req Plain SimplePublisher#2.standardPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:272)
+    hb: T-1:0, T1:150
+  T0:81: Read^rsp Plain SimplePublisher#2.standardPriorityQueue final read=ConcurrentLinkedQueue#18 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:272)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:82: Read^req Volatile ConcurrentLinkedQueue#18.head at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    hb: T-1:0, T1:150
+  T0:83: Read^rsp Volatile ConcurrentLinkedQueue#18.head read=Node#19 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    rf: T1:58
+    hb: T-1:0, T1:150
+  T0:84: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T1:150
+  T0:85: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T1:127
+    hb: T-1:0, T1:150
+  T0:86: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T1:150
+  T0:87: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T1:16
+    hb: T-1:0, T1:150
+  T0:88: Read^req Plain SimplePublisher#2.standardPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:273)
+    hb: T-1:0, T1:150
+  T0:89: Read^rsp Plain SimplePublisher#2.standardPriorityQueue final read=ConcurrentLinkedQueue#18 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:273)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:90: Read^req Plain SimplePublisher#2.processingQueue final at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:251)
+    hb: T-1:0, T1:150
+  T0:91: Read^rsp Plain SimplePublisher#2.processingQueue final read=AtomicBoolean#12 at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:251)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:92: Write Volatile AtomicBoolean#12.value write=false at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:251)
+    hb: T-1:0, T1:150
+  T0:93: Read^req Plain SimplePublisher#2.standardPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:256)
+    hb: T-1:0, T1:150
+  T0:94: Read^rsp Plain SimplePublisher#2.standardPriorityQueue final read=ConcurrentLinkedQueue#18 at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:256)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:95: Read^req Volatile ConcurrentLinkedQueue#18.head at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    hb: T-1:0, T1:150
+  T0:96: Read^rsp Volatile ConcurrentLinkedQueue#18.head read=Node#19 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    rf: T1:58
+    hb: T-1:0, T1:150
+  T0:97: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T1:150
+  T0:98: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T1:127
+    hb: T-1:0, T1:150
+  T0:99: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T1:150
+  T0:100: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T1:16
+    hb: T-1:0, T1:150
+  T0:101: Read^req Plain SimplePublisher#2.highPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:256)
+    hb: T-1:0, T1:150
+  T0:102: Read^rsp Plain SimplePublisher#2.highPriorityQueue final read=ConcurrentLinkedQueue#16 at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:256)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:103: Read^req Volatile ConcurrentLinkedQueue#16.head at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    hb: T-1:0, T1:150
+  T0:104: Read^rsp Volatile ConcurrentLinkedQueue#16.head read=Node#17 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:105: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T1:150
+  T0:106: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:107: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T1:150
+  T0:108: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T1:150
+  T0:109: Actor End subscribe()
+    hb: T-1:0, T1:150
+  T0:110: ThreadFinish [0]
+    hb: T-1:0, T1:150
+  T0:111: ThreadJoin^req [1]
+    hb: T-1:0, T1:150
+  T0:112: ThreadJoin^rsp []
+    senders: T1:170
+    hb: T-1:0, T1:170
+  T0:113: Actor Start received()
+    hb: T-1:0, T1:170
+  T0:114: Read^req Plain FindingSimplePublisherCompleteBeforeSubscribeTest#1.subscriber final at FindingSimplePublisherCompleteBeforeSubscribeTest.received(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:25)
+    hb: T-1:0, T1:170
+  T0:115: Read^rsp Plain FindingSimplePublisherCompleteBeforeSubscribeTest#1.subscriber final read=Recorder#3 at FindingSimplePublisherCompleteBeforeSubscribeTest.received(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T1:170
+  T0:116: Lock^req Recorder#3
+    hb: T-1:0, T1:170
+  T0:117: Lock^rsp Recorder#3
+    senders: T0:63
+    hb: T-1:0, T1:170
+  T0:118: Read^req Plain Recorder#3.events at Recorder.<unknown method>(Support.kt:54)
+    hb: T-1:0, T1:170
+  T0:119: Read^rsp Plain Recorder#3.events read=String#14("complete,subscribe") at Recorder.<unknown method>(Support.kt:54)
+    rf: T0:60
+    hb: T-1:0, T1:170
+  T0:120: Unlock Recorder#3
+    hb: T-1:0, T1:170
+  T0:121: Actor End received()
+    hb: T-1:0, T1:170
+  T0:122: ThreadFinish [0]
+    hb: T-1:0, T1:170
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start complete()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingSimplePublisherCompleteBeforeSubscribeTest#1.publisher final at FindingSimplePublisherCompleteBeforeSubscribeTest.complete(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:21)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingSimplePublisherCompleteBeforeSubscribeTest#1.publisher final read=SimplePublisher#2 at FindingSimplePublisherCompleteBeforeSubscribeTest.complete(FindingSimplePublisherCompleteBeforeSubscribeTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain SimplePublisher.log final at software/amazon/awssdk/utils/async/SimplePublisher.complete(SimplePublisher.java:166)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain SimplePublisher.log final read=Logger#6 at software/amazon/awssdk/utils/async/SimplePublisher.complete(SimplePublisher.java:166)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Alloc SimplePublisher$$Lambda$226#20
+    hb: T-1:0, T0:3
+  T1:8: Read^req Plain Logger#6.log final at software/amazon/awssdk/utils/Logger.trace(Logger.java:126)
+    hb: T-1:0, T0:3
+  T1:9: Read^rsp Plain Logger#6.log final read=NOPLogger#8 at software/amazon/awssdk/utils/Logger.trace(Logger.java:126)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:10: Alloc OnCompleteQueueEntry#21
+    hb: T-1:0, T0:3
+  T1:11: Alloc CompletableFuture#22
+    hb: T-1:0, T0:3
+  T1:12: Write Plain OnCompleteQueueEntry#21.SimplePublisher$QueueEntry.resultFuture final write=CompletableFuture#22 at software/amazon/awssdk/utils/async/SimplePublisher$QueueEntry.<init>(SimplePublisher.java:457)
+    hb: T-1:0, T0:3
+  T1:13: Freeze OnCompleteQueueEntry#21.SimplePublisher$QueueEntry.resultFuture
+    hb: T-1:0, T0:3
+  T1:14: Read^req Plain SimplePublisher#2.standardPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.complete(SimplePublisher.java:171)
+    hb: T-1:0, T0:3
+  T1:15: Read^rsp Plain SimplePublisher#2.standardPriorityQueue final read=ConcurrentLinkedQueue#18 at software/amazon/awssdk/utils/async/SimplePublisher.complete(SimplePublisher.java:171)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:16: Alloc Node#19
+    hb: T-1:0, T0:3
+  T1:17: Read^req Plain ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Plain ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#23 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Write Plain Node#19.ConcurrentLinkedQueue$Node.item write=OnCompleteQueueEntry#21 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0, T0:3
+  T1:20: Read^req Volatile ConcurrentLinkedQueue#18.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    hb: T-1:0, T0:3
+  T1:21: Read^rsp Volatile ConcurrentLinkedQueue#18.tail read=Node#24 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:22: Read^req Volatile Node#24.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0, T0:3
+  T1:23: Read^rsp Volatile Node#24.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:24: Read^req Plain ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:3
+  T1:25: Read^rsp Plain ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#25 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:26: Read^req Volatile Node#24.ConcurrentLinkedQueue$Node.next compareAndSet(null, Node#19) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:3
+  T1:27: Read^rsp Volatile Node#24.ConcurrentLinkedQueue$Node.next read=null compareAndSet(null, Node#19) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:28: Write Volatile Node#24.ConcurrentLinkedQueue$Node.next write=Node#19 compareAndSet(null, Node#19) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:3
+  T1:29: Read^req Plain SimplePublisher#2.processingQueue final at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    hb: T-1:0, T0:3
+  T1:30: Read^rsp Plain SimplePublisher#2.processingQueue final read=AtomicBoolean#12 at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:31: Read^req Volatile AtomicBoolean#12.value compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    hb: T-1:0, T0:3
+  T1:32: Read^rsp Volatile AtomicBoolean#12.value read=false compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:33: Write Volatile AtomicBoolean#12.value write=true compareAndSet(false, true) at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:240)
+    hb: T-1:0, T0:3
+  T1:34: Read^req Plain SimplePublisher#2.highPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:268)
+    hb: T-1:0, T0:3
+  T1:35: Read^rsp Plain SimplePublisher#2.highPriorityQueue final read=ConcurrentLinkedQueue#16 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:268)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:36: Read^req Volatile ConcurrentLinkedQueue#16.head at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    hb: T-1:0, T0:3
+  T1:37: Read^rsp Volatile ConcurrentLinkedQueue#16.head read=Node#17 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:38: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:39: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:40: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:41: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:42: Read^req Plain SimplePublisher#2.highPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:269)
+    hb: T-1:0, T0:3
+  T1:43: Read^rsp Plain SimplePublisher#2.highPriorityQueue final read=ConcurrentLinkedQueue#16 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:269)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:44: Read^req Plain SimplePublisher#2.standardPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:272)
+    hb: T-1:0, T0:3
+  T1:45: Read^rsp Plain SimplePublisher#2.standardPriorityQueue final read=ConcurrentLinkedQueue#18 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:272)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:46: Read^req Volatile ConcurrentLinkedQueue#18.head at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    hb: T-1:0, T0:3
+  T1:47: Read^rsp Volatile ConcurrentLinkedQueue#18.head read=Node#24 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:48: Read^req Volatile Node#24.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:49: Read^rsp Volatile Node#24.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:50: Read^req Volatile Node#24.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:51: Read^rsp Volatile Node#24.ConcurrentLinkedQueue$Node.next read=Node#19 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T1:28
+    hb: T-1:0, T0:3
+  T1:52: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:53: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.item read=OnCompleteQueueEntry#21 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T1:19
+    hb: T-1:0, T0:3
+  T1:54: Read^req Plain ConcurrentLinkedQueue.HEAD final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T0:3
+  T1:55: Read^rsp Plain ConcurrentLinkedQueue.HEAD final read=FieldInstanceReadWrite#26 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:56: Read^req Volatile ConcurrentLinkedQueue#18.head compareAndSet(Node#24, Node#19) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T0:3
+  T1:57: Read^rsp Volatile ConcurrentLinkedQueue#18.head read=Node#24 compareAndSet(Node#24, Node#19) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:58: Write Volatile ConcurrentLinkedQueue#18.head write=Node#19 compareAndSet(Node#24, Node#19) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T0:3
+  T1:59: Read^req Plain ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0, T0:3
+  T1:60: Read^rsp Plain ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#25 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:61: Write Release Node#24.ConcurrentLinkedQueue$Node.next write=Node#24 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0, T0:3
+  T1:62: Read^req Plain SimplePublisher#2.standardPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:273)
+    hb: T-1:0, T0:3
+  T1:63: Read^rsp Plain SimplePublisher#2.standardPriorityQueue final read=ConcurrentLinkedQueue#18 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:273)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:64: Read^req Plain SimplePublisher#2.failureMessage final at software/amazon/awssdk/utils/async/SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:334)
+    hb: T-1:0, T0:3
+  T1:65: Read^rsp Plain SimplePublisher#2.failureMessage final read=FailureMessage#27 at software/amazon/awssdk/utils/async/SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:334)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:66: Read^req Plain FailureMessage#27.SimplePublisher$FailureMessage.failureMessageSupplier at software/amazon/awssdk/utils/async/SimplePublisher$FailureMessage.isSet(SimplePublisher.java:439)
+    hb: T-1:0, T0:3
+  T1:67: Read^rsp Plain FailureMessage#27.SimplePublisher$FailureMessage.failureMessageSupplier read=null at software/amazon/awssdk/utils/async/SimplePublisher$FailureMessage.isSet(SimplePublisher.java:439)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:68: Read^req Plain SimplePublisher#2.subscriber at software/amazon/awssdk/utils/async/SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:338)
+    hb: T-1:0, T0:3
+  T1:69: Read^rsp Plain SimplePublisher#2.subscriber read=Recorder#3 at software/amazon/awssdk/utils/async/SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:338)
+    rf: T0:14
+    hb: T-1:0, T0:3
+  T1:70: Read^req Volatile SimplePublisher#2.onSubscribeInProgress at software/amazon/awssdk/utils/async/SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:343)
+    hb: T-1:0, T0:3
+  T1:71: Read^rsp Volatile SimplePublisher#2.onSubscribeInProgress read=false at software/amazon/awssdk/utils/async/SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:343)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:72: Read^req Plain SimplePublisher$QueueEntry$Type.ON_COMPLETE final at software/amazon/awssdk/utils/async/SimplePublisher$OnCompleteQueueEntry.type(SimplePublisher.java:494)
+    hb: T-1:0, T0:3
+  T1:73: Read^rsp Plain SimplePublisher$QueueEntry$Type.ON_COMPLETE final read=Type#28 at software/amazon/awssdk/utils/async/SimplePublisher$OnCompleteQueueEntry.type(SimplePublisher.java:494)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:74: Read^req Plain SimplePublisher$QueueEntry$Type.ON_NEXT final at software/amazon/awssdk/utils/async/SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:348)
+    hb: T-1:0, T0:3
+  T1:75: Read^rsp Plain SimplePublisher$QueueEntry$Type.ON_NEXT final read=Type#29 at software/amazon/awssdk/utils/async/SimplePublisher.shouldProcessQueueEntry(SimplePublisher.java:348)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:76: Read^req Plain SimplePublisher#2.failureMessage final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:281)
+    hb: T-1:0, T0:3
+  T1:77: Read^rsp Plain SimplePublisher#2.failureMessage final read=FailureMessage#27 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:281)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:78: Read^req Plain FailureMessage#27.SimplePublisher$FailureMessage.failureMessageSupplier at software/amazon/awssdk/utils/async/SimplePublisher$FailureMessage.isSet(SimplePublisher.java:439)
+    hb: T-1:0, T0:3
+  T1:79: Read^rsp Plain FailureMessage#27.SimplePublisher$FailureMessage.failureMessageSupplier read=null at software/amazon/awssdk/utils/async/SimplePublisher$FailureMessage.isSet(SimplePublisher.java:439)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:80: Read^req Plain SimplePublisher$1.$SwitchMap$software$amazon$awssdk$utils$async$SimplePublisher$QueueEntry$Type final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:284)
+    hb: T-1:0, T0:3
+  T1:81: Read^rsp Plain SimplePublisher$1.$SwitchMap$software$amazon$awssdk$utils$async$SimplePublisher$QueueEntry$Type final read=int[]#30 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:284)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:82: Read^req Plain SimplePublisher$QueueEntry$Type.ON_COMPLETE final at software/amazon/awssdk/utils/async/SimplePublisher$OnCompleteQueueEntry.type(SimplePublisher.java:494)
+    hb: T-1:0, T0:3
+  T1:83: Read^rsp Plain SimplePublisher$QueueEntry$Type.ON_COMPLETE final read=Type#28 at software/amazon/awssdk/utils/async/SimplePublisher$OnCompleteQueueEntry.type(SimplePublisher.java:494)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:84: Read^req Plain int[]#30[1] at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:284)
+    hb: T-1:0, T0:3
+  T1:85: Read^rsp Plain int[]#30[1] read=2 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:284)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:86: Read^req Plain SimplePublisher#2.failureMessage final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:294)
+    hb: T-1:0, T0:3
+  T1:87: Read^rsp Plain SimplePublisher#2.failureMessage final read=FailureMessage#27 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:294)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:88: Alloc SimplePublisher$$Lambda$233#31
+    hb: T-1:0, T0:3
+  T1:89: Read^req Plain FailureMessage#27.SimplePublisher$FailureMessage.failureMessageSupplier at software/amazon/awssdk/utils/async/SimplePublisher$FailureMessage.trySet(SimplePublisher.java:433)
+    hb: T-1:0, T0:3
+  T1:90: Read^rsp Plain FailureMessage#27.SimplePublisher$FailureMessage.failureMessageSupplier read=null at software/amazon/awssdk/utils/async/SimplePublisher$FailureMessage.trySet(SimplePublisher.java:433)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:91: Write Plain FailureMessage#27.SimplePublisher$FailureMessage.failureMessageSupplier write=SimplePublisher$$Lambda$233#31 at software/amazon/awssdk/utils/async/SimplePublisher$FailureMessage.trySet(SimplePublisher.java:434)
+    hb: T-1:0, T0:3
+  T1:92: Read^req Plain SimplePublisher.log final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:296)
+    hb: T-1:0, T0:3
+  T1:93: Read^rsp Plain SimplePublisher.log final read=Logger#6 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:296)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:94: Alloc SimplePublisher$$Lambda$234#32
+    hb: T-1:0, T0:3
+  T1:95: Read^req Plain Logger#6.log final at software/amazon/awssdk/utils/Logger.trace(Logger.java:126)
+    hb: T-1:0, T0:3
+  T1:96: Read^rsp Plain Logger#6.log final read=NOPLogger#8 at software/amazon/awssdk/utils/Logger.trace(Logger.java:126)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:97: Read^req Plain SimplePublisher#2.subscriber at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:297)
+    hb: T-1:0, T0:3
+  T1:98: Read^rsp Plain SimplePublisher#2.subscriber read=Recorder#3 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:297)
+    rf: T0:14
+    hb: T-1:0, T0:3
+  T1:99: Lock^req Recorder#3
+    hb: T-1:0, T0:3
+  T1:100: Lock^rsp Recorder#3
+    senders: T-1:0
+    hb: T-1:0, T0:3
+  T1:101: Read^req Plain Recorder#3.events at Recorder.<unknown method>(Support.kt:50)
+    hb: T-1:0, T0:3
+  T1:102: Read^rsp Plain Recorder#3.events read=String#33("") at Recorder.<unknown method>(Support.kt:50)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:103: Write Plain Recorder#3.events write=String#13("complete") at Recorder.<unknown method>(Support.kt:50)
+    hb: T-1:0, T0:3
+  T1:104: Read^req Plain Unit.INSTANCE final at Recorder.<unknown method>(Support.kt:50)
+    hb: T-1:0, T0:3
+  T1:105: Read^rsp Plain Unit.INSTANCE final read=Unit#15 at Recorder.<unknown method>(Support.kt:50)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:106: Unlock Recorder#3
+    hb: T-1:0, T0:3
+  T1:107: Write Plain SimplePublisher#2.subscriber write=null at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:298)
+    hb: T-1:0, T0:3
+  T1:108: Read^req Plain OnCompleteQueueEntry#21.SimplePublisher$QueueEntry.resultFuture final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:318)
+    hb: T-1:0, T0:3
+  T1:109: Read^rsp Plain OnCompleteQueueEntry#21.SimplePublisher$QueueEntry.resultFuture final read=CompletableFuture#22 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:318)
+    rf: T1:12
+    hb: T-1:0, T0:3
+  T1:110: Read^req Plain CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T0:3
+  T1:111: Read^rsp Plain CompletableFuture.RESULT final read=FieldInstanceReadWrite#34 at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:112: Read^req Plain CompletableFuture.NIL final at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T0:3
+  T1:113: Read^rsp Plain CompletableFuture.NIL final read=AltResult#35 at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:114: Read^req Volatile CompletableFuture#22.result compareAndSet(null, AltResult#35) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T0:3
+  T1:115: Read^rsp Volatile CompletableFuture#22.result read=null compareAndSet(null, AltResult#35) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T1:11
+    hb: T-1:0, T0:3
+  T1:116: Write Volatile CompletableFuture#22.result write=AltResult#35 compareAndSet(null, AltResult#35) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T0:3
+  T1:117: Read^req Volatile CompletableFuture#22.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T0:3
+  T1:118: Read^rsp Volatile CompletableFuture#22.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T1:11
+    hb: T-1:0, T0:3
+  T1:119: Read^req Volatile ConcurrentLinkedQueue#18.head at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    hb: T-1:0, T0:3
+  T1:120: Read^rsp Volatile ConcurrentLinkedQueue#18.head read=Node#19 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    rf: T1:58
+    hb: T-1:0, T0:3
+  T1:121: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0, T0:3
+  T1:122: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.item read=OnCompleteQueueEntry#21 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T1:19
+    hb: T-1:0, T0:3
+  T1:123: Read^req Plain ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0, T0:3
+  T1:124: Read^rsp Plain ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#23 at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:125: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.item compareAndSet(OnCompleteQueueEntry#21, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0, T0:3
+  T1:126: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.item read=OnCompleteQueueEntry#21 compareAndSet(OnCompleteQueueEntry#21, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T1:19
+    hb: T-1:0, T0:3
+  T1:127: Write Volatile Node#19.ConcurrentLinkedQueue$Node.item write=null compareAndSet(OnCompleteQueueEntry#21, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0, T0:3
+  T1:128: Read^req Plain SimplePublisher#2.highPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:268)
+    hb: T-1:0, T0:3
+  T1:129: Read^rsp Plain SimplePublisher#2.highPriorityQueue final read=ConcurrentLinkedQueue#16 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:268)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:130: Read^req Volatile ConcurrentLinkedQueue#16.head at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    hb: T-1:0, T0:3
+  T1:131: Read^rsp Volatile ConcurrentLinkedQueue#16.head read=Node#17 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:132: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:133: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:134: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:135: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:136: Read^req Plain SimplePublisher#2.highPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:269)
+    hb: T-1:0, T0:3
+  T1:137: Read^rsp Plain SimplePublisher#2.highPriorityQueue final read=ConcurrentLinkedQueue#16 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:269)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:138: Read^req Plain SimplePublisher#2.standardPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:272)
+    hb: T-1:0, T0:3
+  T1:139: Read^rsp Plain SimplePublisher#2.standardPriorityQueue final read=ConcurrentLinkedQueue#18 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:272)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:140: Read^req Volatile ConcurrentLinkedQueue#18.head at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    hb: T-1:0, T0:3
+  T1:141: Read^rsp Volatile ConcurrentLinkedQueue#18.head read=Node#19 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    rf: T1:58
+    hb: T-1:0, T0:3
+  T1:142: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:143: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T1:127
+    hb: T-1:0, T0:3
+  T1:144: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:145: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T1:16
+    hb: T-1:0, T0:3
+  T1:146: Read^req Plain SimplePublisher#2.standardPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:273)
+    hb: T-1:0, T0:3
+  T1:147: Read^rsp Plain SimplePublisher#2.standardPriorityQueue final read=ConcurrentLinkedQueue#18 at software/amazon/awssdk/utils/async/SimplePublisher.doProcessQueue(SimplePublisher.java:273)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:148: Read^req Plain SimplePublisher#2.processingQueue final at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:251)
+    hb: T-1:0, T0:3
+  T1:149: Read^rsp Plain SimplePublisher#2.processingQueue final read=AtomicBoolean#12 at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:251)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:150: Write Volatile AtomicBoolean#12.value write=false at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:251)
+    hb: T-1:0, T0:3
+  T1:151: Read^req Plain SimplePublisher#2.standardPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:256)
+    hb: T-1:0, T0:3
+  T1:152: Read^rsp Plain SimplePublisher#2.standardPriorityQueue final read=ConcurrentLinkedQueue#18 at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:256)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:153: Read^req Volatile ConcurrentLinkedQueue#18.head at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    hb: T-1:0, T0:3
+  T1:154: Read^rsp Volatile ConcurrentLinkedQueue#18.head read=Node#19 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    rf: T1:58
+    hb: T-1:0, T0:3
+  T1:155: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:156: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T1:127
+    hb: T-1:0, T0:3
+  T1:157: Read^req Volatile Node#19.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:158: Read^rsp Volatile Node#19.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T1:16
+    hb: T-1:0, T0:3
+  T1:159: Read^req Plain SimplePublisher#2.highPriorityQueue final at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:256)
+    hb: T-1:0, T0:3
+  T1:160: Read^rsp Plain SimplePublisher#2.highPriorityQueue final read=ConcurrentLinkedQueue#16 at software/amazon/awssdk/utils/async/SimplePublisher.processEventQueue(SimplePublisher.java:256)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:161: Read^req Volatile ConcurrentLinkedQueue#16.head at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    hb: T-1:0, T0:3
+  T1:162: Read^rsp Volatile ConcurrentLinkedQueue#16.head read=Node#17 at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:406)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:163: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:164: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:165: Read^req Volatile Node#17.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    hb: T-1:0, T0:3
+  T1:166: Read^rsp Volatile Node#17.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.peek(ConcurrentLinkedQueue.java:408)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:167: Read^req Plain OnCompleteQueueEntry#21.SimplePublisher$QueueEntry.resultFuture final at software/amazon/awssdk/utils/async/SimplePublisher.complete(SimplePublisher.java:176)
+    hb: T-1:0, T0:3
+  T1:168: Read^rsp Plain OnCompleteQueueEntry#21.SimplePublisher$QueueEntry.resultFuture final read=CompletableFuture#22 at software/amazon/awssdk/utils/async/SimplePublisher.complete(SimplePublisher.java:176)
+    rf: T1:12
+    hb: T-1:0, T0:3
+  T1:169: Actor End complete()
+    hb: T-1:0, T0:3
+  T1:170: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  AtomicBoolean#12.value: T-1:0 -> T1:33 -> T1:150 -> T0:69 -> T0:92
+  AtomicBoolean#4.value: T-1:0 -> T0:13
+  AtomicLong#9.value: T-1:0 -> T0:39
+  CompletableFuture#22.result: T1:11 -> T1:116
+  ConcurrentLinkedQueue#16.head: T-1:0
+  ConcurrentLinkedQueue#18.head: T-1:0 -> T1:58
+  ConcurrentLinkedQueue#18.tail: T-1:0
+  ConcurrentLinkedQueue.HEAD: T-1:0
+  ConcurrentLinkedQueue.ITEM: T-1:0
+  ConcurrentLinkedQueue.NEXT: T-1:0
+  FailureMessage#27.SimplePublisher$FailureMessage.failureMessageSupplier: T-1:0
+  FindingSimplePublisherCompleteBeforeSubscribeTest#1.publisher: T0:2
+  FindingSimplePublisherCompleteBeforeSubscribeTest#1.subscriber: T0:2
+  Logger#6.log: T-1:0
+  Node#17.ConcurrentLinkedQueue$Node.item: T-1:0
+  Node#17.ConcurrentLinkedQueue$Node.next: T-1:0
+  Node#19.ConcurrentLinkedQueue$Node.item: T1:16 -> T1:127
+  Node#24.ConcurrentLinkedQueue$Node.item: T-1:0
+  Node#24.ConcurrentLinkedQueue$Node.next: T-1:0 -> T1:28 -> T1:61
+  OnCompleteQueueEntry#21.SimplePublisher$QueueEntry.resultFuture: T1:10
+  Recorder#3.initialRequest: T-1:0
+  Recorder#3.subscribeLoggedOnReturn: T-1:0
+  Recorder#3.subscription: T-1:0 -> T0:20
+  SimplePublisher#2.failureMessage: T-1:0
+  SimplePublisher#2.highPriorityQueue: T-1:0
+  SimplePublisher#2.onSubscribeInProgress: T-1:0 -> T0:15 -> T0:64
+  SimplePublisher#2.outstandingDemand: T-1:0
+  SimplePublisher#2.processingQueue: T-1:0
+  SimplePublisher#2.standardPriorityQueue: T-1:0
+  SimplePublisher#2.subscribed: T-1:0
+  SimplePublisher#2.subscriber: T-1:0
+  SimplePublisher$1.$SwitchMap$software$amazon$awssdk$utils$async$SimplePublisher$QueueEntry$Type: T-1:0
+  SimplePublisher$QueueEntry$Type.ON_COMPLETE: T-1:0
+  SimplePublisher$QueueEntry$Type.ON_NEXT: T-1:0
+  SimplePublisher.log: T-1:0
+  SubscriptionImpl#5.SimplePublisher$SubscriptionImpl.this$0: T0:16
+  int[]#30[1]: T-1:0
+Additional coherence edges involving plain writes:
+  FailureMessage#27.SimplePublisher$FailureMessage.failureMessageSupplier: T-1:0 -> T1:91
+  Node#19.ConcurrentLinkedQueue$Node.item: T1:16 -> T1:19, T1:19 -> T1:127
+  OnCompleteQueueEntry#21.SimplePublisher$QueueEntry.resultFuture: T1:10 -> T1:12
+  Recorder#3.events: T-1:0 -> T0:60, T-1:0 -> T1:103, T1:103 -> T0:60
+  SimplePublisher#2.subscriber: T-1:0 -> T0:14, T-1:0 -> T1:107
+
+---- FAILURE: jmm(FindingSimplePublisherCompleteBeforeSubscribeTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingSimplePublisherCompleteBeforeSubscribeTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingSimplePublisherCompleteBeforeSubscribeTest method=jmm status=FAIL millis=33476

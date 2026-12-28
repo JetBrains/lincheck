@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "A fresh Lazy.pure value whose supplier fills a two-slot table with 7 and 8; two threads read slot 0 of the table.",
+  "threads": [
+    {"id": "T1", "name": "value()[0]"},
+    {"id": "T2", "name": "value()[0]"}
+  ],
+  "state": [
+    {"key": "value", "label": "PureLazy.value (plain), as T2 sees it", "kind": "value"},
+    {"key": "table", "label": "table#1, as T2 sees it", "kind": "array"},
+    {"key": "pend1", "label": "T1 writes not yet visible to T2", "kind": "pending"}
+  ],
+  "initial": {"value": null, "table": [], "pend1": []},
+  "steps": [
+    {"thread": "T1", "op": "value()", "action": "the field is empty, so it runs the supplier",
+     "src": "LazyUtil.java:153-155", "reads": "value → null"},
+    {"thread": "T1", "op": "value()", "action": "the supplier allocates table#1 and fills it with plain writes",
+     "src": "FindingPureLazyUnsafePublicationTest.kt:17-18", "set": {"table": [0, 0], "pend1": ["table#1[0] = 7", "table#1[1] = 8"]}},
+    {"thread": "T1", "op": "value()", "action": "stores the table into the plain field; this store reaches T2 before the slot writes",
+     "src": "LazyUtil.java:156", "set": {"value": "table#1"}},
+    {"thread": "T1", "op": "value()[0]", "action": "reads slot 0 of its own table", "reads": "table#1[0] → 7", "result": "7"},
+    {"thread": "T2", "op": "value()", "action": "the field holds T1's table, so it does not run the supplier",
+     "src": "LazyUtil.java:153", "reads": "value → table#1"},
+    {"thread": "T2", "op": "value()[0]", "action": "reads slot 0 of T1's table before T1's slot write is visible",
+     "reads": "table#1[0] → 0", "mark": "bad", "result": "0"},
+    {"thread": "T1", "op": "", "action": "the slot writes become visible, too late", "set": {"table": [7, 8], "pend1": []}}
+  ],
+  "outcome": "T2 got T1's table and read 0 from it, a value no table the supplier returns ever holds. Under sequential consistency T2 can see the table only after its slots are written."
+}

@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "NekoBox's PackageCache, loaded with android (uid 1000), pkg.a (10002) and pkg.b (10003); the main thread delivers a package change while a core thread resolves uid 10002.",
+  "threads": [
+    {"id": "T1", "name": "main thread: package change"},
+    {"id": "T2", "name": "core thread: packageNameByUid(10002)"}
+  ],
+  "state": [
+    {"key": "packageMap", "label": "packageMap", "kind": "value"},
+    {"key": "uidMap", "label": "uidMap (HashMap)", "kind": "text"}
+  ],
+  "initial": {"packageMap": "not set", "uidMap": "{}"},
+  "steps": [
+    {"thread": "init", "op": "register()", "action": "loads the cache and installs the package receiver",
+     "src": "PackageCache.kt:28-34", "set": {"packageMap": "map A (3 packages)", "uidMap": "{1000=[android], 10002=[pkg.a], 10003=[pkg.b]}"}, "result": "void"},
+    {"thread": "T1", "op": "packageChanged()", "action": "the receiver runs reload(): it builds the new maps and stores a new, complete packageMap",
+     "src": "PackageCache.kt:31, 46-59", "set": {"packageMap": "map B (3 packages)"}},
+    {"thread": "T1", "op": "packageChanged()", "action": "empties uidMap in place; the slot of uid 10002 is now empty",
+     "src": "PackageCache.kt:60", "set": {"uidMap": "{}"}},
+    {"thread": "T2", "op": "packageNameByUid(10002)", "action": "awaitLoadSync(): packageMap is set, so it returns at once",
+     "src": "PackageCache.kt:71", "reads": "packageMap → map B"},
+    {"thread": "T2", "op": "packageNameByUid(10002)", "action": "reads uidMap[10002] and finds no entry",
+     "src": "NativeInterface.kt:57", "reads": "uidMap[10002] → null", "mark": "bad"},
+    {"thread": "T2", "op": "packageNameByUid(10002)", "action": "no package for an installed app's uid: the lookup fails",
+     "src": "NativeInterface.kt:62", "mark": "bad", "result": "IllegalStateException: unknown uid 10002"},
+    {"thread": "T1", "op": "packageChanged()", "action": "puts the entries back one by one",
+     "src": "PackageCache.kt:61-64", "set": {"uidMap": "{1000=[android], 10002=[pkg.a], 10003=[pkg.b]}"}, "result": "void"},
+    {"thread": "after", "op": "packageNameByUid(10002)", "action": "uidMap is full again",
+     "src": "NativeInterface.kt:57", "result": "\"pkg.a\""}
+  ],
+  "outcome": "pkg.a was installed the whole time, yet the lookup during the package change threw \"unknown uid 10002\". reload() empties and refills the shared HashMap in place, and the reader does not wait for it."
+}

@@ -1,0 +1,880 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| addLast(1)  |             |
+| ------------------------- |
+| pollFirst() | addFirst(2) |
+|             | peekLast()  |
+| ------------------------- |
+
+= Invalid execution results =
+| ------------------------------------ |
+|     Thread 1     |     Thread 2      |
+| ------------------------------------ |
+| addLast(1): void |                   |
+| ------------------------------------ |
+| pollFirst(): 1   | addFirst(2): void |
+|                  | peekLast(): 1     |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                           Thread 1                                            |                                           Thread 2                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addLast(1)                                                                                    |                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pollFirst(): 1                                                                                |                                                                                               |
+|   switch                                                                                      |                                                                                               |
+|                                                                                               | addFirst(2)                                                                                   |
+|                                                                                               |   switch                                                                                      |
+|   deque ➜ ConcurrentLinkedDeque8#1                                                            |                                                                                               |
+|   deque.pollFirst(): 1                                                                        |                                                                                               |
+|     first(): Node#2                                                                           |                                                                                               |
+|       loop(1 iterations) at ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:897)     |                                                                                               |
+|         <iteration 1>                                                                         |                                                                                               |
+|           switch                                                                              |                                                                                               |
+|                                                                                               |   switch                                                                                      |
+|           head ➜ Node#2                                                                       |                                                                                               |
+|           loop(1 iterations) at ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:898) |                                                                                               |
+|             <iteration 1>                                                                     |                                                                                               |
+|               switch                                                                          |                                                                                               |
+|                                                                                               |   deque ➜ ConcurrentLinkedDeque8#1                                                            |
+|                                                                                               |   deque.addFirst(2)                                                                           |
+|                                                                                               |     linkFirst(2)                                                                              |
+|                                                                                               |       checkNotNull(2)                                                                         |
+|                                                                                               |       switch                                                                                  |
+|               p.prev ➜ null                                                                   |                                                                                               |
+|     loop(2 iterations) at ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1157)  |                                                                                               |
+|       <iteration 1>                                                                           |                                                                                               |
+|         switch                                                                                |                                                                                               |
+|                                                                                               |       size ➜ LongAdder#1                                                                      |
+|                                                                                               |       size.increment()                                                                        |
+|                                                                                               |         add(1)                                                                                |
+|                                                                                               |           switch                                                                              |
+|         p.item ➜ null                                                                         |                                                                                               |
+|         succ(Node#2): Node#69                                                                 |                                                                                               |
+|           switch                                                                              |                                                                                               |
+|                                                                                               |           cells ➜ null                                                                        |
+|                                                                                               |           switch                                                                              |
+|           p.next ➜ Node#69                                                                    |                                                                                               |
+|       <iteration 2>                                                                           |                                                                                               |
+|         switch                                                                                |                                                                                               |
+|                                                                                               |           base ➜ 1                                                                            |
+|                                                                                               |           casBase(1, 2): true                                                                 |
+|                                                                                               |             switch                                                                            |
+|         p.item ➜ 1                                                                            |                                                                                               |
+|         p.casItem(1, null): true                                                              |                                                                                               |
+|           switch                                                                              |                                                                                               |
+|                                                                                               |             Striped64.BASE ➜ FieldInstanceReadWrite#1                                         |
+|                                                                                               |             switch                                                                            |
+|           UNSAFE ➜ Unsafe#1                                                                   |                                                                                               |
+|           switch                                                                              |                                                                                               |
+|                                                                                               |             switch                                                                            |
+|           itemOffset ➜ 16                                                                     |                                                                                               |
+|           switch                                                                              |                                                                                               |
+|                                                                                               |             base.weakCompareAndSetRelease(1, 2): true                                         |
+|                                                                                               |       ConcurrentLinkedDeque8$Node.UNSAFE ➜ Unsafe#1                                           |
+|                                                                                               |       ConcurrentLinkedDeque8$Node.itemOffset ➜ 16                                             |
+|                                                                                               |       item.putObject(2)                                                                       |
+|                                                                                               |       loop(1 iterations) at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:360) |
+|                                                                                               |   result: void                                                                                |
+|                                                                                               | peekLast(): 1                                                                                 |
+|                                                                                               |   deque ➜ ConcurrentLinkedDeque8#1                                                            |
+|                                                                                               |   deque.peekLast(): 1                                                                         |
+|                                                                                               |   switch                                                                                      |
+|           item.compareAndSwapObject(1, null): true                                            |                                                                                               |
+|     unlink(Node#69)                                                                           |                                                                                               |
+|   result: 1                                                                                   |                                                                                               |
+|                                                                                               |   result: 1                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                 Thread 1                                                                 |                                                                Thread 2                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addLast(1)                                                                                                                               |                                                                                                                                        |
+|   deque ➜ ConcurrentLinkedDeque8#1 at FindingDeque8PollFirstTest.addLast(FindingDeque8PollFirstTest.kt:16)                               |                                                                                                                                        |
+|   deque.addLast(1) at FindingDeque8PollFirstTest.addLast(FindingDeque8PollFirstTest.kt:16)                                               |                                                                                                                                        |
+|     linkLast(1) at ConcurrentLinkedDeque8.addLast(ConcurrentLinkedDeque8.java:1052)                                                      |                                                                                                                                        |
+|       checkNotNull(1) at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:429)                                                |                                                                                                                                        |
+|       size ➜ LongAdder#1 at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:431)                                             |                                                                                                                                        |
+|       size.increment() at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:431)                                               |                                                                                                                                        |
+|         add(1) at LongAdder.increment(LongAdder.java:101)                                                                                |                                                                                                                                        |
+|           cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                               |                                                                                                                                        |
+|           base ➜ 0 at LongAdder.add(LongAdder.java:87)                                                                                   |                                                                                                                                        |
+|           casBase(0, 1): true at LongAdder.add(LongAdder.java:87)                                                                        |                                                                                                                                        |
+|             Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.casBase(Striped64.java:181)                                           |                                                                                                                                        |
+|             base.weakCompareAndSetRelease(0, 1): true at Striped64.casBase(Striped64.java:181)                                           |                                                                                                                                        |
+|       ConcurrentLinkedDeque8$Node.UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.<init>(ConcurrentLinkedDeque8.java:295)               |                                                                                                                                        |
+|       ConcurrentLinkedDeque8$Node.itemOffset ➜ 16 at ConcurrentLinkedDeque8.Node.<init>(ConcurrentLinkedDeque8.java:295)                 |                                                                                                                                        |
+|       item.putObject(1) at ConcurrentLinkedDeque8.Node.<init>(ConcurrentLinkedDeque8.java:295)                                           |                                                                                                                                        |
+|       loop(1 iterations) at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:437)                                             |                                                                                                                                        |
+|         <iteration 1> at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:437)                                                |                                                                                                                                        |
+|           tail ➜ Node#2 at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:437)                                              |                                                                                                                                        |
+|           loop(1 iterations) at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:438)                                         |                                                                                                                                        |
+|             <iteration 1> at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:438)                                            |                                                                                                                                        |
+|               p.next ➜ null at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:438)                                          |                                                                                                                                        |
+|               p.prev ➜ null at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:443)                                          |                                                                                                                                        |
+|               newNode.lazySetPrev(Node#2) at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:447)                            |                                                                                                                                        |
+|                 UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)                            |                                                                                                                                        |
+|                 prevOffset ➜ 12 at ConcurrentLinkedDeque8.Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)                              |                                                                                                                                        |
+|                 prev.putOrderedObject(Node#2) at ConcurrentLinkedDeque8.Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)                |                                                                                                                                        |
+|               p.casNext(null, Node#69): true at ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:448)                         |                                                                                                                                        |
+|                 UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.casNext(ConcurrentLinkedDeque8.java:314)                                |                                                                                                                                        |
+|                 nextOffset ➜ 20 at ConcurrentLinkedDeque8.Node.casNext(ConcurrentLinkedDeque8.java:314)                                  |                                                                                                                                        |
+|                 next.compareAndSwapObject(null, Node#69): true at ConcurrentLinkedDeque8.Node.casNext(ConcurrentLinkedDeque8.java:314)   |                                                                                                                                        |
+|   result: void                                                                                                                           |                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pollFirst(): 1                                                                                                                           |                                                                                                                                        |
+|   switch                                                                                                                                 |                                                                                                                                        |
+|                                                                                                                                          | addFirst(2)                                                                                                                            |
+|                                                                                                                                          |   switch                                                                                                                               |
+|   deque ➜ ConcurrentLinkedDeque8#1 at FindingDeque8PollFirstTest.pollFirst(FindingDeque8PollFirstTest.kt:17)                             |                                                                                                                                        |
+|   deque.pollFirst(): 1 at FindingDeque8PollFirstTest.pollFirst(FindingDeque8PollFirstTest.kt:17)                                         |                                                                                                                                        |
+|     first(): Node#2 at ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1157)                                                |                                                                                                                                        |
+|       loop(1 iterations) at ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:897)                                                |                                                                                                                                        |
+|         <iteration 1> at ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:897)                                                   |                                                                                                                                        |
+|           switch                                                                                                                         |                                                                                                                                        |
+|                                                                                                                                          |   switch                                                                                                                               |
+|           head ➜ Node#2 at ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:897)                                                 |                                                                                                                                        |
+|           loop(1 iterations) at ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:898)                                            |                                                                                                                                        |
+|             <iteration 1> at ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:898)                                               |                                                                                                                                        |
+|               switch                                                                                                                     |                                                                                                                                        |
+|                                                                                                                                          |   deque ➜ ConcurrentLinkedDeque8#1 at FindingDeque8PollFirstTest.addFirst(FindingDeque8PollFirstTest.kt:15)                            |
+|                                                                                                                                          |   deque.addFirst(2) at FindingDeque8PollFirstTest.addFirst(FindingDeque8PollFirstTest.kt:15)                                           |
+|                                                                                                                                          |     linkFirst(2) at ConcurrentLinkedDeque8.addFirst(ConcurrentLinkedDeque8.java:1039)                                                  |
+|                                                                                                                                          |       checkNotNull(2) at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:352)                                             |
+|                                                                                                                                          |       switch                                                                                                                           |
+|               p.prev ➜ null at ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:898)                                             |                                                                                                                                        |
+|     loop(2 iterations) at ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1157)                                             |                                                                                                                                        |
+|       <iteration 1> at ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1157)                                                |                                                                                                                                        |
+|         switch                                                                                                                           |                                                                                                                                        |
+|                                                                                                                                          |       size ➜ LongAdder#1 at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:354)                                          |
+|                                                                                                                                          |       size.increment() at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:354)                                            |
+|                                                                                                                                          |         add(1) at LongAdder.increment(LongAdder.java:101)                                                                              |
+|                                                                                                                                          |           switch                                                                                                                       |
+|         p.item ➜ null at ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1158)                                              |                                                                                                                                        |
+|         succ(Node#2): Node#69 at ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1157)                                      |                                                                                                                                        |
+|           switch                                                                                                                         |                                                                                                                                        |
+|                                                                                                                                          |           cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                             |
+|                                                                                                                                          |           switch                                                                                                                       |
+|           p.next ➜ Node#69 at ConcurrentLinkedDeque8.succ(ConcurrentLinkedDeque8.java:874)                                               |                                                                                                                                        |
+|       <iteration 2> at ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1157)                                                |                                                                                                                                        |
+|         switch                                                                                                                           |                                                                                                                                        |
+|                                                                                                                                          |           base ➜ 1 at LongAdder.add(LongAdder.java:87)                                                                                 |
+|                                                                                                                                          |           casBase(1, 2): true at LongAdder.add(LongAdder.java:87)                                                                      |
+|                                                                                                                                          |             switch                                                                                                                     |
+|         p.item ➜ 1 at ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1158)                                                 |                                                                                                                                        |
+|         p.casItem(1, null): true at ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1159)                                   |                                                                                                                                        |
+|           switch                                                                                                                         |                                                                                                                                        |
+|                                                                                                                                          |             Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.casBase(Striped64.java:181)                                         |
+|                                                                                                                                          |             switch                                                                                                                     |
+|           UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.casItem(ConcurrentLinkedDeque8.java:306)                                      |                                                                                                                                        |
+|           switch                                                                                                                         |                                                                                                                                        |
+|                                                                                                                                          |             switch                                                                                                                     |
+|           itemOffset ➜ 16 at ConcurrentLinkedDeque8.Node.casItem(ConcurrentLinkedDeque8.java:306)                                        |                                                                                                                                        |
+|           switch                                                                                                                         |                                                                                                                                        |
+|                                                                                                                                          |             base.weakCompareAndSetRelease(1, 2): true at Striped64.casBase(Striped64.java:181)                                         |
+|                                                                                                                                          |       ConcurrentLinkedDeque8$Node.UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.<init>(ConcurrentLinkedDeque8.java:295)             |
+|                                                                                                                                          |       ConcurrentLinkedDeque8$Node.itemOffset ➜ 16 at ConcurrentLinkedDeque8.Node.<init>(ConcurrentLinkedDeque8.java:295)               |
+|                                                                                                                                          |       item.putObject(2) at ConcurrentLinkedDeque8.Node.<init>(ConcurrentLinkedDeque8.java:295)                                         |
+|                                                                                                                                          |       loop(1 iterations) at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:360)                                          |
+|                                                                                                                                          |         <iteration 1> at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:360)                                             |
+|                                                                                                                                          |           head ➜ Node#2 at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:360)                                           |
+|                                                                                                                                          |           loop(1 iterations) at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:361)                                      |
+|                                                                                                                                          |             <iteration 1> at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:361)                                         |
+|                                                                                                                                          |               p.prev ➜ null at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:361)                                       |
+|                                                                                                                                          |               p.next ➜ Node#69 at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:366)                                    |
+|                                                                                                                                          |               newNode.lazySetNext(Node#2) at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:370)                         |
+|                                                                                                                                          |                 UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.lazySetNext(ConcurrentLinkedDeque8.java:310)                          |
+|                                                                                                                                          |                 nextOffset ➜ 20 at ConcurrentLinkedDeque8.Node.lazySetNext(ConcurrentLinkedDeque8.java:310)                            |
+|                                                                                                                                          |                 next.putOrderedObject(Node#2) at ConcurrentLinkedDeque8.Node.lazySetNext(ConcurrentLinkedDeque8.java:310)              |
+|                                                                                                                                          |               p.casPrev(null, Node#70): true at ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:371)                      |
+|                                                                                                                                          |                 UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.casPrev(ConcurrentLinkedDeque8.java:322)                              |
+|                                                                                                                                          |                 prevOffset ➜ 12 at ConcurrentLinkedDeque8.Node.casPrev(ConcurrentLinkedDeque8.java:322)                                |
+|                                                                                                                                          |                 prev.compareAndSwapObject(null, Node#70): true at ConcurrentLinkedDeque8.Node.casPrev(ConcurrentLinkedDeque8.java:322) |
+|                                                                                                                                          |   result: void                                                                                                                         |
+|                                                                                                                                          | peekLast(): 1                                                                                                                          |
+|                                                                                                                                          |   deque ➜ ConcurrentLinkedDeque8#1 at FindingDeque8PollFirstTest.peekLast(FindingDeque8PollFirstTest.kt:18)                            |
+|                                                                                                                                          |   deque.peekLast(): 1 at FindingDeque8PollFirstTest.peekLast(FindingDeque8PollFirstTest.kt:18)                                         |
+|                                                                                                                                          |     last(): Node#69 at ConcurrentLinkedDeque8.peekLast(ConcurrentLinkedDeque8.java:1138)                                               |
+|                                                                                                                                          |       loop(1 iterations) at ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:922)                                               |
+|                                                                                                                                          |         <iteration 1> at ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:922)                                                  |
+|                                                                                                                                          |           tail ➜ Node#2 at ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:922)                                                |
+|                                                                                                                                          |           loop(1 iterations) at ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:923)                                           |
+|                                                                                                                                          |             <iteration 1> at ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:923)                                              |
+|                                                                                                                                          |               p.next ➜ Node#69 at ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:923)                                         |
+|                                                                                                                                          |               q.next ➜ null at ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:923)                                            |
+|                                                                                                                                          |           casTail(Node#2, Node#69): true at ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:931)                               |
+|                                                                                                                                          |             UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.casTail(ConcurrentLinkedDeque8.java:1680)                                      |
+|                                                                                                                                          |             tailOffset ➜ 16 at ConcurrentLinkedDeque8.casTail(ConcurrentLinkedDeque8.java:1680)                                        |
+|                                                                                                                                          |             tail.compareAndSwapObject(Node#2, Node#69): true at ConcurrentLinkedDeque8.casTail(ConcurrentLinkedDeque8.java:1680)       |
+|                                                                                                                                          |     loop(1 iterations) at ConcurrentLinkedDeque8.peekLast(ConcurrentLinkedDeque8.java:1138)                                            |
+|                                                                                                                                          |       <iteration 1> at ConcurrentLinkedDeque8.peekLast(ConcurrentLinkedDeque8.java:1138)                                               |
+|                                                                                                                                          |         p.item ➜ 1 at ConcurrentLinkedDeque8.peekLast(ConcurrentLinkedDeque8.java:1139)                                                |
+|                                                                                                                                          |   switch                                                                                                                               |
+|           item.compareAndSwapObject(1, null): true at ConcurrentLinkedDeque8.Node.casItem(ConcurrentLinkedDeque8.java:306)               |                                                                                                                                        |
+|     unlink(Node#69) at ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1160)                                                |                                                                                                                                        |
+|       x.prev ➜ Node#2 at ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:571)                                                  |                                                                                                                                        |
+|       x.next ➜ null at ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:572)                                                    |                                                                                                                                        |
+|       size ➜ LongAdder#1 at ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:575)                                               |                                                                                                                                        |
+|       size.decrement() at ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:575)                                                 |                                                                                                                                        |
+|         add(-1) at LongAdder.decrement(LongAdder.java:108)                                                                               |                                                                                                                                        |
+|           cells ➜ null at LongAdder.add(LongAdder.java:87)                                                                               |                                                                                                                                        |
+|           base ➜ 2 at LongAdder.add(LongAdder.java:87)                                                                                   |                                                                                                                                        |
+|           casBase(2, 1): true at LongAdder.add(LongAdder.java:87)                                                                        |                                                                                                                                        |
+|             Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.casBase(Striped64.java:181)                                           |                                                                                                                                        |
+|             base.weakCompareAndSetRelease(2, 1): true at Striped64.casBase(Striped64.java:181)                                           |                                                                                                                                        |
+|       unlinkLast(Node#69, Node#2) at ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:580)                                      |                                                                                                                                        |
+|         loop(2 iterations) at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)                                         |                                                                                                                                        |
+|           <iteration 1> at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)                                            |                                                                                                                                        |
+|             p.item ➜ null at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)                                          |                                                                                                                                        |
+|             p.prev ➜ Node#70 at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)                                       |                                                                                                                                        |
+|           <iteration 2> at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)                                            |                                                                                                                                        |
+|             p.item ➜ 2 at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)                                             |                                                                                                                                        |
+|         p.next ➜ Node#2 at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:720)                                            |                                                                                                                                        |
+|         last.casPrev(Node#2, Node#70): true at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:720)                        |                                                                                                                                        |
+|           UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.casPrev(ConcurrentLinkedDeque8.java:322)                                      |                                                                                                                                        |
+|           prevOffset ➜ 12 at ConcurrentLinkedDeque8.Node.casPrev(ConcurrentLinkedDeque8.java:322)                                        |                                                                                                                                        |
+|           prev.compareAndSwapObject(Node#2, Node#70): true at ConcurrentLinkedDeque8.Node.casPrev(ConcurrentLinkedDeque8.java:322)       |                                                                                                                                        |
+|         skipDeletedSuccessors(Node#70) at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:721)                             |                                                                                                                                        |
+|           loop(1 iterations) at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:839)                            |                                                                                                                                        |
+|             <iteration 1> at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:839)                               |                                                                                                                                        |
+|               x.next ➜ Node#2 at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:839)                           |                                                                                                                                        |
+|               loop(2 iterations) at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:846)                        |                                                                                                                                        |
+|                 <iteration 1> at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:846)                           |                                                                                                                                        |
+|                   p.item ➜ null at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:846)                         |                                                                                                                                        |
+|                   p.next ➜ Node#69 at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:848)                      |                                                                                                                                        |
+|                 <iteration 2> at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:846)                           |                                                                                                                                        |
+|                   p.item ➜ null at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:846)                         |                                                                                                                                        |
+|                   p.next ➜ null at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:848)                         |                                                                                                                                        |
+|               p.prev ➜ Node#70 at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:850)                          |                                                                                                                                        |
+|               x.casNext(Node#2, Node#69): true at ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:861)          |                                                                                                                                        |
+|                 UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.casNext(ConcurrentLinkedDeque8.java:314)                                |                                                                                                                                        |
+|                 nextOffset ➜ 20 at ConcurrentLinkedDeque8.Node.casNext(ConcurrentLinkedDeque8.java:314)                                  |                                                                                                                                        |
+|                 next.compareAndSwapObject(Node#2, Node#69): true at ConcurrentLinkedDeque8.Node.casNext(ConcurrentLinkedDeque8.java:314) |                                                                                                                                        |
+|         last.next ➜ null at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:722)                                           |                                                                                                                                        |
+|         p.prev ➜ null at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:722)                                              |                                                                                                                                        |
+|         p.next ➜ Node#69 at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:722)                                           |                                                                                                                                        |
+|         updateHead() at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:726)                                               |                                                                                                                                        |
+|           loop(1 iterations) at ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)                                       |                                                                                                                                        |
+|             <iteration 1> at ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)                                          |                                                                                                                                        |
+|               head ➜ Node#2 at ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)                                        |                                                                                                                                        |
+|               head.item ➜ null at ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)                                     |                                                                                                                                        |
+|               h.prev ➜ Node#70 at ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)                                     |                                                                                                                                        |
+|               loop(1 iterations) at ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:758)                                   |                                                                                                                                        |
+|                 <iteration 1> at ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:758)                                      |                                                                                                                                        |
+|                   p.prev ➜ null at ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:758)                                    |                                                                                                                                        |
+|               casHead(Node#2, Node#70): true at ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:762)                       |                                                                                                                                        |
+|                 UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.casHead(ConcurrentLinkedDeque8.java:1676)                                    |                                                                                                                                        |
+|                 headOffset ➜ 12 at ConcurrentLinkedDeque8.casHead(ConcurrentLinkedDeque8.java:1676)                                      |                                                                                                                                        |
+|                 head.compareAndSwapObject(Node#2, Node#70): true at ConcurrentLinkedDeque8.casHead(ConcurrentLinkedDeque8.java:1676)     |                                                                                                                                        |
+|         updateTail() at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:727)                                               |                                                                                                                                        |
+|           loop(1 iterations) at ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)                                       |                                                                                                                                        |
+|             <iteration 1> at ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)                                          |                                                                                                                                        |
+|               tail ➜ Node#69 at ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)                                       |                                                                                                                                        |
+|               tail.item ➜ null at ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)                                     |                                                                                                                                        |
+|               t.next ➜ null at ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)                                        |                                                                                                                                        |
+|         o.lazySetPrev(Node#2) at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:730)                                      |                                                                                                                                        |
+|           UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)                                  |                                                                                                                                        |
+|           prevOffset ➜ 12 at ConcurrentLinkedDeque8.Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)                                    |                                                                                                                                        |
+|           prev.putOrderedObject(Node#2) at ConcurrentLinkedDeque8.Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)                      |                                                                                                                                        |
+|         nextTerminator(): Node#6 at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:731)                                   |                                                                                                                                        |
+|           NEXT_TERMINATOR ➜ Node#6 at ConcurrentLinkedDeque8.nextTerminator(ConcurrentLinkedDeque8.java:279)                             |                                                                                                                                        |
+|         o.lazySetNext(Node#6) at ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:731)                                      |                                                                                                                                        |
+|           UNSAFE ➜ Unsafe#1 at ConcurrentLinkedDeque8.Node.lazySetNext(ConcurrentLinkedDeque8.java:310)                                  |                                                                                                                                        |
+|           nextOffset ➜ 20 at ConcurrentLinkedDeque8.Node.lazySetNext(ConcurrentLinkedDeque8.java:310)                                    |                                                                                                                                        |
+|           next.putOrderedObject(Node#6) at ConcurrentLinkedDeque8.Node.lazySetNext(ConcurrentLinkedDeque8.java:310)                      |                                                                                                                                        |
+|   result: 1                                                                                                                              |                                                                                                                                        |
+|                                                                                                                                          |   result: 1                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingDeque8PollFirstTest#1
+    hb: T-1:0
+  T0:3: Actor Start addLast(1)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingDeque8PollFirstTest#1.deque final at FindingDeque8PollFirstTest.addLast(FindingDeque8PollFirstTest.kt:16)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingDeque8PollFirstTest#1.deque final read=ConcurrentLinkedDeque8#2 at FindingDeque8PollFirstTest.addLast(FindingDeque8PollFirstTest.kt:16)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile ConcurrentLinkedDeque8#2.size final at org/jsr166/ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:431)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile ConcurrentLinkedDeque8#2.size final read=LongAdder#3 at org/jsr166/ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:431)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile LongAdder#3.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile LongAdder#3.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile LongAdder#3.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile LongAdder#3.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile Striped64.BASE final read=FieldInstanceReadWrite#4 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile LongAdder#3.Striped64.base compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile LongAdder#3.Striped64.base read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Write Volatile LongAdder#3.Striped64.base write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:17: Alloc Node#5
+    hb: T-1:0
+  T0:18: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.<init>(ConcurrentLinkedDeque8.java:295)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.<init>(ConcurrentLinkedDeque8.java:295)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile ConcurrentLinkedDeque8$Node.itemOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.<init>(ConcurrentLinkedDeque8.java:295)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile ConcurrentLinkedDeque8$Node.itemOffset final read=16 at org/jsr166/ConcurrentLinkedDeque8$Node.<init>(ConcurrentLinkedDeque8.java:295)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Write Volatile Node#5.ConcurrentLinkedDeque8$Node.item write=Integer#7(1) at org/jsr166/ConcurrentLinkedDeque8$Node.<init>(ConcurrentLinkedDeque8.java:295)
+    hb: T-1:0
+  T0:23: Read^req Volatile ConcurrentLinkedDeque8#2.tail at org/jsr166/ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:437)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile ConcurrentLinkedDeque8#2.tail read=Node#8 at org/jsr166/ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:437)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:438)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.next read=null at org/jsr166/ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:438)
+    rf: T-1:0
+    hb: T-1:0
+  T0:27: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.prev at org/jsr166/ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:443)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.prev read=null at org/jsr166/ConcurrentLinkedDeque8.linkLast(ConcurrentLinkedDeque8.java:443)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Volatile ConcurrentLinkedDeque8$Node.prevOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile ConcurrentLinkedDeque8$Node.prevOffset final read=12 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Write Volatile Node#5.ConcurrentLinkedDeque8$Node.prev write=Node#8 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)
+    hb: T-1:0
+  T0:34: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Volatile ConcurrentLinkedDeque8$Node.nextOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile ConcurrentLinkedDeque8$Node.nextOffset final read=20 at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    rf: T-1:0
+    hb: T-1:0
+  T0:38: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.next compareAndSet(null, Node#5) at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.next read=null compareAndSet(null, Node#5) at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Write Volatile Node#8.ConcurrentLinkedDeque8$Node.next write=Node#5 compareAndSet(null, Node#5) at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    hb: T-1:0
+  T0:41: Actor End addLast(1)
+    hb: T-1:0
+  T0:42: ThreadFinish [0]
+    hb: T-1:0
+  T0:43: ThreadFork [1]
+    hb: T-1:0
+  T0:44: Actor Start pollFirst()
+    hb: T-1:0
+  T0:45: Read^req Volatile FindingDeque8PollFirstTest#1.deque final at FindingDeque8PollFirstTest.pollFirst(FindingDeque8PollFirstTest.kt:17)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile FindingDeque8PollFirstTest#1.deque final read=ConcurrentLinkedDeque8#2 at FindingDeque8PollFirstTest.pollFirst(FindingDeque8PollFirstTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:47: Read^req Volatile ConcurrentLinkedDeque8#2.head at org/jsr166/ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:897)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile ConcurrentLinkedDeque8#2.head read=Node#8 at org/jsr166/ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:897)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.prev at org/jsr166/ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:898)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.prev read=null at org/jsr166/ConcurrentLinkedDeque8.first(ConcurrentLinkedDeque8.java:898)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.item at org/jsr166/ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1158)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.item read=null at org/jsr166/ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1158)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.succ(ConcurrentLinkedDeque8.java:874)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.next read=Node#5 at org/jsr166/ConcurrentLinkedDeque8.succ(ConcurrentLinkedDeque8.java:874)
+    rf: T0:40
+    hb: T-1:0
+  T0:55: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.item at org/jsr166/ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1158)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.item read=Integer#7(1) at org/jsr166/ConcurrentLinkedDeque8.pollFirst(ConcurrentLinkedDeque8.java:1158)
+    rf: T0:22
+    hb: T-1:0
+  T0:57: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.casItem(ConcurrentLinkedDeque8.java:306)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.casItem(ConcurrentLinkedDeque8.java:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Volatile ConcurrentLinkedDeque8$Node.itemOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.casItem(ConcurrentLinkedDeque8.java:306)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile ConcurrentLinkedDeque8$Node.itemOffset final read=16 at org/jsr166/ConcurrentLinkedDeque8$Node.casItem(ConcurrentLinkedDeque8.java:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.item compareAndSet(Integer#7(1), null) at org/jsr166/ConcurrentLinkedDeque8$Node.casItem(ConcurrentLinkedDeque8.java:306)
+    hb: T-1:0
+  T0:62: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.item read=Integer#7(1) compareAndSet(Integer#7(1), null) at org/jsr166/ConcurrentLinkedDeque8$Node.casItem(ConcurrentLinkedDeque8.java:306)
+    rf: T0:22
+    hb: T-1:0
+  T0:63: Write Volatile Node#5.ConcurrentLinkedDeque8$Node.item write=null compareAndSet(Integer#7(1), null) at org/jsr166/ConcurrentLinkedDeque8$Node.casItem(ConcurrentLinkedDeque8.java:306)
+    hb: T-1:0
+  T0:64: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.prev at org/jsr166/ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:571)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.prev read=Node#8 at org/jsr166/ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:571)
+    rf: T0:33
+    hb: T-1:0
+  T0:66: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:572)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.next read=null at org/jsr166/ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:572)
+    rf: T0:17
+    hb: T-1:0
+  T0:68: Read^req Volatile ConcurrentLinkedDeque8#2.size final at org/jsr166/ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:575)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile ConcurrentLinkedDeque8#2.size final read=LongAdder#3 at org/jsr166/ConcurrentLinkedDeque8.unlink(ConcurrentLinkedDeque8.java:575)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Volatile LongAdder#3.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile LongAdder#3.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Read^req Volatile LongAdder#3.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:73: Read^rsp Volatile LongAdder#3.Striped64.base read=2 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T1:15
+    hb: T-1:0, T1:15
+  T0:74: Read^req Volatile Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T1:15
+  T0:75: Read^rsp Volatile Striped64.BASE final read=FieldInstanceReadWrite#4 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0, T1:15
+  T0:76: Read^req Volatile LongAdder#3.Striped64.base compareAndSet(2, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T1:15
+  T0:77: Read^rsp Volatile LongAdder#3.Striped64.base read=2 compareAndSet(2, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T1:15
+    hb: T-1:0, T1:15
+  T0:78: Write Volatile LongAdder#3.Striped64.base write=1 compareAndSet(2, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T1:15
+  T0:79: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.item at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)
+    hb: T-1:0, T1:15
+  T0:80: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.item read=null at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)
+    rf: T-1:0
+    hb: T-1:0, T1:15
+  T0:81: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.prev at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)
+    hb: T-1:0, T1:15
+  T0:82: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.prev read=Node#9 at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)
+    rf: T1:39
+    hb: T-1:0, T1:39
+  T0:83: Read^req Volatile Node#9.ConcurrentLinkedDeque8$Node.item at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)
+    hb: T-1:0, T1:39
+  T0:84: Read^rsp Volatile Node#9.ConcurrentLinkedDeque8$Node.item read=Integer#10(2) at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:719)
+    rf: T1:21
+    hb: T-1:0, T1:39
+  T0:85: Read^req Volatile Node#9.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:720)
+    hb: T-1:0, T1:39
+  T0:86: Read^rsp Volatile Node#9.ConcurrentLinkedDeque8$Node.next read=Node#8 at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:720)
+    rf: T1:32
+    hb: T-1:0, T1:39
+  T0:87: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    hb: T-1:0, T1:39
+  T0:88: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    rf: T-1:0
+    hb: T-1:0, T1:39
+  T0:89: Read^req Volatile ConcurrentLinkedDeque8$Node.prevOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    hb: T-1:0, T1:39
+  T0:90: Read^rsp Volatile ConcurrentLinkedDeque8$Node.prevOffset final read=12 at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    rf: T-1:0
+    hb: T-1:0, T1:39
+  T0:91: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.prev compareAndSet(Node#8, Node#9) at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    hb: T-1:0, T1:39
+  T0:92: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.prev read=Node#8 compareAndSet(Node#8, Node#9) at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    rf: T0:33
+    hb: T-1:0, T1:39
+  T0:93: Write Volatile Node#5.ConcurrentLinkedDeque8$Node.prev write=Node#9 compareAndSet(Node#8, Node#9) at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    hb: T-1:0, T1:39
+  T0:94: Read^req Volatile Node#9.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:839)
+    hb: T-1:0, T1:39
+  T0:95: Read^rsp Volatile Node#9.ConcurrentLinkedDeque8$Node.next read=Node#8 at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:839)
+    rf: T1:32
+    hb: T-1:0, T1:39
+  T0:96: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.item at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:846)
+    hb: T-1:0, T1:39
+  T0:97: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.item read=null at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:846)
+    rf: T-1:0
+    hb: T-1:0, T1:39
+  T0:98: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:848)
+    hb: T-1:0, T1:39
+  T0:99: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.next read=Node#5 at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:848)
+    rf: T0:40
+    hb: T-1:0, T1:39
+  T0:100: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.item at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:846)
+    hb: T-1:0, T1:39
+  T0:101: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.item read=null at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:846)
+    rf: T0:63
+    hb: T-1:0, T1:39
+  T0:102: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:848)
+    hb: T-1:0, T1:39
+  T0:103: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.next read=null at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:848)
+    rf: T0:17
+    hb: T-1:0, T1:39
+  T0:104: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.prev at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:850)
+    hb: T-1:0, T1:39
+  T0:105: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.prev read=Node#9 at org/jsr166/ConcurrentLinkedDeque8.skipDeletedSuccessors(ConcurrentLinkedDeque8.java:850)
+    rf: T0:93
+    hb: T-1:0, T1:39
+  T0:106: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    hb: T-1:0, T1:39
+  T0:107: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    rf: T-1:0
+    hb: T-1:0, T1:39
+  T0:108: Read^req Volatile ConcurrentLinkedDeque8$Node.nextOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    hb: T-1:0, T1:39
+  T0:109: Read^rsp Volatile ConcurrentLinkedDeque8$Node.nextOffset final read=20 at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    rf: T-1:0
+    hb: T-1:0, T1:39
+  T0:110: Read^req Volatile Node#9.ConcurrentLinkedDeque8$Node.next compareAndSet(Node#8, Node#5) at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    hb: T-1:0, T1:39
+  T0:111: Read^rsp Volatile Node#9.ConcurrentLinkedDeque8$Node.next read=Node#8 compareAndSet(Node#8, Node#5) at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    rf: T1:32
+    hb: T-1:0, T1:39
+  T0:112: Write Volatile Node#9.ConcurrentLinkedDeque8$Node.next write=Node#5 compareAndSet(Node#8, Node#5) at org/jsr166/ConcurrentLinkedDeque8$Node.casNext(ConcurrentLinkedDeque8.java:314)
+    hb: T-1:0, T1:39
+  T0:113: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:722)
+    hb: T-1:0, T1:39
+  T0:114: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.next read=null at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:722)
+    rf: T0:17
+    hb: T-1:0, T1:39
+  T0:115: Read^req Volatile Node#9.ConcurrentLinkedDeque8$Node.prev at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:722)
+    hb: T-1:0, T1:39
+  T0:116: Read^rsp Volatile Node#9.ConcurrentLinkedDeque8$Node.prev read=null at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:722)
+    rf: T1:16
+    hb: T-1:0, T1:39
+  T0:117: Read^req Volatile Node#9.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:722)
+    hb: T-1:0, T1:39
+  T0:118: Read^rsp Volatile Node#9.ConcurrentLinkedDeque8$Node.next read=Node#5 at org/jsr166/ConcurrentLinkedDeque8.unlinkLast(ConcurrentLinkedDeque8.java:722)
+    rf: T0:112
+    hb: T-1:0, T1:39
+  T0:119: Read^req Volatile ConcurrentLinkedDeque8#2.head at org/jsr166/ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)
+    hb: T-1:0, T1:39
+  T0:120: Read^rsp Volatile ConcurrentLinkedDeque8#2.head read=Node#8 at org/jsr166/ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)
+    rf: T-1:0
+    hb: T-1:0, T1:39
+  T0:121: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.item at org/jsr166/ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)
+    hb: T-1:0, T1:39
+  T0:122: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.item read=null at org/jsr166/ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)
+    rf: T-1:0
+    hb: T-1:0, T1:39
+  T0:123: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.prev at org/jsr166/ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)
+    hb: T-1:0, T1:39
+  T0:124: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.prev read=Node#9 at org/jsr166/ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:756)
+    rf: T1:39
+    hb: T-1:0, T1:39
+  T0:125: Read^req Volatile Node#9.ConcurrentLinkedDeque8$Node.prev at org/jsr166/ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:758)
+    hb: T-1:0, T1:39
+  T0:126: Read^rsp Volatile Node#9.ConcurrentLinkedDeque8$Node.prev read=null at org/jsr166/ConcurrentLinkedDeque8.updateHead(ConcurrentLinkedDeque8.java:758)
+    rf: T1:16
+    hb: T-1:0, T1:39
+  T0:127: Read^req Volatile ConcurrentLinkedDeque8.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8.casHead(ConcurrentLinkedDeque8.java:1676)
+    hb: T-1:0, T1:39
+  T0:128: Read^rsp Volatile ConcurrentLinkedDeque8.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8.casHead(ConcurrentLinkedDeque8.java:1676)
+    rf: T-1:0
+    hb: T-1:0, T1:39
+  T0:129: Read^req Volatile ConcurrentLinkedDeque8.headOffset final at org/jsr166/ConcurrentLinkedDeque8.casHead(ConcurrentLinkedDeque8.java:1676)
+    hb: T-1:0, T1:39
+  T0:130: Read^rsp Volatile ConcurrentLinkedDeque8.headOffset final read=12 at org/jsr166/ConcurrentLinkedDeque8.casHead(ConcurrentLinkedDeque8.java:1676)
+    rf: T-1:0
+    hb: T-1:0, T1:39
+  T0:131: Read^req Volatile ConcurrentLinkedDeque8#2.head compareAndSet(Node#8, Node#9) at org/jsr166/ConcurrentLinkedDeque8.casHead(ConcurrentLinkedDeque8.java:1676)
+    hb: T-1:0, T1:39
+  T0:132: Read^rsp Volatile ConcurrentLinkedDeque8#2.head read=Node#8 compareAndSet(Node#8, Node#9) at org/jsr166/ConcurrentLinkedDeque8.casHead(ConcurrentLinkedDeque8.java:1676)
+    rf: T-1:0
+    hb: T-1:0, T1:39
+  T0:133: Write Volatile ConcurrentLinkedDeque8#2.head write=Node#9 compareAndSet(Node#8, Node#9) at org/jsr166/ConcurrentLinkedDeque8.casHead(ConcurrentLinkedDeque8.java:1676)
+    hb: T-1:0, T1:39
+  T0:134: Read^req Volatile ConcurrentLinkedDeque8#2.tail at org/jsr166/ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)
+    hb: T-1:0, T1:39
+  T0:135: Read^rsp Volatile ConcurrentLinkedDeque8#2.tail read=Node#5 at org/jsr166/ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)
+    rf: T1:56
+    hb: T-1:0, T1:56
+  T0:136: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.item at org/jsr166/ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)
+    hb: T-1:0, T1:56
+  T0:137: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.item read=null at org/jsr166/ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)
+    rf: T0:63
+    hb: T-1:0, T1:56
+  T0:138: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)
+    hb: T-1:0, T1:56
+  T0:139: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.next read=null at org/jsr166/ConcurrentLinkedDeque8.updateTail(ConcurrentLinkedDeque8.java:786)
+    rf: T0:17
+    hb: T-1:0, T1:56
+  T0:140: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)
+    hb: T-1:0, T1:56
+  T0:141: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)
+    rf: T-1:0
+    hb: T-1:0, T1:56
+  T0:142: Read^req Volatile ConcurrentLinkedDeque8$Node.prevOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)
+    hb: T-1:0, T1:56
+  T0:143: Read^rsp Volatile ConcurrentLinkedDeque8$Node.prevOffset final read=12 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)
+    rf: T-1:0
+    hb: T-1:0, T1:56
+  T0:144: Write Volatile Node#8.ConcurrentLinkedDeque8$Node.prev write=Node#8 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetPrev(ConcurrentLinkedDeque8.java:318)
+    hb: T-1:0, T1:56
+  T0:145: Read^req Volatile ConcurrentLinkedDeque8.NEXT_TERMINATOR final at org/jsr166/ConcurrentLinkedDeque8.nextTerminator(ConcurrentLinkedDeque8.java:279)
+    hb: T-1:0, T1:56
+  T0:146: Read^rsp Volatile ConcurrentLinkedDeque8.NEXT_TERMINATOR final read=Node#11 at org/jsr166/ConcurrentLinkedDeque8.nextTerminator(ConcurrentLinkedDeque8.java:279)
+    rf: T-1:0
+    hb: T-1:0, T1:56
+  T0:147: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetNext(ConcurrentLinkedDeque8.java:310)
+    hb: T-1:0, T1:56
+  T0:148: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetNext(ConcurrentLinkedDeque8.java:310)
+    rf: T-1:0
+    hb: T-1:0, T1:56
+  T0:149: Read^req Volatile ConcurrentLinkedDeque8$Node.nextOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetNext(ConcurrentLinkedDeque8.java:310)
+    hb: T-1:0, T1:56
+  T0:150: Read^rsp Volatile ConcurrentLinkedDeque8$Node.nextOffset final read=20 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetNext(ConcurrentLinkedDeque8.java:310)
+    rf: T-1:0
+    hb: T-1:0, T1:56
+  T0:151: Write Volatile Node#8.ConcurrentLinkedDeque8$Node.next write=Node#11 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetNext(ConcurrentLinkedDeque8.java:310)
+    hb: T-1:0, T1:56
+  T0:152: Actor End pollFirst()
+    hb: T-1:0, T1:56
+  T0:153: ThreadFinish [0]
+    hb: T-1:0, T1:56
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:43
+    hb: T-1:0, T0:43
+  T1:2: Actor Start addFirst(2)
+    hb: T-1:0, T0:43
+  T1:3: Read^req Volatile FindingDeque8PollFirstTest#1.deque final at FindingDeque8PollFirstTest.addFirst(FindingDeque8PollFirstTest.kt:15)
+    hb: T-1:0, T0:43
+  T1:4: Read^rsp Volatile FindingDeque8PollFirstTest#1.deque final read=ConcurrentLinkedDeque8#2 at FindingDeque8PollFirstTest.addFirst(FindingDeque8PollFirstTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:43
+  T1:5: Read^req Volatile ConcurrentLinkedDeque8#2.size final at org/jsr166/ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:354)
+    hb: T-1:0, T0:43
+  T1:6: Read^rsp Volatile ConcurrentLinkedDeque8#2.size final read=LongAdder#3 at org/jsr166/ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:354)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:7: Read^req Volatile LongAdder#3.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:43
+  T1:8: Read^rsp Volatile LongAdder#3.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:9: Read^req Volatile LongAdder#3.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:43
+  T1:10: Read^rsp Volatile LongAdder#3.Striped64.base read=1 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T0:16
+    hb: T-1:0, T0:43
+  T1:11: Read^req Volatile Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:43
+  T1:12: Read^rsp Volatile Striped64.BASE final read=FieldInstanceReadWrite#4 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:13: Read^req Volatile LongAdder#3.Striped64.base compareAndSet(1, 2) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:43
+  T1:14: Read^rsp Volatile LongAdder#3.Striped64.base read=1 compareAndSet(1, 2) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T0:16
+    hb: T-1:0, T0:43
+  T1:15: Write Volatile LongAdder#3.Striped64.base write=2 compareAndSet(1, 2) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:43
+  T1:16: Alloc Node#9
+    hb: T-1:0, T0:43
+  T1:17: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.<init>(ConcurrentLinkedDeque8.java:295)
+    hb: T-1:0, T0:43
+  T1:18: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.<init>(ConcurrentLinkedDeque8.java:295)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:19: Read^req Volatile ConcurrentLinkedDeque8$Node.itemOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.<init>(ConcurrentLinkedDeque8.java:295)
+    hb: T-1:0, T0:43
+  T1:20: Read^rsp Volatile ConcurrentLinkedDeque8$Node.itemOffset final read=16 at org/jsr166/ConcurrentLinkedDeque8$Node.<init>(ConcurrentLinkedDeque8.java:295)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:21: Write Volatile Node#9.ConcurrentLinkedDeque8$Node.item write=Integer#10(2) at org/jsr166/ConcurrentLinkedDeque8$Node.<init>(ConcurrentLinkedDeque8.java:295)
+    hb: T-1:0, T0:43
+  T1:22: Read^req Volatile ConcurrentLinkedDeque8#2.head at org/jsr166/ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:360)
+    hb: T-1:0, T0:43
+  T1:23: Read^rsp Volatile ConcurrentLinkedDeque8#2.head read=Node#8 at org/jsr166/ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:360)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:24: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.prev at org/jsr166/ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:361)
+    hb: T-1:0, T0:43
+  T1:25: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.prev read=null at org/jsr166/ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:361)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:26: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:366)
+    hb: T-1:0, T0:43
+  T1:27: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.next read=Node#5 at org/jsr166/ConcurrentLinkedDeque8.linkFirst(ConcurrentLinkedDeque8.java:366)
+    rf: T0:40
+    hb: T-1:0, T0:43
+  T1:28: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetNext(ConcurrentLinkedDeque8.java:310)
+    hb: T-1:0, T0:43
+  T1:29: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetNext(ConcurrentLinkedDeque8.java:310)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:30: Read^req Volatile ConcurrentLinkedDeque8$Node.nextOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetNext(ConcurrentLinkedDeque8.java:310)
+    hb: T-1:0, T0:43
+  T1:31: Read^rsp Volatile ConcurrentLinkedDeque8$Node.nextOffset final read=20 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetNext(ConcurrentLinkedDeque8.java:310)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:32: Write Volatile Node#9.ConcurrentLinkedDeque8$Node.next write=Node#8 at org/jsr166/ConcurrentLinkedDeque8$Node.lazySetNext(ConcurrentLinkedDeque8.java:310)
+    hb: T-1:0, T0:43
+  T1:33: Read^req Volatile ConcurrentLinkedDeque8$Node.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    hb: T-1:0, T0:43
+  T1:34: Read^rsp Volatile ConcurrentLinkedDeque8$Node.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:35: Read^req Volatile ConcurrentLinkedDeque8$Node.prevOffset final at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    hb: T-1:0, T0:43
+  T1:36: Read^rsp Volatile ConcurrentLinkedDeque8$Node.prevOffset final read=12 at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:37: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.prev compareAndSet(null, Node#9) at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    hb: T-1:0, T0:43
+  T1:38: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.prev read=null compareAndSet(null, Node#9) at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:39: Write Volatile Node#8.ConcurrentLinkedDeque8$Node.prev write=Node#9 compareAndSet(null, Node#9) at org/jsr166/ConcurrentLinkedDeque8$Node.casPrev(ConcurrentLinkedDeque8.java:322)
+    hb: T-1:0, T0:43
+  T1:40: Actor End addFirst(2)
+    hb: T-1:0, T0:43
+  T1:41: Actor Start peekLast()
+    hb: T-1:0, T0:43
+  T1:42: Read^req Volatile FindingDeque8PollFirstTest#1.deque final at FindingDeque8PollFirstTest.peekLast(FindingDeque8PollFirstTest.kt:18)
+    hb: T-1:0, T0:43
+  T1:43: Read^rsp Volatile FindingDeque8PollFirstTest#1.deque final read=ConcurrentLinkedDeque8#2 at FindingDeque8PollFirstTest.peekLast(FindingDeque8PollFirstTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:43
+  T1:44: Read^req Volatile ConcurrentLinkedDeque8#2.tail at org/jsr166/ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:922)
+    hb: T-1:0, T0:43
+  T1:45: Read^rsp Volatile ConcurrentLinkedDeque8#2.tail read=Node#8 at org/jsr166/ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:922)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:46: Read^req Volatile Node#8.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:923)
+    hb: T-1:0, T0:43
+  T1:47: Read^rsp Volatile Node#8.ConcurrentLinkedDeque8$Node.next read=Node#5 at org/jsr166/ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:923)
+    rf: T0:40
+    hb: T-1:0, T0:43
+  T1:48: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.next at org/jsr166/ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:923)
+    hb: T-1:0, T0:43
+  T1:49: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.next read=null at org/jsr166/ConcurrentLinkedDeque8.last(ConcurrentLinkedDeque8.java:923)
+    rf: T0:17
+    hb: T-1:0, T0:43
+  T1:50: Read^req Volatile ConcurrentLinkedDeque8.UNSAFE final at org/jsr166/ConcurrentLinkedDeque8.casTail(ConcurrentLinkedDeque8.java:1680)
+    hb: T-1:0, T0:43
+  T1:51: Read^rsp Volatile ConcurrentLinkedDeque8.UNSAFE final read=Unsafe#6 at org/jsr166/ConcurrentLinkedDeque8.casTail(ConcurrentLinkedDeque8.java:1680)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:52: Read^req Volatile ConcurrentLinkedDeque8.tailOffset final at org/jsr166/ConcurrentLinkedDeque8.casTail(ConcurrentLinkedDeque8.java:1680)
+    hb: T-1:0, T0:43
+  T1:53: Read^rsp Volatile ConcurrentLinkedDeque8.tailOffset final read=16 at org/jsr166/ConcurrentLinkedDeque8.casTail(ConcurrentLinkedDeque8.java:1680)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:54: Read^req Volatile ConcurrentLinkedDeque8#2.tail compareAndSet(Node#8, Node#5) at org/jsr166/ConcurrentLinkedDeque8.casTail(ConcurrentLinkedDeque8.java:1680)
+    hb: T-1:0, T0:43
+  T1:55: Read^rsp Volatile ConcurrentLinkedDeque8#2.tail read=Node#8 compareAndSet(Node#8, Node#5) at org/jsr166/ConcurrentLinkedDeque8.casTail(ConcurrentLinkedDeque8.java:1680)
+    rf: T-1:0
+    hb: T-1:0, T0:43
+  T1:56: Write Volatile ConcurrentLinkedDeque8#2.tail write=Node#5 compareAndSet(Node#8, Node#5) at org/jsr166/ConcurrentLinkedDeque8.casTail(ConcurrentLinkedDeque8.java:1680)
+    hb: T-1:0, T0:43
+  T1:57: Read^req Volatile Node#5.ConcurrentLinkedDeque8$Node.item at org/jsr166/ConcurrentLinkedDeque8.peekLast(ConcurrentLinkedDeque8.java:1139)
+    hb: T-1:0, T0:43
+  T1:58: Read^rsp Volatile Node#5.ConcurrentLinkedDeque8$Node.item read=Integer#7(1) at org/jsr166/ConcurrentLinkedDeque8.peekLast(ConcurrentLinkedDeque8.java:1139)
+    rf: T0:22
+    hb: T-1:0, T0:43
+  T1:59: Actor End peekLast()
+    hb: T-1:0, T0:43
+  T1:60: ThreadFinish [1]
+    hb: T-1:0, T0:43
+Coherence (adjacent atomic writes, including initialization):
+  ConcurrentLinkedDeque8#2.head: T-1:0 -> T0:133
+  ConcurrentLinkedDeque8#2.size: T-1:0
+  ConcurrentLinkedDeque8#2.tail: T-1:0 -> T1:56
+  ConcurrentLinkedDeque8$Node.UNSAFE: T-1:0
+  ConcurrentLinkedDeque8$Node.itemOffset: T-1:0
+  ConcurrentLinkedDeque8$Node.nextOffset: T-1:0
+  ConcurrentLinkedDeque8$Node.prevOffset: T-1:0
+  ConcurrentLinkedDeque8.NEXT_TERMINATOR: T-1:0
+  ConcurrentLinkedDeque8.UNSAFE: T-1:0
+  ConcurrentLinkedDeque8.headOffset: T-1:0
+  ConcurrentLinkedDeque8.tailOffset: T-1:0
+  FindingDeque8PollFirstTest#1.deque: T0:2
+  LongAdder#3.Striped64.base: T-1:0 -> T0:16 -> T1:15 -> T0:78
+  LongAdder#3.Striped64.cells: T-1:0
+  Node#5.ConcurrentLinkedDeque8$Node.item: T0:17 -> T0:22 -> T0:63
+  Node#5.ConcurrentLinkedDeque8$Node.next: T0:17
+  Node#5.ConcurrentLinkedDeque8$Node.prev: T0:17 -> T0:33 -> T0:93
+  Node#8.ConcurrentLinkedDeque8$Node.item: T-1:0
+  Node#8.ConcurrentLinkedDeque8$Node.next: T-1:0 -> T0:40 -> T0:151
+  Node#8.ConcurrentLinkedDeque8$Node.prev: T-1:0 -> T1:39 -> T0:144
+  Node#9.ConcurrentLinkedDeque8$Node.item: T1:16 -> T1:21
+  Node#9.ConcurrentLinkedDeque8$Node.next: T1:16 -> T1:32 -> T0:112
+  Node#9.ConcurrentLinkedDeque8$Node.prev: T1:16
+  Striped64.BASE: T-1:0
+
+---- FAILURE: sc(FindingDeque8PollFirstTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingDeque8PollFirstTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDeque8PollFirstTest method=sc status=FAIL millis=10094

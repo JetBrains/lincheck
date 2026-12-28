@@ -1,0 +1,120 @@
+{
+  "finding": "F2",
+  "caption": "AbstractSessionController with SSH session sharing on and no session yet; data sources X (thread T1) and Y (thread T2) connect at the same time through the same SSH host with the same fixed local port 5433.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "X connects"
+    },
+    {
+      "id": "T2",
+      "name": "Y connects"
+    }
+  ],
+  "state": [
+    {
+      "key": "map",
+      "label": "sessions map (destination →)",
+      "kind": "value"
+    },
+    {
+      "key": "s1",
+      "label": "session 1 (ssh#1)",
+      "kind": "text"
+    },
+    {
+      "key": "s2",
+      "label": "session 2 (ssh#2)",
+      "kind": "text"
+    },
+    {
+      "key": "port",
+      "label": "local port 5433 bound by",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "map": "empty",
+    "s1": "-",
+    "s2": "-",
+    "port": "nobody"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "openX()",
+      "action": "getSharedSession finds nothing, so X creates session 1 ('will be registered during connect')",
+      "src": "AbstractSessionController.java:213, 80-81",
+      "reads": "sessions.get → null",
+      "set": {
+        "s1": "created, down"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "openX()",
+      "action": "connect opens ssh#1 and calls registerSession; paused inside sessions.put before the entry is stored",
+      "src": "AbstractSessionController.java:450-453, 197",
+      "set": {
+        "s1": "up, no users"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "openY()",
+      "action": "getSharedSession still finds nothing, so Y creates session 2",
+      "src": "AbstractSessionController.java:213, 81",
+      "reads": "sessions.get → null",
+      "set": {
+        "s2": "created, down"
+      },
+      "mark": "stale"
+    },
+    {
+      "thread": "T2",
+      "op": "openY()",
+      "action": "connect opens ssh#2, registers session 2 and adds Y",
+      "src": "AbstractSessionController.java:452-453, 458",
+      "set": {
+        "map": "session 2",
+        "s2": "up, users {Y}"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "openY()",
+      "action": "setupPortForward binds port 5433 on ssh#2",
+      "src": "AbstractSessionController.java:491-492",
+      "set": {
+        "port": "ssh#2"
+      },
+      "result": "open"
+    },
+    {
+      "thread": "T1",
+      "op": "openX()",
+      "action": "the put completes and replaces session 2 in the map; X is added to session 1",
+      "src": "AbstractSessionController.java:197, 458",
+      "set": {
+        "map": "session 1",
+        "s1": "up, users {X}"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "openX()",
+      "action": "setupPortForward tries to bind port 5433 on ssh#1; the port is taken",
+      "src": "AbstractSessionController.java:491",
+      "mark": "bad",
+      "result": "error: local port 5433 cannot be bound"
+    },
+    {
+      "thread": "after",
+      "op": "connections()",
+      "action": "counts the open SSH connections",
+      "src": "SshFakes.kt (test)",
+      "result": "2"
+    }
+  ],
+  "outcome": "X's connect failed and two SSH connections are open; sequentially the second data source joins the first one's session and both succeed over one connection. Session 1 stays connected and registered for X, which has no tunnel to close it, and session 2, which Y uses, is no longer in the map."
+}

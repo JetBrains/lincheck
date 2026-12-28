@@ -1,0 +1,4 @@
+org.neo4j:neo4j-collections:2026.10.2
+org.neo4j:neo4j-common:2026.10.2
+org.neo4j:neo4j-concurrent:2026.10.2
+org.neo4j:neo4j-id-generator:2026.10.2

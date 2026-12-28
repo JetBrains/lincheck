@@ -1,0 +1,53 @@
+{
+  "slug": "cache2k",
+  "repo": "cache2k/cache2k",
+  "artifacts": ["org.cache2k:cache2k-core:2.6.1.Final", "org.cache2k:cache2k-api:2.6.1.Final"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "org.cache2k.core.StampedHash", "test": "tests/StampedHashTest.kt",
+     "operations": "insert/contains/remove on 3 keys in one segment and slot; custom: rehash || 2 lookups, head insert || lookup; 6 random x 1000",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "TIMEOUT",
+     "verdict": "NO-FINDING"},
+    {"fqn": "org.cache2k.core.StampedHash", "test": "tests/StampedHashLitmusTest.kt",
+     "operations": "litmus: head insert || lookup of the entry behind it; first insert || lookup (explored exhaustively)",
+     "classic": "not run", "sc": "not run", "jmm": "PASS",
+     "verdict": "NO-FINDING"},
+    {"fqn": "org.cache2k.core.HeapCache", "test": "tests/HeapCacheTest.kt",
+     "operations": "put/peek/putIfAbsent/computeIfAbsent/containsAndRemove; 4 custom scenarios x 250 (IntHeapCache, capacity 100, eternal)",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "TIMEOUT",
+     "verdict": "NO-FINDING"},
+    {"fqn": "org.cache2k.core.eviction.ClockProPlusEviction", "test": "tests/EvictionCapacityTest.kt",
+     "operations": "entryCapacity(1): put(2); put(3) || put(4); present()",
+     "classic": "FAIL", "sc": "TIMEOUT", "jmm": "TIMEOUT",
+     "verdict": "CANDIDATE"}
+  ],
+  "candidates": [
+    {"key": "F1",
+     "title": "Two concurrent puts of new keys leave more entries in the cache than entryCapacity (capacity 1 ends with 2 entries)",
+     "structure": "org.cache2k.core.HeapCache / org.cache2k.core.eviction.AbstractEviction",
+     "class": "BUG-SC",
+     "test": "tests/FindingEvictionCapacityExceededTest.kt",
+     "checkers": {"classic": "FAIL", "sc": "TIMEOUT", "jmm": "TIMEOUT"},
+     "explanation": "HeapCache.insertNewEntry (HeapCache.java:1181-1197) checks for room with eviction.evictEventuallyBeforeInsertOnSegment (line 1184; AbstractEviction.isEvictionNeeded, AbstractEviction.java:250-256, counts only entries already in the replacement list, under the eviction monitor, lines 284-286) and inserts and submits the entry only later (line 1190), ignoring the 'eviction needed' result of submitWithoutTriggeringEviction (AbstractEviction.java:137-148). Two inserts that both check before either submits both see room: classic trace, thread 1 stores its entry (StampedHash.java:192) and is preempted, thread 2 checks (0 entries), inserts and submits, thread 1 submits; two entries in a cache of capacity 1. Plain interleaving of monitor-protected code; the overshoot lasts until the next insert of a new key.",
+     "contract": "Cache2kBuilder.entryCapacity (cache2k-api 2.6.1.Final, Cache2kBuilder.java:359-361): 'The maximum number of entries hold by the cache. When the maximum size is reached, by inserting new entries, the cache eviction algorithm will remove one or more entries to keep the size within the configured limit.' Cache class Javadoc (Cache.java:60-62): 'automatically controls the amount of entries in the cache to stay within configured resource limits.'",
+     "herd": "not run (interleaving bug)",
+     "upstream": "not found (issues searched; #104 is a different, single-threaded chunking issue); code unchanged on master",
+     "confidence": "medium"},
+    {"key": "F2",
+     "title": "StampedHash rehash reported as a livelock ('The execution has hung') by classic, sc and jmm with the default loop bound",
+     "structure": "org.cache2k.core.StampedHash",
+     "class": "LINCHECK-FALSE-POSITIVE",
+     "test": "tests/StampedHashTest.kt (first version, default loop bound; logs out/logs/loopbound50/)",
+     "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "The insert that overfills segment 2 runs StampedHash.rehash, which scans the 64 slots of the old table (StampedHash.java:345). The loop detector cuts it at iteration 51 and reports all unfinished threads in livelock, in a part of the execution where the other thread had already finished; sc and jmm then report 'Non-determinism found' on replay. With loopDetection { loopBound = 1000 } classic passes all 8 scenarios.",
+     "contract": "none needed: the loop is bounded by the table length",
+     "herd": "not run",
+     "upstream": "not checked (checker configuration)",
+     "confidence": "high"}
+  ],
+  "tool_gaps": [
+    {"title": "Default loop bound (50) reports a bounded 64-iteration loop (StampedHash.rehash) as a livelock under classic, sc and jmm; explore() offers no way to raise it", "effect": "false failure", "test": "tests/StampedHashTest.kt (first version; logs out/logs/loopbound50/)"},
+    {"title": "jmm run 'hung' while the agent retransformed kotlin.collections classes first used in the post part (listOf/filter), after a ThreadDeath warning during instrumentation", "effect": "false failure", "test": "tests/FindingEvictionCapacityExceededTest.kt (first version; log out/logs/first-version/org.cache2k.core.FindingEvictionCapacityExceededTest.jmm.log)"},
+    {"title": "StampedLock CAS loops plus monitors on every cache operation: sc and jmm finish at most the first scenario of a HeapCache test, and no two-put eviction scenario, in 120 s (known L26)", "effect": "hang", "test": "tests/HeapCacheTest.kt, tests/FindingEvictionCapacityExceededTest.kt"}
+  ]
+}

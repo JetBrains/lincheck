@@ -1,0 +1,27 @@
+Java AccumulatorGet
+
+{
+v = 0; p = 0;
+0:V=v;
+1:V=v; 1:P=p;
+2:V=v; 2:P=p;
+}
+
+Thread0 {
+  V.set(1);
+}
+
+Thread1 {
+  int v = V.get();
+  if (v == 1) {
+    P.setVolatile(1);
+  }
+}
+
+Thread2 {
+  int p = P.getVolatile();
+  int v = V.get();
+}
+
+exists
+(1:v=1 /\ 2:p=1 /\ 2:v=0)

@@ -1,0 +1,14 @@
+github:elunez/eladmin@248ebd3268631727e2fccf8aacf66b7bf03e462e
+cn.hutool:hutool-all:5.8.35
+com.alibaba.fastjson2:fastjson2:2.0.66
+com.google.guava:guava:33.8.0-jre
+io.jsonwebtoken:jjwt-api:0.11.5
+javax.servlet:javax.servlet-api:4.0.1
+javax.websocket:javax.websocket-api:1.1
+org.projectlombok:lombok:1.18.30
+org.slf4j:slf4j-api:1.7.36
+org.springframework.boot:spring-boot:2.7.18
+org.springframework.data:spring-data-redis:2.7.18
+org.springframework.security:spring-security-core:5.7.11
+org.springframework:spring-context:5.3.39
+org.springframework:spring-web:5.3.39

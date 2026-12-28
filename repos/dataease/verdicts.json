@@ -1,0 +1,58 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SINGLE-THREAD",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "per export cancelled while queued, a handle and its cancelled FutureTask stay registered for good (small unbounded heap growth; the FutureTask frees its callable) and activeCount()/the active= metric stay one too high; nothing gates on them (activeCount() has no caller, admission is the pool's queue, which drains) and files, database row and notifications are unaffected",
+   "title": "A queued export task cancelled with cancel() is never drained: its handle stays registered for good",
+   "structure": "io.dataease.exportCenter.manage.ExportTaskExecutionService",
+   "summary": "cancel() of a QUEUED handle sets CANCELLED and calls future.cancel(false) (ExportTaskExecutionService.java:159-165); a cancelled FutureTask never calls its task (FutureTask.java:164-167, 307-310), so the wrapper whose finally sets handle.exited (lines 56-73) never runs. drainCompleted() removes only exited handles (lines 108-118), so the handle stays in handles and activeCount() never drops. Only a cancel() that races in between handles.put (line 53) and handle.future = future (line 74) lets the wrapper run and the handle be drained.",
+   "evidence": "verify-logs/VerifyExportQueuedCancelTest.plain.log (FAIL, one thread, no Lincheck): ManualPool run cancel(2)=QUEUED_CANCELLED ran=1 drainCompleted()=[] activeCount()=1 handle2.exited=false; the service's own init() ThreadPoolExecutor with one real worker (export 1 holds it, export 2 queued and cancelled): poolTerminated=true completedTasks=2 drainCompleted()=[1] activeCount()=1 handle2.exited=false, second drain []. verify-logs/VerifyExportQueuedCancelTest.classic.log: the same one-thread sequence under the classic checker FAILs. verify-logs/FindingExportQueuedCancelTest.classic.log: the agent's submit(2) || cancel(2) scenario gives cancel=QUEUED_CANCELLED with drain=[2], active=0 (the race that avoids the leak).",
+   "contract": "ExportTaskExecutionService.java:20-21 '导出任务统一执行服务：提交、登记、查询、移除执行句柄。取消请求只把状态置为 CANCELLING；任务真正退出后由包装器移除句柄。' (submits, registers, looks up and removes execution handles; after the task has really exited, the wrapper removes the handle); line 107 (drainCompleted) '返回已结束并被移除的 taskId，供上层推送状态与清理。'; line 141 (exited) '工作线程真正退出后才置为 true；drainCompleted 以此回收句柄。'",
+   "upstream": "not found (no issue or PR for ExportTaskExecutionService/drainCompleted, 2026-12-12); introduced by 71fb198 (2026-11-30), which changed drainCompleted from future.isDone() to the exited flag; in no release (the class was added 2026-11-23 and is absent at v3.3.1 and v2.10.29; no tag or release after 2026-11-30); present at the dev-v3 head 22b2fe0 (the default branch; there is no main branch)",
+   "repro": [
+    {
+     "class": "VerifyExportQueuedCancelTest",
+     "method": "plain",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyExportQueuedCancelTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingExportQueuedCancelTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "VerifyExportQueuedCancelTest.kt",
+    "FindingExportQueuedCancelTest.kt",
+    "ExportSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/VerifyExportQueuedCancelTest.plain.log",
+    "verify-logs/VerifyExportQueuedCancelTest.classic.log",
+    "verify-logs/FindingExportQueuedCancelTest.classic.log",
+    "FindingExportQueuedCancelTest.sequentialLeak.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 21,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "checkers": {
+    "classic": "FAIL (VerifyExportQueuedCancelTest.classic, one thread; FindingExportQueuedCancelTest.classic, two threads)",
+    "sc": "FAIL (agent, two-thread scenario)",
+    "jmm": "FAIL (agent, two-thread scenario)"
+   },
+   "notes": "Re-classified from BUG-SC: one thread suffices, and the agent's two-thread Lincheck failure flags the documented outcome (drain=[2]) that only the race with submit() produces, against the class's own leaking sequential behaviour. The real ThreadPoolExecutor run shows ManualPool does not distort the result. The three stubs (CoreAiSetting, DEException, Translator) are used only by the AiAdmission code and cannot affect F1; ExportTaskExecutionService/ExportTaskState are diff-identical to upstream at 22b2fe0. A strict reading of 'resources leak' would give high; medium was chosen because the leaked objects are a few small ones per cancelled-queued export and nothing depends on the count. The class is new (2026-11-23) and unreleased, so the bug exists only on dev-v3 so far."
+  }
+ ],
+ "tool_gaps": []
+}

@@ -1,0 +1,18 @@
+AArch64 CasAfterPlainPublication
+"nothing orders the constructor write before the publication"
+{
+value=0; slot=0;
+0:X1=value; 0:X2=slot; 0:X3=2; 0:X4=1;
+1:X1=value; 1:X2=slot; 1:X3=77; 1:X4=77; 1:X5=77; 1:X6=8; 1:X7=2;
+}
+ P0                | P1                ;
+ STLR W3,[X1]      | LDR W3,[X2]       ;
+ STR W4,[X2]       | LDAR W4,[X1]      ;
+                   | DMB ISH           ;
+                   | LDXR W5,[X1]      ;
+                   | CMP W5,#0         ;
+                   | B.NE L12          ;
+                   | STLXR W7,W6,[X1]  ;
+                   | L12:              ;
+locations [1:X3; 1:X4; 1:X5; 1:X7;]
+exists (1:X3=1 /\ 1:X4=0 /\ 1:X5=0 /\ 1:X7=0)

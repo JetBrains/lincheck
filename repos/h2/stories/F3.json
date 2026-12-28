@@ -1,0 +1,36 @@
+{
+  "finding": "F3",
+  "caption": "CacheLongKeyLIRS with one segment and room for two entries, holding keys 2 and 3; one thread peeks key 2 while another adds key 4, which evicts key 2.",
+  "threads": [
+    {"id": "T1", "name": "peek(2)"},
+    {"id": "T2", "name": "put(4, 4)"}
+  ],
+  "state": [
+    {"key": "value", "label": "entry 2: value (seen by T1)", "kind": "value"},
+    {"key": "ref", "label": "entry 2: reference (seen by T1)", "kind": "value"},
+    {"key": "inflight", "label": "T2 stores not yet visible to T1", "kind": "pending"},
+    {"key": "used", "label": "usedMemory", "kind": "value"}
+  ],
+  "initial": {"value": "2", "ref": "null", "inflight": [], "used": 256},
+  "steps": [
+    {"thread": "init", "op": "put(2, 2); put(3, 3)", "action": "two entries of 128 units fill the 256 units of the segment",
+     "src": "CacheLongKeyLIRS.java:811-815"},
+    {"thread": "T2", "op": "put(4, 4)", "action": "locks the segment, links the new entry of key 4 and finds the memory over the limit",
+     "src": "CacheLongKeyLIRS.java:811-818", "set": {"used": 384}},
+    {"thread": "T2", "op": "put(4, 4)", "action": "evictBlock makes key 2, the oldest cold entry, non-resident: subtracts its memory, then a plain store of a new WeakReference into reference",
+     "src": "CacheLongKeyLIRS.java:906-909", "set": {"inflight": ["reference = WeakRef(2)"], "used": 256}},
+    {"thread": "T2", "op": "put(4, 4)", "action": "plain store of null into value; on a weakly ordered CPU this store reaches T1 before the previous one",
+     "src": "CacheLongKeyLIRS.java:910", "set": {"value": "null"}},
+    {"thread": "T1", "op": "peek(2)", "action": "finds the entry of key 2 without the lock",
+     "src": "CacheLongKeyLIRS.java:128, 976-978"},
+    {"thread": "T1", "op": "peek(2)", "action": "getValue reads value and sees the new null, so it reads reference next",
+     "src": "CacheLongKeyLIRS.java:1182", "reads": "value → null"},
+    {"thread": "T1", "op": "peek(2)", "action": "reads reference and still sees the old null, then calls get() on it",
+     "src": "CacheLongKeyLIRS.java:1182", "reads": "reference → null (the WeakReference store is still in flight)", "mark": "stale"},
+    {"thread": "T1", "op": "peek(2)", "action": "the call on null throws",
+     "src": "CacheLongKeyLIRS.java:1182", "mark": "bad", "result": "NullPointerException"},
+    {"thread": "T2", "op": "put(4, 4)", "action": "the reference store becomes visible; T2 finishes the eviction and unlocks",
+     "src": "CacheLongKeyLIRS.java:911-913", "set": {"ref": "WeakRef(2)", "inflight": []}, "result": "null"}
+  ],
+  "outcome": "peek(2) threw NullPointerException: it saw value already cleared but reference not yet set. Under sequential consistency a reader that sees value == null also sees the reference, because eviction stores the reference first; only the relaxed memory model allows this outcome."
+}

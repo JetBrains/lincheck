@@ -1,0 +1,21 @@
+Java PathfinderFlowfieldPublish
+
+{
+weights = 0; initialized = 0; hasComplete = 0;
+0:W=weights; 0:I=initialized; 0:H=hasComplete;
+1:W=weights; 1:I=initialized; 1:H=hasComplete;
+}
+
+Thread0 {
+  W.set(1);
+  I.set(1);
+}
+
+Thread1 {
+  int r1 = I.get();
+  int r3 = H.getVolatile();
+  int r2 = W.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

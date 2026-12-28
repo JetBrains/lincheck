@@ -1,0 +1,5 @@
+github:bazelbuild/bazel@241f456ccc8c3114e1459b4e915d8a2573e27221
+com.google.code.findbugs:jsr305:3.0.2
+com.google.errorprone:error_prone_annotations:2.50.0
+com.google.guava:failureaccess:1.0.3
+com.google.guava:guava:33.7.2-jre

@@ -1,0 +1,81 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| --------------------------------------- |
+|       Thread 1        |    Thread 2     |
+| --------------------------------------- |
+| notifications()       |                 |
+| retainedObjectCount() |                 |
+| --------------------------------------- |
+| tick()                | tick()          |
+| hasRetainedObjects()  | notifications() |
+| --------------------------------------- |
+| hasRetainedObjects()  |                 |
+| --------------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 8 =
+| ----------------------------------------------------------- |
+|           Thread 1           |           Thread 2           |
+| ----------------------------------------------------------- |
+| hasWatchedObjects()          |                              |
+| hasWatchedObjects()          |                              |
+| ----------------------------------------------------------- |
+| clearObjectsWatchedBefore(0) | runCheck()                   |
+| tick()                       | clearObjectsWatchedBefore(0) |
+| ----------------------------------------------------------- |
+| hasRetainedObjects()         |                              |
+| ----------------------------------------------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------------------------- |
+|       Thread 1        |      Thread 2       |
+| ------------------------------------------- |
+| runCheck()            |                     |
+| notifications()       |                     |
+| ------------------------------------------- |
+| tick()                | hasWatchedObjects() |
+| clearWatchedObjects() | runCheck()          |
+| ------------------------------------------- |
+| watch()               |                     |
+| ------------------------------------------- |
+
+
+= Scenario 4 / 8 =
+| ---------------------------------------------------- |
+|           Thread 1           |       Thread 2        |
+| ---------------------------------------------------- |
+| runCheck()                   |                       |
+| notifications()              |                       |
+| ---------------------------------------------------- |
+| clearObjectsWatchedBefore(0) | retainedObjectCount() |
+| hasRetainedObjects()         | hasRetainedObjects()  |
+| ---------------------------------------------------- |
+| watch()                      |                       |
+| ---------------------------------------------------- |
+
+
+= Scenario 5 / 8 =
+| --------------------------------------- |
+|       Thread 1        |    Thread 2     |
+| --------------------------------------- |
+| clearWatchedObjects() |                 |
+| tick()                |                 |
+| --------------------------------------- |
+| hasWatchedObjects()   | notifications() |
+| watch()               | watch()         |
+| --------------------------------------- |
+| tick()                |                 |
+| --------------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+HUNT_RESULT class=ObjectWatcherTest method=sc status=TIMEOUT millis=120000

@@ -1,0 +1,114 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| recordFailure()    |                 |
+| getSnapshot()      |                 |
+| ------------------------------------ |
+| advanceOneSecond() | recordFailure() |
+| recordFailure()    | getSnapshot()   |
+| ------------------------------------ |
+| recordSuccess()    |                 |
+| ------------------------------------ |
+
+
+= Scenario 2 / 8 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| advanceOneSecond() | advanceOneSecond() |
+| getSnapshot()      | recordFailure()    |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+
+
+= Scenario 3 / 8 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| recordFailure()    |                    |
+| --------------------------------------- |
+| getSnapshot()      | advanceOneSecond() |
+| advanceOneSecond() | recordFailure()    |
+| --------------------------------------- |
+| getSnapshot()      |                    |
+| --------------------------------------- |
+
+
+= Scenario 4 / 8 =
+| ------------------------------------ |
+|      Thread 1      |    Thread 2     |
+| ------------------------------------ |
+| recordSuccess()    |                 |
+| recordSuccess()    |                 |
+| ------------------------------------ |
+| advanceOneSecond() | recordSuccess() |
+| recordFailure()    | recordSuccess() |
+| ------------------------------------ |
+| getSnapshot()      |                 |
+| ------------------------------------ |
+
+
+= Scenario 5 / 8 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+| getSnapshot()      | advanceOneSecond() |
+| getSnapshot()      | advanceOneSecond() |
+| --------------------------------------- |
+| recordSuccess()    |                    |
+| --------------------------------------- |
+
+
+= Scenario 6 / 8 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| getSnapshot()   |                 |
+| getSnapshot()   |                 |
+| --------------------------------- |
+| getSnapshot()   | recordSuccess() |
+| recordFailure() | recordSuccess() |
+| --------------------------------- |
+| recordSuccess() |                 |
+| --------------------------------- |
+
+
+= Scenario 7 / 8 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| recordSuccess()    |                    |
+| getSnapshot()      |                    |
+| --------------------------------------- |
+| recordSuccess()    | advanceOneSecond() |
+| advanceOneSecond() | advanceOneSecond() |
+| --------------------------------------- |
+| advanceOneSecond() |                    |
+| --------------------------------------- |
+
+
+= Scenario 8 / 8 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| recordFailure() |                 |
+| getSnapshot()   |                 |
+| --------------------------------- |
+| recordFailure() | recordFailure() |
+| getSnapshot()   | recordFailure() |
+| --------------------------------- |
+| recordSuccess() |                 |
+| --------------------------------- |
+
+HUNT_RESULT class=io.lettuce.core.failover.metrics.LockFreeSlidingTimeWindowMetricsTest method=classic status=PASS millis=64941

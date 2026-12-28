@@ -1,0 +1,79 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 7 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| getRetry() | getRetry() |
+| ----------------------- |
+| getRetry() |            |
+| ----------------------- |
+
+
+= Scenario 2 / 7 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| get()                | isInitializedRetry() |
+| isInitializedRetry() | getRetry()           |
+| ------------------------------------------- |
+| isInitializedRetry() |                      |
+| ------------------------------------------- |
+
+
+= Scenario 3 / 7 =
+| --------------------------------- |
+|       Thread 1       |  Thread 2  |
+| --------------------------------- |
+| get()                | getRetry() |
+| isInitializedRetry() | getRetry() |
+| --------------------------------- |
+| isInitializedRetry() |            |
+| --------------------------------- |
+
+
+= Scenario 4 / 7 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| get()                | isInitializedRetry() |
+| isInitializedRetry() | get()                |
+| ------------------------------------------- |
+| getRetry()           |                      |
+| ------------------------------------------- |
+
+
+= Scenario 5 / 7 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| get()      | getRetry() |
+| get()      | getRetry() |
+| ----------------------- |
+| getRetry() |            |
+| ----------------------- |
+
+
+= Scenario 6 / 7 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| isInitializedRetry() | getRetry()           |
+| getRetry()           | isInitializedRetry() |
+| ------------------------------------------- |
+| isInitializedRetry() |                      |
+| ------------------------------------------- |
+
+
+= Scenario 7 / 7 =
+| --------------------------------- |
+|       Thread 1       |  Thread 2  |
+| --------------------------------- |
+| get()                | getRetry() |
+| isInitializedRetry() | getRetry() |
+| --------------------------------- |
+| getRetry()           |            |
+| --------------------------------- |
+
+HUNT_RESULT class=AtomicSafeInitializerTest method=classic status=PASS millis=25638

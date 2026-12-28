@@ -1,0 +1,28 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+jmm: exhausted=true completed=15
+values={[g1:4 g2:2 g3:3] last-is-latest=true restart=true overlap=false=3, [g1:4 g3:3] last-is-latest=true restart=true overlap=false=1, [g2:2 g3:3] last-is-latest=true restart=true overlap=false=2, [g3:3] last-is-latest=true restart=true overlap=false=1, [g2:4 g3:3] last-is-latest=true restart=true overlap=false=1, [g1:2 g2:4 g3:3] last-is-latest=true restart=true overlap=false=3, [g1:2 g3:3] last-is-latest=true restart=true overlap=false=1, [g1:2 g3:4] last-is-latest=true restart=true overlap=false=1, [g1:2 g2:3 g3:4] last-is-latest=true restart=true overlap=false=2}
+exceptions={}
+
+#Total invocations   = 15         
+    #consistent      = 15    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 366.13
+#Events per event struct (avg) = 417.60
+#Events in exec graph    (max) = 412
+#Events in event struct  (max) = 487
+#Events ratio (struct / graph) = 1.141
+HUNT_RESULT class=LatestRequestProtocolTest method=jmm status=PASS millis=16649

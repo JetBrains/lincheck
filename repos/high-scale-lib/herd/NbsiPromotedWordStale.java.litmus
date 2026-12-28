@@ -1,0 +1,20 @@
+Java NbsiPromotedWordStale
+
+{
+wd = 0; top = 0;
+0:WD=wd; 0:TOP=top;
+1:WD=wd; 1:TOP=top;
+}
+
+Thread0 {
+  int a = WD.compareAndExchange(0, 1);
+  int b = TOP.compareAndExchange(0, 1);
+}
+
+Thread1 {
+  int t = TOP.get();
+  int w = WD.get();
+}
+
+exists
+(1:t=1 /\ 1:w=0)

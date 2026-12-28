@@ -1,0 +1,31 @@
+{
+  "finding": "F2",
+  "caption": "InMemorySessionIdMapper where user alice has one HTTP session s1; thread 1 copies alice's sessions while thread 2 maps a second session s2 of alice.",
+  "threads": [
+    {"id": "T1", "name": "logout by principal"},
+    {"id": "T2", "name": "login with s2"}
+  ],
+  "state": [
+    {"key": "set", "label": "alice's set (inner HashMap)", "kind": "text"},
+    {"key": "mod", "label": "inner HashMap modCount", "kind": "value"},
+    {"key": "it", "label": "T1's iterator", "kind": "text"},
+    {"key": "copy", "label": "T1's copy", "kind": "text"}
+  ],
+  "initial": {"set": "-", "mod": 0, "it": "-", "copy": "-"},
+  "steps": [
+    {"thread": "init", "op": "map(idx1, alice, s1)", "action": "creates alice's synchronized set and adds s1",
+     "src": "InMemorySessionIdMapper.java:82-90", "set": {"set": "{s1}", "mod": 1}},
+    {"thread": "T1", "op": "getUserSessions(alice)", "action": "fetches alice's set and creates an empty HashSet for the copy",
+     "src": "InMemorySessionIdMapper.java:57-59", "set": {"copy": "{}"}},
+    {"thread": "T1", "op": "getUserSessions(alice)", "action": "copy.addAll(set) iterates the synchronized set without its lock: the inner HashMap's iterator records modCount 1 and scans for the first entry",
+     "src": "InMemorySessionIdMapper.java:60", "set": {"it": "expects modCount 1"}},
+    {"thread": "T2", "op": "map(idx2, alice, s2)", "action": "fetches the same set and adds s2 under the set's lock, which T1 does not hold",
+     "src": "InMemorySessionIdMapper.java:82, 90", "set": {"set": "{s1, s2}", "mod": 2}, "result": "void"},
+    {"thread": "T1", "op": "getUserSessions(alice)", "action": "the iterator reaches s1 and calls next(): modCount is 2, not 1",
+     "src": "HashMap.java:1597 (via AbstractCollection.addAll, InMemorySessionIdMapper.java:60)", "reads": "modCount → 2", "mark": "bad",
+     "result": "ConcurrentModificationException"},
+    {"thread": "after", "op": "getUserSessions(alice)", "action": "copies the set alone",
+     "src": "InMemorySessionIdMapper.java:57-61", "set": {"copy": "{s1, s2}", "it": "-"}, "result": "[s1, s2]"}
+  ],
+  "outcome": "The lookup of alice's sessions threw ConcurrentModificationException instead of returning [s1] (before the login) or [s1, s2] (after it); a SAML logout by principal that runs this lookup fails."
+}

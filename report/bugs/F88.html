@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F88 ReactiveX/RxJava · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=rxjava">ReactiveX/RxJava</a>
+  <span class="pager">
+    <a href="F03.html" id="prev" title="Previous (F03) — key ←">←&nbsp;F03</a>
+    <a href="F277.html" id="next" title="Next (F277) — key →">F277&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F88</span><code>SpscLinkedArrayQueue.size()</code> returns −1</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-low"></i>low</span>
+    <a class="tag" href="../index.html#cause=lock-free">Lock-free protocol gap</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/ReactiveX/RxJava">ReactiveX/RxJava</a> <span class="muted">★ 48,148 · Java · top 100 #25</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">io.reactivex.rxjava3:rxjava:3.1.12</dd>
+      <dt>Class</dt>
+      <dd class="mono small">io.reactivex.rxjava3.operators.SpscLinkedArrayQueue</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSpscLinkedArrayQueueNegativeSizeTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingSpscLinkedArrayQueueNegativeSizeTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingSpscLinkedArrayQueueNegativeSizeTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/rxjava/logs/FindingSpscLinkedArrayQueueNegativeSizeTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): -1</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    producerBuffer ➜ AtomicReferenceArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    lpProducerIndex(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    calcWrappedOffset(0, 7): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    producerLookAhead ➜ 6</td><td class='t1 e'></td></tr><tr><td class='t0'>    writeToQueue(AtomicReferenceArray#1, 1, 0, 0): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      soElement(AtomicReferenceArray#1, 0, 1)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): -1</td></tr><tr><td class='t0'>      soProducerIndex(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(1): true at FindingSpscLinkedArrayQueueNegativeSizeTest.offer(FindingSpscLinkedArrayQueueNegativeSizeTest.kt:14)</td><td class='t1 e'></td></tr><tr><td class='t0'>    producerBuffer ➜ AtomicReferenceArray#1 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:77)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lpProducerIndex(): 0 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:78)</td><td class='t1 e'></td></tr><tr><td class='t0'>      producerIndex.get(): 0 at SpscLinkedArrayQueue.lpProducerIndex(SpscLinkedArrayQueue.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>    calcWrappedOffset(0, 7): 0 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>      SpscLinkedArrayQueue.calcDirectOffset(0): 0 at SpscLinkedArrayQueue.calcWrappedOffset(SpscLinkedArrayQueue.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>    producerLookAhead ➜ 6 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:81)</td><td class='t1 e'></td></tr><tr><td class='t0'>    writeToQueue(AtomicReferenceArray#1, 1, 0, 0): true at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:82)</td><td class='t1 e'></td></tr><tr><td class='t0'>      soElement(AtomicReferenceArray#1, 0, 1) at SpscLinkedArrayQueue.writeToQueue(SpscLinkedArrayQueue.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AtomicReferenceArray#1[0].lazySet(1) at SpscLinkedArrayQueue.soElement(SpscLinkedArrayQueue.java:262)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.poll(): 1 at FindingSpscLinkedArrayQueueNegativeSizeTest.poll(FindingSpscLinkedArrayQueueNegativeSizeTest.kt:15)</td></tr><tr><td class='t0 e'></td><td class='t1'>    consumerBuffer ➜ AtomicReferenceArray#1 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:139)</td></tr><tr><td class='t0 e'></td><td class='t1'>    lpConsumerIndex(): 0 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:140)</td></tr><tr><td class='t0 e'></td><td class='t1'>      consumerIndex.get(): 0 at SpscLinkedArrayQueue.lpConsumerIndex(SpscLinkedArrayQueue.java:244)</td></tr><tr><td class='t0 e'></td><td class='t1'>    calcWrappedOffset(0, 7): 0 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:142)</td></tr><tr><td class='t0 e'></td><td class='t1'>      SpscLinkedArrayQueue.calcDirectOffset(0): 0 at SpscLinkedArrayQueue.calcWrappedOffset(SpscLinkedArrayQueue.java:256)</td></tr><tr><td class='t0 e'></td><td class='t1'>    lvElement(AtomicReferenceArray#1, 0): 1 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReferenceArray#1[0].get(): 1 at SpscLinkedArrayQueue.lvElement(SpscLinkedArrayQueue.java:266)</td></tr><tr><td class='t0 e'></td><td class='t1'>    soElement(AtomicReferenceArray#1, 0, null) at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:146)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReferenceArray#1[0].lazySet(null) at SpscLinkedArrayQueue.soElement(SpscLinkedArrayQueue.java:262)</td></tr><tr><td class='t0 e'></td><td class='t1'>    soConsumerIndex(1) at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:147)</td></tr><tr><td class='t0 e'></td><td class='t1'>      consumerIndex.lazySet(1) at SpscLinkedArrayQueue.soConsumerIndex(SpscLinkedArrayQueue.java:252)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 1</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): -1</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.size(): -1 at FindingSpscLinkedArrayQueueNegativeSizeTest.size(FindingSpscLinkedArrayQueueNegativeSizeTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>    lvConsumerIndex(): 1 at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:211)</td></tr><tr><td class='t0 e'></td><td class='t1'>      consumerIndex.get(): 1 at SpscLinkedArrayQueue.lvConsumerIndex(SpscLinkedArrayQueue.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>    loop(1 iterations) at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:213)</td></tr><tr><td class='t0 e'></td><td class='t1'>      &lt;iteration 1&gt; at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:213)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lvProducerIndex(): 0 at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:214)</td></tr><tr><td class='t0 e'></td><td class='t1'>          producerIndex.get(): 0 at SpscLinkedArrayQueue.lvProducerIndex(SpscLinkedArrayQueue.java:232)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lvConsumerIndex(): 1 at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:215)</td></tr><tr><td class='t0 e'></td><td class='t1'>          consumerIndex.get(): 1 at SpscLinkedArrayQueue.lvConsumerIndex(SpscLinkedArrayQueue.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: -1</td></tr><tr><td class='t0'>      soProducerIndex(1) at SpscLinkedArrayQueue.writeToQueue(SpscLinkedArrayQueue.java:101)</td><td class='t1 e'></td></tr><tr><td class='t0'>        producerIndex.lazySet(1) at SpscLinkedArrayQueue.soProducerIndex(SpscLinkedArrayQueue.java:248)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/rxjava/FindingSpscLinkedArrayQueueNegativeSizeTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1)</td><td class='t1'>poll()</td></tr><tr><td class='t0 e'></td><td class='t1'>size()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): -1</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    producerBuffer ➜ AtomicReferenceArray#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    lpProducerIndex(): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    calcWrappedOffset(0, 7): 0</td><td class='t1 e'></td></tr><tr><td class='t0'>    producerLookAhead ➜ 6</td><td class='t1 e'></td></tr><tr><td class='t0'>    writeToQueue(AtomicReferenceArray#1, 1, 0, 0): true</td><td class='t1 e'></td></tr><tr><td class='t0'>      soElement(AtomicReferenceArray#1, 0, 1)</td><td class='t1 e'></td></tr><tr><td class='t0'>      soProducerIndex(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): -1</td></tr><tr><td class='t0'>        producerIndex.lazySet(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>offer(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.offer(1): true at FindingSpscLinkedArrayQueueNegativeSizeTest.offer(FindingSpscLinkedArrayQueueNegativeSizeTest.kt:15)</td><td class='t1 e'></td></tr><tr><td class='t0'>    producerBuffer ➜ AtomicReferenceArray#1 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:77)</td><td class='t1 e'></td></tr><tr><td class='t0'>    lpProducerIndex(): 0 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:78)</td><td class='t1 e'></td></tr><tr><td class='t0'>      producerIndex.get(): 0 at SpscLinkedArrayQueue.lpProducerIndex(SpscLinkedArrayQueue.java:240)</td><td class='t1 e'></td></tr><tr><td class='t0'>    calcWrappedOffset(0, 7): 0 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:80)</td><td class='t1 e'></td></tr><tr><td class='t0'>      SpscLinkedArrayQueue.calcDirectOffset(0): 0 at SpscLinkedArrayQueue.calcWrappedOffset(SpscLinkedArrayQueue.java:256)</td><td class='t1 e'></td></tr><tr><td class='t0'>    producerLookAhead ➜ 6 at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:81)</td><td class='t1 e'></td></tr><tr><td class='t0'>    writeToQueue(AtomicReferenceArray#1, 1, 0, 0): true at SpscLinkedArrayQueue.offer(SpscLinkedArrayQueue.java:82)</td><td class='t1 e'></td></tr><tr><td class='t0'>      soElement(AtomicReferenceArray#1, 0, 1) at SpscLinkedArrayQueue.writeToQueue(SpscLinkedArrayQueue.java:100)</td><td class='t1 e'></td></tr><tr><td class='t0'>        AtomicReferenceArray#1[0].lazySet(1) at SpscLinkedArrayQueue.soElement(SpscLinkedArrayQueue.java:262)</td><td class='t1 e'></td></tr><tr><td class='t0'>      soProducerIndex(1) at SpscLinkedArrayQueue.writeToQueue(SpscLinkedArrayQueue.java:101)</td><td class='t1 e'></td></tr><tr><td class='t0'>        switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.poll(): 1 at FindingSpscLinkedArrayQueueNegativeSizeTest.poll(FindingSpscLinkedArrayQueueNegativeSizeTest.kt:16)</td></tr><tr><td class='t0 e'></td><td class='t1'>    consumerBuffer ➜ AtomicReferenceArray#1 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:139)</td></tr><tr><td class='t0 e'></td><td class='t1'>    lpConsumerIndex(): 0 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:140)</td></tr><tr><td class='t0 e'></td><td class='t1'>      consumerIndex.get(): 0 at SpscLinkedArrayQueue.lpConsumerIndex(SpscLinkedArrayQueue.java:244)</td></tr><tr><td class='t0 e'></td><td class='t1'>    calcWrappedOffset(0, 7): 0 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:142)</td></tr><tr><td class='t0 e'></td><td class='t1'>      SpscLinkedArrayQueue.calcDirectOffset(0): 0 at SpscLinkedArrayQueue.calcWrappedOffset(SpscLinkedArrayQueue.java:256)</td></tr><tr><td class='t0 e'></td><td class='t1'>    lvElement(AtomicReferenceArray#1, 0): 1 at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:143)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReferenceArray#1[0].get(): 1 at SpscLinkedArrayQueue.lvElement(SpscLinkedArrayQueue.java:266)</td></tr><tr><td class='t0 e'></td><td class='t1'>    soElement(AtomicReferenceArray#1, 0, null) at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:146)</td></tr><tr><td class='t0 e'></td><td class='t1'>      AtomicReferenceArray#1[0].lazySet(null) at SpscLinkedArrayQueue.soElement(SpscLinkedArrayQueue.java:262)</td></tr><tr><td class='t0 e'></td><td class='t1'>    soConsumerIndex(1) at SpscLinkedArrayQueue.poll(SpscLinkedArrayQueue.java:147)</td></tr><tr><td class='t0 e'></td><td class='t1'>      consumerIndex.lazySet(1) at SpscLinkedArrayQueue.soConsumerIndex(SpscLinkedArrayQueue.java:252)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 1</td></tr><tr><td class='t0 e'></td><td class='t1'>size(): -1</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.size(): -1 at FindingSpscLinkedArrayQueueNegativeSizeTest.size(FindingSpscLinkedArrayQueueNegativeSizeTest.kt:17)</td></tr><tr><td class='t0 e'></td><td class='t1'>    lvConsumerIndex(): 1 at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:211)</td></tr><tr><td class='t0 e'></td><td class='t1'>      consumerIndex.get(): 1 at SpscLinkedArrayQueue.lvConsumerIndex(SpscLinkedArrayQueue.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>    loop(1 iterations) at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:213)</td></tr><tr><td class='t0 e'></td><td class='t1'>      &lt;iteration 1&gt; at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:213)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lvProducerIndex(): 0 at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:214)</td></tr><tr><td class='t0 e'></td><td class='t1'>          producerIndex.get(): 0 at SpscLinkedArrayQueue.lvProducerIndex(SpscLinkedArrayQueue.java:232)</td></tr><tr><td class='t0 e'></td><td class='t1'>        lvConsumerIndex(): 1 at SpscLinkedArrayQueue.size(SpscLinkedArrayQueue.java:215)</td></tr><tr><td class='t0 e'></td><td class='t1'>          consumerIndex.get(): 1 at SpscLinkedArrayQueue.lvConsumerIndex(SpscLinkedArrayQueue.java:236)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: -1</td></tr><tr><td class='t0'>        producerIndex.lazySet(1) at SpscLinkedArrayQueue.soProducerIndex(SpscLinkedArrayQueue.java:248)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/rxjava/tests/FindingSpscLinkedArrayQueueNegativeSizeTest.kt</span><a class="raw" href="../../repos/rxjava/tests/FindingSpscLinkedArrayQueueNegativeSizeTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// RxJava 3.1.12 — SpscLinkedArrayQueue: size() returns -1 (and isEmpty() returns false) for an empty queue.</span>
+<span class="c1">// offer() publishes the element before the producer index (soElement, then soProducerIndex); a poll() that</span>
+<span class="c1">// takes the element in between advances the consumer index past the producer index.</span>
+<span class="c1">// This is a plain interleaving, not a relaxed-memory effect.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.reactivex.rxjava3.operators.SpscLinkedArrayQueue</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingSpscLinkedArrayQueueNegativeSizeTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SpscLinkedArrayQueue</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">8</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"producer"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">offer</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">offer</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"consumer"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">poll</span><span class="p">():</span><span class="w"> </span><span class="kt">Int?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"consumer"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">size</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">size</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// The producer offers one element; the consumer polls and then asks for the size.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSpscLinkedArrayQueueNegativeSizeTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSpscLinkedArrayQueueNegativeSizeTest</span><span class="o">::</span><span class="n">poll</span><span class="p">)</span>
+<span class="w">                        </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingSpscLinkedArrayQueueNegativeSizeTest</span><span class="o">::</span><span class="n">size</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F88</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

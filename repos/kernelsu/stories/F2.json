@@ -1,0 +1,27 @@
+{
+  "finding": "F2",
+  "caption": "KernelSU's RandomAccessFileInterface with no open file; a module page opens a file while the main thread closes the WebUI.",
+  "threads": [
+    {"id": "T1", "name": "page (JavaBridge thread)"},
+    {"id": "T2", "name": "main thread (WebUI disposed)"}
+  ],
+  "state": [
+    {"key": "openFiles", "label": "openFiles (id → file)", "kind": "text"},
+    {"key": "file", "label": "file F", "kind": "value"},
+    {"key": "pageId", "label": "id the page holds", "kind": "value"}
+  ],
+  "initial": {"openFiles": "{}", "file": "not opened", "pageId": "none"},
+  "steps": [
+    {"thread": "T2", "op": "closeAll()", "action": "walks over the map to close every file; the map is empty, so it closes nothing",
+     "src": "RandomAccessFileInterface.kt:197-201", "reads": "openFiles → {}"},
+    {"thread": "T1", "op": "open(path, \"rw\")", "action": "the map holds fewer than 30 files, so it opens file F and makes an id",
+     "src": "RandomAccessFileInterface.kt:18-23", "reads": "openFiles.size → 0", "set": {"file": "open"}},
+    {"thread": "T1", "op": "open(path, \"rw\")", "action": "puts F in the map under the new id and returns the id to the page",
+     "src": "RandomAccessFileInterface.kt:24-25", "set": {"openFiles": "{cefd9bbb…: F}", "pageId": "cefd9bbb…"}, "result": "true (got an id)"},
+    {"thread": "T2", "op": "closeAll()", "action": "clears the map: F's entry is removed, but F is not closed",
+     "src": "RandomAccessFileInterface.kt:202", "set": {"openFiles": "{}"}, "mark": "bad"},
+    {"thread": "after", "op": "leaked()", "action": "closeAll() runs again, finds an empty map and closes nothing; then the test counts the opened files that were never closed",
+     "src": "RandomAccessFileInterface.kt:197-202", "reads": "openFiles → {}", "result": "1", "mark": "bad"}
+  ],
+  "outcome": "File F stays open and nothing refers to it any more: the page's close(id) would find no entry (line 189). In either order of the two whole calls, F would be closed by closeAll or would stay in the map, closable through its id, and leaked() would return 0."
+}

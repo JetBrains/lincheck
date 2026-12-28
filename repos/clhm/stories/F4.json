@@ -1,0 +1,42 @@
+{
+  "finding": "F4",
+  "caption": "An empty ConcurrentLinkedHashMap of capacity 16 that never reaches its bound; T1 puts key 2 while T2 puts key 3, then T1 calls clear(), get(2) and get(3).",
+  "threads": [
+    {"id": "T1", "name": "put(2, 5), then clear() and the gets"},
+    {"id": "T2", "name": "put(3, 6)"}
+  ],
+  "state": [
+    {"key": "data", "label": "data (hash table)", "kind": "text"},
+    {"key": "deque", "label": "eviction deque", "kind": "text"},
+    {"key": "wbuf", "label": "writeBuffer", "kind": "text"},
+    {"key": "status", "label": "drainStatus", "kind": "value"},
+    {"key": "lock", "label": "evictionLock", "kind": "value"}
+  ],
+  "initial": {"data": "{}", "deque": "[]", "wbuf": "[]", "status": "IDLE", "lock": "free"},
+  "steps": [
+    {"thread": "T2", "op": "put(3, 6)", "action": "stores node 3 in the hash table, queues its AddTask and marks a drain as required",
+     "src": "ConcurrentLinkedHashMap.java:725, 402-403", "set": {"data": "{3=6}", "wbuf": "[AddTask(3)]", "status": "REQUIRED"}},
+    {"thread": "T2", "op": "put(3, 6)", "action": "tryLock succeeds; drains the write buffer: runs AddTask(3), which links node 3 into the deque; the next poll() returns null",
+     "src": "ConcurrentLinkedHashMap.java:413-416, 476-480, 562", "reads": "writeBuffer.poll() → AddTask(3), then null",
+     "set": {"lock": "T2", "status": "PROCESSING", "deque": "[3]", "wbuf": "[]"}},
+    {"thread": "T2", "op": "put(3, 6)", "action": "sets the status back to IDLE and starts unlock(); it still holds the lock",
+     "src": "ConcurrentLinkedHashMap.java:418-419", "set": {"status": "IDLE"}},
+    {"thread": "T1", "op": "put(2, 5)", "action": "stores node 2 in the hash table, queues its AddTask and marks a drain as required",
+     "src": "ConcurrentLinkedHashMap.java:725, 402-403", "set": {"data": "{3=6, 2=5}", "wbuf": "[AddTask(2)]", "status": "REQUIRED"}},
+    {"thread": "T1", "op": "put(2, 5)", "action": "tryLock fails because T2 still holds the lock; put returns and leaves its task in the buffer",
+     "src": "ConcurrentLinkedHashMap.java:413, 728", "reads": "lock → held by T2", "result": "null"},
+    {"thread": "T2", "op": "put(3, 6)", "action": "finishes unlock()",
+     "src": "ConcurrentLinkedHashMap.java:419", "set": {"lock": "free"}, "result": "null"},
+    {"thread": "after", "op": "clear()", "action": "takes the lock; polls node 3 from the deque and removes key 3 from the hash table; the deque is empty, so the loop ends",
+     "src": "ConcurrentLinkedHashMap.java:627, 631-633", "set": {"lock": "T1", "deque": "[]", "data": "{2=5}"}},
+    {"thread": "after", "op": "clear()", "action": "empties the read-buffer slots, then runs the waiting AddTask(2): node 2 is linked into the deque, but nothing removes it from the hash table; unlocks",
+     "src": "ConcurrentLinkedHashMap.java:637-641, 645-646, 562, 649", "mark": "bad",
+     "set": {"deque": "[2]", "wbuf": "[]", "lock": "free"}, "result": "void"},
+    {"thread": "after", "op": "get(2)", "action": "finds node 2 in the hash table and returns its value; the status is still REQUIRED, so this read also runs a drain, which only applies the read it just recorded (node 2 stays in the deque)",
+     "src": "ConcurrentLinkedHashMap.java:672, 390-392, 677", "reads": "data.get(2) → node 2", "mark": "bad",
+     "set": {"status": "IDLE"}, "result": "5"},
+    {"thread": "after", "op": "get(3)", "action": "finds no node for key 3",
+     "src": "ConcurrentLinkedHashMap.java:672-674", "reads": "data.get(3) → null", "result": "null"}
+  ],
+  "outcome": "Both put calls returned before clear() started, so clear() had to remove keys 2 and 3 and both gets had to return null. get(2) returned 5: the entry whose AddTask was still in the write buffer survived clear()."
+}

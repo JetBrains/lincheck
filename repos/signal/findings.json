@@ -1,0 +1,346 @@
+{
+ "slug": "signal",
+ "repo": "signalapp/Signal-Android",
+ "source": "upstream",
+ "commit": "a012ce59ad3838d4fa90c0e899cf4c59774abb6f",
+ "artifacts": [
+  "github:signalapp/Signal-Android@a012ce59ad3838d4fa90c0e899cf4c59774abb6f",
+  "androidx.annotation:annotation-jvm:1.10.0"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "org.signal.core.util.ResettableLazy",
+   "kind": "lazy init",
+   "mechanism": "@Volatile field + synchronized double-checked initialisation; reset() writes the field without the lock",
+   "tested": "tests/ResettableLazyTest.kt, tests/FindingResettableLazyResetTest.kt"
+  },
+  {
+   "fqn": "org.signal.core.util.concurrent.SettableFuture",
+   "kind": "future",
+   "mechanism": "synchronized completion + wait/notifyAll; volatile result/exception; LinkedList of listeners copied under the monitor and notified outside it",
+   "tested": "tests/SettableFutureTest.kt, tests/FindingSettableFutureDoubleNotifyTest.kt"
+  },
+  {
+   "fqn": "org.signal.core.util.eventbus.EventBus",
+   "kind": "event bus",
+   "mechanism": "CopyOnWriteArrayList of subscriptions, ConcurrentHashMap of sticky events, @Volatile active flag per subscription",
+   "tested": "tests/EventBusStickyTest.kt, tests/FindingEventBusStaleStickyTest.kt"
+  },
+  {
+   "fqn": "org.signal.storage.keyvalue.KeyValueStore",
+   "kind": "cache",
+   "mechanism": "@Synchronized reads and beginRead snapshot; synchronized cache update in write(), listeners (CopyOnWriteArrayList) called after the monitor is released; database writes queued on an executor inside the monitor",
+   "tested": "tests/KeyValueStoreTest.kt, tests/FindingKeyValueStoreListenerOrderTest.kt, tests/KeyValueStoreSameValueWritesTest.kt"
+  },
+  {
+   "fqn": "org.signal.core.util.eventbus.MainThreadPoster",
+   "kind": "scheduler",
+   "mechanism": "synchronized(queue) ArrayDeque + scheduled flag, coalesced main-looper posts",
+   "tested": "no: needs the Android main looper (ThreadMode.MAIN); by reading no lost wakeup (finally re-checks the queue under the lock, MainThreadPoster.kt:52-58)"
+  },
+  {
+   "fqn": "org.signal.core.util.concurrent.SerialExecutor",
+   "kind": "scheduler",
+   "mechanism": "synchronized ArrayDeque + active (the java.util.concurrent.Executor Javadoc example)",
+   "tested": "no: every access under one monitor"
+  },
+  {
+   "fqn": "org.signal.core.util.concurrent.LatestPrioritizedSerialExecutor",
+   "kind": "scheduler",
+   "mechanism": "synchronized PriorityQueue + active, replaces pending tasks of the same priority",
+   "tested": "no: one monitor, same pattern as SerialExecutor"
+  },
+  {
+   "fqn": "org.signal.core.util.concurrent.KeyedSerialMonoLifoExecutor",
+   "kind": "scheduler",
+   "mechanism": "@Synchronized map of per-key active/next pairs, entry removed when idle",
+   "tested": "no: one monitor; by reading an entry is removed only by its last active task's scheduleNext (lines 46-58)"
+  },
+  {
+   "fqn": "org.thoughtcrime.securesms.util.concurrent.SerialMonoLifoExecutor",
+   "kind": "scheduler",
+   "mechanism": "synchronized next/active",
+   "tested": "no: one monitor"
+  },
+  {
+   "fqn": "org.signal.core.util.concurrent.LimitedWorker",
+   "kind": "other",
+   "mechanism": "Semaphore + CountDownLatch around an ExecutorService",
+   "tested": "no: delegates to JDK primitives and a thread pool"
+  },
+  {
+   "fqn": "org.signal.core.util.ListenableFutureTask",
+   "kind": "future",
+   "mechanism": "FutureTask + synchronized listener list",
+   "tested": "no: by reading addListener and done() are both synchronized and FutureTask is done before done() runs"
+  },
+  {
+   "fqn": "org.signal.core.util.SoftHashMap",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap of SoftReferences, ConcurrentLinkedQueue + ReentrantLock for strong references",
+   "tested": "no: depends on the garbage collector; retention documented as best-effort"
+  },
+  {
+   "fqn": "org.signal.core.util.concurrent.DeadlockDetector / AnrDetector",
+   "kind": "other",
+   "mechanism": "own watchdog threads, @Volatile flags, Handler",
+   "tested": "no: own threads, Android Handler/Debug"
+  },
+  {
+   "fqn": "org.signal.core.util.logging.Scrubber (identifierHmacKey)",
+   "kind": "lazy init",
+   "mechanism": "racy @Volatile cache of a provider's key",
+   "tested": "no: Kotlin object (static state); idempotent"
+  },
+  {
+   "fqn": "org.signal.core.util.tracing.Tracer",
+   "kind": "other",
+   "mechanism": "AtomicInteger + ConcurrentHashMap",
+   "tested": "no: static singleton, delegates to JDK classes"
+  },
+  {
+   "fqn": "org.signal.core.util.FlowExtensions.throttleLatest",
+   "kind": "other",
+   "mechanism": "coroutine operator: conflated Channel, PendingValues, delay",
+   "tested": "no: coroutines launched from plain code and delay break the event-structure checker (GUIDE-RUN3 section 6)"
+  },
+  {
+   "fqn": "org.signal.remoteconfig.RemoteConfig",
+   "kind": "registry",
+   "mechanism": "ReentrantLock double-checked init, @Synchronized update, @Volatile overrides",
+   "tested": "no: Kotlin object (static state), needs its disk-backed dependencies"
+  },
+  {
+   "fqn": "org.thoughtcrime.securesms.jobmanager.JobController",
+   "kind": "scheduler",
+   "mechanism": "synchronized + wait/notifyAll (also timed wait) over the job queue and runners",
+   "tested": "no: needs Application, JobStorage (database), Scheduler; timed waits"
+  },
+  {
+   "fqn": "org.thoughtcrime.securesms.jobmanager.JobTracker",
+   "kind": "listeners",
+   "mechanism": "synchronized + LRUCache",
+   "tested": "no: one monitor"
+  },
+  {
+   "fqn": "org.thoughtcrime.securesms.database.DatabaseObserver",
+   "kind": "event bus",
+   "mechanism": "observer maps, notifications on a SerialExecutor",
+   "tested": "no: Android Application/Uri; ordering delegated to SerialExecutor"
+  },
+  {
+   "fqn": "org.thoughtcrime.securesms.recipients.LiveRecipientCache",
+   "kind": "cache",
+   "mechanism": "synchronized + LRUCache + database loads",
+   "tested": "no: database"
+  },
+  {
+   "fqn": "org.thoughtcrime.securesms.recipients.RecipientIdCache / util.EarlyMessageCache / groups.GroupsV2AuthorizationMemoryValueCache",
+   "kind": "cache",
+   "mechanism": "synchronized / @Synchronized methods",
+   "tested": "no: one monitor each"
+  },
+  {
+   "fqn": "org.thoughtcrime.securesms.util.LeakyBucketLimiter",
+   "kind": "rate limiter",
+   "mechanism": "synchronized bucket level + Android Handler.postDelayed drips",
+   "tested": "no: the behaviour is in Handler timing; a stub would decide the outcome"
+  },
+  {
+   "fqn": "org.thoughtcrime.securesms.net.CallRequestController / CompositeRequestController",
+   "kind": "future",
+   "mechanism": "synchronized + wait/notifyAll; cancel through AsyncTask.THREAD_POOL_EXECUTOR",
+   "tested": "no: Android AsyncTask, OkHttp Call"
+  },
+  {
+   "fqn": "org.thoughtcrime.securesms.gcm.FcmFetchManager",
+   "kind": "counter",
+   "mechanism": "synchronized activeCount, @Volatile flags",
+   "tested": "no: Android foreground service"
+  },
+  {
+   "fqn": "org.thoughtcrime.securesms.messages.IncomingMessageObserver",
+   "kind": "state machine",
+   "mechanism": "ReentrantLock + Condition, @Volatile connection state",
+   "tested": "no: Android service, websockets"
+  },
+  {
+   "fqn": "org.whispersystems.signalservice.internal.websocket.OkHttpWebSocketConnection / LibSignalChatConnection / api.websocket.SignalWebSocket",
+   "kind": "state machine",
+   "mechanism": "synchronized + wait/notify, @Volatile connection, coroutines",
+   "tested": "no: real network (OkHttp WebSocket, libsignal native ChatConnection)"
+  },
+  {
+   "fqn": "org.signal.core.util.contentproviders.BlobProvider",
+   "kind": "registry",
+   "mechanism": "synchronized methods, volatile initialized",
+   "tested": "no: Android Context, files, MemoryFile"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "org.signal.core.util.ResettableLazy",
+   "test": "tests/ResettableLazyTest.kt",
+   "operations": "get (delegated property), reset, isInitialized; random 8x1000",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.signal.core.util.ResettableLazy",
+   "test": "tests/FindingResettableLazyResetTest.kt",
+   "operations": "init get(); get() || reset(); post get()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.signal.core.util.concurrent.SettableFuture",
+   "test": "tests/SettableFutureTest.kt",
+   "operations": "set, setException, cancel, addListener, isDone, isCancelled, notified; random 8x1000 (71 executions, all exhausted; no scenario had set || addListener followed by notified)",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "org.signal.core.util.concurrent.SettableFuture",
+   "test": "tests/FindingSettableFutureDoubleNotifyTest.kt",
+   "operations": "set(1) || addListener(); post notified()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.signal.core.util.eventbus.EventBus",
+   "test": "tests/EventBusStickyTest.kt",
+   "operations": "postSticky, post, subscribeSticky (ThreadMode.POSTING), removeSticky, seen; random 8x1000",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.signal.core.util.eventbus.EventBus",
+   "test": "tests/FindingEventBusStaleStickyTest.kt",
+   "operations": "init postSticky(1); postSticky(2) || subscribeSticky(); post seen()",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.signal.storage.keyvalue.KeyValueStore",
+   "test": "tests/KeyValueStoreTest.kt",
+   "operations": "put, remove, putBoth, get, snapshot (beginRead), notified (listener of k1); run 1: 8x1000, run 2: 4x300 without minimization",
+   "classic": "TIMEOUT",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "org.signal.storage.keyvalue.KeyValueStore",
+   "test": "tests/FindingKeyValueStoreListenerOrderTest.kt",
+   "operations": "put(1) || put(2) on k1; post get(), notified() (loopIterationsBeforeThreadSwitch 100; run 1 with default loop settings: classic TIMEOUT, sc/jmm FAIL)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.signal.storage.keyvalue.KeyValueStore",
+   "test": "tests/KeyValueStoreSameValueWritesTest.kt",
+   "operations": "diagnostic: init putBoth(2); putBoth(2), putBoth(2) || put(1,2); post putBoth(1), notified() (4 executions, exhausted)",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "ResettableLazy.getValue() returns its private UNINITIALIZED marker (caller gets ClassCastException) when reset() runs concurrently",
+   "structure": "org.signal.core.util.ResettableLazy",
+   "class": "BUG-SC",
+   "test": "tests/FindingResettableLazyResetTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "getValue checks the volatile field on ResettableLazy.kt:29 and reads it again for the return on line 38 (return value as T); reset() stores UNINITIALIZED on line 42 without the lock. Classic trace: the reader sees 1 on line 29 and skips the lock, reset() runs, the reader returns the marker from line 38; the delegated property's checkcast throws ClassCastException (Object cannot be cast to Number). The random test found the second shape: value computed under the monitor (lines 30-34), monitor released, reset(), line 38 returns the marker. AppDependencies.resetNetwork() (AppDependencies.kt:520-525) resets _networkModule while other threads read it (lines 333-345).",
+   "contract": "'Identical to Kotlin's built-in [lazy] delegate, but with a `reset` method that allows the value to be reset to it's default state (and therefore recomputed upon next access).' (core/util-jvm ResettableLazy.kt:10-13); Kotlin's lazy never returns anything but a computed value; the marker is internal ('We need to distinguish between a lazy value of null and a lazy value that has not been initialized yet', line 24).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issue search 'ResettableLazy': 0); unchanged since b6a4e1f145 (2024-06-05), moved in e162eb27c7 (2026-01-08); unchanged at the head of main",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "SettableFuture: a listener registered while set() runs is notified twice",
+   "structure": "org.signal.core.util.concurrent.SettableFuture",
+   "class": "BUG-SC",
+   "test": "tests/FindingSettableFutureDoubleNotifyTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "set() stores the result and completed=true in the monitor (SettableFuture.java:56-63) and calls notifyAllListeners() after leaving it (line 65), which re-takes the monitor to copy the list (133-135) and notifies the copy (137-139). addListener() adds the listener in the monitor (122) and, seeing completed (124), notifies it itself (127). Classic trace: switch after set() leaves the monitor; addListener adds and notifies; set() copies a list containing the listener and notifies it again: set(1) || addListener(), then notified() = [1, 1].",
+   "contract": "none written: ListenableFuture (core-util-jvm) has no documentation; it copies Guava's ListenableFuture, whose addListener says the listener 'will run when the Future's computation is complete or, if the computation is already complete, immediately' (guava ListenableFuture.java:132-134, master). Evident one-notification contract.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issue search 'SettableFuture': 4 old closed issues, none about listeners); unchanged since e162eb27c7 (2026-01-08)",
+   "confidence": "medium"
+  },
+  {
+   "key": "F3",
+   "title": "EventBus.subscribeSticky() racing postSticky() delivers the older sticky event after the newer one (or one event twice)",
+   "structure": "org.signal.core.util.eventbus.EventBus",
+   "class": "BUG-SC",
+   "test": "tests/FindingEventBusStaleStickyTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "subscribe adds the subscription to the CopyOnWriteArrayList (EventBus.kt:55) and afterwards reads the ConcurrentHashMap of sticky events and delivers the matches (line 58); postSticky stores the event (line 74) and then posts it to the current subscriptions (line 75, 64-70); POSTING calls the handler at once (line 119). Classic trace: the subscriber is added and reads sticky event 1; the poster stores 2 and delivers it to the new subscription; the subscriber then delivers 1: seen [2, 1] although 2 is the retained sticky event. sc/jmm: [2, 2]; random test: subscribeSticky() || postSticky(1) gives [1, 1].",
+   "contract": "'Like [subscribe], but the most recent sticky event of a matching type (if any) is delivered immediately.' (core/util EventBus.kt:42) and 'Posts [event] and retains it so that future sticky subscribers of its type receive it on subscribe.' (line 72).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issue search 'subscribeSticky': 0); class added in 98ccd844b8 (2026-10-19), last changed 04b6792ea0 (2026-10-22); unchanged at the head of main",
+   "confidence": "high"
+  },
+  {
+   "key": "F4",
+   "title": "KeyValueStore change listeners hear two concurrent writes of a key in the opposite order (listener's last value is not the stored one)",
+   "structure": "org.signal.storage.keyvalue.KeyValueStore",
+   "class": "BUG-SC",
+   "test": "tests/FindingKeyValueStoreListenerOrderTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "write() computes the changes, updates the cache and queues the database write inside synchronized(this) (KeyValueStore.kt:166-176) and calls the listeners after leaving it (178-180, listener.onChanged on line 304). Classic trace: writer 2 updates k1 to 2, leaves the monitor and pauses inside the notification; writer 1 updates k1 to 1 and notifies 1; writer 2 then notifies 2: get() = 1, listener heard [1, 2]. sc/jmm: get() = 2, [2, 1]. The classic checker needed loopIterationsBeforeThreadSwitch = 100 (HashMap walks; see tool_gaps).",
+   "contract": "'Registers [listener] to be told whenever a write changes the value of [key] ... It is called synchronously on the writing thread with the new value, after the in-memory cache has been updated.' (lib/storage KeyValueStore.kt:132-135). No order is promised in words; the late call delivers a value the cache no longer holds. Weak contract, may be judged BY-DESIGN.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; listeners added in c4b0ed3839 (2026-11-09); unchanged at the head of main",
+   "confidence": "low"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Classic checker cannot replay interleavings through HashMap walks with the default loop switch (known: shizuku TG1, mall ToolGapAwaitLoopTest): FindingKeyValueStoreListenerOrderTest.classic printed 601 'Cannot reproduce the interleaving' warnings and timed out; with loopBound 300 / loopIterationsBeforeThreadSwitch 100 it failed in 26 s with a trace (logs *.run1-defaultloops.log)",
+   "effect": "hang",
+   "test": "tests/FindingKeyValueStoreListenerOrderTest.kt"
+  },
+  {
+   "title": "Unconfirmed: KeyValueStoreTest.sc (run 1) printed 'Invalid interleaving found' in a scenario whose writes store only values already present (results cannot differ) and was cut off while minimizing, so no report exists; not reproduced in run 2 (sc TIMEOUT), and the minimizer's candidate without snapshot() passes jmm exhaustively (KeyValueStoreSameValueWritesTest). All three checkers time out on this lock- and HashMap-heavy random test (L26)",
+   "effect": "false failure",
+   "test": "tests/KeyValueStoreTest.kt"
+  }
+ ]
+}

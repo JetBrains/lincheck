@@ -1,0 +1,122 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| pollLast()    |               |
+| ----------------------------- |
+| pollLast()    | pollLast()    |
+| offerLast(3)  | offerFirst(3) |
+| offerFirst(3) | peekLast()    |
+| ----------------------------- |
+| pollFirst()   |               |
+| ----------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 2 / 8 =
+| --------------------------------------- |
+|         Thread 1         |   Thread 2   |
+| --------------------------------------- |
+| pollLast()               |              |
+| --------------------------------------- |
+| peekLast()               | peekLast()   |
+| size()                   | pollFirst()  |
+| peekFirst()              | offerLast(4) |
+| --------------------------------------- |
+| removeFirstOccurrence(3) |              |
+| --------------------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 3 / 8 =
+| ---------------------------------------- |
+|         Thread 1         |   Thread 2    |
+| ---------------------------------------- |
+| peekLast()               |               |
+| ---------------------------------------- |
+| peekFirst()              | offerFirst(4) |
+| removeFirstOccurrence(3) | offerLast(4)  |
+| pollFirst()              | size()        |
+| ---------------------------------------- |
+| offerFirst(4)            |               |
+| ---------------------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 4 / 8 =
+| ---------------------------- |
+|   Thread 1   |   Thread 2    |
+| ---------------------------- |
+| pollLast()   |               |
+| ---------------------------- |
+| peekLast()   | offerFirst(4) |
+| offerLast(3) | pollFirst()   |
+| size()       | offerFirst(2) |
+| ---------------------------- |
+| peekLast()   |               |
+| ---------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 5 / 8 =
+| -------------------------- |
+|  Thread 1   |   Thread 2   |
+| -------------------------- |
+| peekFirst() |              |
+| -------------------------- |
+| pollLast()  | pollFirst()  |
+| peekLast()  | offerLast(3) |
+| pollFirst() | offerLast(3) |
+| -------------------------- |
+| size()      |              |
+| -------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 6 / 8 =
+| ---------------------------- |
+|   Thread 1   |   Thread 2    |
+| ---------------------------- |
+| size()       |               |
+| ---------------------------- |
+| pollFirst()  | peekFirst()   |
+| pollLast()   | offerFirst(3) |
+| peekLast()   | size()        |
+| ---------------------------- |
+| offerLast(3) |               |
+| ---------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 7 / 8 =
+| -------------------------------------- |
+|         Thread 1         |  Thread 2   |
+| -------------------------------------- |
+| peekLast()               |             |
+| -------------------------------------- |
+| offerFirst(3)            | peekFirst() |
+| removeFirstOccurrence(3) | pollFirst() |
+| pollFirst()              | peekLast()  |
+| -------------------------------------- |
+| peekLast()               |             |
+| -------------------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+
+= Scenario 8 / 8 =
+| ---------------------------------------- |
+|         Thread 1         |   Thread 2    |
+| ---------------------------------------- |
+| pollFirst()              |               |
+| ---------------------------------------- |
+| peekLast()               | offerFirst(3) |
+| offerFirst(3)            | peekLast()    |
+| pollFirst()              | pollFirst()   |
+| ---------------------------------------- |
+| removeFirstOccurrence(3) |               |
+| ---------------------------------------- |
+
+[INFO] Iteration finished: 1000 invocations run
+HUNT_RESULT class=org.apache.commons.pool2.impl.LinkedBlockingDequeTest method=classic status=PASS millis=49384

@@ -1,0 +1,11 @@
+AArch64 PlainReadIncoherence-arm
+"HystrixRequestContext.state: shutdown() stores null with a plain store (STR); a worker thread loads the field twice with plain loads (LDR) and sees null first, the old map second."
+{
+state=1;
+0:X1=state;
+1:X1=state;
+}
+ P0            | P1            ;
+ MOV W2,#0     | LDR W2,[X1]   ;
+ STR W2,[X1]   | LDR W3,[X1]   ;
+exists (1:X2=0 /\ 1:X3=1)

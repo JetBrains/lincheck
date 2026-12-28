@@ -1,0 +1,86 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| addTask(1)     |              |
+| ----------------------------- |
+| processTasks() | addTask(2)   |
+|                | removeTask() |
+| ----------------------------- |
+| size()         |              |
+| processed()    |              |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 9 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| processTasks() |              |
+| ----------------------------- |
+| addTask(2)     | removeTask() |
+| removeTask()   | size()       |
+| ----------------------------- |
+| size()         |              |
+| ----------------------------- |
+
+
+= Scenario 3 / 9 =
+| --------------------------- |
+|    Thread 1    |  Thread 2  |
+| --------------------------- |
+| processed()    |            |
+| --------------------------- |
+| addTask(2)     | addTask(2) |
+| size()         | addTask(3) |
+| --------------------------- |
+| processTasks() |            |
+| --------------------------- |
+
+
+= Scenario 4 / 9 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| addTask(2)     |              |
+| ----------------------------- |
+| processTasks() | addTask(3)   |
+| addTask(2)     | removeTask() |
+| ----------------------------- |
+| processTasks() |              |
+| ----------------------------- |
+
+
+= Scenario 5 / 9 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| processTasks() |              |
+| ----------------------------- |
+| processed()    | size()       |
+| removeTask()   | removeTask() |
+| ----------------------------- |
+| removeTask()   |              |
+| ----------------------------- |
+
+
+= Scenario 6 / 9 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| size()         |              |
+| ----------------------------- |
+| processed()    | size()       |
+| addTask(2)     | removeTask() |
+| ----------------------------- |
+| processTasks() |              |
+| ----------------------------- |
+
+HUNT_RESULT class=NacosDelayTaskExecuteEngineTest method=jmm status=TIMEOUT millis=120000

@@ -1,0 +1,18 @@
+#!/bin/bash
+# Usage: hunt-herd <test.litmus> [more.litmus ...]
+# Runs litmus tests with herd7 7.58 and prints, per test, whether the `exists` condition can be observed
+# (Never / Sometimes / Always):
+#   *.java.litmus   Java access-mode litmus tests under JAM21, the published formal model of Java's access
+#                   modes (jam21.cat from the ECOOP'22 artifact of "Compiling Volatile Correctly in Java");
+#                   an independent implementation to compare the checker's verdict on a distilled pattern with.
+#   other *.litmus  AArch64 litmus tests under the Arm architecture's memory model (aarch64.cat): is the
+#                   outcome allowed on ARMv8 for the instruction sequences HotSpot emits there?
+set -euo pipefail
+source "$(dirname "$0")/hunt-env"
+export HERDLIB="$HUNT_HOME/herd/herdtools7-7.58/herd/libdir"
+for t in "$@"; do
+  case "$t" in
+    *.java.litmus) herd7 -model jam21.cat -I "$HUNT_HOME/herd/jam" "$t" | grep -E "^Observation" || true ;;
+    *)             herd7 -model aarch64.cat "$t" | grep -E "^Observation" || true ;;
+  esac
+done

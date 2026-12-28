@@ -1,0 +1,116 @@
+{
+ "finding": "F2",
+ "caption": "EasyExcel 4.0.3: two threads each open an xlsx reader that registers a converter for its own custom type (Number, StringBuilder); both keys fall into the same bucket of the shared default read converter HashMap.",
+ "threads": [
+  {
+   "id": "T1",
+   "name": "reader A (Number)"
+  },
+  {
+   "id": "T2",
+   "name": "reader B (StringBuilder)"
+  }
+ ],
+ "state": [
+  {
+   "key": "next",
+   "label": "next of the bucket's last node",
+   "kind": "value"
+  },
+  {
+   "key": "t1node",
+   "label": "T1's new node, not linked yet",
+   "kind": "pending"
+  },
+  {
+   "key": "custom",
+   "label": "custom entries in the shared map",
+   "kind": "text"
+  }
+ ],
+ "initial": {
+  "next": "null",
+  "t1node": [],
+  "custom": "none"
+ },
+ "steps": [
+  {
+   "thread": "init",
+   "op": "reset()",
+   "action": "neither custom type has a converter in the shared map",
+   "src": "FindingReadConverterLostPutTest.kt (reset)"
+  },
+  {
+   "thread": "T1",
+   "op": "readA()",
+   "action": "reader A's holder takes the shared map and calls put((Number, STRING), A); putVal walks the bucket's chain to its last node",
+   "src": "AbstractReadHolder.java:98, 105; HashMap.java:639",
+   "reads": "last node's next → null"
+  },
+  {
+   "thread": "T1",
+   "op": "readA()",
+   "action": "creates its new node, not yet linked into the chain",
+   "src": "HashMap.java:640",
+   "set": {
+    "t1node": [
+     "node (Number, STRING) → A"
+    ]
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "readB()",
+   "action": "reader B's holder takes the same map and calls put((StringBuilder, STRING), B); it reads the same next and links its node there",
+   "src": "AbstractReadHolder.java:98, 105; HashMap.java:639-640",
+   "reads": "last node's next → null",
+   "set": {
+    "next": "node B",
+    "custom": "(StringBuilder, STRING) → B"
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "readB()",
+   "action": "looks up its converter and finds it",
+   "src": "ConverterUtils.java:173",
+   "result": "B"
+  },
+  {
+   "thread": "T1",
+   "op": "readA()",
+   "action": "links its node into the same next field, overwriting the link to node B",
+   "src": "HashMap.java:640",
+   "set": {
+    "next": "node A",
+    "t1node": [],
+    "custom": "(Number, STRING) → A"
+   },
+   "mark": "bad"
+  },
+  {
+   "thread": "T1",
+   "op": "readA()",
+   "action": "looks up its converter and finds it",
+   "src": "ConverterUtils.java:173",
+   "result": "A"
+  },
+  {
+   "thread": "after",
+   "op": "convertA()",
+   "action": "reader A converts a text cell to Number",
+   "src": "ConverterUtils.java:173",
+   "result": "A"
+  },
+  {
+   "thread": "after",
+   "op": "convertB()",
+   "action": "reader B converts a text cell to StringBuilder: no converter, a real read throws \"Converter not found\"",
+   "src": "ConverterUtils.java:173-177",
+   "reads": "(StringBuilder, STRING) → no entry",
+   "result": "missing",
+   "mark": "bad"
+  }
+ ],
+ "outcome": "Both put calls returned normally, yet reader B's converter is gone from the map. In every sequential order both entries stay in the map; only the unsynchronised HashMap insert of two threads into one bucket loses one."
+}

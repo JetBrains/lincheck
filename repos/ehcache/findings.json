@@ -1,0 +1,201 @@
+{
+  "slug": "ehcache",
+  "repo": "ehcache/ehcache3",
+  "artifacts": [
+    "org.ehcache:ehcache:3.12.0"
+  ],
+  "jdk": 17,
+  "structures": [
+    {
+      "fqn": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "test": "tests/ChmMapTest.kt",
+      "operations": "put/get/remove/putIfAbsent/replace/remove(k,v)/compute/removeAllWithHash",
+      "classic": "TIMEOUT",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "BY-DESIGN"
+    },
+    {
+      "fqn": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "test": "tests/ChmMapBasicTest.kt",
+      "operations": "put/get/remove/putIfAbsent/replace/remove(k,v)",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "test": "tests/ChmResizeTest.kt",
+      "operations": "put/get/remove during a resize (2 custom scenarios)",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "test": "tests/FindingChmResizeGetTest.kt",
+      "operations": "put(2,20); put(3,30) || get(2)",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "test": "tests/ChmResizeRemoveTest.kt",
+      "operations": "put(2,20); put(3,30) || remove(2); get(2)",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "TOOL-GAP"
+    },
+    {
+      "fqn": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "test": "tests/FindingChmRemovePutIfAbsentTest.kt",
+      "operations": "remove(3) || putIfAbsent(3,3); get(3)",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "test": "tests/ChmRemoveAllWithHashTest.kt",
+      "operations": "[putIfAbsent(4,3);] removeAllWithHash(4) || compute(4,2); get(4)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "BY-DESIGN"
+    },
+    {
+      "fqn": "org.ehcache.impl.internal.store.heap.OnHeapStore",
+      "test": "tests/HeapStoreTest.kt",
+      "operations": "put/get/remove/putIfAbsent/replace/remove(k,v)",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.ehcache.core.Ehcache",
+      "test": "tests/HeapCacheTest.kt",
+      "operations": "put/get/containsKey/remove/putIfAbsent/replace/remove(k,v)",
+      "classic": "TIMEOUT",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "TOOL-GAP"
+    },
+    {
+      "fqn": "org.ehcache.core.Ehcache",
+      "test": "tests/CacheLifecycleTest.kt",
+      "operations": "init/close/status/get/put (3 custom scenarios)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "TOOL-GAP"
+    },
+    {
+      "fqn": "org.ehcache.core.StatusTransitioner",
+      "test": "tests/StatusTransitionerTest.kt",
+      "operations": "init/close/currentStatus/checkAvailable (4 custom scenarios)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "ConcurrentHashMap fork: get of a key that is present all the time returns null while another thread's put resizes the table",
+      "structure": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "class": "JMM-SPEC-ONLY",
+      "test": "tests/FindingChmResizeGetTest.kt",
+      "checkers": {
+        "classic": "not run",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "transfer copies the bin into a fresh Node (volatile val written in the constructor, ConcurrentHashMap.java:2530/655) and publishes it with putObjectVolatile into nextTab[0] (2534) and the ForwardingNode into tab[0] (2536). get reads tab[0] and, through ForwardingNode.find (2259-2283), nextTab[0] with the fork's plain tabAt (Unsafe.getObject, 789; the JDK uses an acquire load, the fork's comment at 265 documents the downgrade) and then the volatile p.val (973), which can be the default null: the volatile read is not ordered after the plain slot reads.",
+      "contract": "ConcurrentHashMap.java:84-90: \"Retrievals reflect the results of the most recently completed update operations holding upon their onset.\"",
+      "herd": "herd/ChmResizeFreshNodeVal.java.litmus: JAM21 Sometimes; herd/ChmResizeFreshNodeValAcquire.java.litmus (acquire tabAt): JAM21 Never; herd/ChmResizeFreshNodeVal.litmus: Arm Never (address dependencies); herd/ChmResizeFreshNodeVal-nodep.litmus (control without dependencies): Arm Sometimes",
+      "upstream": "not found as an issue; open PR #3331 (2026-10-16, not merged) makes tabAt an acquire read; master (ehcache-impl/src/unsafe/java/.../ConcurrentHashMap.java:789) still uses U.getObject",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "ConcurrentHashMap fork: remove of a present key during a resize returns null although it removes the key",
+      "structure": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "class": "LINCHECK-FALSE-POSITIVE",
+      "test": "tests/ChmResizeRemoveTest.kt",
+      "checkers": {
+        "classic": "not run",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "Same publication as F1; remove meets the ForwardingNode, goes through helpTransfer (ConcurrentHashMap.java:2386), whose volatile reads of nextTable/table/sizeCtl (2391-2392) follow the plain tabAt read (789) and precede the locked re-read and the volatile read of e.val (1160); JAM21 orders the plain read through them ([V];po;[V]) and the Arm model forbids it too; the checker allows it (addendum B1.3).",
+      "contract": "ConcurrentHashMap.java:1126-1127, remove: \"@return the previous value associated with {@code key}, or {@code null} if there was no mapping for {@code key}\"",
+      "herd": "herd/ChmResizeRemoveFreshNodeVal.java.litmus (lock as volatile CAS), herd/ChmResizeRemoveFreshNodeValLockAcq.java.litmus (lock as acquire CAS), herd/ChmResizeRemoveFreshNodeValNoLock.java.litmus: JAM21 Never in all three; herd/ChmResizeRemoveFreshNodeVal.litmus: Arm Never",
+      "upstream": "not applicable (checker); same root as F1 (PR #3331)",
+      "confidence": "high"
+    },
+    {
+      "key": "F3",
+      "title": "ConcurrentHashMap fork: remove of a key that a concurrent putIfAbsent is inserting reads the new node's default val (map: returns null but removes the mapping; OnHeapStore.remove: StoreAccessException wrapping an NPE)",
+      "structure": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "class": "JMM-SPEC-ONLY",
+      "test": "tests/FindingChmRemovePutIfAbsentTest.kt",
+      "checkers": {
+        "classic": "not run",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "putIfAbsent CASes a new Node (volatile val written at ConcurrentHashMap.java:655) into the empty bin (casTabAt, 1048/794). remove reads the slot with the plain tabAt (789), locks the node (1151), re-reads the slot and reads e.val (1160) as the default null: it unlinks the node anyway (setTabAt, 1169), returns null and skips addCount(-1) (1200-1202). In OnHeapStore the same race goes through compute (ReservationNode CAS, 1933, then setTabAt) and computeIfPresent (1826/1851): the function gets a null value and mappedValue.size() (OnHeapStore.java:373) throws an NPE that remove rethrows as StoreAccessException (HeapStoreTest).",
+      "contract": "ConcurrentHashMap.java:1126-1127 (remove @return: \"the previous value associated with {@code key}, or {@code null} if there was no mapping\"); Store.java:173 (\"@return {@code true} if the mapping existed and was successfully removed\") and 177 (\"@throws StoreAccessException if the mapping can't be removed\")",
+      "herd": "herd/ChmRemoveFreshNodeVal.java.litmus (monitor enter as acquire CAS): JAM21 Sometimes; herd/ChmRemoveFreshNodeValVolatileLock.java.litmus (as volatile CAS): JAM21 Never; herd/ChmRemoveFreshNodeValAcquireSlot.java.litmus (acquire tabAt): JAM21 Never; herd/ChmRemoveFreshNodeVal.litmus: Arm Never; store path: herd/ChmComputeIfPresentFreshNodeVal.java.litmus JAM21 Sometimes, herd/ChmComputeIfPresentFreshNodeValVolatileLock.java.litmus JAM21 Never, herd/ChmComputeIfPresentFreshNodeVal.litmus Arm Never. JAM21 has no monitors: with the volatile encoding this is LINCHECK-FALSE-POSITIVE (model)",
+      "upstream": "not found as an issue; open PR #3331 (2026-10-16, not merged) makes tabAt an acquire read; master (ehcache-impl/src/unsafe/java/.../ConcurrentHashMap.java:789) still uses U.getObject",
+      "confidence": "medium"
+    },
+    {
+      "key": "F4",
+      "title": "ConcurrentHashMap fork: removeAllWithHash(4) returns two mappings of one key, [4=2, 4=3], against a concurrent compute",
+      "structure": "org.ehcache.impl.internal.concurrent.ConcurrentHashMap",
+      "class": "BY-DESIGN",
+      "test": "tests/ChmRemoveAllWithHashTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "removeAllWithHash (ConcurrentHashMap.java:6454-6480) clears the bin under its head's lock and then loops until it finds the slot empty instead of returning, so a compute that inserts into the emptied bin between two rounds has its mapping removed and returned too; a plain interleaving, reproduced by classic.",
+      "contract": "none found that promises atomicity: ConcurrentHashMap.java:6449-6453 \"Remove and return all mappings for which the keys have the specified hashcode.\"; CachingTier.java:88-94; callers OnHeapStore.java:913/974 only invalidate a caching tier; issue #2538 accepts bucket-wide over-invalidation",
+      "herd": "not run (interleaving, classic FAIL)",
+      "upstream": "not found (#2181 closed and #2538 open discuss bucket-wide invalidation, not the double return)",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "IllegalAccessError (org.ehcache.shadow.org.terracotta.statistics.StatisticBuilder$AbstractStatisticBuilder from org.ehcache.core.EhcacheBase) when an Ehcache is constructed inside the event-structure run",
+      "effect": "crash",
+      "test": "tests/HeapCacheTest.kt, tests/CacheLifecycleTest.kt"
+    },
+    {
+      "title": "classic: \"Non-determinism found\" for a UserManagedCache life-cycle scenario",
+      "effect": "false failure",
+      "test": "tests/CacheLifecycleTest.kt"
+    },
+    {
+      "title": "jmm: internal IllegalStateException \"Check failed\" in EventStructure.addObjectAllocationEvent while the library allocates an NPE, followed by ~183,000 \"Expected to replay event ... but got Unlock\" errors (300 MB log), after the invalid result was reported",
+      "effect": "crash",
+      "test": "tests/HeapStoreTest.kt"
+    },
+    {
+      "title": "relaxed model allows plain slot reads around helpTransfer's volatile reads to be unordered (F2), which JAM21 and the Arm model forbid (addendum B1.3)",
+      "effect": "false failure",
+      "test": "tests/ChmResizeRemoveTest.kt"
+    }
+  ]
+}

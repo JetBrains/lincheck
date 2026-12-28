@@ -1,0 +1,118 @@
+{
+  "finding": "F1",
+  "caption": "A fresh okio Throttler with the default limits (waitByteCount 8192, maxByteCount 262144); T1 sets all three settings while T2 changes only the rate.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "bytesPerSecond(1000, 300000, 400000)"
+    },
+    {
+      "id": "T2",
+      "name": "bytesPerSecond(2000)"
+    }
+  ],
+  "state": [
+    {
+      "key": "rate",
+      "label": "bytesPerSecond",
+      "kind": "value"
+    },
+    {
+      "key": "wait",
+      "label": "waitByteCount",
+      "kind": "value"
+    },
+    {
+      "key": "max",
+      "label": "maxByteCount",
+      "kind": "value"
+    },
+    {
+      "key": "owner",
+      "label": "lock held by",
+      "kind": "value"
+    },
+    {
+      "key": "args",
+      "label": "T2: default arguments read",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "rate": 0,
+    "wait": 8192,
+    "max": 262144,
+    "owner": "—",
+    "args": "—"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "bytesPerSecond(1000, 300000, 400000)",
+      "action": "takes the lock; the three require checks pass (400000 >= 300000)",
+      "src": "Throttler.kt:64-67",
+      "set": {
+        "owner": "T1"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "bytesPerSecond(1000, 300000, 400000)",
+      "action": "writes the new rate and the new waitByteCount",
+      "src": "Throttler.kt:69-70",
+      "set": {
+        "rate": 1000,
+        "wait": 300000
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "bytesPerSecond(2000)",
+      "action": "evaluates the default argument waitByteCount = this.waitByteCount, without the lock",
+      "src": "Throttler.kt:61",
+      "reads": "waitByteCount → 300000 (T1's new value)",
+      "set": {
+        "args": "wait = 300000"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "bytesPerSecond(2000)",
+      "action": "evaluates the default argument maxByteCount = this.maxByteCount, without the lock",
+      "src": "Throttler.kt:62",
+      "reads": "maxByteCount → 262144 (T1 has not written it yet)",
+      "set": {
+        "args": "wait = 300000, max = 262144"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "bytesPerSecond(2000)",
+      "action": "calls the body with (2000, 300000, 262144) and waits for the lock, which T1 holds",
+      "src": "Throttler.kt:64"
+    },
+    {
+      "thread": "T1",
+      "op": "bytesPerSecond(1000, 300000, 400000)",
+      "action": "writes the new maxByteCount, signals waiting threads and releases the lock",
+      "src": "Throttler.kt:71-73",
+      "set": {
+        "max": 400000,
+        "owner": "—"
+      },
+      "result": "returns normally"
+    },
+    {
+      "thread": "T2",
+      "op": "bytesPerSecond(2000)",
+      "action": "takes the lock and checks maxByteCount >= waitByteCount on the mixed pair it read: 262144 >= 300000 is false",
+      "src": "Throttler.kt:67",
+      "set": {
+        "owner": "T2"
+      },
+      "result": "IllegalArgumentException: Failed requirement.",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "T2's bytesPerSecond(2000) threw IllegalArgumentException and changed nothing. In either sequential order it returns normally: run first, it keeps the limits (8192, 262144); run second, it keeps T1's limits (300000, 400000). It failed because it read one limit before T1's update and one after it."
+}

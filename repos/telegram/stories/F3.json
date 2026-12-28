@@ -1,0 +1,27 @@
+{
+  "finding": "F3",
+  "caption": "An org.telegram.messenger.LruCache of size 2 holding image \"a\"; the UI thread moves \"a\" to the front while another thread looks it up.",
+  "threads": [
+    {"id": "T1", "name": "UI thread"},
+    {"id": "T2", "name": "reader"}
+  ],
+  "state": [
+    {"key": "map", "label": "map (key → value)", "kind": "text"},
+    {"key": "lock", "label": "cache monitor", "kind": "value"}
+  ],
+  "initial": {"map": "{}", "lock": "free"},
+  "steps": [
+    {"thread": "init", "op": "put(\"a\", v)", "action": "stores \"a\" under the monitor", "src": "LruCache.java:95-101",
+     "set": {"map": "{a → v}"}, "result": "null"},
+    {"thread": "T1", "op": "moveToFront(\"a\")", "action": "removes \"a\" from the map without taking the monitor", "src": "LruCache.java:77",
+     "set": {"map": "{}"}},
+    {"thread": "T2", "op": "get(\"a\")", "action": "takes the monitor and looks \"a\" up: it is not there", "src": "LruCache.java:59-60",
+     "set": {"lock": "T2"}, "reads": "map.get(\"a\") → null", "mark": "stale"},
+    {"thread": "T2", "op": "get(\"a\")", "action": "leaves the monitor and reports a cache miss", "src": "LruCache.java:64-65",
+     "set": {"lock": "free"}, "mark": "bad", "result": "null"},
+    {"thread": "T1", "op": "moveToFront(\"a\")", "action": "puts \"a\" back, at the most recently used end", "src": "LruCache.java:79",
+     "set": {"map": "{a → v}"}, "result": "void"},
+    {"thread": "after", "op": "get(\"a\")", "action": "finds \"a\"", "src": "LruCache.java:60", "result": "v"}
+  ],
+  "outcome": "get(\"a\") returned null although \"a\" was in the cache before and after; moveToFront never removes a key for good, so in any order get(\"a\") returns v."
+}

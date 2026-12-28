@@ -1,0 +1,10 @@
+github:apache/spark@8aa711ca0f84893123975c34d3d56b9660c9141f
+org.apache.logging.log4j:log4j-api:2.25.4
+org.apache.logging.log4j:log4j-core:2.25.4
+org.apache.spark:spark-common-utils-java_2.13:4.3.0
+org.apache.spark:spark-common-utils_2.13:4.3.0
+org.apache.spark:spark-core_2.13:4.3.0
+org.apache.spark:spark-network-common_2.13:4.3.0
+org.apache.spark:spark-tags_2.13:4.3.0
+org.scala-lang:scala-library:2.13.18
+org.slf4j:slf4j-api:2.0.17

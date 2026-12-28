@@ -1,0 +1,8 @@
+X86_64 ClhmDrainLostRequired
+"CLHM drain status as HotSpot compiles it on x86-64. P0, the drainer that holds the eviction lock: drainStatus.lazySet(PROCESSING) (MOV), poll of its own write task (casItem = lock cmpxchg, written as xchgq), then the volatile load of the queue's next pointer (MOV). P1, a writer: CLQ append (lock cmpxchg on next, xchgq), then drainStatus.lazySet(REQUIRED) (MOV). Run with: herd7 -model x86tso-mixed.cat"
+{ [x]=0; [y]=0; [c]=1; 0:rcx=0; 1:rcx=1; }
+ P0                | P1                ;
+ movq $2,(y)       | xchgq %rcx,(x)    ;
+ xchgq %rcx,(c)    | movq $1,(y)       ;
+ movq (x),%rax     |                   ;
+exists (0:rcx=1 /\ 0:rax=0 /\ [y]=2)

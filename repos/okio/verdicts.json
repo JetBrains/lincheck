@@ -1,0 +1,109 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "the throttler's only configuration method throws IllegalArgumentException on valid arguments, or silently loses part of a concurrent reconfiguration",
+      "title": "Throttler.bytesPerSecond(rate) reads the two byte limits outside the lock: it throws IllegalArgumentException on a valid call, or writes an old limit back over a concurrent reconfiguration",
+      "structure": "okio.Throttler",
+      "summary": "The default arguments waitByteCount = this.waitByteCount and maxByteCount = this.maxByteCount (Throttler.kt:61-62) are evaluated by the bytesPerSecond$default bridge before the body takes the lock (line 64), so a rate-only call can read one limit before and one after a concurrent bytesPerSecond(rate, wait, max) writes them under the lock (lines 70-71). The mixed pair either fails require(maxByteCount >= waitByteCount) (line 67) and throws, or is valid and is written back, undoing one of the other thread's new limits.",
+      "evidence": "classic checker on the real class: bytesPerSecond(1000, 300000, 400000) || bytesPerSecond(2000) -> IllegalArgumentException (thread switch between lines 70 and 71); bytesPerSecond(1000, 4096, 200000) || bytesPerSecond(3000) -> final configuration 3000/8192/200000, sequential orders give 3000/4096/200000 or 1000/4096/200000 (sc/jmm: 3000/4096/262144). Bytecode of bytesPerSecond$default: getfield waitByteCount, getfield maxByteCount, then invokevirtual bytesPerSecond(JJJ)V.",
+      "contract": "Evident, not stated in one sentence: 'Multiple Sources and Sinks can be attached to a single Throttler and they will be throttled as a group' (Throttler.kt:26-28); public lock guarding all settings (Throttler.kt:52, 64, 83); docs/multiplatform.md:13 on main lists Throttler under 'Concurrency (Pipe, Timeouts, Throttler)'; #1822/#1880: changing the rate at run time while transfers use the throttler is supported ('we can treat this solely as a bug'). Nothing restricts configuration to one thread.",
+      "upstream": "not found (lysine-dev/okio issues and PRs searched for Throttler, bytesPerSecond, waitByteCount); main f0e3f479 still reads the defaults outside the lock (Throttler.kt:62-63, lock at 65); latest release 3.18.2",
+      "repro": [
+        {
+          "class": "FindingThrottlerRateOnlyTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingThrottlerRateOnlyTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingThrottlerRateOnlyTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingThrottlerRateOnlyRestoreTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingThrottlerRateOnlyRestoreTest",
+          "method": "sc",
+          "expect": "FAIL"
+        },
+        {
+          "class": "FindingThrottlerRateOnlyRestoreTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingThrottlerRateOnlyTest.kt",
+        "FindingThrottlerRateOnlyRestoreTest.kt",
+        "ThrottlerTest.kt"
+      ],
+      "logs": [
+        "FindingThrottlerRateOnlyTest.classic.log",
+        "FindingThrottlerRateOnlyTest.sc.log",
+        "FindingThrottlerRateOnlyTest.jmm.log",
+        "ThrottlerTest.classic.log",
+        "verify-logs/FindingThrottlerRateOnlyTest.classic.log",
+        "verify-logs/FindingThrottlerRateOnlyRestoreTest.classic.log",
+        "verify-logs/FindingThrottlerRateOnlyRestoreTest.sc.log",
+        "verify-logs/FindingThrottlerRateOnlyRestoreTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Compile with HUNT_KOTLINC_ARGS=-Xskip-metadata-version-check (tests use @file:Suppress INVISIBLE_MEMBER for Throttler(0L) and byteCountOrWaitNanos). FindingThrottlerRateOnlyRestoreTest (verifier's) needs ThrottlerTest.kt (probeThrottler, PROBE_NOW). The lost-update effect is folded into F1 (same root cause). Contract is evident rather than written: two concurrent bytesPerSecond callers are not mentioned anywhere; the maintainers' own uses have one configuring thread. Java callers are affected too: the @JvmOverloads overloads call the same $default bridge."
+    },
+    {
+      "key": "F2",
+      "verdict": "LINCHECK-FALSE-POSITIVE",
+      "class": null,
+      "fp_kind": "tool",
+      "severity": null,
+      "severity_reason": "not a library bug",
+      "title": "PipeTest.jmm reports 'The execution has hung' for write(2) || fold() while a thread is inside Lincheck's lazy class retransformation",
+      "structure": "okio.Pipe",
+      "summary": "Neither operation can wait: the pipe holds 16 bytes and holds at most 2 here (sink.write waits only when full, Pipe.kt:73-75), and fold (Pipe.kt:170-219) has no wait. The dump shows the writer inside retransformClasses called from Injections.beforeMethodCall at Segment.kt:169 (copyInto into kotlin.collections.ArraysKt), and ThreadDeath later interrupted the transformation of kotlin/collections/ArraysKt___ArraysKt: lazy retransformation inside the execution outlasted the 30-s invocation timeout.",
+      "evidence": "classic passes all three PipeTest scenarios (out/logs/rerun/PipeTest.classic.log); the verifier's jmm re-run did not hang (TIMEOUT at 120 s in scenario 1, L26).",
+      "contract": "none violated",
+      "upstream": "n/a (checker issue)",
+      "repro": [
+        {
+          "class": "PipeTest",
+          "method": "jmm",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "PipeTest.kt"
+      ],
+      "logs": [
+        "PipeTest.jmm.log",
+        "verify-logs/PipeTest.jmm.log",
+        "rerun/PipeTest.classic.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [
+        "new: lazy retransformation of a class first used inside an execution counts against the 30-s invocation timeout and is reported as 'The execution has hung' (also cache2k T2, run 2)",
+        "L26"
+      ],
+      "notes": "Not described in LINCHECK-OPEN-DEFECTS.md (L20 mentions lazy instrumentation only for replay mismatches, L27 for line numbers; not L32: no loop over a few iterations). Not deterministic: the re-run did not hang. The 'expect: FAIL' of the repro is not reliable."
+    }
+  ]
+}

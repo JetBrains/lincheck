@@ -1,0 +1,95 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| size()   | size()   |
+|          | size()   |
+| ------------------- |
+
+[ERROR] Expected to replay event with label [1, 76] Read^req(LeafSingleton@13::key) but got ActorLabel(spanKind=End, threadId=1, actor=size())
+	java.lang.IllegalStateException: Expected to replay event with label [1, 76] Read^req(LeafSingleton@13::key) but got ActorLabel(spanKind=End, threadId=1, actor=size())
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1572)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:576)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [1, 77] Read^rsp(LeafSingleton@13::key, 17) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 77] Read^rsp(LeafSingleton@13::key, 17) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+= The execution has hung, see the thread dump =
+| ------------------------------------------------ |
+|    Thread 1    |            Thread 2             |
+| ------------------------------------------------ |
+| size(): <hung> | size(): NullPointerException #1 |
+|                | size(): <hung>                  |
+| ------------------------------------------------ |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+Thread-Lincheck-MultimapSizeTest-0:
+	jdk.internal.misc.Unsafe.park(Native Method)
+	java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:696)
+	io.vavr.collection.AbstractMultimap.size(AbstractMultimap.java:233)
+	io.vavr.collection.HashMultimap.size(HashMultimap.java:40)
+	MultimapSizeTest.size(MultimapSizeTest.kt:17)
+	java.lang.Thread.run(Thread.java:840)
+Thread-Lincheck-MultimapSizeTest-1:
+	jdk.internal.misc.Unsafe.park(Native Method)
+	java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	java.lang.Thread.run(Thread.java:840)
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot invoke "java.util.function.Function.apply(Object)" because "<local17>" is null
+	at io.vavr.collection.Iterator$35.getNext(Iterator.java:1828)
+	at io.vavr.collection.AbstractIterator.next(AbstractIterator.java:46)
+	at io.vavr.collection.Traversable.foldLeft(Traversable.java:381)
+	at io.vavr.collection.AbstractMultimap.size(AbstractMultimap.java:235)
+	at io.vavr.collection.HashMultimap.size(HashMultimap.java:40)
+	at MultimapSizeTest.size(MultimapSizeTest.kt:17)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+---- FAILURE: sc(MultimapSizeTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at MultimapSizeTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=MultimapSizeTest method=sc status=FAIL millis=46882

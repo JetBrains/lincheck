@@ -1,0 +1,115 @@
+{
+  "finding": "F2",
+  "caption": "AssumedValue<Box> that holds null and the valid assumption A0, and an existing Box with x = 0. Thread 1 prepares the box and publishes it with set(); thread 2 calls get() and reads the box's field.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "publisher"
+    },
+    {
+      "id": "T2",
+      "name": "reader"
+    }
+  ],
+  "state": [
+    {
+      "key": "x",
+      "label": "box.x as T2 sees it",
+      "kind": "value"
+    },
+    {
+      "key": "value",
+      "label": "AssumedValue.value",
+      "kind": "value"
+    },
+    {
+      "key": "assumption",
+      "label": "AssumedValue.assumption",
+      "kind": "value"
+    },
+    {
+      "key": "sb1",
+      "label": "T1 stores not yet visible to T2",
+      "kind": "pending"
+    }
+  ],
+  "initial": {
+    "x": 0,
+    "value": "null",
+    "assumption": "A0 (valid)",
+    "sb1": []
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "publish()",
+      "action": "prepares the object: box.x = 42, a plain store that T2 cannot see yet",
+      "src": "FindingAssumedValuePublicationTest.kt:22",
+      "set": {
+        "sb1": [
+          "box.x = 42"
+        ]
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "publish()",
+      "action": "set(box) writes the plain field value first; this store becomes visible before box.x",
+      "src": "AssumedValue.java:121",
+      "set": {
+        "value": "box"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "observe()",
+      "action": "get() reads the volatile assumption; T1 has not swapped it yet",
+      "src": "AssumedValue.java:94",
+      "reads": "assumption → A0"
+    },
+    {
+      "thread": "T2",
+      "op": "observe()",
+      "action": "get() returns the plain field value",
+      "src": "AssumedValue.java:111",
+      "reads": "value → box"
+    },
+    {
+      "thread": "T2",
+      "op": "observe()",
+      "action": "reads the field of the published box; T1's store is not visible",
+      "src": "FindingAssumedValuePublicationTest.kt:27",
+      "reads": "box.x → 0",
+      "mark": "bad",
+      "result": "0"
+    },
+    {
+      "thread": "T1",
+      "op": "publish()",
+      "action": "creates A1 and swaps it in with getAndSet",
+      "src": "AssumedValue.java:123-124",
+      "set": {
+        "assumption": "A1 (valid)"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "publish()",
+      "action": "invalidates the old assumption A0; box.x = 42 becomes visible, too late",
+      "src": "AssumedValue.java:125",
+      "set": {
+        "x": 42,
+        "sb1": []
+      }
+    },
+    {
+      "thread": "after",
+      "op": "observe()",
+      "action": "get() after both threads joined",
+      "src": "AssumedValue.java:94, 111",
+      "reads": "assumption → A1, value → box, box.x → 42",
+      "result": "42"
+    }
+  ],
+  "outcome": "observe() got the published box but read x = 0. Through a volatile field this cannot happen: the box is prepared before it is published, so a reader that gets the box must see x = 42."
+}

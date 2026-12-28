@@ -1,0 +1,89 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ---------------------------------- |
+| Thread 1  |  Thread 2  | Thread 3  |
+| ---------------------------------- |
+| add(0)    | bindAdd(1) | collect() |
+| ---------------------------------- |
+| collect() |            |           |
+| ---------------------------------- |
+
+
+= Scenario 2 / 8 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(0)     | collect() |
+| bindAdd(1) | collect() |
+| ---------------------- |
+| collect()  |           |
+| ---------------------- |
+
+
+= Scenario 3 / 8 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| collect()  | add(1)   |
+| bindAdd(1) | add(1)   |
+| --------------------- |
+| bindAdd(2) |          |
+| --------------------- |
+
+
+= Scenario 4 / 8 =
+| ---------------------- |
+| Thread 1  |  Thread 2  |
+| ---------------------- |
+| add(1)    | add(2)     |
+| add(1)    | bindAdd(2) |
+| ---------------------- |
+| collect() |            |
+| ---------------------- |
+
+
+= Scenario 5 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| add(1)    | add(2)   |
+| collect() | add(1)   |
+| -------------------- |
+| collect() |          |
+| -------------------- |
+
+
+= Scenario 6 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| add(2)     | add(2)     |
+| add(2)     | bindAdd(2) |
+| ----------------------- |
+| bindAdd(2) |            |
+| ----------------------- |
+
+
+= Scenario 7 / 8 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| collect()  | bindAdd(1) |
+| bindAdd(1) | add(1)     |
+| ----------------------- |
+| bindAdd(1) |            |
+| ----------------------- |
+
+
+= Scenario 8 / 8 =
+| ---------------------- |
+| Thread 1  |  Thread 2  |
+| ---------------------- |
+| collect() | bindAdd(1) |
+| collect() | bindAdd(2) |
+| ---------------------- |
+| collect() |            |
+| ---------------------- |
+
+HUNT_RESULT class=io.opentelemetry.sdk.metrics.internal.state.DeltaSeriesReusableRandomTest method=classic status=PASS millis=208007

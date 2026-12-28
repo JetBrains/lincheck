@@ -1,0 +1,10 @@
+AArch64 ObjectsMapHashCacheArm
+"ObjectsMap.hasheq on AArch64 without compiler reordering: the two plain loads of hash (the when-not test and the returned value) racing with the plain store of the other thread; 0 stands for nil"
+{
+0:X0=128; 0:X1=h;
+1:X1=h;
+}
+ P0           | P1           ;
+ STR W0,[X1]  | LDR W3,[X1]  ;
+              | LDR W5,[X1]  ;
+exists (1:X3=128 /\ 1:X5=0)

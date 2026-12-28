@@ -1,0 +1,24 @@
+Java MpQuasiFence
+
+{
+x = 0; y = 0; v = 0;
+0:X=x; 0:Y=y; 0:V=v;
+1:X=x; 1:Y=y; 1:V=v;
+}
+
+Thread0 {
+  X.set(1);
+  V.setVolatile(5);
+  int r02 = V.getVolatile();
+  Y.set(1);
+}
+
+Thread1 {
+  int r10 = Y.get();
+  V.setVolatile(6);
+  int r12 = V.getVolatile();
+  int r13 = X.get();
+}
+
+locations [1:r10; 1:r13;]
+exists (1:r10=1 /\ 1:r13=0)

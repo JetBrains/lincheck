@@ -1,0 +1,149 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------- |
+| Thread 1  |
+| --------- |
+| record(0) |
+| record(1) |
+| --------- |
+
+---- FAILURE: classic(FindingLockFreeCountWindowOfOneTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------------------------------- |
+|                       Thread 1                       |
+| ---------------------------------------------------- |
+| record(0): calls=1 failed=0 slow=0 slowFailed=0 ms=1 |
+| record(1): NullPointerException #1                   |
+| ---------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------- |
+|                       Thread 1                       |
+| ---------------------------------------------------- |
+| record(0): calls=1 failed=0 slow=0 slowFailed=0 ms=1 |
+| record(1): NullPointerException #1                   |
+| ---------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot read field "next" because "<local10>" is null
+	at io.github.resilience4j.core.metrics.LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:101)
+	at FindingLockFreeCountWindowOfOneTest.record(FindingLockFreeCountWindowOfOneTest.kt:20)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                               Thread 1                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| record(0): calls=1 failed=0 slow=0 slowFailed=0 ms=1                                                                                                                                                 |
+|   SlidingWindowMetricsTestsKt.outcomeOf(0): SUCCESS at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:20)                                               |
+|   metrics.record(1, MILLISECONDS, SUCCESS): SnapshotImpl#1 at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:20)                                        |
+|     loop(1 iterations) at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:100)                                                                               |
+|       <iteration 1> at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:100)                                                                                  |
+|         headRef ➜ Node#1 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:100)                                                                             |
+|         head.next ➜ null at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:101)                                                                             |
+|         tailRef ➜ Node#1 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:103)                                                                             |
+|         tail.next ➜ null at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:104)                                                                             |
+|         headRef ➜ Node#1 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:110)                                                                             |
+|         tailRef ➜ Node#1 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:116)                                                                             |
+|         tail.id ➜ 0 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:121)                                                                                  |
+|         tail.stats ➜ PackedAggregation#1 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:123)                                                             |
+|         tail.stats.copy(): PackedAggregation#2 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:123)                                                       |
+|           durations ➜ LongArray#1 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                               |
+|           durations.clone(): LongArray#2 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                        |
+|           counts ➜ IntArray#1 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                                   |
+|           counts.clone(): IntArray#2 at PackedAggregation.copy(PackedAggregation.java:60)                                                                                                            |
+|           PackedAggregation.<init>(LongArray#2, IntArray#2): PackedAggregation#2 at PackedAggregation.copy(PackedAggregation.java:60)                                                                |
+|             Object.<init>(): PackedAggregation#2 at PackedAggregation.<init>(PackedAggregation.java:54)                                                                                              |
+|         head.stats ➜ PackedAggregation#1 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:125)                                                             |
+|         nextStats.discard(PackedAggregation#1) at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:125)                                                       |
+|           discarded.durations ➜ LongArray#1 at PackedAggregation.discard(PackedAggregation.java:64)                                                                                                  |
+|           LongArray#1[1] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:64)                                                                                                                 |
+|           discarded.counts ➜ IntArray#1 at PackedAggregation.discard(PackedAggregation.java:67)                                                                                                      |
+|           IntArray#1[4] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:67)                                                                                                                  |
+|           discarded.counts ➜ IntArray#1 at PackedAggregation.discard(PackedAggregation.java:68)                                                                                                      |
+|           IntArray#1[5] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:68)                                                                                                                  |
+|           discarded.counts ➜ IntArray#1 at PackedAggregation.discard(PackedAggregation.java:69)                                                                                                      |
+|           IntArray#1[6] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:69)                                                                                                                  |
+|           discarded.counts ➜ IntArray#1 at PackedAggregation.discard(PackedAggregation.java:70)                                                                                                      |
+|           IntArray#1[7] ➜ 0 at PackedAggregation.discard(PackedAggregation.java:70)                                                                                                                  |
+|         nextStats.record(1, MILLISECONDS, SUCCESS) at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:126)                                                   |
+|           durationUnit.toMillis(1): 1 at PackedAggregation.record(PackedAggregation.java:80)                                                                                                         |
+|           outcome.ordinal(): 0 at PackedAggregation.record(PackedAggregation.java:88)                                                                                                                |
+|           IntArray#4[0] ➜ 0 at PackedAggregation.record(PackedAggregation.java:88)                                                                                                                   |
+|         LockFreeFixedSizeSlidingWindowMetrics.Node.<init>(0, PackedAggregation#2, null): Node#2 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:128)      |
+|           Object.<init>(): Node#2 at LockFreeFixedSizeSlidingWindowMetrics.Node.<init>(LockFreeFixedSizeSlidingWindowMetrics.java:166)                                                               |
+|           next.set(null) at LockFreeFixedSizeSlidingWindowMetrics.Node.<init>(LockFreeFixedSizeSlidingWindowMetrics.java:169)                                                                        |
+|         tail.next.compareAndSet(null, Node#2): true at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:130)                                                  |
+|     headRef.weakCompareAndSet(Node#1, null): true at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:136)                                                    |
+|     tailRef.weakCompareAndSet(Node#1, Node#2): true at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:137)                                                  |
+|     nextNode.stats ➜ PackedAggregation#2 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:140)                                                             |
+|     SnapshotImpl.<init>(PackedAggregation#2): SnapshotImpl#1 at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:140)                                         |
+|       Object.<init>(): SnapshotImpl#1 at SnapshotImpl.<init>(SnapshotImpl.java:32)                                                                                                                   |
+|       measurementData.getTotalDurationInMillis(): 1 at SnapshotImpl.<init>(SnapshotImpl.java:33)                                                                                                     |
+|         durations ➜ LongArray#2 at PackedAggregation.getTotalDurationInMillis(PackedAggregation.java:117)                                                                                            |
+|         LongArray#2[0] ➜ 1 at PackedAggregation.getTotalDurationInMillis(PackedAggregation.java:117)                                                                                                 |
+|       measurementData.getNumberOfSlowCalls(): 0 at SnapshotImpl.<init>(SnapshotImpl.java:34)                                                                                                         |
+|         counts ➜ IntArray#2 at PackedAggregation.getNumberOfSlowCalls(PackedAggregation.java:122)                                                                                                    |
+|         IntArray#2[0] ➜ 0 at PackedAggregation.getNumberOfSlowCalls(PackedAggregation.java:122)                                                                                                      |
+|       measurementData.getNumberOfSlowFailedCalls(): 0 at SnapshotImpl.<init>(SnapshotImpl.java:35)                                                                                                   |
+|         counts ➜ IntArray#2 at PackedAggregation.getNumberOfSlowFailedCalls(PackedAggregation.java:127)                                                                                              |
+|         IntArray#2[1] ➜ 0 at PackedAggregation.getNumberOfSlowFailedCalls(PackedAggregation.java:127)                                                                                                |
+|       measurementData.getNumberOfFailedCalls(): 0 at SnapshotImpl.<init>(SnapshotImpl.java:36)                                                                                                       |
+|         counts ➜ IntArray#2 at PackedAggregation.getNumberOfFailedCalls(PackedAggregation.java:132)                                                                                                  |
+|         IntArray#2[2] ➜ 0 at PackedAggregation.getNumberOfFailedCalls(PackedAggregation.java:132)                                                                                                    |
+|       measurementData.getNumberOfCalls(): 1 at SnapshotImpl.<init>(SnapshotImpl.java:37)                                                                                                             |
+|         counts ➜ IntArray#2 at PackedAggregation.getNumberOfCalls(PackedAggregation.java:137)                                                                                                        |
+|         IntArray#2[3] ➜ 1 at PackedAggregation.getNumberOfCalls(PackedAggregation.java:137)                                                                                                          |
+|   SlidingWindowMetricsTestsKt.render(SnapshotImpl#1): "calls=1 failed=0 slow=0 slowFailed=0 ms=1" at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:20) |
+|     s.getTotalNumberOfCalls(): 1 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:24)                                                                                              |
+|     s.getNumberOfFailedCalls(): 0 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:24)                                                                                             |
+|     s.getTotalNumberOfSlowCalls(): 0 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:24)                                                                                          |
+|     s.getNumberOfSlowFailedCalls(): 0 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:25)                                                                                         |
+|     s.getTotalDuration(): Duration#1 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:25)                                                                                          |
+|       Duration.ofMillis(1): Duration#1 at SnapshotImpl.getTotalDuration(SnapshotImpl.java:42)                                                                                                        |
+|     Duration#1.toMillis(): 1 at SlidingWindowMetricsTestsKt.render(SlidingWindowMetricsTests.kt:25)                                                                                                  |
+|   result: calls=1 failed=0 slow=0 slowFailed=0 ms=1                                                                                                                                                  |
+| record(1): NullPointerException #1                                                                                                                                                                   |
+|   SlidingWindowMetricsTestsKt.outcomeOf(1): ERROR at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:20)                                                 |
+|   metrics.record(1, MILLISECONDS, ERROR): threw NullPointerException at FindingLockFreeCountWindowOfOneTest.<unknown method>(FindingLockFreeCountWindowOfOneTest.kt:20)                              |
+|     loop(1 iterations) at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:100)                                                                               |
+|       <iteration 1> at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:100)                                                                                  |
+|         headRef ➜ null at LockFreeFixedSizeSlidingWindowMetrics.record(LockFreeFixedSizeSlidingWindowMetrics.java:100)                                                                               |
+|   result: NullPointerException #1                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingLockFreeCountWindowOfOneTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingLockFreeCountWindowOfOneTest method=classic status=FAIL millis=24371

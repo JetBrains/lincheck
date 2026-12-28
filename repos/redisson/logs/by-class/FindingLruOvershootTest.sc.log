@@ -1,0 +1,2559 @@
+# Extract of out/logs/RedissonFindingsSuite.sc.log, lines 3313-5870 (the class was run inside RedissonFindingsSuite.sc, not alone).
+HUNT_SUB_START class=FindingLruOvershootTest method=sc
+[INFO] Iteration finished: 2 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 2         
+    #consistent      = 2    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1067.50
+#Events per event struct (avg) = 1071.50
+#Events in exec graph    (max) = 1140
+#Events in event struct  (max) = 1142
+#Events ratio (struct / graph) = 1.004
+= Invalid execution results =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| put(1, 1): null |                 |
+| --------------------------------- |
+| put(2, 2): null | put(3, 3): null |
+| --------------------------------- |
+| size(): 2       |                 |
+| put(4, 4): null |                 |
+| size(): 2       |                 |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingLruOvershootTest#1
+    hb: T-1:0
+  T0:3: Actor Start put(1, 1)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingLruOvershootTest#1.cache final at FindingLruOvershootTest.put(LruCacheMapTests.kt:107)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingLruOvershootTest#1.cache final read=LRUCacheMap#2 at FindingLruOvershootTest.put(LruCacheMapTests.kt:107)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final read=0 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile TimeUnit.MILLISECONDS final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#3 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final read=0 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile TimeUnit.MILLISECONDS final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#3 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile TimeUnit#3.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile TimeUnit#3.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Alloc StdCachedValue#4
+    hb: T-1:0
+  T0:19: Alloc WrappedLock#5
+    hb: T-1:0
+  T0:20: Alloc ReentrantLock#6
+    hb: T-1:0
+  T0:21: Alloc NonfairSync#7
+    hb: T-1:0
+  T0:22: Write Volatile ReentrantLock#6.sync final write=NonfairSync#7 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:23: Write Volatile WrappedLock#5.lock final write=ReentrantLock#6 at org/redisson/misc/WrappedLock.<init>(WrappedLock.java:29)
+    hb: T-1:0
+  T0:24: Write Volatile StdCachedValue#4.lock final write=WrappedLock#5 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:35)
+    hb: T-1:0
+  T0:25: Write Volatile StdCachedValue#4.value final write=Integer#8(1) at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:38)
+    hb: T-1:0
+  T0:26: Write Volatile StdCachedValue#4.ttl final write=0 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:39)
+    hb: T-1:0
+  T0:27: Write Volatile StdCachedValue#4.key final write=Integer#8(1) at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:40)
+    hb: T-1:0
+  T0:28: Write Volatile StdCachedValue#4.maxIdleTime final write=0 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:41)
+    hb: T-1:0
+  T0:29: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.size final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:255)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.size final read=1 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:255)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.size final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.size final read=1 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile LRUCacheMap#2.queue final at org/redisson/cache/LRUCacheMap.onValueCreate(LRUCacheMap.java:38)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile LRUCacheMap#2.queue final read=FastRemovalQueue#10 at org/redisson/cache/LRUCacheMap.onValueCreate(LRUCacheMap.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Volatile FastRemovalQueue#10.state at org/redisson/misc/FastRemovalQueue.add(FastRemovalQueue.java:51)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile FastRemovalQueue#10.state read=State#11 at org/redisson/misc/FastRemovalQueue.add(FastRemovalQueue.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Alloc Node#12
+    hb: T-1:0
+  T0:44: Read^req Volatile State#11.FastRemovalQueue$State.index final at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile State#11.FastRemovalQueue$State.index final read=ConcurrentHashMap#13 at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile ConcurrentHashMap#13.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile ConcurrentHashMap#13.table read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Volatile ConcurrentHashMap#13.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:49: Read^rsp Volatile ConcurrentHashMap#13.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Volatile ConcurrentHashMap#13.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:51: Read^rsp Volatile ConcurrentHashMap#13.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Read^req Volatile ConcurrentHashMap#13.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile ConcurrentHashMap#13.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Write Volatile ConcurrentHashMap#13.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:59: Read^req Volatile ConcurrentHashMap#13.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:60: Read^rsp Volatile ConcurrentHashMap#13.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Alloc Node[]#15
+    hb: T-1:0
+  T0:62: Write Volatile ConcurrentHashMap#13.table write=Node[]#15 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:63: Write Volatile ConcurrentHashMap#13.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:64: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Volatile Node[]#15[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:71: Read^rsp Volatile Node[]#15[0] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:61
+    hb: T-1:0
+  T0:72: Alloc Node#16
+    hb: T-1:0
+  T0:73: Write Volatile Node#16.ConcurrentHashMap$Node.hash final write=0 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:74: Write Volatile Node#16.ConcurrentHashMap$Node.key final write=StdCachedValue#4 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:75: Write Volatile Node#16.ConcurrentHashMap$Node.val write=Node#12 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:76: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:77: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:78: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:79: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:81: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:82: Read^req Volatile Node[]#15[0] compareAndSet(null, Node#16) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile Node[]#15[0] read=null compareAndSet(null, Node#16) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:61
+    hb: T-1:0
+  T0:84: Write Volatile Node[]#15[0] write=Node#16 compareAndSet(null, Node#16) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:85: Read^req Volatile ConcurrentHashMap#13.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:86: Read^rsp Volatile ConcurrentHashMap#13.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:88: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:90: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Read^req Volatile ConcurrentHashMap#13.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:92: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:93: Read^req Volatile ConcurrentHashMap#13.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:94: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T-1:0
+    hb: T-1:0
+  T0:95: Write Volatile ConcurrentHashMap#13.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:96: Read^req Volatile ConcurrentHashMap#13.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile ConcurrentHashMap#13.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:63
+    hb: T-1:0
+  T0:98: Read^req Volatile State#11.FastRemovalQueue$State.queue final at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    hb: T-1:0
+  T0:99: Read^rsp Volatile State#11.FastRemovalQueue$State.queue final read=ConcurrentLinkedQueue#17 at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0
+  T0:100: Alloc Node#18
+    hb: T-1:0
+  T0:101: Read^req Volatile ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:102: Read^rsp Volatile ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#19 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0
+  T0:103: Write Volatile Node#18.ConcurrentLinkedQueue$Node.item write=Node#12 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:104: Read^req Volatile ConcurrentLinkedQueue#17.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    hb: T-1:0
+  T0:105: Read^rsp Volatile ConcurrentLinkedQueue#17.tail read=Node#20 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    rf: T-1:0
+    hb: T-1:0
+  T0:106: Read^req Volatile Node#20.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0
+  T0:107: Read^rsp Volatile Node#20.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T-1:0
+    hb: T-1:0
+  T0:108: Read^req Volatile ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:109: Read^rsp Volatile ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#21 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0
+  T0:110: Read^req Volatile Node#20.ConcurrentLinkedQueue$Node.next compareAndSet(null, Node#18) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:111: Read^rsp Volatile Node#20.ConcurrentLinkedQueue$Node.next read=null compareAndSet(null, Node#18) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0
+  T0:112: Write Volatile Node#20.ConcurrentLinkedQueue$Node.next write=Node#18 compareAndSet(null, Node#18) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:113: Read^req Volatile State#11.FastRemovalQueue$State.live final at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    hb: T-1:0
+  T0:114: Read^rsp Volatile State#11.FastRemovalQueue$State.live final read=AtomicInteger#22 at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0
+  T0:115: Read^req Volatile AtomicInteger#22.value fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    hb: T-1:0
+  T0:116: Read^rsp Volatile AtomicInteger#22.value read=0 fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:117: Write Volatile AtomicInteger#22.value write=1 fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    hb: T-1:0
+  T0:118: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:199)
+    hb: T-1:0
+  T0:119: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:199)
+    rf: T-1:0
+    hb: T-1:0
+  T0:120: Read^req Volatile ConcurrentHashMap#9.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:121: Read^rsp Volatile ConcurrentHashMap#9.table read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T-1:0
+    hb: T-1:0
+  T0:122: Read^req Volatile ConcurrentHashMap#9.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:123: Read^rsp Volatile ConcurrentHashMap#9.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:124: Read^req Volatile ConcurrentHashMap#9.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:125: Read^rsp Volatile ConcurrentHashMap#9.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T-1:0
+    hb: T-1:0
+  T0:126: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:127: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:128: Read^req Volatile ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:129: Read^rsp Volatile ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:130: Read^req Volatile ConcurrentHashMap#9.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:131: Read^rsp Volatile ConcurrentHashMap#9.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:132: Write Volatile ConcurrentHashMap#9.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:133: Read^req Volatile ConcurrentHashMap#9.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:134: Read^rsp Volatile ConcurrentHashMap#9.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T-1:0
+    hb: T-1:0
+  T0:135: Alloc Node[]#23
+    hb: T-1:0
+  T0:136: Write Volatile ConcurrentHashMap#9.table write=Node[]#23 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:137: Write Volatile ConcurrentHashMap#9.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:138: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:139: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:140: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:141: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:142: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:143: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:144: Read^req Volatile Node[]#23[1] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:145: Read^rsp Volatile Node[]#23[1] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:135
+    hb: T-1:0
+  T0:146: Alloc Node#24
+    hb: T-1:0
+  T0:147: Write Volatile Node#24.ConcurrentHashMap$Node.hash final write=1 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:148: Write Volatile Node#24.ConcurrentHashMap$Node.key final write=Integer#8(1) at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:149: Write Volatile Node#24.ConcurrentHashMap$Node.val write=StdCachedValue#4 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:150: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:151: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:152: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:153: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:154: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:155: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:156: Read^req Volatile Node[]#23[1] compareAndSet(null, Node#24) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:157: Read^rsp Volatile Node[]#23[1] read=null compareAndSet(null, Node#24) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:135
+    hb: T-1:0
+  T0:158: Write Volatile Node[]#23[1] write=Node#24 compareAndSet(null, Node#24) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:159: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:160: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:161: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:162: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:163: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:164: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:165: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:166: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:167: Read^req Volatile ConcurrentHashMap#9.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:168: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T-1:0
+    hb: T-1:0
+  T0:169: Write Volatile ConcurrentHashMap#9.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:170: Read^req Volatile ConcurrentHashMap#9.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:171: Read^rsp Volatile ConcurrentHashMap#9.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:137
+    hb: T-1:0
+  T0:172: Actor End put(1, 1)
+    hb: T-1:0
+  T0:173: ThreadFinish [0]
+    hb: T-1:0
+  T0:174: ThreadFork [1]
+    hb: T-1:0
+  T0:175: Actor Start put(2, 2)
+    hb: T-1:0
+  T0:176: Read^req Volatile FindingLruOvershootTest#1.cache final at FindingLruOvershootTest.put(LruCacheMapTests.kt:107)
+    hb: T-1:0
+  T0:177: Read^rsp Volatile FindingLruOvershootTest#1.cache final read=LRUCacheMap#2 at FindingLruOvershootTest.put(LruCacheMapTests.kt:107)
+    rf: T0:2
+    hb: T-1:0
+  T0:178: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0
+  T0:179: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final read=0 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:180: Read^req Volatile TimeUnit.MILLISECONDS final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0
+  T0:181: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#3 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:182: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0
+  T0:183: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final read=0 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:184: Read^req Volatile TimeUnit.MILLISECONDS final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0
+  T0:185: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#3 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0
+  T0:186: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0
+  T0:187: Read^rsp Volatile TimeUnit#3.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:188: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0
+  T0:189: Read^rsp Volatile TimeUnit#3.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:190: Alloc StdCachedValue#25
+    hb: T-1:0
+  T0:191: Alloc WrappedLock#26
+    hb: T-1:0
+  T0:192: Alloc ReentrantLock#27
+    hb: T-1:0
+  T0:193: Alloc NonfairSync#28
+    hb: T-1:0
+  T0:194: Write Volatile ReentrantLock#27.sync final write=NonfairSync#28 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0
+  T0:195: Write Volatile WrappedLock#26.lock final write=ReentrantLock#27 at org/redisson/misc/WrappedLock.<init>(WrappedLock.java:29)
+    hb: T-1:0
+  T0:196: Write Volatile StdCachedValue#25.lock final write=WrappedLock#26 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:35)
+    hb: T-1:0
+  T0:197: Write Volatile StdCachedValue#25.value final write=Integer#29(2) at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:38)
+    hb: T-1:0
+  T0:198: Write Volatile StdCachedValue#25.ttl final write=0 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:39)
+    hb: T-1:0
+  T0:199: Write Volatile StdCachedValue#25.key final write=Integer#29(2) at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:40)
+    hb: T-1:0
+  T0:200: Write Volatile StdCachedValue#25.maxIdleTime final write=0 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:41)
+    hb: T-1:0
+  T0:201: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.size final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:255)
+    hb: T-1:0
+  T0:202: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.size final read=1 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:255)
+    rf: T-1:0
+    hb: T-1:0
+  T0:203: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    hb: T-1:0
+  T0:204: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    rf: T-1:0
+    hb: T-1:0
+  T0:205: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0
+  T0:206: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T-1:0
+    hb: T-1:0
+  T0:207: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0
+  T0:208: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T0:169
+    hb: T-1:0
+  T0:209: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.size final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    hb: T-1:0
+  T0:210: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.size final read=1 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    rf: T-1:0
+    hb: T-1:0
+  T0:211: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:259)
+    hb: T-1:0
+  T0:212: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:259)
+    rf: T-1:0
+    hb: T-1:0
+  T0:213: Read^req Volatile ConcurrentHashMap#9.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:214: Read^rsp Volatile ConcurrentHashMap#9.table read=Node[]#23 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:136
+    hb: T-1:0
+  T0:215: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:216: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:217: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:218: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:219: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:220: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:221: Read^req Volatile Node[]#23[2] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:222: Read^rsp Volatile Node[]#23[2] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:135
+    hb: T-1:0
+  T0:223: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final at org/redisson/cache/AbstractCacheMap.removeExpiredEntries(AbstractCacheMap.java:217)
+    hb: T-1:0
+  T0:224: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final read=0 at org/redisson/cache/AbstractCacheMap.removeExpiredEntries(AbstractCacheMap.java:217)
+    rf: T-1:0
+    hb: T-1:0
+  T0:225: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final at org/redisson/cache/AbstractCacheMap.removeExpiredEntries(AbstractCacheMap.java:217)
+    hb: T-1:0
+  T0:226: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final read=0 at org/redisson/cache/AbstractCacheMap.removeExpiredEntries(AbstractCacheMap.java:217)
+    rf: T-1:0
+    hb: T-1:0
+  T0:227: Read^req Volatile LRUCacheMap#2.queue final at org/redisson/cache/LRUCacheMap.onMapFull(LRUCacheMap.java:54)
+    hb: T-1:0
+  T0:228: Read^rsp Volatile LRUCacheMap#2.queue final read=FastRemovalQueue#10 at org/redisson/cache/LRUCacheMap.onMapFull(LRUCacheMap.java:54)
+    rf: T-1:0
+    hb: T-1:0
+  T0:229: Read^req Volatile FastRemovalQueue#10.state at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:154)
+    hb: T-1:0
+  T0:230: Read^rsp Volatile FastRemovalQueue#10.state read=State#11 at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:154)
+    rf: T-1:0
+    hb: T-1:0
+  T0:231: Read^req Volatile State#11.FastRemovalQueue$State.live final at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    hb: T-1:0
+  T0:232: Read^rsp Volatile State#11.FastRemovalQueue$State.live final read=AtomicInteger#22 at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0
+  T0:233: Read^req Volatile AtomicInteger#22.value at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:156)
+    hb: T-1:0
+  T0:234: Read^rsp Volatile AtomicInteger#22.value read=1 at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:156)
+    rf: T0:117
+    hb: T-1:0
+  T0:235: Read^req Volatile State#11.FastRemovalQueue$State.queue final at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    hb: T-1:0
+  T0:236: Read^rsp Volatile State#11.FastRemovalQueue$State.queue final read=ConcurrentLinkedQueue#17 at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0
+  T0:237: Read^req Volatile ConcurrentLinkedQueue#17.head at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    hb: T-1:0
+  T0:238: Read^rsp Volatile ConcurrentLinkedQueue#17.head read=Node#20 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    rf: T-1:0
+    hb: T-1:0
+  T0:239: Read^req Volatile Node#20.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0
+  T0:240: Read^rsp Volatile Node#20.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T-1:0
+    hb: T-1:0
+  T0:241: Read^req Volatile Node#20.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)
+    hb: T-1:0
+  T0:242: Read^rsp Volatile Node#20.ConcurrentLinkedQueue$Node.next read=Node#18 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)
+    rf: T0:112
+    hb: T-1:0
+  T0:243: Read^req Volatile Node#18.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0
+  T0:244: Read^rsp Volatile Node#18.ConcurrentLinkedQueue$Node.item read=Node#12 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T0:103
+    hb: T-1:0
+  T0:245: Read^req Volatile ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:246: Read^rsp Volatile ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#19 at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T-1:0
+    hb: T-1:0
+  T0:247: Read^req Volatile Node#18.ConcurrentLinkedQueue$Node.item compareAndSet(Node#12, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:248: Read^rsp Volatile Node#18.ConcurrentLinkedQueue$Node.item read=Node#12 compareAndSet(Node#12, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T0:103
+    hb: T-1:0
+  T0:249: Write Volatile Node#18.ConcurrentLinkedQueue$Node.item write=null compareAndSet(Node#12, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:250: Read^req Volatile Node#18.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)
+    hb: T-1:0
+  T0:251: Read^rsp Volatile Node#18.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)
+    rf: T0:100
+    hb: T-1:0
+  T0:252: Read^req Volatile ConcurrentLinkedQueue.HEAD final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0
+  T0:253: Read^rsp Volatile ConcurrentLinkedQueue.HEAD final read=FieldInstanceReadWrite#30 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T-1:0
+    hb: T-1:0
+  T0:254: Read^req Volatile ConcurrentLinkedQueue#17.head compareAndSet(Node#20, Node#18) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0
+  T0:255: Read^rsp Volatile ConcurrentLinkedQueue#17.head read=Node#20 compareAndSet(Node#20, Node#18) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T-1:0
+    hb: T-1:0
+  T0:256: Write Volatile ConcurrentLinkedQueue#17.head write=Node#18 compareAndSet(Node#20, Node#18) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0
+  T0:257: Read^req Volatile ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0
+  T0:258: Read^rsp Volatile ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#21 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    rf: T-1:0
+    hb: T-1:0
+  T0:259: Write Volatile Node#20.ConcurrentLinkedQueue$Node.next write=Node#20 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0
+  T0:260: Read^req Volatile Node#12.value at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:159)
+    hb: T-1:0
+  T0:261: Read^rsp Volatile Node#12.value read=StdCachedValue#4 at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:159)
+    rf: T0:43
+    hb: T-1:0
+  T0:262: Read^req Volatile Node#12.FastRemovalQueue$Node.referenced at org/redisson/misc/FastRemovalQueue$Node.access$700(FastRemovalQueue.java:228)
+    hb: T-1:0
+  T0:263: Read^rsp Volatile Node#12.FastRemovalQueue$Node.referenced read=false at org/redisson/misc/FastRemovalQueue$Node.access$700(FastRemovalQueue.java:228)
+    rf: T0:43
+    hb: T-1:0
+  T0:264: Read^req Volatile Node#12.value getAndSet(null) at org/redisson/misc/FastRemovalQueue$Node.claim(FastRemovalQueue.java:239)
+    hb: T-1:0
+  T0:265: Read^rsp Volatile Node#12.value read=StdCachedValue#4 getAndSet(null) at org/redisson/misc/FastRemovalQueue$Node.claim(FastRemovalQueue.java:239)
+    rf: T0:43
+    hb: T-1:0
+  T0:266: Write Volatile Node#12.value write=null getAndSet(null) at org/redisson/misc/FastRemovalQueue$Node.claim(FastRemovalQueue.java:239)
+    hb: T-1:0
+  T0:267: Read^req Volatile State#11.FastRemovalQueue$State.live final at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    hb: T-1:0
+  T0:268: Read^rsp Volatile State#11.FastRemovalQueue$State.live final read=AtomicInteger#22 at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0
+  T0:269: Read^req Volatile AtomicInteger#22.value fetchAndAdd(-1, Post) at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:170)
+    hb: T-1:0
+  T0:270: Read^rsp Volatile AtomicInteger#22.value read=1 fetchAndAdd(-1, Post) at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:170)
+    rf: T0:117
+    hb: T-1:0
+  T0:271: Write Volatile AtomicInteger#22.value write=0 fetchAndAdd(-1, Post) at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:170)
+    hb: T-1:0
+  T0:272: Read^req Volatile State#11.FastRemovalQueue$State.index final at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    hb: T-1:0
+  T0:273: Read^rsp Volatile State#11.FastRemovalQueue$State.index final read=ConcurrentHashMap#13 at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0
+  T0:274: Read^req Volatile ConcurrentHashMap#13.table at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    hb: T-1:0
+  T0:275: Read^rsp Volatile ConcurrentHashMap#13.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    rf: T0:62
+    hb: T-1:0
+  T0:276: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:277: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:278: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:279: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:280: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:281: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:282: Read^req Volatile Node[]#15[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:283: Read^rsp Volatile Node[]#15[0] read=Node#16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:84
+    hb: T-1:0
+  T0:284: Read^req Volatile Node#16.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    hb: T-1:0
+  T0:285: Read^rsp Volatile Node#16.ConcurrentHashMap$Node.hash final read=0 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    rf: T0:73
+    hb: T-1:0
+  T0:286: Lock^req Node#16
+    hb: T-1:0
+  T0:287: Lock^rsp Node#16
+    senders: T0:72
+    hb: T-1:0
+  T0:288: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:289: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:290: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:291: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:292: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:293: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:294: Read^req Volatile Node[]#15[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:295: Read^rsp Volatile Node[]#15[0] read=Node#16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:84
+    hb: T-1:0
+  T0:296: Read^req Volatile Node#16.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0
+  T0:297: Read^rsp Volatile Node#16.ConcurrentHashMap$Node.hash final read=0 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:73
+    hb: T-1:0
+  T0:298: Read^req Volatile Node#16.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0
+  T0:299: Read^rsp Volatile Node#16.ConcurrentHashMap$Node.key final read=StdCachedValue#4 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:74
+    hb: T-1:0
+  T0:300: Read^req Volatile Node#16.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    hb: T-1:0
+  T0:301: Read^rsp Volatile Node#16.ConcurrentHashMap$Node.val read=Node#12 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    rf: T0:75
+    hb: T-1:0
+  T0:302: Read^req Volatile Node#16.ConcurrentHashMap$Node.next at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    hb: T-1:0
+  T0:303: Read^rsp Volatile Node#16.ConcurrentHashMap$Node.next read=null at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    rf: T0:72
+    hb: T-1:0
+  T0:304: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:305: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:306: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:307: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:308: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:309: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:310: Write Volatile Node[]#15[0] write=null at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:311: Unlock Node#16
+    hb: T-1:0
+  T0:312: Read^req Volatile ConcurrentHashMap#13.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:313: Read^rsp Volatile ConcurrentHashMap#13.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:314: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:315: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:316: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:317: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:318: Read^req Volatile ConcurrentHashMap#13.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:319: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:95
+    hb: T-1:0
+  T0:320: Read^req Volatile ConcurrentHashMap#13.baseCount compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:321: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=1 compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:95
+    hb: T-1:0
+  T0:322: Write Volatile ConcurrentHashMap#13.baseCount write=0 compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:323: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/LRUCacheMap.onMapFull(LRUCacheMap.java:56)
+    hb: T-1:0
+  T0:324: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/LRUCacheMap.onMapFull(LRUCacheMap.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:325: Read^req Volatile StdCachedValue#4.key final at org/redisson/cache/StdCachedValue.getKey(StdCachedValue.java:81)
+    hb: T-1:0
+  T0:326: Read^rsp Volatile StdCachedValue#4.key final read=Integer#8(1) at org/redisson/cache/StdCachedValue.getKey(StdCachedValue.java:81)
+    rf: T0:27
+    hb: T-1:0
+  T0:327: Read^req Volatile ConcurrentHashMap#9.table at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    hb: T-1:0
+  T0:328: Read^rsp Volatile ConcurrentHashMap#9.table read=Node[]#23 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    rf: T0:136
+    hb: T-1:0
+  T0:329: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:330: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:331: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:332: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:333: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:334: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:335: Read^req Volatile Node[]#23[1] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:336: Read^rsp Volatile Node[]#23[1] read=Node#24 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:158
+    hb: T-1:0
+  T0:337: Read^req Volatile Node#24.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    hb: T-1:0
+  T0:338: Read^rsp Volatile Node#24.ConcurrentHashMap$Node.hash final read=1 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    rf: T0:147
+    hb: T-1:0
+  T0:339: Lock^req Node#24
+    hb: T-1:0
+  T0:340: Lock^rsp Node#24
+    senders: T0:146
+    hb: T-1:0
+  T0:341: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:342: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:343: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:344: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:345: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:346: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:347: Read^req Volatile Node[]#23[1] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:348: Read^rsp Volatile Node[]#23[1] read=Node#24 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:158
+    hb: T-1:0
+  T0:349: Read^req Volatile Node#24.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0
+  T0:350: Read^rsp Volatile Node#24.ConcurrentHashMap$Node.hash final read=1 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:147
+    hb: T-1:0
+  T0:351: Read^req Volatile Node#24.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0
+  T0:352: Read^rsp Volatile Node#24.ConcurrentHashMap$Node.key final read=Integer#8(1) at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:148
+    hb: T-1:0
+  T0:353: Read^req Volatile Node#24.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    hb: T-1:0
+  T0:354: Read^rsp Volatile Node#24.ConcurrentHashMap$Node.val read=StdCachedValue#4 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    rf: T0:149
+    hb: T-1:0
+  T0:355: Read^req Volatile Node#24.ConcurrentHashMap$Node.next at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    hb: T-1:0
+  T0:356: Read^rsp Volatile Node#24.ConcurrentHashMap$Node.next read=null at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    rf: T0:146
+    hb: T-1:0
+  T0:357: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:358: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:359: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:360: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:361: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:362: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:363: Write Volatile Node[]#23[1] write=null at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:364: Unlock Node#24
+    hb: T-1:0
+  T0:365: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:366: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:367: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:368: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:369: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:370: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:371: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:372: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:169
+    hb: T-1:0
+  T0:373: Read^req Volatile ConcurrentHashMap#9.baseCount compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:374: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=1 compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:169
+    hb: T-1:0
+  T0:375: Write Volatile ConcurrentHashMap#9.baseCount write=0 compareAndSet(1, 0) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:376: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.removalListener at org/redisson/cache/AbstractCacheMap.onValueRemove(AbstractCacheMap.java:64)
+    hb: T-1:0
+  T0:377: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.removalListener read=null at org/redisson/cache/AbstractCacheMap.onValueRemove(AbstractCacheMap.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:378: Read^req Volatile LRUCacheMap#2.queue final at org/redisson/cache/LRUCacheMap.onValueCreate(LRUCacheMap.java:38)
+    hb: T-1:0
+  T0:379: Read^rsp Volatile LRUCacheMap#2.queue final read=FastRemovalQueue#10 at org/redisson/cache/LRUCacheMap.onValueCreate(LRUCacheMap.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:380: Read^req Volatile FastRemovalQueue#10.state at org/redisson/misc/FastRemovalQueue.add(FastRemovalQueue.java:51)
+    hb: T-1:0
+  T0:381: Read^rsp Volatile FastRemovalQueue#10.state read=State#11 at org/redisson/misc/FastRemovalQueue.add(FastRemovalQueue.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:382: Alloc Node#31
+    hb: T-1:0
+  T0:383: Read^req Volatile State#11.FastRemovalQueue$State.index final at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    hb: T-1:0
+  T0:384: Read^rsp Volatile State#11.FastRemovalQueue$State.index final read=ConcurrentHashMap#13 at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0
+  T0:385: Read^req Volatile ConcurrentHashMap#13.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:386: Read^rsp Volatile ConcurrentHashMap#13.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:62
+    hb: T-1:0
+  T0:387: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:388: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:389: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:390: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:391: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:392: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:393: Read^req Volatile Node[]#15[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:394: Read^rsp Volatile Node[]#15[0] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:310
+    hb: T-1:0
+  T0:395: Alloc Node#32
+    hb: T-1:0
+  T0:396: Write Volatile Node#32.ConcurrentHashMap$Node.hash final write=0 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:397: Write Volatile Node#32.ConcurrentHashMap$Node.key final write=StdCachedValue#25 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:398: Write Volatile Node#32.ConcurrentHashMap$Node.val write=Node#31 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:399: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:400: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:401: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:402: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:403: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:404: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:405: Read^req Volatile Node[]#15[0] compareAndSet(null, Node#32) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:406: Read^rsp Volatile Node[]#15[0] read=null compareAndSet(null, Node#32) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:310
+    hb: T-1:0
+  T0:407: Write Volatile Node[]#15[0] write=Node#32 compareAndSet(null, Node#32) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:408: Read^req Volatile ConcurrentHashMap#13.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:409: Read^rsp Volatile ConcurrentHashMap#13.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:410: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:411: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:412: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:413: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:414: Read^req Volatile ConcurrentHashMap#13.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:415: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:322
+    hb: T-1:0
+  T0:416: Read^req Volatile ConcurrentHashMap#13.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:417: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:322
+    hb: T-1:0
+  T0:418: Write Volatile ConcurrentHashMap#13.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:419: Read^req Volatile ConcurrentHashMap#13.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:420: Read^rsp Volatile ConcurrentHashMap#13.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:63
+    hb: T-1:0
+  T0:421: Read^req Volatile State#11.FastRemovalQueue$State.queue final at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    hb: T-1:0
+  T0:422: Read^rsp Volatile State#11.FastRemovalQueue$State.queue final read=ConcurrentLinkedQueue#17 at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0
+  T0:423: Alloc Node#33
+    hb: T-1:0
+  T0:424: Read^req Volatile ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:425: Read^rsp Volatile ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#19 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0
+  T0:426: Write Volatile Node#33.ConcurrentLinkedQueue$Node.item write=Node#31 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:427: Read^req Volatile ConcurrentLinkedQueue#17.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    hb: T-1:0
+  T0:428: Read^rsp Volatile ConcurrentLinkedQueue#17.tail read=Node#20 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    rf: T-1:0
+    hb: T-1:0
+  T0:429: Read^req Volatile Node#20.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0
+  T0:430: Read^rsp Volatile Node#20.ConcurrentLinkedQueue$Node.next read=Node#20 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T0:259
+    hb: T-1:0
+  T0:431: Read^req Volatile ConcurrentLinkedQueue#17.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:376)
+    hb: T-1:0
+  T0:432: Read^rsp Volatile ConcurrentLinkedQueue#17.tail read=Node#20 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:376)
+    rf: T-1:0
+    hb: T-1:0
+  T0:433: Read^req Volatile ConcurrentLinkedQueue#17.head at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:376)
+    hb: T-1:0
+  T0:434: Read^rsp Volatile ConcurrentLinkedQueue#17.head read=Node#18 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:376)
+    rf: T0:256
+    hb: T-1:0
+  T0:435: Read^req Volatile Node#18.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0
+  T0:436: Read^rsp Volatile Node#18.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T0:100
+    hb: T-1:0
+  T0:437: Read^req Volatile ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:438: Read^rsp Volatile ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#21 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0
+  T0:439: Read^req Volatile Node#18.ConcurrentLinkedQueue$Node.next compareAndSet(null, Node#33) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:440: Read^rsp Volatile Node#18.ConcurrentLinkedQueue$Node.next read=null compareAndSet(null, Node#33) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T0:100
+    hb: T-1:0
+  T0:441: Write Volatile Node#18.ConcurrentLinkedQueue$Node.next write=Node#33 compareAndSet(null, Node#33) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:442: Read^req Volatile ConcurrentLinkedQueue.TAIL final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0
+  T0:443: Read^rsp Volatile ConcurrentLinkedQueue.TAIL final read=FieldInstanceReadWrite#34 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    rf: T-1:0
+    hb: T-1:0
+  T0:444: Read^req Volatile ConcurrentLinkedQueue#17.tail compareAndSet(Node#20, Node#33) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0
+  T0:445: Read^rsp Volatile ConcurrentLinkedQueue#17.tail read=Node#20 compareAndSet(Node#20, Node#33) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    rf: T-1:0
+    hb: T-1:0
+  T0:446: Write Volatile ConcurrentLinkedQueue#17.tail write=Node#33 compareAndSet(Node#20, Node#33) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0
+  T0:447: Read^req Volatile State#11.FastRemovalQueue$State.live final at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    hb: T-1:0
+  T0:448: Read^rsp Volatile State#11.FastRemovalQueue$State.live final read=AtomicInteger#22 at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0
+  T0:449: Read^req Volatile AtomicInteger#22.value fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    hb: T-1:0
+  T0:450: Read^rsp Volatile AtomicInteger#22.value read=0 fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    rf: T0:271
+    hb: T-1:0
+  T0:451: Write Volatile AtomicInteger#22.value write=1 fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    hb: T-1:0
+  T0:452: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:199)
+    hb: T-1:0
+  T0:453: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:199)
+    rf: T-1:0
+    hb: T-1:0
+  T0:454: Read^req Volatile ConcurrentHashMap#9.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:455: Read^rsp Volatile ConcurrentHashMap#9.table read=Node[]#23 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:136
+    hb: T-1:0
+  T0:456: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:457: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:458: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:459: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:460: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:461: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:462: Read^req Volatile Node[]#23[2] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:463: Read^rsp Volatile Node[]#23[2] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:135
+    hb: T-1:0
+  T0:464: Alloc Node#35
+    hb: T-1:0
+  T0:465: Write Volatile Node#35.ConcurrentHashMap$Node.hash final write=2 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:466: Write Volatile Node#35.ConcurrentHashMap$Node.key final write=Integer#29(2) at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:467: Write Volatile Node#35.ConcurrentHashMap$Node.val write=StdCachedValue#25 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:468: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:469: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:470: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:471: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:472: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:473: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:474: Read^req Volatile Node[]#23[2] compareAndSet(null, Node#35) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:475: Read^rsp Volatile Node[]#23[2] read=null compareAndSet(null, Node#35) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:135
+    hb: T-1:0
+  T0:476: Write Volatile Node[]#23[2] write=Node#35 compareAndSet(null, Node#35) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:477: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:478: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:479: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:480: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:481: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:482: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:483: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:484: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:375
+    hb: T-1:0
+  T0:485: Read^req Volatile ConcurrentHashMap#9.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:486: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:375
+    hb: T-1:0
+  T0:487: Write Volatile ConcurrentHashMap#9.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:488: Read^req Volatile ConcurrentHashMap#9.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:489: Read^rsp Volatile ConcurrentHashMap#9.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:137
+    hb: T-1:0
+  T0:490: Actor End put(2, 2)
+    hb: T-1:0
+  T0:491: ThreadFinish [0]
+    hb: T-1:0
+  T0:492: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:493: ThreadJoin^rsp []
+    senders: T1:153
+    hb: T-1:0, T1:153
+  T0:494: Actor Start size()
+    hb: T-1:0, T1:153
+  T0:495: Read^req Volatile FindingLruOvershootTest#1.cache final at FindingLruOvershootTest.size(LruCacheMapTests.kt:108)
+    hb: T-1:0, T1:153
+  T0:496: Read^rsp Volatile FindingLruOvershootTest#1.cache final read=LRUCacheMap#2 at FindingLruOvershootTest.size(LruCacheMapTests.kt:108)
+    rf: T0:2
+    hb: T-1:0, T1:153
+  T0:497: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.size(AbstractCacheMap.java:79)
+    hb: T-1:0, T1:153
+  T0:498: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.size(AbstractCacheMap.java:79)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:499: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0, T1:153
+  T0:500: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:501: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0, T1:153
+  T0:502: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=2 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T1:149
+    hb: T-1:0, T1:153
+  T0:503: Actor End size()
+    hb: T-1:0, T1:153
+  T0:504: Actor Start put(4, 4)
+    hb: T-1:0, T1:153
+  T0:505: Read^req Volatile FindingLruOvershootTest#1.cache final at FindingLruOvershootTest.put(LruCacheMapTests.kt:107)
+    hb: T-1:0, T1:153
+  T0:506: Read^rsp Volatile FindingLruOvershootTest#1.cache final read=LRUCacheMap#2 at FindingLruOvershootTest.put(LruCacheMapTests.kt:107)
+    rf: T0:2
+    hb: T-1:0, T1:153
+  T0:507: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0, T1:153
+  T0:508: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final read=0 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:509: Read^req Volatile TimeUnit.MILLISECONDS final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0, T1:153
+  T0:510: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#3 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:511: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0, T1:153
+  T0:512: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final read=0 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:513: Read^req Volatile TimeUnit.MILLISECONDS final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0, T1:153
+  T0:514: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#3 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:515: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0, T1:153
+  T0:516: Read^rsp Volatile TimeUnit#3.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:517: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0, T1:153
+  T0:518: Read^rsp Volatile TimeUnit#3.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:519: Alloc StdCachedValue#36
+    hb: T-1:0, T1:153
+  T0:520: Alloc WrappedLock#37
+    hb: T-1:0, T1:153
+  T0:521: Alloc ReentrantLock#38
+    hb: T-1:0, T1:153
+  T0:522: Alloc NonfairSync#39
+    hb: T-1:0, T1:153
+  T0:523: Write Volatile ReentrantLock#38.sync final write=NonfairSync#39 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0, T1:153
+  T0:524: Write Volatile WrappedLock#37.lock final write=ReentrantLock#38 at org/redisson/misc/WrappedLock.<init>(WrappedLock.java:29)
+    hb: T-1:0, T1:153
+  T0:525: Write Volatile StdCachedValue#36.lock final write=WrappedLock#37 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:35)
+    hb: T-1:0, T1:153
+  T0:526: Write Volatile StdCachedValue#36.value final write=Integer#40(4) at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:38)
+    hb: T-1:0, T1:153
+  T0:527: Write Volatile StdCachedValue#36.ttl final write=0 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:39)
+    hb: T-1:0, T1:153
+  T0:528: Write Volatile StdCachedValue#36.key final write=Integer#40(4) at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:40)
+    hb: T-1:0, T1:153
+  T0:529: Write Volatile StdCachedValue#36.maxIdleTime final write=0 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:41)
+    hb: T-1:0, T1:153
+  T0:530: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.size final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:255)
+    hb: T-1:0, T1:153
+  T0:531: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.size final read=1 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:255)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:532: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    hb: T-1:0, T1:153
+  T0:533: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:534: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0, T1:153
+  T0:535: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:536: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0, T1:153
+  T0:537: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=2 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T1:149
+    hb: T-1:0, T1:153
+  T0:538: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.size final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    hb: T-1:0, T1:153
+  T0:539: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.size final read=1 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:540: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:259)
+    hb: T-1:0, T1:153
+  T0:541: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:259)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:542: Read^req Volatile ConcurrentHashMap#9.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T1:153
+  T0:543: Read^rsp Volatile ConcurrentHashMap#9.table read=Node[]#23 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:136
+    hb: T-1:0, T1:153
+  T0:544: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:545: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:546: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:547: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:548: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:549: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:550: Read^req Volatile Node[]#23[4] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:551: Read^rsp Volatile Node[]#23[4] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:135
+    hb: T-1:0, T1:153
+  T0:552: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final at org/redisson/cache/AbstractCacheMap.removeExpiredEntries(AbstractCacheMap.java:217)
+    hb: T-1:0, T1:153
+  T0:553: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final read=0 at org/redisson/cache/AbstractCacheMap.removeExpiredEntries(AbstractCacheMap.java:217)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:554: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final at org/redisson/cache/AbstractCacheMap.removeExpiredEntries(AbstractCacheMap.java:217)
+    hb: T-1:0, T1:153
+  T0:555: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final read=0 at org/redisson/cache/AbstractCacheMap.removeExpiredEntries(AbstractCacheMap.java:217)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:556: Read^req Volatile LRUCacheMap#2.queue final at org/redisson/cache/LRUCacheMap.onMapFull(LRUCacheMap.java:54)
+    hb: T-1:0, T1:153
+  T0:557: Read^rsp Volatile LRUCacheMap#2.queue final read=FastRemovalQueue#10 at org/redisson/cache/LRUCacheMap.onMapFull(LRUCacheMap.java:54)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:558: Read^req Volatile FastRemovalQueue#10.state at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:154)
+    hb: T-1:0, T1:153
+  T0:559: Read^rsp Volatile FastRemovalQueue#10.state read=State#11 at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:154)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:560: Read^req Volatile State#11.FastRemovalQueue$State.live final at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    hb: T-1:0, T1:153
+  T0:561: Read^rsp Volatile State#11.FastRemovalQueue$State.live final read=AtomicInteger#22 at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:562: Read^req Volatile AtomicInteger#22.value at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:156)
+    hb: T-1:0, T1:153
+  T0:563: Read^rsp Volatile AtomicInteger#22.value read=2 at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:156)
+    rf: T1:113
+    hb: T-1:0, T1:153
+  T0:564: Read^req Volatile State#11.FastRemovalQueue$State.queue final at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    hb: T-1:0, T1:153
+  T0:565: Read^rsp Volatile State#11.FastRemovalQueue$State.queue final read=ConcurrentLinkedQueue#17 at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:566: Read^req Volatile ConcurrentLinkedQueue#17.head at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    hb: T-1:0, T1:153
+  T0:567: Read^rsp Volatile ConcurrentLinkedQueue#17.head read=Node#18 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:385)
+    rf: T0:256
+    hb: T-1:0, T1:153
+  T0:568: Read^req Volatile Node#18.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0, T1:153
+  T0:569: Read^rsp Volatile Node#18.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T0:249
+    hb: T-1:0, T1:153
+  T0:570: Read^req Volatile Node#18.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)
+    hb: T-1:0, T1:153
+  T0:571: Read^rsp Volatile Node#18.ConcurrentLinkedQueue$Node.next read=Node#33 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:394)
+    rf: T0:441
+    hb: T-1:0, T1:153
+  T0:572: Read^req Volatile Node#33.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    hb: T-1:0, T1:153
+  T0:573: Read^rsp Volatile Node#33.ConcurrentLinkedQueue$Node.item read=Node#31 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:387)
+    rf: T0:426
+    hb: T-1:0, T1:153
+  T0:574: Read^req Volatile ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0, T1:153
+  T0:575: Read^rsp Volatile ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#19 at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:576: Read^req Volatile Node#33.ConcurrentLinkedQueue$Node.item compareAndSet(Node#31, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0, T1:153
+  T0:577: Read^rsp Volatile Node#33.ConcurrentLinkedQueue$Node.item read=Node#31 compareAndSet(Node#31, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T0:426
+    hb: T-1:0, T1:153
+  T0:578: Write Volatile Node#33.ConcurrentLinkedQueue$Node.item write=null compareAndSet(Node#31, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0, T1:153
+  T0:579: Read^req Volatile Node#33.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)
+    hb: T-1:0, T1:153
+  T0:580: Read^rsp Volatile Node#33.ConcurrentLinkedQueue$Node.next read=Node#41 at java/util/concurrent/ConcurrentLinkedQueue.poll(ConcurrentLinkedQueue.java:391)
+    rf: T1:108
+    hb: T-1:0, T1:153
+  T0:581: Read^req Volatile ConcurrentLinkedQueue.HEAD final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T1:153
+  T0:582: Read^rsp Volatile ConcurrentLinkedQueue.HEAD final read=FieldInstanceReadWrite#30 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:583: Read^req Volatile ConcurrentLinkedQueue#17.head compareAndSet(Node#18, Node#41) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T1:153
+  T0:584: Read^rsp Volatile ConcurrentLinkedQueue#17.head read=Node#18 compareAndSet(Node#18, Node#41) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T0:256
+    hb: T-1:0, T1:153
+  T0:585: Write Volatile ConcurrentLinkedQueue#17.head write=Node#41 compareAndSet(Node#18, Node#41) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T1:153
+  T0:586: Read^req Volatile ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0, T1:153
+  T0:587: Read^rsp Volatile ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#21 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:588: Write Volatile Node#18.ConcurrentLinkedQueue$Node.next write=Node#18 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0, T1:153
+  T0:589: Read^req Volatile Node#31.value at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:159)
+    hb: T-1:0, T1:153
+  T0:590: Read^rsp Volatile Node#31.value read=StdCachedValue#25 at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:159)
+    rf: T0:382
+    hb: T-1:0, T1:153
+  T0:591: Read^req Volatile Node#31.FastRemovalQueue$Node.referenced at org/redisson/misc/FastRemovalQueue$Node.access$700(FastRemovalQueue.java:228)
+    hb: T-1:0, T1:153
+  T0:592: Read^rsp Volatile Node#31.FastRemovalQueue$Node.referenced read=false at org/redisson/misc/FastRemovalQueue$Node.access$700(FastRemovalQueue.java:228)
+    rf: T0:382
+    hb: T-1:0, T1:153
+  T0:593: Read^req Volatile Node#31.value getAndSet(null) at org/redisson/misc/FastRemovalQueue$Node.claim(FastRemovalQueue.java:239)
+    hb: T-1:0, T1:153
+  T0:594: Read^rsp Volatile Node#31.value read=StdCachedValue#25 getAndSet(null) at org/redisson/misc/FastRemovalQueue$Node.claim(FastRemovalQueue.java:239)
+    rf: T0:382
+    hb: T-1:0, T1:153
+  T0:595: Write Volatile Node#31.value write=null getAndSet(null) at org/redisson/misc/FastRemovalQueue$Node.claim(FastRemovalQueue.java:239)
+    hb: T-1:0, T1:153
+  T0:596: Read^req Volatile State#11.FastRemovalQueue$State.live final at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    hb: T-1:0, T1:153
+  T0:597: Read^rsp Volatile State#11.FastRemovalQueue$State.live final read=AtomicInteger#22 at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:598: Read^req Volatile AtomicInteger#22.value fetchAndAdd(-1, Post) at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:170)
+    hb: T-1:0, T1:153
+  T0:599: Read^rsp Volatile AtomicInteger#22.value read=2 fetchAndAdd(-1, Post) at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:170)
+    rf: T1:113
+    hb: T-1:0, T1:153
+  T0:600: Write Volatile AtomicInteger#22.value write=1 fetchAndAdd(-1, Post) at org/redisson/misc/FastRemovalQueue.poll(FastRemovalQueue.java:170)
+    hb: T-1:0, T1:153
+  T0:601: Read^req Volatile State#11.FastRemovalQueue$State.index final at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    hb: T-1:0, T1:153
+  T0:602: Read^rsp Volatile State#11.FastRemovalQueue$State.index final read=ConcurrentHashMap#13 at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:603: Read^req Volatile ConcurrentHashMap#13.table at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    hb: T-1:0, T1:153
+  T0:604: Read^rsp Volatile ConcurrentHashMap#13.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    rf: T0:62
+    hb: T-1:0, T1:153
+  T0:605: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:606: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:607: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:608: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:609: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:610: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:611: Read^req Volatile Node[]#15[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:612: Read^rsp Volatile Node[]#15[0] read=Node#32 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:407
+    hb: T-1:0, T1:153
+  T0:613: Read^req Volatile Node#32.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    hb: T-1:0, T1:153
+  T0:614: Read^rsp Volatile Node#32.ConcurrentHashMap$Node.hash final read=0 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    rf: T0:396
+    hb: T-1:0, T1:153
+  T0:615: Lock^req Node#32
+    hb: T-1:0, T1:153
+  T0:616: Lock^rsp Node#32
+    senders: T1:80
+    hb: T-1:0, T1:153
+  T0:617: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:618: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:619: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:620: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:621: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:622: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:623: Read^req Volatile Node[]#15[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:624: Read^rsp Volatile Node[]#15[0] read=Node#32 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:407
+    hb: T-1:0, T1:153
+  T0:625: Read^req Volatile Node#32.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0, T1:153
+  T0:626: Read^rsp Volatile Node#32.ConcurrentHashMap$Node.hash final read=0 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:396
+    hb: T-1:0, T1:153
+  T0:627: Read^req Volatile Node#32.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0, T1:153
+  T0:628: Read^rsp Volatile Node#32.ConcurrentHashMap$Node.key final read=StdCachedValue#25 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:397
+    hb: T-1:0, T1:153
+  T0:629: Read^req Volatile Node#32.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    hb: T-1:0, T1:153
+  T0:630: Read^rsp Volatile Node#32.ConcurrentHashMap$Node.val read=Node#31 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    rf: T0:398
+    hb: T-1:0, T1:153
+  T0:631: Read^req Volatile Node#32.ConcurrentHashMap$Node.next at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    hb: T-1:0, T1:153
+  T0:632: Read^rsp Volatile Node#32.ConcurrentHashMap$Node.next read=Node#42 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    rf: T1:79
+    hb: T-1:0, T1:153
+  T0:633: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T1:153
+  T0:634: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:635: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T1:153
+  T0:636: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:637: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T1:153
+  T0:638: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:639: Write Volatile Node[]#15[0] write=Node#42 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T1:153
+  T0:640: Unlock Node#32
+    hb: T-1:0, T1:153
+  T0:641: Read^req Volatile ConcurrentHashMap#13.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:642: Read^rsp Volatile ConcurrentHashMap#13.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:643: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:644: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:645: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:646: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:647: Read^req Volatile ConcurrentHashMap#13.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:648: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=2 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T1:91
+    hb: T-1:0, T1:153
+  T0:649: Read^req Volatile ConcurrentHashMap#13.baseCount compareAndSet(2, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T1:153
+  T0:650: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=2 compareAndSet(2, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T1:91
+    hb: T-1:0, T1:153
+  T0:651: Write Volatile ConcurrentHashMap#13.baseCount write=1 compareAndSet(2, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T1:153
+  T0:652: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/LRUCacheMap.onMapFull(LRUCacheMap.java:56)
+    hb: T-1:0, T1:153
+  T0:653: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/LRUCacheMap.onMapFull(LRUCacheMap.java:56)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:654: Read^req Volatile StdCachedValue#25.key final at org/redisson/cache/StdCachedValue.getKey(StdCachedValue.java:81)
+    hb: T-1:0, T1:153
+  T0:655: Read^rsp Volatile StdCachedValue#25.key final read=Integer#29(2) at org/redisson/cache/StdCachedValue.getKey(StdCachedValue.java:81)
+    rf: T0:199
+    hb: T-1:0, T1:153
+  T0:656: Read^req Volatile ConcurrentHashMap#9.table at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    hb: T-1:0, T1:153
+  T0:657: Read^rsp Volatile ConcurrentHashMap#9.table read=Node[]#23 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1112)
+    rf: T0:136
+    hb: T-1:0, T1:153
+  T0:658: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:659: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:660: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:661: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:662: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:663: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:664: Read^req Volatile Node[]#23[2] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:665: Read^rsp Volatile Node[]#23[2] read=Node#35 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:476
+    hb: T-1:0, T1:153
+  T0:666: Read^req Volatile Node#35.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    hb: T-1:0, T1:153
+  T0:667: Read^rsp Volatile Node#35.ConcurrentHashMap$Node.hash final read=2 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1117)
+    rf: T0:465
+    hb: T-1:0, T1:153
+  T0:668: Lock^req Node#35
+    hb: T-1:0, T1:153
+  T0:669: Lock^rsp Node#35
+    senders: T0:464
+    hb: T-1:0, T1:153
+  T0:670: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:671: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:672: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:673: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:674: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:675: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:676: Read^req Volatile Node[]#23[2] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:677: Read^rsp Volatile Node[]#23[2] read=Node#35 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:476
+    hb: T-1:0, T1:153
+  T0:678: Read^req Volatile Node#35.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0, T1:153
+  T0:679: Read^rsp Volatile Node#35.ConcurrentHashMap$Node.hash final read=2 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:465
+    hb: T-1:0, T1:153
+  T0:680: Read^req Volatile Node#35.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    hb: T-1:0, T1:153
+  T0:681: Read^rsp Volatile Node#35.ConcurrentHashMap$Node.key final read=Integer#29(2) at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1128)
+    rf: T0:466
+    hb: T-1:0, T1:153
+  T0:682: Read^req Volatile Node#35.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    hb: T-1:0, T1:153
+  T0:683: Read^rsp Volatile Node#35.ConcurrentHashMap$Node.val read=StdCachedValue#25 at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1131)
+    rf: T0:467
+    hb: T-1:0, T1:153
+  T0:684: Read^req Volatile Node#35.ConcurrentHashMap$Node.next at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    hb: T-1:0, T1:153
+  T0:685: Read^rsp Volatile Node#35.ConcurrentHashMap$Node.next read=null at java/util/concurrent/ConcurrentHashMap.replaceNode(ConcurrentHashMap.java:1140)
+    rf: T0:464
+    hb: T-1:0, T1:153
+  T0:686: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T1:153
+  T0:687: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:688: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T1:153
+  T0:689: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:690: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T1:153
+  T0:691: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:692: Write Volatile Node[]#23[2] write=null at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0, T1:153
+  T0:693: Unlock Node#35
+    hb: T-1:0, T1:153
+  T0:694: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:695: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:696: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:697: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:698: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:699: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:700: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:701: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=2 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T1:149
+    hb: T-1:0, T1:153
+  T0:702: Read^req Volatile ConcurrentHashMap#9.baseCount compareAndSet(2, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T1:153
+  T0:703: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=2 compareAndSet(2, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T1:149
+    hb: T-1:0, T1:153
+  T0:704: Write Volatile ConcurrentHashMap#9.baseCount write=1 compareAndSet(2, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T1:153
+  T0:705: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.removalListener at org/redisson/cache/AbstractCacheMap.onValueRemove(AbstractCacheMap.java:64)
+    hb: T-1:0, T1:153
+  T0:706: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.removalListener read=null at org/redisson/cache/AbstractCacheMap.onValueRemove(AbstractCacheMap.java:64)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:707: Read^req Volatile LRUCacheMap#2.queue final at org/redisson/cache/LRUCacheMap.onValueCreate(LRUCacheMap.java:38)
+    hb: T-1:0, T1:153
+  T0:708: Read^rsp Volatile LRUCacheMap#2.queue final read=FastRemovalQueue#10 at org/redisson/cache/LRUCacheMap.onValueCreate(LRUCacheMap.java:38)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:709: Read^req Volatile FastRemovalQueue#10.state at org/redisson/misc/FastRemovalQueue.add(FastRemovalQueue.java:51)
+    hb: T-1:0, T1:153
+  T0:710: Read^rsp Volatile FastRemovalQueue#10.state read=State#11 at org/redisson/misc/FastRemovalQueue.add(FastRemovalQueue.java:51)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:711: Alloc Node#43
+    hb: T-1:0, T1:153
+  T0:712: Read^req Volatile State#11.FastRemovalQueue$State.index final at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    hb: T-1:0, T1:153
+  T0:713: Read^rsp Volatile State#11.FastRemovalQueue$State.index final read=ConcurrentHashMap#13 at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:714: Read^req Volatile ConcurrentHashMap#13.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0, T1:153
+  T0:715: Read^rsp Volatile ConcurrentHashMap#13.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:62
+    hb: T-1:0, T1:153
+  T0:716: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:717: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:718: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:719: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:720: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:721: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:722: Read^req Volatile Node[]#15[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:723: Read^rsp Volatile Node[]#15[0] read=Node#42 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:639
+    hb: T-1:0, T1:153
+  T0:724: Read^req Volatile Node#42.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1022)
+    hb: T-1:0, T1:153
+  T0:725: Read^rsp Volatile Node#42.ConcurrentHashMap$Node.hash final read=0 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1022)
+    rf: T1:76
+    hb: T-1:0, T1:153
+  T0:726: Read^req Volatile Node#42.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1024)
+    hb: T-1:0, T1:153
+  T0:727: Read^rsp Volatile Node#42.ConcurrentHashMap$Node.key final read=StdCachedValue#44 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1024)
+    rf: T1:77
+    hb: T-1:0, T1:153
+  T0:728: Lock^req Node#42
+    hb: T-1:0, T1:153
+  T0:729: Lock^rsp Node#42
+    senders: T1:75
+    hb: T-1:0, T1:153
+  T0:730: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:731: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:732: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:733: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:734: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:735: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:736: Read^req Volatile Node[]#15[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:737: Read^rsp Volatile Node[]#15[0] read=Node#42 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:639
+    hb: T-1:0, T1:153
+  T0:738: Read^req Volatile Node#42.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)
+    hb: T-1:0, T1:153
+  T0:739: Read^rsp Volatile Node#42.ConcurrentHashMap$Node.hash final read=0 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)
+    rf: T1:76
+    hb: T-1:0, T1:153
+  T0:740: Read^req Volatile Node#42.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)
+    hb: T-1:0, T1:153
+  T0:741: Read^rsp Volatile Node#42.ConcurrentHashMap$Node.key final read=StdCachedValue#44 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)
+    rf: T1:77
+    hb: T-1:0, T1:153
+  T0:742: Read^req Volatile Node#42.ConcurrentHashMap$Node.next at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1046)
+    hb: T-1:0, T1:153
+  T0:743: Read^rsp Volatile Node#42.ConcurrentHashMap$Node.next read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1046)
+    rf: T1:75
+    hb: T-1:0, T1:153
+  T0:744: Alloc Node#45
+    hb: T-1:0, T1:153
+  T0:745: Write Volatile Node#45.ConcurrentHashMap$Node.hash final write=0 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0, T1:153
+  T0:746: Write Volatile Node#45.ConcurrentHashMap$Node.key final write=StdCachedValue#36 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0, T1:153
+  T0:747: Write Volatile Node#45.ConcurrentHashMap$Node.val write=Node#43 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0, T1:153
+  T0:748: Write Volatile Node#42.ConcurrentHashMap$Node.next write=Node#45 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1047)
+    hb: T-1:0, T1:153
+  T0:749: Unlock Node#42
+    hb: T-1:0, T1:153
+  T0:750: Read^req Volatile ConcurrentHashMap#13.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:751: Read^rsp Volatile ConcurrentHashMap#13.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:752: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:753: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:754: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:755: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:756: Read^req Volatile ConcurrentHashMap#13.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:757: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:651
+    hb: T-1:0, T1:153
+  T0:758: Read^req Volatile ConcurrentHashMap#13.baseCount compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T1:153
+  T0:759: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=1 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:651
+    hb: T-1:0, T1:153
+  T0:760: Write Volatile ConcurrentHashMap#13.baseCount write=2 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T1:153
+  T0:761: Read^req Volatile ConcurrentHashMap#13.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0, T1:153
+  T0:762: Read^rsp Volatile ConcurrentHashMap#13.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:63
+    hb: T-1:0, T1:153
+  T0:763: Read^req Volatile State#11.FastRemovalQueue$State.queue final at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    hb: T-1:0, T1:153
+  T0:764: Read^rsp Volatile State#11.FastRemovalQueue$State.queue final read=ConcurrentLinkedQueue#17 at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:765: Alloc Node#46
+    hb: T-1:0, T1:153
+  T0:766: Read^req Volatile ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0, T1:153
+  T0:767: Read^rsp Volatile ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#19 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:768: Write Volatile Node#46.ConcurrentLinkedQueue$Node.item write=Node#43 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0, T1:153
+  T0:769: Read^req Volatile ConcurrentLinkedQueue#17.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    hb: T-1:0, T1:153
+  T0:770: Read^rsp Volatile ConcurrentLinkedQueue#17.tail read=Node#33 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    rf: T0:446
+    hb: T-1:0, T1:153
+  T0:771: Read^req Volatile Node#33.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0, T1:153
+  T0:772: Read^rsp Volatile Node#33.ConcurrentLinkedQueue$Node.next read=Node#41 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T1:108
+    hb: T-1:0, T1:153
+  T0:773: Read^req Volatile Node#41.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0, T1:153
+  T0:774: Read^rsp Volatile Node#41.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T1:96
+    hb: T-1:0, T1:153
+  T0:775: Read^req Volatile ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T1:153
+  T0:776: Read^rsp Volatile ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#21 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:777: Read^req Volatile Node#41.ConcurrentLinkedQueue$Node.next compareAndSet(null, Node#46) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T1:153
+  T0:778: Read^rsp Volatile Node#41.ConcurrentLinkedQueue$Node.next read=null compareAndSet(null, Node#46) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T1:96
+    hb: T-1:0, T1:153
+  T0:779: Write Volatile Node#41.ConcurrentLinkedQueue$Node.next write=Node#46 compareAndSet(null, Node#46) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T1:153
+  T0:780: Read^req Volatile ConcurrentLinkedQueue.TAIL final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0, T1:153
+  T0:781: Read^rsp Volatile ConcurrentLinkedQueue.TAIL final read=FieldInstanceReadWrite#34 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:782: Read^req Volatile ConcurrentLinkedQueue#17.tail compareAndSet(Node#33, Node#46) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0, T1:153
+  T0:783: Read^rsp Volatile ConcurrentLinkedQueue#17.tail read=Node#33 compareAndSet(Node#33, Node#46) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    rf: T0:446
+    hb: T-1:0, T1:153
+  T0:784: Write Volatile ConcurrentLinkedQueue#17.tail write=Node#46 compareAndSet(Node#33, Node#46) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0, T1:153
+  T0:785: Read^req Volatile State#11.FastRemovalQueue$State.live final at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    hb: T-1:0, T1:153
+  T0:786: Read^rsp Volatile State#11.FastRemovalQueue$State.live final read=AtomicInteger#22 at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:787: Read^req Volatile AtomicInteger#22.value fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    hb: T-1:0, T1:153
+  T0:788: Read^rsp Volatile AtomicInteger#22.value read=1 fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    rf: T0:600
+    hb: T-1:0, T1:153
+  T0:789: Write Volatile AtomicInteger#22.value write=2 fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    hb: T-1:0, T1:153
+  T0:790: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:199)
+    hb: T-1:0, T1:153
+  T0:791: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:199)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:792: Read^req Volatile ConcurrentHashMap#9.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0, T1:153
+  T0:793: Read^rsp Volatile ConcurrentHashMap#9.table read=Node[]#23 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:136
+    hb: T-1:0, T1:153
+  T0:794: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:795: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:796: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:797: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:798: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:799: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:800: Read^req Volatile Node[]#23[4] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:153
+  T0:801: Read^rsp Volatile Node[]#23[4] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:135
+    hb: T-1:0, T1:153
+  T0:802: Alloc Node#47
+    hb: T-1:0, T1:153
+  T0:803: Write Volatile Node#47.ConcurrentHashMap$Node.hash final write=4 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0, T1:153
+  T0:804: Write Volatile Node#47.ConcurrentHashMap$Node.key final write=Integer#40(4) at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0, T1:153
+  T0:805: Write Volatile Node#47.ConcurrentHashMap$Node.val write=StdCachedValue#36 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0, T1:153
+  T0:806: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T1:153
+  T0:807: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:808: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T1:153
+  T0:809: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:810: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T1:153
+  T0:811: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:812: Read^req Volatile Node[]#23[4] compareAndSet(null, Node#47) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T1:153
+  T0:813: Read^rsp Volatile Node[]#23[4] read=null compareAndSet(null, Node#47) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:135
+    hb: T-1:0, T1:153
+  T0:814: Write Volatile Node[]#23[4] write=Node#47 compareAndSet(null, Node#47) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T1:153
+  T0:815: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:816: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:817: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:818: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:819: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:820: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:821: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T1:153
+  T0:822: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:704
+    hb: T-1:0, T1:153
+  T0:823: Read^req Volatile ConcurrentHashMap#9.baseCount compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T1:153
+  T0:824: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=1 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:704
+    hb: T-1:0, T1:153
+  T0:825: Write Volatile ConcurrentHashMap#9.baseCount write=2 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T1:153
+  T0:826: Read^req Volatile ConcurrentHashMap#9.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0, T1:153
+  T0:827: Read^rsp Volatile ConcurrentHashMap#9.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:137
+    hb: T-1:0, T1:153
+  T0:828: Actor End put(4, 4)
+    hb: T-1:0, T1:153
+  T0:829: Actor Start size()
+    hb: T-1:0, T1:153
+  T0:830: Read^req Volatile FindingLruOvershootTest#1.cache final at FindingLruOvershootTest.size(LruCacheMapTests.kt:108)
+    hb: T-1:0, T1:153
+  T0:831: Read^rsp Volatile FindingLruOvershootTest#1.cache final read=LRUCacheMap#2 at FindingLruOvershootTest.size(LruCacheMapTests.kt:108)
+    rf: T0:2
+    hb: T-1:0, T1:153
+  T0:832: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.size(AbstractCacheMap.java:79)
+    hb: T-1:0, T1:153
+  T0:833: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.size(AbstractCacheMap.java:79)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:834: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0, T1:153
+  T0:835: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T-1:0
+    hb: T-1:0, T1:153
+  T0:836: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0, T1:153
+  T0:837: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=2 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T0:825
+    hb: T-1:0, T1:153
+  T0:838: Actor End size()
+    hb: T-1:0, T1:153
+  T0:839: ThreadFinish [0]
+    hb: T-1:0, T1:153
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:174
+    hb: T-1:0, T0:174
+  T1:2: Actor Start put(3, 3)
+    hb: T-1:0, T0:174
+  T1:3: Read^req Volatile FindingLruOvershootTest#1.cache final at FindingLruOvershootTest.put(LruCacheMapTests.kt:107)
+    hb: T-1:0, T0:174
+  T1:4: Read^rsp Volatile FindingLruOvershootTest#1.cache final read=LRUCacheMap#2 at FindingLruOvershootTest.put(LruCacheMapTests.kt:107)
+    rf: T0:2
+    hb: T-1:0, T0:174
+  T1:5: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0, T0:174
+  T1:6: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis final read=0 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0, T0:174
+  T1:7: Read^req Volatile TimeUnit.MILLISECONDS final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0, T0:174
+  T1:8: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#3 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0, T0:174
+  T1:9: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0, T0:174
+  T1:10: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis final read=0 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0, T0:174
+  T1:11: Read^req Volatile TimeUnit.MILLISECONDS final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    hb: T-1:0, T0:174
+  T1:12: Read^rsp Volatile TimeUnit.MILLISECONDS final read=TimeUnit#3 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:188)
+    rf: T-1:0
+    hb: T-1:0, T0:174
+  T1:13: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0, T0:174
+  T1:14: Read^rsp Volatile TimeUnit#3.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0, T0:174
+  T1:15: Read^req Volatile TimeUnit#3.scale final at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    hb: T-1:0, T0:174
+  T1:16: Read^rsp Volatile TimeUnit#3.scale final read=1000000 at java/util/concurrent/TimeUnit.toMillis(TimeUnit.java:293)
+    rf: T-1:0
+    hb: T-1:0, T0:174
+  T1:17: Alloc StdCachedValue#44
+    hb: T-1:0, T0:174
+  T1:18: Alloc WrappedLock#48
+    hb: T-1:0, T0:174
+  T1:19: Alloc ReentrantLock#49
+    hb: T-1:0, T0:174
+  T1:20: Alloc NonfairSync#50
+    hb: T-1:0, T0:174
+  T1:21: Write Volatile ReentrantLock#49.sync final write=NonfairSync#50 at java/util/concurrent/locks/ReentrantLock.<init>(ReentrantLock.java:294)
+    hb: T-1:0, T0:174
+  T1:22: Write Volatile WrappedLock#48.lock final write=ReentrantLock#49 at org/redisson/misc/WrappedLock.<init>(WrappedLock.java:29)
+    hb: T-1:0, T0:174
+  T1:23: Write Volatile StdCachedValue#44.lock final write=WrappedLock#48 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:35)
+    hb: T-1:0, T0:174
+  T1:24: Write Volatile StdCachedValue#44.value final write=Integer#51(3) at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:38)
+    hb: T-1:0, T0:174
+  T1:25: Write Volatile StdCachedValue#44.ttl final write=0 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:39)
+    hb: T-1:0, T0:174
+  T1:26: Write Volatile StdCachedValue#44.key final write=Integer#51(3) at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:40)
+    hb: T-1:0, T0:174
+  T1:27: Write Volatile StdCachedValue#44.maxIdleTime final write=0 at org/redisson/cache/StdCachedValue.<init>(StdCachedValue.java:41)
+    hb: T-1:0, T0:174
+  T1:28: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.size final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:255)
+    hb: T-1:0, T0:174
+  T1:29: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.size final read=1 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:255)
+    rf: T-1:0
+    hb: T-1:0, T0:174
+  T1:30: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    hb: T-1:0, T0:174
+  T1:31: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    rf: T-1:0
+    hb: T-1:0, T0:174
+  T1:32: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0, T0:174
+  T1:33: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T-1:0
+    hb: T-1:0, T0:174
+  T1:34: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0, T0:174
+  T1:35: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T0:375
+    hb: T-1:0, T0:375
+  T1:36: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.size final at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    hb: T-1:0, T0:375
+  T1:37: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.size final read=1 at org/redisson/cache/AbstractCacheMap.isFull(AbstractCacheMap.java:258)
+    rf: T-1:0
+    hb: T-1:0, T0:375
+  T1:38: Read^req Volatile LRUCacheMap#2.queue final at org/redisson/cache/LRUCacheMap.onValueCreate(LRUCacheMap.java:38)
+    hb: T-1:0, T0:375
+  T1:39: Read^rsp Volatile LRUCacheMap#2.queue final read=FastRemovalQueue#10 at org/redisson/cache/LRUCacheMap.onValueCreate(LRUCacheMap.java:38)
+    rf: T-1:0
+    hb: T-1:0, T0:375
+  T1:40: Read^req Volatile FastRemovalQueue#10.state at org/redisson/misc/FastRemovalQueue.add(FastRemovalQueue.java:51)
+    hb: T-1:0, T0:375
+  T1:41: Read^rsp Volatile FastRemovalQueue#10.state read=State#11 at org/redisson/misc/FastRemovalQueue.add(FastRemovalQueue.java:51)
+    rf: T-1:0
+    hb: T-1:0, T0:375
+  T1:42: Alloc Node#52
+    hb: T-1:0, T0:375
+  T1:43: Read^req Volatile State#11.FastRemovalQueue$State.index final at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    hb: T-1:0, T0:375
+  T1:44: Read^rsp Volatile State#11.FastRemovalQueue$State.index final read=ConcurrentHashMap#13 at org/redisson/misc/FastRemovalQueue$State.access$100(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0, T0:375
+  T1:45: Read^req Volatile ConcurrentHashMap#13.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0, T0:375
+  T1:46: Read^rsp Volatile ConcurrentHashMap#13.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:62
+    hb: T-1:0, T0:375
+  T1:47: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:375
+  T1:48: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:375
+  T1:49: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:375
+  T1:50: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:375
+  T1:51: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:375
+  T1:52: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:375
+  T1:53: Read^req Volatile Node[]#15[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:375
+  T1:54: Read^rsp Volatile Node[]#15[0] read=Node#32 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:407
+    hb: T-1:0, T0:407
+  T1:55: Read^req Volatile Node#32.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1022)
+    hb: T-1:0, T0:407
+  T1:56: Read^rsp Volatile Node#32.ConcurrentHashMap$Node.hash final read=0 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1022)
+    rf: T0:396
+    hb: T-1:0, T0:407
+  T1:57: Read^req Volatile Node#32.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1024)
+    hb: T-1:0, T0:407
+  T1:58: Read^rsp Volatile Node#32.ConcurrentHashMap$Node.key final read=StdCachedValue#25 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1024)
+    rf: T0:397
+    hb: T-1:0, T0:407
+  T1:59: Lock^req Node#32
+    hb: T-1:0, T0:407
+  T1:60: Lock^rsp Node#32
+    senders: T0:395
+    hb: T-1:0, T0:407
+  T1:61: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:407
+  T1:62: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:407
+  T1:63: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:407
+  T1:64: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:407
+  T1:65: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:407
+  T1:66: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:407
+  T1:67: Read^req Volatile Node[]#15[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:407
+  T1:68: Read^rsp Volatile Node[]#15[0] read=Node#32 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:407
+    hb: T-1:0, T0:407
+  T1:69: Read^req Volatile Node#32.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)
+    hb: T-1:0, T0:407
+  T1:70: Read^rsp Volatile Node#32.ConcurrentHashMap$Node.hash final read=0 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)
+    rf: T0:396
+    hb: T-1:0, T0:407
+  T1:71: Read^req Volatile Node#32.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)
+    hb: T-1:0, T0:407
+  T1:72: Read^rsp Volatile Node#32.ConcurrentHashMap$Node.key final read=StdCachedValue#25 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1037)
+    rf: T0:397
+    hb: T-1:0, T0:407
+  T1:73: Read^req Volatile Node#32.ConcurrentHashMap$Node.next at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1046)
+    hb: T-1:0, T0:407
+  T1:74: Read^rsp Volatile Node#32.ConcurrentHashMap$Node.next read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1046)
+    rf: T0:395
+    hb: T-1:0, T0:407
+  T1:75: Alloc Node#42
+    hb: T-1:0, T0:407
+  T1:76: Write Volatile Node#42.ConcurrentHashMap$Node.hash final write=0 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0, T0:407
+  T1:77: Write Volatile Node#42.ConcurrentHashMap$Node.key final write=StdCachedValue#44 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0, T0:407
+  T1:78: Write Volatile Node#42.ConcurrentHashMap$Node.val write=Node#52 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0, T0:407
+  T1:79: Write Volatile Node#32.ConcurrentHashMap$Node.next write=Node#42 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1047)
+    hb: T-1:0, T0:407
+  T1:80: Unlock Node#32
+    hb: T-1:0, T0:407
+  T1:81: Read^req Volatile ConcurrentHashMap#13.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:407
+  T1:82: Read^rsp Volatile ConcurrentHashMap#13.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:407
+  T1:83: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:407
+  T1:84: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:407
+  T1:85: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:407
+  T1:86: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:407
+  T1:87: Read^req Volatile ConcurrentHashMap#13.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:407
+  T1:88: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:418
+    hb: T-1:0, T0:418
+  T1:89: Read^req Volatile ConcurrentHashMap#13.baseCount compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:418
+  T1:90: Read^rsp Volatile ConcurrentHashMap#13.baseCount read=1 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:418
+    hb: T-1:0, T0:418
+  T1:91: Write Volatile ConcurrentHashMap#13.baseCount write=2 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:418
+  T1:92: Read^req Volatile ConcurrentHashMap#13.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0, T0:418
+  T1:93: Read^rsp Volatile ConcurrentHashMap#13.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:63
+    hb: T-1:0, T0:418
+  T1:94: Read^req Volatile State#11.FastRemovalQueue$State.queue final at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    hb: T-1:0, T0:418
+  T1:95: Read^rsp Volatile State#11.FastRemovalQueue$State.queue final read=ConcurrentLinkedQueue#17 at org/redisson/misc/FastRemovalQueue$State.access$200(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0, T0:418
+  T1:96: Alloc Node#41
+    hb: T-1:0, T0:418
+  T1:97: Read^req Volatile ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0, T0:418
+  T1:98: Read^rsp Volatile ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#19 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0, T0:418
+  T1:99: Write Volatile Node#41.ConcurrentLinkedQueue$Node.item write=Node#52 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0, T0:418
+  T1:100: Read^req Volatile ConcurrentLinkedQueue#17.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    hb: T-1:0, T0:418
+  T1:101: Read^rsp Volatile ConcurrentLinkedQueue#17.tail read=Node#33 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    rf: T0:446
+    hb: T-1:0, T0:446
+  T1:102: Read^req Volatile Node#33.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0, T0:446
+  T1:103: Read^rsp Volatile Node#33.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T0:423
+    hb: T-1:0, T0:446
+  T1:104: Read^req Volatile ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:446
+  T1:105: Read^rsp Volatile ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#21 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0, T0:446
+  T1:106: Read^req Volatile Node#33.ConcurrentLinkedQueue$Node.next compareAndSet(null, Node#41) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:446
+  T1:107: Read^rsp Volatile Node#33.ConcurrentLinkedQueue$Node.next read=null compareAndSet(null, Node#41) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T0:423
+    hb: T-1:0, T0:446
+  T1:108: Write Volatile Node#33.ConcurrentLinkedQueue$Node.next write=Node#41 compareAndSet(null, Node#41) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:446
+  T1:109: Read^req Volatile State#11.FastRemovalQueue$State.live final at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    hb: T-1:0, T0:446
+  T1:110: Read^rsp Volatile State#11.FastRemovalQueue$State.live final read=AtomicInteger#22 at org/redisson/misc/FastRemovalQueue$State.access$300(FastRemovalQueue.java:216)
+    rf: T-1:0
+    hb: T-1:0, T0:446
+  T1:111: Read^req Volatile AtomicInteger#22.value fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    hb: T-1:0, T0:446
+  T1:112: Read^rsp Volatile AtomicInteger#22.value read=1 fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    rf: T0:451
+    hb: T-1:0, T0:451
+  T1:113: Write Volatile AtomicInteger#22.value write=2 fetchAndAdd(1, Post) at org/redisson/misc/FastRemovalQueue.publish(FastRemovalQueue.java:71)
+    hb: T-1:0, T0:451
+  T1:114: Read^req Volatile LRUCacheMap#2.AbstractCacheMap.map final at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:199)
+    hb: T-1:0, T0:451
+  T1:115: Read^rsp Volatile LRUCacheMap#2.AbstractCacheMap.map final read=ConcurrentHashMap#9 at org/redisson/cache/AbstractCacheMap.put(AbstractCacheMap.java:199)
+    rf: T-1:0
+    hb: T-1:0, T0:451
+  T1:116: Read^req Volatile ConcurrentHashMap#9.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0, T0:451
+  T1:117: Read^rsp Volatile ConcurrentHashMap#9.table read=Node[]#23 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:136
+    hb: T-1:0, T0:451
+  T1:118: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:451
+  T1:119: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:451
+  T1:120: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:451
+  T1:121: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:451
+  T1:122: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:451
+  T1:123: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:451
+  T1:124: Read^req Volatile Node[]#23[3] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:451
+  T1:125: Read^rsp Volatile Node[]#23[3] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:135
+    hb: T-1:0, T0:451
+  T1:126: Alloc Node#53
+    hb: T-1:0, T0:451
+  T1:127: Write Volatile Node#53.ConcurrentHashMap$Node.hash final write=3 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0, T0:451
+  T1:128: Write Volatile Node#53.ConcurrentHashMap$Node.key final write=Integer#51(3) at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0, T0:451
+  T1:129: Write Volatile Node#53.ConcurrentHashMap$Node.val write=StdCachedValue#44 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0, T0:451
+  T1:130: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:451
+  T1:131: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:451
+  T1:132: Read^req Volatile ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:451
+  T1:133: Read^rsp Volatile ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:451
+  T1:134: Read^req Volatile ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:451
+  T1:135: Read^rsp Volatile ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:451
+  T1:136: Read^req Volatile Node[]#23[3] compareAndSet(null, Node#53) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:451
+  T1:137: Read^rsp Volatile Node[]#23[3] read=null compareAndSet(null, Node#53) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:135
+    hb: T-1:0, T0:451
+  T1:138: Write Volatile Node[]#23[3] write=Node#53 compareAndSet(null, Node#53) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:451
+  T1:139: Read^req Volatile ConcurrentHashMap#9.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:451
+  T1:140: Read^rsp Volatile ConcurrentHashMap#9.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:451
+  T1:141: Read^req Volatile ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:451
+  T1:142: Read^rsp Volatile ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:451
+  T1:143: Read^req Volatile ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:451
+  T1:144: Read^rsp Volatile ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:451
+  T1:145: Read^req Volatile ConcurrentHashMap#9.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:451
+  T1:146: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:487
+    hb: T-1:0, T0:487
+  T1:147: Read^req Volatile ConcurrentHashMap#9.baseCount compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:487
+  T1:148: Read^rsp Volatile ConcurrentHashMap#9.baseCount read=1 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:487
+    hb: T-1:0, T0:487
+  T1:149: Write Volatile ConcurrentHashMap#9.baseCount write=2 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:487
+  T1:150: Read^req Volatile ConcurrentHashMap#9.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0, T0:487
+  T1:151: Read^rsp Volatile ConcurrentHashMap#9.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:137
+    hb: T-1:0, T0:487
+  T1:152: Actor End put(3, 3)
+    hb: T-1:0, T0:487
+  T1:153: ThreadFinish [1]
+    hb: T-1:0, T0:487
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#22.value: T-1:0 -> T0:117 -> T0:271 -> T0:451 -> T1:113 -> T0:600 -> T0:789
+  ConcurrentHashMap#13.baseCount: T-1:0 -> T0:95 -> T0:322 -> T0:418 -> T1:91 -> T0:651 -> T0:760
+  ConcurrentHashMap#13.counterCells: T-1:0
+  ConcurrentHashMap#13.sizeCtl: T-1:0 -> T0:58 -> T0:63
+  ConcurrentHashMap#13.table: T-1:0 -> T0:62
+  ConcurrentHashMap#9.baseCount: T-1:0 -> T0:169 -> T0:375 -> T0:487 -> T1:149 -> T0:704 -> T0:825
+  ConcurrentHashMap#9.counterCells: T-1:0
+  ConcurrentHashMap#9.sizeCtl: T-1:0 -> T0:132 -> T0:137
+  ConcurrentHashMap#9.table: T-1:0 -> T0:136
+  ConcurrentHashMap.ABASE: T-1:0
+  ConcurrentHashMap.ASHIFT: T-1:0
+  ConcurrentHashMap.BASECOUNT: T-1:0
+  ConcurrentHashMap.SIZECTL: T-1:0
+  ConcurrentHashMap.U: T-1:0
+  ConcurrentLinkedQueue#17.head: T-1:0 -> T0:256 -> T0:585
+  ConcurrentLinkedQueue#17.tail: T-1:0 -> T0:446 -> T0:784
+  ConcurrentLinkedQueue.HEAD: T-1:0
+  ConcurrentLinkedQueue.ITEM: T-1:0
+  ConcurrentLinkedQueue.NEXT: T-1:0
+  ConcurrentLinkedQueue.TAIL: T-1:0
+  FastRemovalQueue#10.state: T-1:0
+  FindingLruOvershootTest#1.cache: T0:2
+  LRUCacheMap#2.AbstractCacheMap.map: T-1:0
+  LRUCacheMap#2.AbstractCacheMap.maxIdleInMillis: T-1:0
+  LRUCacheMap#2.AbstractCacheMap.removalListener: T-1:0
+  LRUCacheMap#2.AbstractCacheMap.size: T-1:0
+  LRUCacheMap#2.AbstractCacheMap.timeToLiveInMillis: T-1:0
+  LRUCacheMap#2.queue: T-1:0
+  Node#12.FastRemovalQueue$Node.referenced: T0:43
+  Node#12.value: T0:43 -> T0:266
+  Node#16.ConcurrentHashMap$Node.hash: T0:72 -> T0:73
+  Node#16.ConcurrentHashMap$Node.key: T0:72 -> T0:74
+  Node#16.ConcurrentHashMap$Node.next: T0:72
+  Node#16.ConcurrentHashMap$Node.val: T0:72 -> T0:75
+  Node#18.ConcurrentLinkedQueue$Node.item: T0:100 -> T0:103 -> T0:249
+  Node#18.ConcurrentLinkedQueue$Node.next: T0:100 -> T0:441 -> T0:588
+  Node#20.ConcurrentLinkedQueue$Node.item: T-1:0
+  Node#20.ConcurrentLinkedQueue$Node.next: T-1:0 -> T0:112 -> T0:259
+  Node#24.ConcurrentHashMap$Node.hash: T0:146 -> T0:147
+  Node#24.ConcurrentHashMap$Node.key: T0:146 -> T0:148
+  Node#24.ConcurrentHashMap$Node.next: T0:146
+  Node#24.ConcurrentHashMap$Node.val: T0:146 -> T0:149
+  Node#31.value: T0:382 -> T0:595
+  Node#32.ConcurrentHashMap$Node.hash: T0:395 -> T0:396
+  Node#32.ConcurrentHashMap$Node.key: T0:395 -> T0:397
+  Node#32.ConcurrentHashMap$Node.next: T0:395 -> T1:79
+  Node#32.ConcurrentHashMap$Node.val: T0:395 -> T0:398
+  Node#33.ConcurrentLinkedQueue$Node.item: T0:423 -> T0:426 -> T0:578
+  Node#33.ConcurrentLinkedQueue$Node.next: T0:423 -> T1:108
+  Node#35.ConcurrentHashMap$Node.hash: T0:464 -> T0:465
+  Node#35.ConcurrentHashMap$Node.key: T0:464 -> T0:466
+  Node#35.ConcurrentHashMap$Node.val: T0:464 -> T0:467
+  Node#41.ConcurrentLinkedQueue$Node.item: T1:96 -> T1:99
+  Node#41.ConcurrentLinkedQueue$Node.next: T1:96 -> T0:779
+  Node#42.ConcurrentHashMap$Node.hash: T1:75 -> T1:76
+  Node#42.ConcurrentHashMap$Node.key: T1:75 -> T1:77
+  Node#42.ConcurrentHashMap$Node.next: T1:75 -> T0:748
+  Node#42.ConcurrentHashMap$Node.val: T1:75 -> T1:78
+  Node#45.ConcurrentHashMap$Node.hash: T0:744 -> T0:745
+  Node#45.ConcurrentHashMap$Node.key: T0:744 -> T0:746
+  Node#45.ConcurrentHashMap$Node.val: T0:744 -> T0:747
+  Node#46.ConcurrentLinkedQueue$Node.item: T0:765 -> T0:768
+  Node#47.ConcurrentHashMap$Node.hash: T0:802 -> T0:803
+  Node#47.ConcurrentHashMap$Node.key: T0:802 -> T0:804
+  Node#47.ConcurrentHashMap$Node.val: T0:802 -> T0:805
+  Node#53.ConcurrentHashMap$Node.hash: T1:126 -> T1:127
+  Node#53.ConcurrentHashMap$Node.key: T1:126 -> T1:128
+  Node#53.ConcurrentHashMap$Node.val: T1:126 -> T1:129
+  Node[]#15[0]: T0:61 -> T0:84 -> T0:310 -> T0:407 -> T0:639
+  Node[]#23[1]: T0:135 -> T0:158 -> T0:363
+  Node[]#23[2]: T0:135 -> T0:476 -> T0:692
+  Node[]#23[3]: T0:135 -> T1:138
+  Node[]#23[4]: T0:135 -> T0:814
+  ReentrantLock#27.sync: T0:192 -> T0:194
+  ReentrantLock#38.sync: T0:521 -> T0:523
+  ReentrantLock#49.sync: T1:19 -> T1:21
+  ReentrantLock#6.sync: T0:20 -> T0:22
+  State#11.FastRemovalQueue$State.index: T-1:0
+  State#11.FastRemovalQueue$State.live: T-1:0
+  State#11.FastRemovalQueue$State.queue: T-1:0
+  StdCachedValue#25.key: T0:190 -> T0:199
+  StdCachedValue#25.lock: T0:190 -> T0:196
+  StdCachedValue#25.maxIdleTime: T0:190 -> T0:200
+  StdCachedValue#25.ttl: T0:190 -> T0:198
+  StdCachedValue#25.value: T0:190 -> T0:197
+  StdCachedValue#36.key: T0:519 -> T0:528
+  StdCachedValue#36.lock: T0:519 -> T0:525
+  StdCachedValue#36.maxIdleTime: T0:519 -> T0:529
+  StdCachedValue#36.ttl: T0:519 -> T0:527
+  StdCachedValue#36.value: T0:519 -> T0:526
+  StdCachedValue#4.key: T0:18 -> T0:27
+  StdCachedValue#4.lock: T0:18 -> T0:24
+  StdCachedValue#4.maxIdleTime: T0:18 -> T0:28
+  StdCachedValue#4.ttl: T0:18 -> T0:26
+  StdCachedValue#4.value: T0:18 -> T0:25
+  StdCachedValue#44.key: T1:17 -> T1:26
+  StdCachedValue#44.lock: T1:17 -> T1:23
+  StdCachedValue#44.maxIdleTime: T1:17 -> T1:27
+  StdCachedValue#44.ttl: T1:17 -> T1:25
+  StdCachedValue#44.value: T1:17 -> T1:24
+  TimeUnit#3.scale: T-1:0
+  TimeUnit.MILLISECONDS: T-1:0
+  WrappedLock#26.lock: T0:191 -> T0:195
+  WrappedLock#37.lock: T0:520 -> T0:524
+  WrappedLock#48.lock: T1:18 -> T1:22
+  WrappedLock#5.lock: T0:19 -> T0:23
+
+---- SUB FAILURE FindingLruOvershootTest.sc: java.lang.AssertionError
+Lincheck found a failure, see the report above
+HUNT_SUB_RESULT class=FindingLruOvershootTest method=sc status=FAIL millis=651

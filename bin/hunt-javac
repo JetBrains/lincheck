@@ -1,0 +1,33 @@
+#!/bin/bash
+# Usage: hunt-javac <repo-dir>
+# For code that is not published as a Maven artifact: compiles the upstream sources, unmodified, against
+# <repo-dir>/lib into <repo-dir>/lib/local-src.jar, with debug info so that Lincheck reports line numbers:
+#   <repo-dir>/kotlin-src/**/*.kt  with kotlinc (the .java files of java-src/ are given to it for symbol resolution),
+#   <repo-dir>/scala-src/**/*.scala with scalac (HUNT_SCALA_VERSION, default 2.13.16, fetched by coursier),
+#   <repo-dir>/java-src/**/*.java  with javac, against the Kotlin and Scala classes.
+# Each source directory is optional. Extra kotlinc flags: HUNT_KOTLINC_ARGS.
+set -euo pipefail
+source "$(dirname "$0")/hunt-env"
+REPO="$(cd "$1" && pwd)"
+OUT="$REPO/out/java-classes"; rm -rf "$OUT"; mkdir -p "$OUT" "$REPO/lib"
+rm -f "$REPO/lib/local-src.jar"
+CP="$( (find "$REPO/lib" "$REPO/lib-first" -name '*.jar' 2>/dev/null || true) | sort | tr '\n' ':')"
+CP="$CP$LINCHECK_CP"   # org.jetbrains.annotations, kotlin-stdlib: hunt-fetch leaves them to the Lincheck classpath
+JAVA_FILES=($( (find "$REPO/java-src" -name '*.java' 2>/dev/null || true) | sort))
+KT_FILES=($( (find "$REPO/kotlin-src" -name '*.kt' 2>/dev/null || true) | sort))
+SCALA_FILES=($( (find "$REPO/scala-src" -name '*.scala' 2>/dev/null || true) | sort))
+hunt_take_slot
+if [ ${#KT_FILES[@]} -gt 0 ]; then
+  JAVA_OPTS="-Xmx900m" "$KOTLINC" -nowarn -jvm-target 17 -no-stdlib ${HUNT_KOTLINC_ARGS:-} -cp "$CP" -d "$OUT" \
+    "${KT_FILES[@]}" "${JAVA_FILES[@]}"
+fi
+if [ ${#SCALA_FILES[@]} -gt 0 ]; then
+  SCALA_CP="$("$HUNT_HOME/tools/cs" fetch -q -p "org.scala-lang:scala-compiler:${HUNT_SCALA_VERSION:-2.13.16}")"
+  java -Xmx900m -cp "$SCALA_CP" scala.tools.nsc.Main -nowarn -g:vars -usejavacp -cp "$CP$OUT" -d "$OUT" \
+    "${SCALA_FILES[@]}" "${JAVA_FILES[@]}"
+fi
+if [ ${#JAVA_FILES[@]} -gt 0 ]; then
+  javac -J-Xmx500m -g -nowarn -proc:none -d "$OUT" -cp "$CP$OUT" "${JAVA_FILES[@]}"
+fi
+jar cf "$REPO/lib/local-src.jar" -C "$OUT" .
+echo "built $REPO/lib/local-src.jar ($(find "$OUT" -name '*.class' | wc -l) classes)"

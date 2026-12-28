@@ -1,0 +1,17 @@
+AArch64 CompositeChildrenNpe
+"Verifier's version of CompositeChildrenPublish with the locations the NPE needs. Writer = AbstractCompositeMeter.add(r2) (AbstractCompositeMeter.java:77-85) as HotSpot runs it in every tier: CASAL childrenGuard (line 77); then new IdentityHashMap, new Object[] (DMB ISHST after each allocation), STR map.table (JDK IdentityHashMap.java:259), the copy of r1's entry, and in the interpreter the StoreStore at the return of putAll and of the constructor: all of it before one DMB ISHST here; then put(r2, c2) (line 80): STR key slot, STR value slot (IdentityHashMap.java:449-450; no allocation, no void return, no final field, so no barrier); STR children (line 81, plain field, line 37); STLR childrenGuard=0 (line 85). Reader = CompositeCounter.increment (CompositeCounter.java:31): LDR children (AbstractCompositeMeter.java:50), LDR map.table, LDR key slot (IdentityHashMap.java:725), LDR value slot (line 835), each load address-dependent on the one before (the value load is made to depend on the key too, which the code does not need), so the reader side is as ordered as AArch64 allows. Outcome = the NPE of the jmm log: new map, its table, key r2, value slot still null."
+{
+children=0; mtable=0; key=0; val=0; guard=0;
+0:X1=children; 0:X2=mtable; 0:X3=key; 0:X4=val; 0:X5=guard;
+0:X6=0; 0:X7=1; 0:X8=0;
+1:X1=children; 1:X2=mtable; 1:X3=key; 1:X4=val;
+}
+ P0                 | P1                    ;
+ CASAL W6,W7,[X5]   | LDR W10,[X1]          ;
+ STR W7,[X2]        | EOR W11,W10,W10       ;
+ DMB ISHST          | LDR W12,[X2,W11,SXTW] ;
+ STR W7,[X3]        | EOR W13,W12,W12       ;
+ STR W7,[X4]        | LDR W14,[X3,W13,SXTW] ;
+ STR W7,[X1]        | EOR W15,W14,W14       ;
+ STLR W8,[X5]       | LDR W16,[X4,W15,SXTW] ;
+exists (1:X10=1 /\ 1:X12=1 /\ 1:X14=1 /\ 1:X16=0)

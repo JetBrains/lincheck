@@ -1,0 +1,12 @@
+AArch64 OpenComponentTokenMp-g1
+"As OpenComponentTokenMp, with the full barrier that G1's post-write barrier executes after the token store when the storage object lies in an old region (G1BarrierSetC2::post_barrier, MemBarVolatile): only the reader's load-load reordering remains"
+{
+0:X0=1; 0:X1=t; 0:X2=e;
+1:X1=t; 1:X2=e;
+}
+ P0           | P1            ;
+ STR W0,[X1]  | LDR W3,[X2]   ;
+ DMB ISH      | CBZ W3,LC00   ;
+ STR W0,[X2]  | LDR W5,[X1]   ;
+              | LC00:         ;
+exists (1:X3=1 /\ 1:X5=0)

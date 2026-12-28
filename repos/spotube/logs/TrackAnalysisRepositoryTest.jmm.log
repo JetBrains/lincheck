@@ -1,0 +1,26 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/spotube/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Irreducible CFG detected for MemoryPreferencesStore::updateData(kotlin.jvm.functions.Function2, kotlin.coroutines.Continuation): java.lang.Object
+
+= Scenario 1 / 1 =
+| -------------------------- |
+| Thread 1  |    Thread 2    |
+| -------------------------- |
+| preload() | getIfLoaded(2) |
+| get(2)    | getIfLoaded(2) |
+| -------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= No failure found: 1 scenario, 4 invocations (fewest in one scenario: 4); exploration exhausted in 1 of 1 scenarios =
+HUNT_STEP jmm: passed with 150 invocations per scenario in 52865 ms
+HUNT_RESULT class=TrackAnalysisRepositoryTest method=jmm status=PASS millis=54005

@@ -1,0 +1,16 @@
+AArch64 UnboundedProcessorLostFrameVolatileDone
+"The fix (verifier): as UnboundedProcessorLostFrame-casal with done volatile, so C2 emits STLR for the write in onComplete (line 302) and LDAR for the read in drainRegular (line 378). Expected Never."
+{
+p=2; e=0; s=1; d=0; c=2;
+0:X1=p; 0:X2=s; 0:X3=d; 0:X14=e;
+0:X4=2; 0:X5=4; 0:X6=1; 0:X7=2; 0:X8=2; 0:X9=3; 0:X10=1; 0:X15=1;
+1:X1=p; 1:X2=s; 1:X3=d; 1:X6=c;
+}
+ P0                 | P1              ;
+ CASAL W4,W5,[X1]   | LDAR W0,[X3]    ;
+ DMB ISH            | LDAR W7,[X6]    ;
+ STR W15,[X14]      | LDAR W4,[X1]    ;
+ CASAL W6,W7,[X2]   | LDAR W5,[X2]    ;
+ STLR W10,[X3]      |                 ;
+ CASAL W8,W9,[X2]   |                 ;
+exists (0:X4=2 /\ 0:X6=1 /\ 0:X8=2 /\ 1:X0=1 /\ 1:X7=2 /\ 1:X4=2 /\ 1:X5=3)

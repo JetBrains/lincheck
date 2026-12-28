@@ -1,0 +1,92 @@
+{
+  "finding": "F1",
+  "caption": "A pending io.vavr.concurrent.Future of Promise.make(direct executor); T1 cancels it while T2 asks whether it is cancelled and then whether it is completed.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "canceller"
+    },
+    {
+      "id": "T2",
+      "name": "reader"
+    }
+  ],
+  "state": [
+    {
+      "key": "cancelled",
+      "label": "cancelled (volatile)",
+      "kind": "value"
+    },
+    {
+      "key": "value",
+      "label": "value (volatile)",
+      "kind": "value"
+    },
+    {
+      "key": "lock",
+      "label": "lock held by",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "cancelled": false,
+    "value": "None",
+    "lock": "—"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "cancel(false)",
+      "action": "sees the future pending, takes the lock and checks again",
+      "reads": "value → None",
+      "src": "FutureImpl.java:275-278",
+      "set": {
+        "lock": "T1"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(false)",
+      "action": "sets the cancelled flag before any result is stored",
+      "src": "FutureImpl.java:282",
+      "set": {
+        "cancelled": true
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(false)",
+      "action": "builds Try.failure(new CancellationException()) and enters tryComplete, which checks the state and takes the lock a second time",
+      "src": "FutureImpl.java:283, 385, 391"
+    },
+    {
+      "thread": "T2",
+      "op": "isCancelled()",
+      "action": "reads the flag without the lock",
+      "reads": "cancelled → true",
+      "src": "FutureImpl.java:333",
+      "result": "true"
+    },
+    {
+      "thread": "T2",
+      "op": "isCompleted()",
+      "action": "reads value without the lock: no result yet",
+      "reads": "value → None",
+      "src": "FutureImpl.java:338",
+      "result": "false",
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "cancel(false)",
+      "action": "stores the cancellation result, releases both holds of the lock and returns",
+      "src": "FutureImpl.java:399, 405, 286",
+      "set": {
+        "value": "Some(Failure(CancellationException))",
+        "lock": "—"
+      },
+      "result": "true"
+    }
+  ],
+  "outcome": "T2 saw a cancelled future that was not completed (getValue() is None in the same window). The Future Javadoc counts cancellation as completion, so in every sequential order an isCompleted() that follows an isCancelled() returning true returns true."
+}

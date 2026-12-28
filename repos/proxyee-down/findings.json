@@ -1,0 +1,185 @@
+{
+ "slug": "proxyee-down",
+ "repo": "proxyee-down-org/proxyee-down",
+ "source": "upstream",
+ "commit": "a8f1709f1603ef0c92e4818261842cb4eb804f79",
+ "artifacts": [
+  "github:proxyee-down-org/proxyee-down@a8f1709f1603ef0c92e4818261842cb4eb804f79",
+  "com.github.monkeywie:proxyee:1.0.4",
+  "org.pdown:core:1.0",
+  "org.pdown:rest:1.0.1 (main/pom.xml asks for 1.0.2-SNAPSHOT, no longer published)",
+  "io.netty:netty-codec-http:4.1.25.Final",
+  "com.fasterxml.jackson.core:jackson-databind:2.9.5"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "org.pdown.gui.extension.ExtensionContent",
+   "kind": "registry",
+   "mechanism": "static ArrayList + two HashSets rebuilt in place (clear() then add); synchronized static mutators except load(); getters return the live collections without a lock",
+   "tested": "tests/FindingSniffDuringRefreshTest.kt, tests/ExtensionContentTest.kt, tests/FindingHookDuringLoadTest.kt, tests/FindingLoadDuringInstallTest.kt, tests/ExtensionLoadTest.kt"
+  },
+  {
+   "fqn": "org.pdown.gui.extension.mitm.intercept.SniffIntercept",
+   "kind": "other",
+   "mechanism": "proxy interceptor: reads ExtensionContent.getSniffRegexs() without a lock on the proxy worker thread; plain per-connection fields",
+   "tested": "tests/FindingSniffDuringRefreshTest.kt, tests/ExtensionContentTest.kt (as the reader)"
+  },
+  {
+   "fqn": "org.pdown.gui.http.controller.PacController",
+   "kind": "other",
+   "mechanism": "PAC endpoint iterates ExtensionContent.getProxyWildCards() without a lock",
+   "tested": "tests/ExtensionContentTest.kt (a copy of its loop; the class needs the JavaFX DownApplication)"
+  },
+  {
+   "fqn": "org.pdown.gui.rest.HttpDownAppCallback",
+   "kind": "listeners",
+   "mechanism": "download callbacks iterate ExtensionContent.get() without a lock; ConcurrentModificationException escapes commonHook",
+   "tested": "tests/FindingHookDuringLoadTest.kt (a copy of its loop; the class needs pdown-rest's task store and Nashorn)"
+  },
+  {
+   "fqn": "org.pdown.gui.extension.mitm.intercept.ScriptIntercept",
+   "kind": "other",
+   "mechanism": "iterates ExtensionContent.get() without a lock per HTML response",
+   "tested": "no: reads script files per response (file I/O); same reader pattern as HttpDownAppCallback"
+  },
+  {
+   "fqn": "org.pdown.gui.http.controller.NativeController",
+   "kind": "other",
+   "mechanism": "plain instance field checkFlag, check-then-act in getInitConfig on two API worker threads; static volatile updateBootstrap",
+   "tested": "no: imports JavaFX and jdk.nashorn.internal (not loadable on JDK 17); needs the file-backed PDownConfigContent; untested observation in RESULT.md Notes"
+  },
+  {
+   "fqn": "org.pdown.gui.extension.mitm.server.PDownProxyServer",
+   "kind": "other",
+   "mechanism": "static volatile httpProxyServer/isStart; start/close without a lock from new threads after a check of isStart",
+   "tested": "no: starts a real Netty proxy server on a socket; untested observation in RESULT.md Notes"
+  },
+  {
+   "fqn": "org.pdown.gui.DownApplication",
+   "kind": "other",
+   "mechanism": "CountDownLatch released by the embedded server's bind listener, awaited before the browser loads",
+   "tested": "no: the JavaFX Application itself"
+  },
+  {
+   "fqn": "org.pdown.gui.extension.util.ExtensionUtil",
+   "kind": "future",
+   "mechanism": "CountDownLatch released by a JavaScript Promise's then/catch (invoke)",
+   "tested": "no: Nashorn script engine (removed from the JDK in 15)"
+  },
+  {
+   "fqn": "org.pdown.gui.extension.jsruntime.polyfill.Window",
+   "kind": "scheduler",
+   "mechanism": "static AtomicLong ids, one new Thread per setTimeout/setInterval, cancel by interrupt",
+   "tested": "no: Nashorn polyfill that starts real threads"
+  },
+  {
+   "fqn": "org.pdown.gui.content.PDownConfigContent",
+   "kind": "other",
+   "mechanism": "pdown-rest PersistenceContent singleton; setConfig copies settings into the live bean (BeanUtils.copyProperties)",
+   "tested": "no: persistence logic in pdown-rest (another repository); plain settings bean"
+  },
+  {
+   "fqn": "org.pdown.gui.util.ConfigUtil, org.pdown.gui.util.I18nUtil",
+   "kind": "other",
+   "mechanism": "HashMaps filled in static initialisers, read-only afterwards",
+   "tested": "no: published by class initialisation"
+  },
+  {
+   "fqn": "org.pdown.gui.extension.mitm.intercept.AjaxIntercept, CookieIntercept",
+   "kind": "other",
+   "mechanism": "plain per-connection flag",
+   "tested": "no: one instance per connection pipeline"
+  },
+  {
+   "fqn": "org.pdown.gui.com.CheckboxMenuItemGroup",
+   "kind": "listeners",
+   "mechanism": "HashSet of AWT menu items",
+   "tested": "no: AWT event-dispatch thread only"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "org.pdown.gui.extension.ExtensionContent (+ SniffIntercept as reader)",
+   "test": "tests/FindingSniffDuringRefreshTest.kt",
+   "operations": "refresh || sniff; post sniff",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.pdown.gui.extension.ExtensionContent (+ SniffIntercept, PacController loop copy)",
+   "test": "tests/ExtensionContentTest.kt",
+   "operations": "custom refresh || pacDomains, post pacDomains; 4 random scenarios over refresh/sniff/pacDomains (not reached)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.pdown.gui.extension.ExtensionContent.load (+ HttpDownAppCallback loop copy)",
+   "test": "tests/FindingHookDuringLoadTest.kt",
+   "operations": "load || extensions; post extensions",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.pdown.gui.extension.ExtensionContent.load vs refresh(String)",
+   "test": "tests/FindingLoadDuringInstallTest.kt",
+   "operations": "load || install; post extensions",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.pdown.gui.extension.ExtensionContent.load vs refresh(String)",
+   "test": "tests/ExtensionLoadTest.kt",
+   "operations": "load || install, post extensions; load || extensions, post extensions",
+   "classic": "FAIL",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "A request to a URL that an enabled extension sniffs passes unsniffed (and the PAC file loses the extension's domains, and download hooks miss it or throw) while ExtensionContent rebuilds its live collections",
+   "structure": "org.pdown.gui.extension.ExtensionContent",
+   "class": "BUG-SC",
+   "test": "tests/FindingSniffDuringRefreshTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "refresh() holds the class lock and rebuilds PROXY_WILDCARDS and SNIFF_REGEXS in place: clear() at ExtensionContent.java:140 and 145, add() at 153 and 159. getSniffRegexs() returns the live HashSet (line 208) and SniffIntercept.beforeRequest reads it without the lock on the proxy thread (SniffIntercept.java:45-49): during the rebuild anyMatch sees an empty set and the request is handed on unsniffed (line 52). Same window for the PAC domains (PacController.java:35-44, empty result) and for the download hooks iterating get() while load() clears and refills the list (HttpDownAppCallback.java:64-66: empty list or ConcurrentModificationException outside commonHook's try). Plain interleavings on HashSet/ArrayList.",
+   "contract": "none written; evident: every mutator is synchronized (ExtensionContent.java:76, 80, 109, 113, 136) and the class is used from the API, proxy and download threads; README.md:19 '支持扩展功能，可以通过安装扩展实现特殊的下载需求'; field comments ExtensionContent.java:24, 26 (proxy domain list, URL patterns to sniff for downloads)",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found (repository archived, issues disabled)",
+   "confidence": "medium"
+  },
+  {
+   "key": "F2",
+   "title": "ExtensionContent.load() runs without the class lock: an extension whose install or update ends during a getExtensions reload is listed twice",
+   "structure": "org.pdown.gui.extension.ExtensionContent",
+   "class": "BUG-SC",
+   "test": "tests/FindingLoadDuringInstallTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "load() is the only mutator without synchronized (ExtensionContent.java:31): it clears the live list (line 36) and appends every extension read from disk (line 45). The synchronized refresh(path, isLocal) looks for the extension's entry (lines 84-92) and appends a new one when there is none (line 94). If refresh(path) runs between load()'s clear and its add, both append: the list holds the extension twice (classic, sc). jmm reports another outcome of the same race (NoSuchElementException from refresh()'s loop, line 148), also reachable by an interleaving. Effects: duplicate row on the Extensions page, hooks run twice per download event (HttpDownAppCallback.java:64-73), uninstall removes only the first copy (ExtensionContent.java:119, 129).",
+   "contract": "none written; evident: all other mutators are synchronized, load() is not, and the list is shared by the native API server's two worker threads (EmbedHttpServer.java:87)",
+   "herd": "not run (interleaving bug)",
+   "upstream": "not found; commit c547f90 (2018-09-29) 'fixed: an extension is loaded twice after an online update' is listed for ExtensionContent.java but its diff is not retrievable; the pinned head still has the unsynchronized load()",
+   "confidence": "medium"
+  }
+ ],
+ "tool_gaps": []
+}

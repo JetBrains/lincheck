@@ -1,0 +1,12 @@
+AArch64 SeqMpmcSb-arm
+"SeqMpmcLongQueue: consumer = setRelease(seq0) (DMB ISH; STR) then getAcquire(seq1) (LDAR); producer = setRelease(seq1) then getAcquire(seq0)"
+{
+s0=1; s1=1;
+0:X1=s0; 0:X2=s1; 0:X0=2;
+1:X1=s0; 1:X2=s1; 1:X0=2;
+}
+ P0              | P1              ;
+ DMB ISH         | DMB ISH         ;
+ STR W0,[X1]     | STR W0,[X2]     ;
+ LDAR W3,[X2]    | LDAR W3,[X1]    ;
+exists (0:X3=1 /\ 1:X3=1)

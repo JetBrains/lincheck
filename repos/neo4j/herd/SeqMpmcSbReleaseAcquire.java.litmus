@@ -1,0 +1,20 @@
+Java SeqMpmcSbReleaseAcquire
+
+{
+s0 = 1; s1 = 1;
+0:A=s0; 0:B=s1;
+1:A=s0; 1:B=s1;
+}
+
+Thread0 {
+  A.setRelease(2);
+  int r = B.getAcquire();
+}
+
+Thread1 {
+  B.setRelease(2);
+  int r = A.getAcquire();
+}
+
+exists
+(0:r=1 /\ 1:r=1)

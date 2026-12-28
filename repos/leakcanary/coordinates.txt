@@ -1,0 +1,4 @@
+github:square/leakcanary@7534888044a4acff60a220f5ab951df7b77ca769
+com.squareup.leakcanary:leakcanary-object-watcher:3.0-alpha-9
+com.squareup.okio:okio-jvm:3.18.2
+com.squareup.okio:okio:2.2.2

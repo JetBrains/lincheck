@@ -1,0 +1,20 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| plain()  | plain()  |
+| ------------------- |
+
+
+= Scenario 2 / 2 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| library() | library() |
+| --------------------- |
+
+
+= No failure found: 2 scenarios, 12 invocations (fewest in one scenario: 6); exploration exhausted in 2 of 2 scenarios =
+HUNT_RESULT class=ToolGapStaticInitialValueTest method=classic status=PASS millis=5995

@@ -1,0 +1,40 @@
+{
+  "slug": "ratis",
+  "repo": "apache/ratis",
+  "artifacts": ["org.apache.ratis:ratis-common:3.3.1"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "org.apache.ratis.util.ReferenceCountedObject", "test": "tests/ReferenceCountedObjectTest.kt",
+     "operations": "retain/release/get + retainAndReleaseOnClose closer close/get (one owner thread)",
+     "classic": "PASS", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.ratis.util.LifeCycle", "test": "tests/LifeCycleTest.kt",
+     "operations": "transitionIfValid/compareAndTransition/transition(UnaryOperator)/checkStateAndClose(closeMethod)/getCurrentState",
+     "classic": "PASS", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.ratis.util.MemoizedSupplier", "test": "tests/MemoizedSupplierTest.kt",
+     "operations": "get/isInitialized/getInitializedValue",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.ratis.util.DataBlockingQueue", "test": "tests/DataBlockingQueueTest.kt",
+     "operations": "offer/poll/peek/remove/getNumElements/getNumBytes",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "TIMEOUT", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.ratis.util.DataBlockingQueue", "test": "tests/DataBlockingQueueSmallTest.kt",
+     "operations": "offer/poll at the byte and element limits (2 custom scenarios)",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"}
+  ],
+  "candidates": [
+    {"key": "F1",
+     "title": "ReferenceCountedObject.retainAndReleaseOnClose: a second concurrent close() returns before the first close() has released the reference",
+     "structure": "org.apache.ratis.util.ReferenceCountedObject",
+     "class": "BY-DESIGN",
+     "test": "tests/FindingCloserConcurrentCloseTest.kt",
+     "checkers": {"classic": "PASS", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "The closer's close() first wins closed.compareAndSet(false, true) (ReferenceCountedObject.java:92) and only then calls release(), whose count.getAndUpdate (line 270) moves the count from 1 to -1. A second close() that loses the CAS returns at once; its following get() reads count.get() == 1 (line 244) and returns the value, although in every sequential order the reference is completely released before the second close() returns. All accesses are CAS/volatile: a plain interleaving (thread preempted between lines 92 and 270), not relaxed memory. classic misses it (L24a: no switch point at getAndUpdate).",
+     "contract": "'calling UncheckedAutoCloseable#close() one or more times is the same as calling release() once (idempotent)' (ReferenceCountedObject.java:75-76) still holds (exactly one release); nothing promises that a losing close() waits for the release, and both upstream callers (NettyClientStreamRpc.java:369, DataStreamManagement.java:395 at ratis-3.3.1) use the closer from one owner in try-with-resources",
+     "herd": "not run (interleaving behaviour, reproduced under sc)",
+     "upstream": "not found (Jira text search 'retainAndReleaseOnClose': RATIS-1990, RATIS-2197, RATIS-2546, unrelated; master identical to 3.3.1)",
+     "confidence": "high"}
+  ],
+  "tool_gaps": [
+    {"title": "L24a: classic creates no switch point at AtomicInteger.getAndUpdate, so it never preempts close() between the closed CAS and the count update", "effect": "false pass", "test": "tests/FindingCloserConcurrentCloseTest.kt"},
+    {"title": "L26: lock-heavy DataBlockingQueue scenario (6 parallel ReentrantLock operations) does not finish under sc/jmm in 120 s; classic finishes in 61 s", "effect": "timeout", "test": "tests/DataBlockingQueueTest.kt"}
+  ]
+}

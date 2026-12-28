@@ -1,0 +1,11 @@
+AArch64 VerifyIndexSbNoOwnRead-casl
+"Verifier control for IndexSb: release CAS (CASL) followed directly by LDAR of the other index, without the own-index read"
+{
+h=1; t=1;
+0:X1=h; 0:X2=t; 0:X5=1; 0:X6=2;
+1:X1=h; 1:X2=t; 1:X5=1; 1:X6=2;
+}
+ P0                | P1                ;
+ CASL W5,W6,[X1]   | CASL W5,W6,[X2]   ;
+ LDAR W4,[X2]      | LDAR W4,[X1]      ;
+exists (0:X5=1 /\ 1:X5=1 /\ 0:X4=1 /\ 1:X4=1)

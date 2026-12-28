@@ -1,0 +1,2 @@
+github:logseq/logseq@004026859c6889add81b0e6ee72a6344926a4850
+org.clojure:clojure:1.12.4

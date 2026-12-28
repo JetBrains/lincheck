@@ -1,0 +1,12 @@
+AArch64 SeqFullEmptySb-casal
+"QuestDB MCSequence.done = putOrderedInt (DMB ISH; STR) followed by the consumer's volatile load of the producer's value; MPSequence.next = CAS(value) (CASAL) followed by the volatile load of the consumer's flag"
+{
+fc=0; vp=0;
+0:X0=1; 0:X1=fc; 0:X2=vp;
+1:X1=fc; 1:X2=vp; 1:X5=0; 1:X6=1;
+}
+ P0             | P1                ;
+ DMB ISH        | CASAL W5,W6,[X2]  ;
+ STR W0,[X1]    | LDAR W4,[X1]      ;
+ LDAR W3,[X2]   |                   ;
+exists (0:X3=0 /\ 1:X4=0)

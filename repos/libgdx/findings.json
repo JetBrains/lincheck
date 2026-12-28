@@ -1,0 +1,262 @@
+{
+  "slug": "libgdx",
+  "repo": "libgdx/libgdx",
+  "artifacts": [
+    "com.badlogicgames.gdx:gdx:1.14.2"
+  ],
+  "jdk": 17,
+  "source": "maven",
+  "commit": "6b164672625ff2f009d3628e592e032b9269f112",
+  "structures": [
+    {
+      "fqn": "com.badlogic.gdx.utils.Timer (+ Timer.Task, Timer.TimerThread)",
+      "test": "tests/TimerTaskTest.kt",
+      "operations": "schedule, cancel, isScheduled, runs (any thread); tick = one pass of TimerThread.run (timer thread); frame = one main-loop pass over posted runnables (app thread); 6 random x 1000 + 1 custom",
+      "classic": "PASS",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.badlogic.gdx.utils.Timer (+ Timer.Task, Timer.TimerThread)",
+      "test": "tests/FindingTimerCancelDuringFrameTest.kt",
+      "operations": "init schedule, tick; frame || cancel, runs; post runs (custom scenario)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "com.badlogic.gdx.utils.AtomicQueue",
+      "test": "tests/AtomicQueueTest.kt",
+      "operations": "put (producer group) / poll (consumer group), capacity 3; 8 random x 1000 + 1 custom",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.badlogic.gdx.assets.AssetManager (+ AssetLoadingTask)",
+      "test": "tests/AssetManagerLoadingTest.kt",
+      "operations": "load, update, unload, isFinished, state (main group); work = the loading thread runs one AssetLoadingTask.call() (loader group); 6 random x 500 + 1 custom; loopBound 300",
+      "classic": "PASS",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.badlogic.gdx.assets.AssetManager (+ AssetLoadingTask)",
+      "test": "tests/FindingAssetManagerUnloadDuringDependenciesTest.kt",
+      "operations": "init load, update; unload, update || work; post isFinished (custom scenario)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "Timer.Task.cancel() returns while the main loop's runPostedTasks has already taken the task, and the task runs afterwards (also within one frame: a task that cancels a later task of the same batch does not stop it)",
+      "structure": "com.badlogic.gdx.utils.Timer",
+      "class": "BUG-SC",
+      "test": "tests/FindingTimerCancelDuringFrameTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "TimerThread.runPostedTasks (main loop thread) copies postedTasks into runTasks under the postedTasks lock and runs them after releasing it (Timer.java:315-324). Task.cancel() removes the task only from postedTasks (Timer.java:222, 333-339) and resets it (229-230); it never consults runTasks. A cancel() from another thread between the copy (317) and the run (322) returns, a read of the task's state then shows it has not run, and the loop still runs it. The same gap without a second thread: task A's run() cancels task B posted in the same frame, and B runs (test method cancelLaterTaskOfSameFrame: B ran once).",
+      "contract": "'Cancels the task. It will not be executed until it is scheduled again. This method can be called at any time.' (Timer.java:219); upstream test tests/gdx-tests/.../TimerTest.java testCancelPosted: 'Cancelled task should not run.'; PR #7393: 'Code on the app thread may cancel a task that has been posted but not executed yet. It is then very confusing for the app to see a task run after it has been cancelled.'",
+      "herd": "not run (interleaving bug, found by all three checkers)",
+      "upstream": "related: PR #7393 (merged 2024-05-04 as ceb57dde44) introduced postedTasks to fix run-after-cancel between frames; its description keeps postedTasks locked while the tasks run and names the copy only as an option, but the merged commit already copies into runTasks, which opens this window; in #7660 (2025-07-04) the maintainer notes that 'Between the copy and running the tasks, some other thread could try to cancel the task' and that cancels from other threads would need app-side checks, and holds that on the game thread 'the cancel either happens before or after TimerThread#runPostedTasks' - the same-frame variant contradicts that. No issue reports either variant; Timer.java on master (3879c4e3) is identical to 1.14.2.",
+      "confidence": "high that it happens (classic trace, plus the single-threaded variant); medium that maintainers treat the cross-thread case as a bug, high for the same-frame case"
+    },
+    {
+      "key": "F2",
+      "title": "AssetManager.update() reports all loading finished after unload() of an asset whose dependencies the loading thread is reading; the loading thread then queues the dependency, isFinished() turns false and the orphaned dependency is loaded",
+      "structure": "com.badlogic.gdx.assets.AssetManager",
+      "class": "BUG-SC",
+      "test": "tests/FindingAssetManagerUnloadDuringDependenciesTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "AssetLoadingTask.call() on the loading thread checks the volatile cancel flag once (AssetLoadingTask.java:62), then calls the loader's getDependencies (65) and AssetManager.injectDependencies (68), which pushes a task for each dependency not loaded yet (AssetManager.java:489-520, 545-549) without consulting the flag. unload() on the game thread sets cancel on the task being processed and returns (AssetManager.java:224-231); the next update() pops the cancelled task and returns true (424, 575-590). When unload and update run between the check and the injection, update() returns true and then the manager has a task again: isFinished() is false (449), and the next update() loads the dependency of an unloaded asset.",
+      "contract": "update(): '@return true if all loading is finished.' (AssetManager.java:414); isFinished(): 'Returns true when all assets are loaded.' (446); unload(): 'Removes the asset and all its dependencies, if they are not used by other assets.' (220). AsynchronousAssetLoader.unloadAsync's Javadoc (AsynchronousAssetLoader.java:42-51) allows loadAsync to keep running after unload, but says nothing that allows the manager to queue new tasks for the unloaded asset.",
+      "herd": "not run (interleaving bug, found by all three checkers)",
+      "upstream": "not found (issue/PR search: 'AssetManager unload loading', 'injectDependencies', 'AssetLoadingTask cancel'); AssetManager.java and AssetLoadingTask.java on master (3879c4e3) are identical to 1.14.2",
+      "confidence": "high that the interleaving happens (the window is the loader's getDependencies, which parses the asset file for real loaders); medium that it is treated as a bug: the impact is small (a queued task after 'finished', one leaked dependency), and a dependency injected just before unload() is loaded and leaked without any race, because unload() cancels only the root task (line 223)"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "L32 (open remainder): with the default loopBound 50, the 64-slot scan of ObjectMap$MapIterator.findNextIndex (ObjectMap.java:515-516; reached from AssetManager.getLoader, AssetManager.java:345, on the loading thread) is reported as a hang under sc and jmm in both AssetManager tests; loopBound 300 / loopIterationsBeforeThreadSwitch 100 removes it",
+      "effect": "false failure (hang)",
+      "test": "tests/AssetManagerLoadingTest.kt, tests/FindingAssetManagerUnloadDuringDependenciesTest.kt (first version, logs out/logs/loopbound50/)"
+    },
+    {
+      "title": "Report of a hang whose trace-collecting replay diverged ('Non-determinism found', cf. L29): the report first prints the replay's ending under '= Invalid execution results =' with an interleaving trace, then the original '= The execution has hung ='. For AssetManagerLoadingTest the results in the first block are linearizable (load, update, then update x3, work, work in sequence give exactly them), so the first block reads as a false correctness failure",
+      "effect": "misleading report",
+      "test": "tests/AssetManagerLoadingTest.kt (first version; out/logs/loopbound50/com.badlogic.gdx.assets.AssetManagerLoadingTest.sc.log, .jmm.log)"
+    },
+    {
+      "title": "L26: with loopBound 300, sc and jmm do not finish the first (custom) scenario of AssetManagerLoadingTest (3 x update || 2 x work: synchronized AssetManager, FutureTask, ObjectMap scans) within 120 s; classic explores all 7 scenarios",
+      "effect": "hang",
+      "test": "tests/AssetManagerLoadingTest.kt"
+    }
+  ],
+  "inventory": [
+    {
+      "fqn": "com.badlogic.gdx.utils.Timer (+ Timer.Task, Timer.TimerThread)",
+      "kind": "scheduler",
+      "mechanism": "static threadLock monitor + wait/notifyAll timer thread; synchronized on Timer, Task and postedTasks; volatile Task.timer; posted batch run by Application.postRunnable on the main loop",
+      "tested": "tests/TimerTaskTest.kt, tests/FindingTimerCancelDuringFrameTest.kt"
+    },
+    {
+      "fqn": "com.badlogic.gdx.utils.AtomicQueue",
+      "kind": "queue",
+      "mechanism": "AtomicInteger read/write indices + AtomicReferenceArray slots (single producer, single consumer)",
+      "tested": "tests/AtomicQueueTest.kt"
+    },
+    {
+      "fqn": "com.badlogic.gdx.assets.AssetManager",
+      "kind": "cache",
+      "mechanism": "synchronized methods; one-thread AsyncExecutor for AssetLoadingTask; clear() releases the lock around finishLoading()",
+      "tested": "tests/AssetManagerLoadingTest.kt, tests/FindingAssetManagerUnloadDuringDependenciesTest.kt"
+    },
+    {
+      "fqn": "com.badlogic.gdx.assets.AssetLoadingTask",
+      "kind": "state machine",
+      "mechanism": "volatile flags and futures (cancel, dependenciesLoaded, asyncDone, depsFuture, loadFuture, asset) polled by the game thread",
+      "tested": "tests/AssetManagerLoadingTest.kt, tests/FindingAssetManagerUnloadDuringDependenciesTest.kt"
+    },
+    {
+      "fqn": "com.badlogic.gdx.utils.async.AsyncExecutor / AsyncResult",
+      "kind": "other",
+      "mechanism": "wrappers over Executors.newFixedThreadPool and Future",
+      "tested": "no: delegates to the JDK (replaced by tests/ManualAsyncExecutor.kt in the AssetManager tests)"
+    },
+    {
+      "fqn": "com.badlogic.gdx.InputEventQueue",
+      "kind": "queue",
+      "mechanism": "synchronized producer methods; drain() copies under the monitor and dispatches outside it; plain currentEventTime used by the consumer",
+      "tested": "no: every shared access is under the instance monitor and the dispatch state is consumer-local; its users (DefaultLwjgl3Input from GLFW callbacks, DefaultLwjglInput from Mouse/Keyboard polling) fill and drain it on the main loop thread"
+    },
+    {
+      "fqn": "com.badlogic.gdx.utils.PauseableThread",
+      "kind": "other",
+      "mechanism": "Thread subclass; plain paused/exit flags; synchronized wait/notifyAll",
+      "tested": "no: a thread loop with plain flags whose only question is eventual visibility (liveness); not used inside libgdx"
+    },
+    {
+      "fqn": "com.badlogic.gdx.assets.loaders.ModelLoader, com.badlogic.gdx.graphics.g3d.particles.ParticleEffectLoader",
+      "kind": "other",
+      "mechanism": "synchronized(items) Array handing loaded data from the loading thread to loadSync on the GL thread",
+      "tested": "no: every access is under the lock"
+    },
+    {
+      "fqn": "com.badlogic.gdx.assets.loaders.TextureLoader (and the other AsynchronousAssetLoaders with per-loader state)",
+      "kind": "other",
+      "mechanism": "plain fields written in loadAsync (loading thread), read in loadSync (GL thread), ordered by AssetLoadingTask's volatile asyncDone / future completion",
+      "tested": "no: loadSync needs OpenGL; the ordering handshake is the one exercised by the AssetManager tests"
+    },
+    {
+      "fqn": "com.badlogic.gdx.graphics.g2d.PixmapPacker",
+      "kind": "other",
+      "mechanism": "synchronized methods",
+      "tested": "no: fully locked; native Pixmap"
+    },
+    {
+      "fqn": "com.badlogic.gdx.utils.BufferUtils (unsafeBuffers)",
+      "kind": "registry",
+      "mechanism": "static synchronized(unsafeBuffers) list of native buffers",
+      "tested": "no: off-heap memory; fully locked"
+    },
+    {
+      "fqn": "com.badlogic.gdx.net.NetJavaImpl",
+      "kind": "registry",
+      "mechanism": "ThreadPoolExecutor; synchronized maps of connections and listeners",
+      "tested": "no: real HTTP connections and a thread pool"
+    },
+    {
+      "fqn": "com.badlogic.gdx.input.RemoteInput / RemoteSender",
+      "kind": "other",
+      "mechanism": "socket thread writing plain input-state fields, events posted with postRunnable; synchronized socket writes",
+      "tested": "no: debugging utility over a real socket; no thread-safety promise"
+    },
+    {
+      "fqn": "com.badlogic.gdx.utils.StreamUtils$OptimizedByteArrayOutputStream",
+      "kind": "other",
+      "mechanism": "synchronized toByteArray (ByteArrayOutputStream subclass)",
+      "tested": "no: fully locked"
+    },
+    {
+      "fqn": "com.badlogic.gdx.utils.GdxNativesLoader",
+      "kind": "lazy init",
+      "mechanism": "static synchronized load()",
+      "tested": "no: native libraries; fully locked"
+    },
+    {
+      "fqn": "com.badlogic.gdx.utils.Pool / Pools / Array / ObjectMap and the other collections",
+      "kind": "other",
+      "mechanism": "none (no locks, reused iterators)",
+      "tested": "no: not thread-safe and not documented as such"
+    },
+    {
+      "fqn": "com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application / Lwjgl3Window / Lwjgl3Graphics",
+      "kind": "other",
+      "mechanism": "synchronized(runnables) copy-then-run main loop; synchronized lifecycle listeners; volatile running/currentWindow/size fields",
+      "tested": "no: needs GLFW; the locked hand-off has the same shape as FrameApp in the Timer tests"
+    },
+    {
+      "fqn": "com.badlogic.gdx.backends.headless.HeadlessApplication",
+      "kind": "other",
+      "mechanism": "synchronized(runnables) and (lifecycleListeners); own main-loop thread",
+      "tested": "no: starts its own loop thread; locked hand-off only"
+    },
+    {
+      "fqn": "com.badlogic.gdx.backends.android.AndroidGraphics",
+      "kind": "state machine",
+      "mechanism": "volatile created/running/pause/resume/destroy flags + synchronized(synch) wait(4000)/notifyAll handshake between the UI thread and the GL thread",
+      "tested": "no: needs the Android runtime (GLSurfaceView, Activity) and uses timed waits"
+    },
+    {
+      "fqn": "com.badlogic.gdx.backends.android.AndroidLiveWallpaperService (+ AndroidGraphicsLiveWallpaper, AndroidLiveWallpaper)",
+      "kind": "state machine",
+      "mechanism": "static and instance synchronized blocks around engine lifecycle",
+      "tested": "no: needs the Android runtime"
+    },
+    {
+      "fqn": "com.badlogic.gdx.backends.android.DefaultAndroidInput",
+      "kind": "queue",
+      "mechanism": "synchronized(this) touch/key event lists and pools filled on the UI thread, drained on the GL thread",
+      "tested": "no: needs the Android runtime (MotionEvent, View)"
+    },
+    {
+      "fqn": "com.badlogic.gdx.backends.android.AsynchronousSound",
+      "kind": "other",
+      "mechanism": "AtomicInteger counter + android.os.Handler posts",
+      "tested": "no: needs Android Handler/SoundPool"
+    },
+    {
+      "fqn": "com.badlogic.gdx.backends.lwjgl.LwjglApplication / LwjglAWTCanvas / LwjglAWTInput (legacy LWJGL 2)",
+      "kind": "other",
+      "mechanism": "synchronized runnables and input event lists",
+      "tested": "no: LWJGL 2 / AWT runtime; locked hand-offs"
+    },
+    {
+      "fqn": "com.badlogic.gdx.backends.iosrobovm.IOSApplication / DefaultIOSInput",
+      "kind": "other",
+      "mechanism": "synchronized runnables and touch events",
+      "tested": "no: RoboVM runtime"
+    },
+    {
+      "fqn": "com.badlogic.gdx.tools.texturepacker.TexturePacker (progress)",
+      "kind": "other",
+      "mechanism": "volatile cancel flag of the progress listener",
+      "tested": "no: a single volatile flag in a desktop tool"
+    }
+  ]
+}

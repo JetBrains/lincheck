@@ -1,0 +1,108 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| setException() |               |
+| ------------------------------ |
+| notified()     | isCancelled() |
+| notified()     | notified()    |
+| ------------------------------ |
+| cancel()       |               |
+| ------------------------------ |
+
+
+= Scenario 2 / 8 =
+| ------------------------------ |
+|   Thread 1    |    Thread 2    |
+| ------------------------------ |
+| cancel()      |                |
+| ------------------------------ |
+| isCancelled() | isCancelled()  |
+| notified()    | setException() |
+| ------------------------------ |
+| cancel()      |                |
+| ------------------------------ |
+
+
+= Scenario 3 / 8 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| isCancelled()  |               |
+| ------------------------------ |
+| set(1)         | addListener() |
+| setException() | cancel()      |
+| ------------------------------ |
+| setException() |               |
+| ------------------------------ |
+
+
+= Scenario 4 / 8 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| set(1)         |               |
+| ------------------------------ |
+| setException() | cancel()      |
+| isDone()       | isCancelled() |
+| ------------------------------ |
+| isDone()       |               |
+| ------------------------------ |
+
+
+= Scenario 5 / 8 =
+| ------------------------ |
+| Thread 1 |   Thread 2    |
+| ------------------------ |
+| isDone() |               |
+| ------------------------ |
+| isDone() | addListener() |
+| cancel() | set(1)        |
+| ------------------------ |
+| cancel() |               |
+| ------------------------ |
+
+
+= Scenario 6 / 8 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| setException() |               |
+| ------------------------------ |
+| isDone()       | isCancelled() |
+| cancel()       | isCancelled() |
+| ------------------------------ |
+| notified()     |               |
+| ------------------------------ |
+
+
+= Scenario 7 / 8 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| notified()     |               |
+| ------------------------------ |
+| isDone()       | isCancelled() |
+| isDone()       | set(2)        |
+| ------------------------------ |
+| setException() |               |
+| ------------------------------ |
+
+
+= Scenario 8 / 8 =
+| ------------------------- |
+| Thread 1 |    Thread 2    |
+| ------------------------- |
+| isDone() |                |
+| ------------------------- |
+| set(1)   | setException() |
+| set(2)   | addListener()  |
+| ------------------------- |
+| isDone() |                |
+| ------------------------- |
+
+
+= No failure found: 8 scenarios, 71 invocations (fewest in one scenario: 2); exploration exhausted in 8 of 8 scenarios =
+HUNT_RESULT class=SettableFutureTest method=jmm status=PASS millis=26889

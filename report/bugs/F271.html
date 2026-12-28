@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F271 alibaba/nacos · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=nacos">alibaba/nacos</a>
+  <span class="pager">
+    <a href="F272.html" id="prev" title="Previous (F272) — key ←">←&nbsp;F272</a>
+    <a href="F213.html" id="next" title="Next (F213) — key →">F213&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F271</span>DefaultRequestFuture.get returns null for a future completed with a response, because setResponse sets the volatile isDone before the plain response</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-medium"></i>medium</span>
+    <a class="tag" href="../index.html#cause=publication">Published before ready</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 3 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/alibaba/nacos">alibaba/nacos</a> <span class="muted">★ 33,568 · Java · top 100 #55</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.alibaba.nacos:nacos-client:3.3.1, com.alibaba.nacos:nacos-common:3.3.1, com.alibaba.nacos:nacos-api:3.3.1, com.alibaba.nacos:nacos-client-basic:3.3.1</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.alibaba.nacos.api.remote.DefaultRequestFuture</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingDefaultRequestFutureGetNowTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingDefaultRequestFutureGetNowTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingDefaultRequestFutureGetNowTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingDefaultRequestFutureGetNowTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingDefaultRequestFutureGetNowTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/nacos/verify-logs/FindingDefaultRequestFutureGetNowTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1'>getNow()</td></tr></tbody><tbody><tr><td class='t0'>getNow()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse(): void</td><td class='t1'>getNow(): null</td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.setResponse(HealthCheckResponse#1)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isDone = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>getNow(): null</td></tr><tr><td class='t0'>    response = HealthCheckResponse#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    response.isSuccess(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    isSuccess = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    timeoutFuture ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>    callBacInvoke()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.setResponse(HealthCheckResponse#1) at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isDone = true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>getNow(): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.get(0): null at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td></tr><tr><td class='t0 e'></td><td class='t1'>    isDone ➜ true at DefaultRequestFuture.get(DefaultRequestFuture.java:163)</td></tr><tr><td class='t0 e'></td><td class='t1'>    response ➜ null at DefaultRequestFuture.get(DefaultRequestFuture.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr><tr><td class='t0'>    response = HealthCheckResponse#1 at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>    response.isSuccess(): true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)</td><td class='t1 e'></td></tr><tr><td class='t0'>      resultCode ➜ 200 at Response.isSuccess(Response.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      SUCCESS.getCode(): 200 at Response.isSuccess(Response.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>        code ➜ 200 at ResponseCode.getCode(ResponseCode.java:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isSuccess = true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timeoutFuture ➜ null at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:97)</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:98)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>    callBacInvoke() at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:101)</td><td class='t1 e'></td></tr><tr><td class='t0'>      requestCallBack ➜ null at DefaultRequestFuture.callBacInvoke(DefaultRequestFuture.java:116)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.get(0): HealthCheckResponse#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isDone ➜ true at DefaultRequestFuture.get(DefaultRequestFuture.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>    response ➜ HealthCheckResponse#1 at DefaultRequestFuture.get(DefaultRequestFuture.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>  response.getRequestId(): &quot;r1&quot; at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    requestId ➜ &quot;r1&quot; at Response.getRequestId(Response.java:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: r1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/nacos/logs/FindingDefaultRequestFutureGetNowTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1'>getNow()</td></tr></tbody><tbody><tr><td class='t0'>getNow()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse(): void</td><td class='t1'>getNow(): null</td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.setResponse(HealthCheckResponse#1)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isDone = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>getNow(): null</td></tr><tr><td class='t0'>    response = HealthCheckResponse#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    response.isSuccess(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    isSuccess = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    timeoutFuture ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>    callBacInvoke()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.setResponse(HealthCheckResponse#1) at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isDone = true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>getNow(): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.get(0): null at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td></tr><tr><td class='t0 e'></td><td class='t1'>    isDone ➜ true at DefaultRequestFuture.get(DefaultRequestFuture.java:163)</td></tr><tr><td class='t0 e'></td><td class='t1'>    response ➜ null at DefaultRequestFuture.get(DefaultRequestFuture.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr><tr><td class='t0'>    response = HealthCheckResponse#1 at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>    response.isSuccess(): true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)</td><td class='t1 e'></td></tr><tr><td class='t0'>      resultCode ➜ 200 at Response.isSuccess(Response.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      SUCCESS.getCode(): 200 at Response.isSuccess(Response.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>        code ➜ 200 at ResponseCode.getCode(ResponseCode.java:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isSuccess = true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timeoutFuture ➜ null at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:97)</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:98)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>    callBacInvoke() at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:101)</td><td class='t1 e'></td></tr><tr><td class='t0'>      requestCallBack ➜ null at DefaultRequestFuture.callBacInvoke(DefaultRequestFuture.java:116)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.get(0): HealthCheckResponse#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isDone ➜ true at DefaultRequestFuture.get(DefaultRequestFuture.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>    response ➜ HealthCheckResponse#1 at DefaultRequestFuture.get(DefaultRequestFuture.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>  response.getRequestId(): &quot;r1&quot; at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    requestId ➜ &quot;r1&quot; at Response.getRequestId(Response.java:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: r1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/nacos/logs/FindingDefaultRequestFutureGetNowTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1'>getNow()</td></tr></tbody><tbody><tr><td class='t0'>getNow()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse(): void</td><td class='t1'>getNow(): null</td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>getNow(): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  future ➜ DefaultRequestFuture#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  response ➜ HealthCheckResponse#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.setResponse(HealthCheckResponse#1)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  future ➜ DefaultRequestFuture#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.get(0): null</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    isDone = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    isDone ➜ true</td></tr><tr><td class='t0 e'></td><td class='t1'>    response ➜ null</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    response = HealthCheckResponse#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    response.isSuccess(): true</td><td class='t1 e'></td></tr><tr><td class='t0'>    isSuccess = true</td><td class='t1 e'></td></tr><tr><td class='t0'>    timeoutFuture ➜ null</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT</td><td class='t1 e'></td></tr><tr><td class='t0'>    callBacInvoke()</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>getNow(): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  future ➜ DefaultRequestFuture#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  response ➜ HealthCheckResponse#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.setResponse(HealthCheckResponse#1) at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  future ➜ DefaultRequestFuture#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.get(0): null at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    isDone = true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    isDone ➜ true at DefaultRequestFuture.get(DefaultRequestFuture.java:163)</td></tr><tr><td class='t0 e'></td><td class='t1'>    response ➜ null at DefaultRequestFuture.get(DefaultRequestFuture.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    response = HealthCheckResponse#1 at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>    response.isSuccess(): true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)</td><td class='t1 e'></td></tr><tr><td class='t0'>      resultCode ➜ 200 at Response.isSuccess(Response.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ResponseCode.SUCCESS ➜ SUCCESS at Response.isSuccess(Response.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      SUCCESS.getCode(): 200 at Response.isSuccess(Response.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>        code ➜ 200 at ResponseCode.getCode(ResponseCode.java:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isSuccess = true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timeoutFuture ➜ null at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:97)</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:98)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>    callBacInvoke() at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:101)</td><td class='t1 e'></td></tr><tr><td class='t0'>      requestCallBack ➜ null at DefaultRequestFuture.callBacInvoke(DefaultRequestFuture.java:116)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr><tr><td class='t0'>  future ➜ DefaultRequestFuture#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.get(0): HealthCheckResponse#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isDone ➜ true at DefaultRequestFuture.get(DefaultRequestFuture.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>    response ➜ HealthCheckResponse#1 at DefaultRequestFuture.get(DefaultRequestFuture.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>  response.getRequestId(): &quot;r1&quot; at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    requestId ➜ &quot;r1&quot; at Response.getRequestId(Response.java:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: r1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingDefaultRequestFutureGetNowTest#1
+    hb: T-1:0
+  T0:3: Alloc HealthCheckResponse#2
+    hb: T-1:0
+  T0:4: Alloc DefaultRequestFuture#3
+    hb: T-1:0
+  T0:5: ThreadFork [1]
+    hb: T-1:0
+  T0:6: Actor Start setResponse()
+    hb: T-1:0
+  T0:7: Read^req Plain (as Volatile) FindingDefaultRequestFutureGetNowTest#1.future final at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)
+    hb: T-1:0
+  T0:8: Read^rsp Plain (as Volatile) FindingDefaultRequestFutureGetNowTest#1.future final read=DefaultRequestFuture#3 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain (as Volatile) FindingDefaultRequestFutureGetNowTest#1.response final at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)
+    hb: T-1:0
+  T0:10: Read^rsp Plain (as Volatile) FindingDefaultRequestFutureGetNowTest#1.response final read=HealthCheckResponse#2 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Write Volatile DefaultRequestFuture#3.isDone write=true at com/alibaba/nacos/api/remote/DefaultRequestFuture.setResponse(DefaultRequestFuture.java:91)
+    hb: T-1:0
+  T0:12: Write Plain (as Volatile) DefaultRequestFuture#3.response write=HealthCheckResponse#2 at com/alibaba/nacos/api/remote/DefaultRequestFuture.setResponse(DefaultRequestFuture.java:92)
+    hb: T-1:0
+  T0:13: Read^req Plain (as Volatile) HealthCheckResponse#2.Response.resultCode at com/alibaba/nacos/api/remote/response/Response.isSuccess(Response.java:61)
+    hb: T-1:0
+  T0:14: Read^rsp Plain (as Volatile) HealthCheckResponse#2.Response.resultCode read=200 at com/alibaba/nacos/api/remote/response/Response.isSuccess(Response.java:61)
+    rf: T0:3
+    hb: T-1:0
+  T0:15: Read^req Plain (as Volatile) ResponseCode.SUCCESS final at com/alibaba/nacos/api/remote/response/Response.isSuccess(Response.java:61)
+    hb: T-1:0
+  T0:16: Read^rsp Plain (as Volatile) ResponseCode.SUCCESS final read=ResponseCode#4 at com/alibaba/nacos/api/remote/response/Response.isSuccess(Response.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain (as Volatile) ResponseCode#4.code at com/alibaba/nacos/api/remote/response/ResponseCode.getCode(ResponseCode.java:52)
+    hb: T-1:0
+  T0:18: Read^rsp Plain (as Volatile) ResponseCode#4.code read=200 at com/alibaba/nacos/api/remote/response/ResponseCode.getCode(ResponseCode.java:52)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Write Plain (as Volatile) DefaultRequestFuture#3.isSuccess write=true at com/alibaba/nacos/api/remote/DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)
+    hb: T-1:0
+  T0:20: Read^req Plain (as Volatile) DefaultRequestFuture#3.timeoutFuture at com/alibaba/nacos/api/remote/DefaultRequestFuture.setResponse(DefaultRequestFuture.java:94)
+    hb: T-1:0
+  T0:21: Read^rsp Plain (as Volatile) DefaultRequestFuture#3.timeoutFuture read=null at com/alibaba/nacos/api/remote/DefaultRequestFuture.setResponse(DefaultRequestFuture.java:94)
+    rf: T0:4
+    hb: T-1:0
+  T0:22: Lock^req DefaultRequestFuture#3
+    hb: T-1:0
+  T0:23: Lock^rsp DefaultRequestFuture#3
+    senders: T0:4
+    hb: T-1:0
+  T0:24: Notify DefaultRequestFuture#3
+    hb: T-1:0
+  T0:25: Unlock DefaultRequestFuture#3
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) DefaultRequestFuture#3.requestCallBack at com/alibaba/nacos/api/remote/DefaultRequestFuture.callBacInvoke(DefaultRequestFuture.java:116)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) DefaultRequestFuture#3.requestCallBack read=null at com/alibaba/nacos/api/remote/DefaultRequestFuture.callBacInvoke(DefaultRequestFuture.java:116)
+    rf: T0:4
+    hb: T-1:0
+  T0:28: Actor End setResponse()
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+  T0:30: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:31: ThreadJoin^rsp []
+    senders: T1:10
+    hb: T-1:0, T1:10
+  T0:32: Actor Start getNow()
+    hb: T-1:0, T1:10
+  T0:33: Read^req Plain (as Volatile) FindingDefaultRequestFutureGetNowTest#1.future final at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)
+    hb: T-1:0, T1:10
+  T0:34: Read^rsp Plain (as Volatile) FindingDefaultRequestFutureGetNowTest#1.future final read=DefaultRequestFuture#3 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T1:10
+  T0:35: Read^req Volatile DefaultRequestFuture#3.isDone at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:163)
+    hb: T-1:0, T1:10
+  T0:36: Read^rsp Volatile DefaultRequestFuture#3.isDone read=true at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:163)
+    rf: T0:11
+    hb: T-1:0, T1:10
+  T0:37: Read^req Plain (as Volatile) DefaultRequestFuture#3.response at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:164)
+    hb: T-1:0, T1:10
+  T0:38: Read^rsp Plain (as Volatile) DefaultRequestFuture#3.response read=HealthCheckResponse#2 at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:164)
+    rf: T0:12
+    hb: T-1:0, T1:10
+  T0:39: Read^req Plain (as Volatile) HealthCheckResponse#2.Response.requestId at com/alibaba/nacos/api/remote/response/Response.getRequestId(Response.java:43)
+    hb: T-1:0, T1:10
+  T0:40: Read^rsp Plain (as Volatile) HealthCheckResponse#2.Response.requestId read=String#5(&quot;r1&quot;) at com/alibaba/nacos/api/remote/response/Response.getRequestId(Response.java:43)
+    rf: T0:3
+    hb: T-1:0, T1:10
+  T0:41: Actor End getNow()
+    hb: T-1:0, T1:10
+  T0:42: ThreadFinish [0]
+    hb: T-1:0, T1:10
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:5
+    hb: T-1:0, T0:5
+  T1:2: Actor Start getNow()
+    hb: T-1:0, T0:5
+  T1:3: Read^req Plain (as Volatile) FindingDefaultRequestFutureGetNowTest#1.future final at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)
+    hb: T-1:0, T0:5
+  T1:4: Read^rsp Plain (as Volatile) FindingDefaultRequestFutureGetNowTest#1.future final read=DefaultRequestFuture#3 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T0:5
+  T1:5: Read^req Volatile DefaultRequestFuture#3.isDone at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:163)
+    hb: T-1:0, T0:5
+  T1:6: Read^rsp Volatile DefaultRequestFuture#3.isDone read=true at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:163)
+    rf: T0:11
+    hb: T-1:0, T0:11
+  T1:7: Read^req Plain (as Volatile) DefaultRequestFuture#3.response at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:164)
+    hb: T-1:0, T0:11
+  T1:8: Read^rsp Plain (as Volatile) DefaultRequestFuture#3.response read=null at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:164)
+    rf: T0:4
+    hb: T-1:0, T0:11
+  T1:9: Actor End getNow()
+    hb: T-1:0, T0:11
+  T1:10: ThreadFinish [1]
+    hb: T-1:0, T0:11
+Coherence (adjacent atomic writes, including initialization):
+  DefaultRequestFuture#3.isDone: T0:4 -&gt; T0:11
+  DefaultRequestFuture#3.isSuccess: T0:4 -&gt; T0:19
+  DefaultRequestFuture#3.requestCallBack: T0:4
+  DefaultRequestFuture#3.response: T0:4 -&gt; T0:12
+  DefaultRequestFuture#3.timeoutFuture: T0:4
+  FindingDefaultRequestFutureGetNowTest#1.future: T0:2
+  FindingDefaultRequestFutureGetNowTest#1.response: T0:2
+  HealthCheckResponse#2.Response.resultCode: T0:3
+  ResponseCode#4.code: T-1:0
+  ResponseCode.SUCCESS: T-1:0
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/nacos/logs/FindingDefaultRequestFutureGetNowTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1'>getNow()</td></tr></tbody><tbody><tr><td class='t0'>getNow()</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse(): void</td><td class='t1'>getNow(): null</td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>getNow(): null</td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>setResponse()</td><td class='t1 e'></td></tr><tr><td class='t0'>  future ➜ DefaultRequestFuture#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>  response ➜ HealthCheckResponse#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.setResponse(HealthCheckResponse#1) at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isDone = true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:91)</td><td class='t1 e'></td></tr><tr><td class='t0'>    response = HealthCheckResponse#1 at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:92)</td><td class='t1 e'></td></tr><tr><td class='t0'>    response.isSuccess(): true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)</td><td class='t1 e'></td></tr><tr><td class='t0'>      resultCode ➜ 200 at Response.isSuccess(Response.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      ResponseCode.SUCCESS ➜ SUCCESS at Response.isSuccess(Response.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      SUCCESS.getCode(): 200 at Response.isSuccess(Response.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>        code ➜ 200 at ResponseCode.getCode(ResponseCode.java:52)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isSuccess = true at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timeoutFuture ➜ null at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:94)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITORENTER at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:97)</td><td class='t1 e'></td></tr><tr><td class='t0'>    NOTIFY at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:98)</td><td class='t1 e'></td></tr><tr><td class='t0'>    MONITOREXIT at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:99)</td><td class='t1 e'></td></tr><tr><td class='t0'>    callBacInvoke() at DefaultRequestFuture.setResponse(DefaultRequestFuture.java:101)</td><td class='t1 e'></td></tr><tr><td class='t0'>      requestCallBack ➜ null at DefaultRequestFuture.callBacInvoke(DefaultRequestFuture.java:116)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: void</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>getNow(): null</td></tr><tr><td class='t0 e'></td><td class='t1'>  future ➜ DefaultRequestFuture#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td></tr><tr><td class='t0 e'></td><td class='t1'>  future.get(0): null at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td></tr><tr><td class='t0 e'></td><td class='t1'>    isDone ➜ true at DefaultRequestFuture.get(DefaultRequestFuture.java:163)</td></tr><tr><td class='t0 e'></td><td class='t1'>    response ➜ null at DefaultRequestFuture.get(DefaultRequestFuture.java:164)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: null</td></tr></tbody><tbody><tr><td class='t0'>getNow(): r1</td><td class='t1 e'></td></tr><tr><td class='t0'>  future ➜ DefaultRequestFuture#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>  future.get(0): HealthCheckResponse#1 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    isDone ➜ true at DefaultRequestFuture.get(DefaultRequestFuture.java:163)</td><td class='t1 e'></td></tr><tr><td class='t0'>    response ➜ HealthCheckResponse#1 at DefaultRequestFuture.get(DefaultRequestFuture.java:164)</td><td class='t1 e'></td></tr><tr><td class='t0'>  response.getRequestId(): &quot;r1&quot; at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)</td><td class='t1 e'></td></tr><tr><td class='t0'>    requestId ➜ &quot;r1&quot; at Response.getRequestId(Response.java:43)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: r1</td><td class='t1 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingDefaultRequestFutureGetNowTest#1
+    hb: T-1:0
+  T0:3: Alloc HealthCheckResponse#2
+    hb: T-1:0
+  T0:4: Alloc DefaultRequestFuture#3
+    hb: T-1:0
+  T0:5: ThreadFork [1]
+    hb: T-1:0
+  T0:6: Actor Start setResponse()
+    hb: T-1:0
+  T0:7: Read^req Plain FindingDefaultRequestFutureGetNowTest#1.future final at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)
+    hb: T-1:0
+  T0:8: Read^rsp Plain FindingDefaultRequestFutureGetNowTest#1.future final read=DefaultRequestFuture#3 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Plain FindingDefaultRequestFutureGetNowTest#1.response final at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)
+    hb: T-1:0
+  T0:10: Read^rsp Plain FindingDefaultRequestFutureGetNowTest#1.response final read=HealthCheckResponse#2 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:11: Write Volatile DefaultRequestFuture#3.isDone write=true at com/alibaba/nacos/api/remote/DefaultRequestFuture.setResponse(DefaultRequestFuture.java:91)
+    hb: T-1:0
+  T0:12: Write Plain DefaultRequestFuture#3.response write=HealthCheckResponse#2 at com/alibaba/nacos/api/remote/DefaultRequestFuture.setResponse(DefaultRequestFuture.java:92)
+    hb: T-1:0
+  T0:13: Read^req Plain HealthCheckResponse#2.Response.resultCode at com/alibaba/nacos/api/remote/response/Response.isSuccess(Response.java:61)
+    hb: T-1:0
+  T0:14: Read^rsp Plain HealthCheckResponse#2.Response.resultCode read=200 at com/alibaba/nacos/api/remote/response/Response.isSuccess(Response.java:61)
+    rf: T0:3
+    hb: T-1:0
+  T0:15: Read^req Plain ResponseCode.SUCCESS final at com/alibaba/nacos/api/remote/response/Response.isSuccess(Response.java:61)
+    hb: T-1:0
+  T0:16: Read^rsp Plain ResponseCode.SUCCESS final read=ResponseCode#4 at com/alibaba/nacos/api/remote/response/Response.isSuccess(Response.java:61)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain ResponseCode#4.code at com/alibaba/nacos/api/remote/response/ResponseCode.getCode(ResponseCode.java:52)
+    hb: T-1:0
+  T0:18: Read^rsp Plain ResponseCode#4.code read=200 at com/alibaba/nacos/api/remote/response/ResponseCode.getCode(ResponseCode.java:52)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Write Plain DefaultRequestFuture#3.isSuccess write=true at com/alibaba/nacos/api/remote/DefaultRequestFuture.setResponse(DefaultRequestFuture.java:93)
+    hb: T-1:0
+  T0:20: Read^req Plain DefaultRequestFuture#3.timeoutFuture at com/alibaba/nacos/api/remote/DefaultRequestFuture.setResponse(DefaultRequestFuture.java:94)
+    hb: T-1:0
+  T0:21: Read^rsp Plain DefaultRequestFuture#3.timeoutFuture read=null at com/alibaba/nacos/api/remote/DefaultRequestFuture.setResponse(DefaultRequestFuture.java:94)
+    rf: T0:4
+    hb: T-1:0
+  T0:22: Lock^req DefaultRequestFuture#3
+    hb: T-1:0
+  T0:23: Lock^rsp DefaultRequestFuture#3
+    senders: T0:4
+    hb: T-1:0
+  T0:24: Notify DefaultRequestFuture#3
+    hb: T-1:0
+  T0:25: Unlock DefaultRequestFuture#3
+    hb: T-1:0
+  T0:26: Read^req Plain DefaultRequestFuture#3.requestCallBack at com/alibaba/nacos/api/remote/DefaultRequestFuture.callBacInvoke(DefaultRequestFuture.java:116)
+    hb: T-1:0
+  T0:27: Read^rsp Plain DefaultRequestFuture#3.requestCallBack read=null at com/alibaba/nacos/api/remote/DefaultRequestFuture.callBacInvoke(DefaultRequestFuture.java:116)
+    rf: T0:4
+    hb: T-1:0
+  T0:28: Actor End setResponse()
+    hb: T-1:0
+  T0:29: ThreadFinish [0]
+    hb: T-1:0
+  T0:30: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:31: ThreadJoin^rsp []
+    senders: T1:10
+    hb: T-1:0, T1:10
+  T0:32: Actor Start getNow()
+    hb: T-1:0, T1:10
+  T0:33: Read^req Plain FindingDefaultRequestFutureGetNowTest#1.future final at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)
+    hb: T-1:0, T1:10
+  T0:34: Read^rsp Plain FindingDefaultRequestFutureGetNowTest#1.future final read=DefaultRequestFuture#3 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T1:10
+  T0:35: Read^req Volatile DefaultRequestFuture#3.isDone at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:163)
+    hb: T-1:0, T1:10
+  T0:36: Read^rsp Volatile DefaultRequestFuture#3.isDone read=true at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:163)
+    rf: T0:11
+    hb: T-1:0, T1:10
+  T0:37: Read^req Plain DefaultRequestFuture#3.response at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:164)
+    hb: T-1:0, T1:10
+  T0:38: Read^rsp Plain DefaultRequestFuture#3.response read=HealthCheckResponse#2 at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:164)
+    rf: T0:12
+    hb: T-1:0, T1:10
+  T0:39: Read^req Plain HealthCheckResponse#2.Response.requestId at com/alibaba/nacos/api/remote/response/Response.getRequestId(Response.java:43)
+    hb: T-1:0, T1:10
+  T0:40: Read^rsp Plain HealthCheckResponse#2.Response.requestId read=String#5(&quot;r1&quot;) at com/alibaba/nacos/api/remote/response/Response.getRequestId(Response.java:43)
+    rf: T0:3
+    hb: T-1:0, T1:10
+  T0:41: Actor End getNow()
+    hb: T-1:0, T1:10
+  T0:42: ThreadFinish [0]
+    hb: T-1:0, T1:10
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:5
+    hb: T-1:0, T0:5
+  T1:2: Actor Start getNow()
+    hb: T-1:0, T0:5
+  T1:3: Read^req Plain FindingDefaultRequestFutureGetNowTest#1.future final at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)
+    hb: T-1:0, T0:5
+  T1:4: Read^rsp Plain FindingDefaultRequestFutureGetNowTest#1.future final read=DefaultRequestFuture#3 at FindingDefaultRequestFutureGetNowTest.&lt;unknown method&gt;(FindingDefaultRequestFutureGetNowTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T0:5
+  T1:5: Read^req Volatile DefaultRequestFuture#3.isDone at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:163)
+    hb: T-1:0, T0:5
+  T1:6: Read^rsp Volatile DefaultRequestFuture#3.isDone read=true at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:163)
+    rf: T0:11
+    hb: T-1:0, T0:11
+  T1:7: Read^req Plain DefaultRequestFuture#3.response at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:164)
+    hb: T-1:0, T0:11
+  T1:8: Read^rsp Plain DefaultRequestFuture#3.response read=null at com/alibaba/nacos/api/remote/DefaultRequestFuture.get(DefaultRequestFuture.java:164)
+    rf: T0:4
+    hb: T-1:0, T0:11
+  T1:9: Actor End getNow()
+    hb: T-1:0, T0:11
+  T1:10: ThreadFinish [1]
+    hb: T-1:0, T0:11
+Coherence (adjacent atomic writes, including initialization):
+  DefaultRequestFuture#3.isDone: T0:4 -&gt; T0:11
+  DefaultRequestFuture#3.isSuccess: T0:4
+  DefaultRequestFuture#3.requestCallBack: T0:4
+  DefaultRequestFuture#3.response: T0:4
+  DefaultRequestFuture#3.timeoutFuture: T0:4
+  FindingDefaultRequestFutureGetNowTest#1.future: T0:2
+  FindingDefaultRequestFutureGetNowTest#1.response: T0:2
+  HealthCheckResponse#2.Response.resultCode: T0:3
+  ResponseCode#4.code: T-1:0
+  ResponseCode.SUCCESS: T-1:0
+Additional coherence edges involving plain writes:
+  DefaultRequestFuture#3.isSuccess: T0:4 -&gt; T0:19
+  DefaultRequestFuture#3.response: T0:4 -&gt; T0:12
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/nacos/tests/FindingDefaultRequestFutureGetNowTest.kt</span><a class="raw" href="../../repos/nacos/tests/FindingDefaultRequestFutureGetNowTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// nacos-api 3.3.1 — DefaultRequestFuture, without blocking: get(0) skips both wait loops and goes straight to the</span>
+<span class="c1">// final check `if (isDone) return response;` (DefaultRequestFuture.java:163-164), the same check that ends every</span>
+<span class="c1">// get(timeout) of GrpcConnection.request() (the blocking get() variant, FindingDefaultRequestFutureTest, timed out</span>
+<span class="c1">// under all three checkers; see ToolGapWaitInOperationTest).</span>
+<span class="c1">// setResponse() writes the volatile isDone flag first and the plain response field after it (lines 91-92).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.nacos.api.remote.DefaultRequestFuture</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.alibaba.nacos.api.remote.response.HealthCheckResponse</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.TimeoutException</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingDefaultRequestFutureGetNowTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HealthCheckResponse</span><span class="p">().</span><span class="na">also</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">requestId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"r1"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">future</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DefaultRequestFuture</span><span class="p">(</span><span class="s">"conn-1"</span><span class="p">,</span><span class="w"> </span><span class="s">"req-1"</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** The gRPC thread receives the client's ack and completes the future. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">setResponse</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">future</span><span class="p">.</span><span class="na">setResponse</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** The requesting thread asks for the response without waiting: the response if done, else a timeout. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getNow</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">future</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0L</span><span class="p">)</span><span class="o">?.</span><span class="na">requestId</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="s">"null"</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">TimeoutException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="s">"timeout"</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Sequentially getNow() returns "timeout" (before setResponse) or "r1" (after it), never "null".</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingDefaultRequestFutureGetNowTest</span><span class="o">::</span><span class="n">setResponse</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingDefaultRequestFutureGetNowTest</span><span class="o">::</span><span class="n">getNow</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingDefaultRequestFutureGetNowTest</span><span class="o">::</span><span class="n">getNow</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Loads and initialises the classes (Response, ResponseCode, TimeoutException) once, outside the model checker.</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DefaultRequestFuture</span><span class="p">(</span><span class="s">"c"</span><span class="p">,</span><span class="w"> </span><span class="s">"r"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">f</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0L</span><span class="p">);</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">TimeoutException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">})</span>
+<span class="w">            </span><span class="n">f</span><span class="p">.</span><span class="na">setResponse</span><span class="p">(</span><span class="n">HealthCheckResponse</span><span class="p">().</span><span class="na">also</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">requestId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"x"</span><span class="w"> </span><span class="p">})</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">f</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0L</span><span class="p">)</span><span class="o">?.</span><span class="na">requestId</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"x"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F271</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

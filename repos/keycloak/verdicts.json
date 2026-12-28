@@ -1,0 +1,217 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "critical",
+   "severity_reason": "the registry permanently loses the principal-to-session entry (its maps are left inconsistent): the session is invisible to a logout by principal and its own removal throws NullPointerException",
+   "title": "InMemorySessionIdMapper: a login during the logout of another session of the same user drops the new session from the user's session set (getUserSessions returns null, a later removeSession throws NullPointerException)",
+   "structure": "org.keycloak.adapters.spi.InMemorySessionIdMapper",
+   "summary": "removeSession removes the session from the principal's set, sees the set empty and then removes the set from principalToSession (InMemorySessionIdMapper.java:105-107); a concurrent map of a second session of the same principal fetches the same set (82) and adds to it (90) between the emptiness check and the removal. The set holding s2 leaves the map while sessionToPrincipal keeps s2 -> alice, so getUserSessions(alice) returns null and removeSession(s2) throws at line 105; a SAML logout by principal misses s2.",
+   "evidence": "classic trace (agent's and verifier's re-run): removeSession(s1) runs to sessions.isEmpty(): true, map(2) runs completely, then principalToSession.remove(alice, SynchronizedSet#1): true; afterwards getUserSessions(): null and removeSession(2): NullPointerException at InMemorySessionIdMapper.java:105. sc and jmm fail with the same results (agent's logs).",
+   "contract": "SessionIdMapper.getUserSessions: 'Returns set of HTTP session IDs for the given principal.' (SessionIdMapper.java:40-44); map: 'Establishes mapping between user session ID, principal and HTTP session ID.' (53-59). One shared instance per deployment (KeycloakConfigurationServletListener.java:68, KeycloakHttpServerAuthenticationMechanismFactory.java:38 at 26.8.2), concurrent maps; ElytronSamlSessionStore.logoutByPrincipal (97-109) logs out exactly the sessions getUserSessions returns.",
+   "upstream": "not reported as a race; open PR #55521 (not merged, for issue #55263 about shared SessionIndex values) rewrites the class with synchronized methods and would remove it as a side effect; unchanged on main 8e7f0ca5",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "repro": [
+    {
+     "class": "FindingSessionIdMapperLostPrincipalTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSessionIdMapperLostPrincipalTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSessionIdMapperLostPrincipalTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSessionIdMapperLostPrincipalTest.kt",
+    "SessionIdMapperTest.kt"
+   ],
+   "logs": [
+    "FindingSessionIdMapperLostPrincipalTest.classic.log",
+    "verify-logs/FindingSessionIdMapperLostPrincipalTest.classic.log",
+    "FindingSessionIdMapperLostPrincipalTest.sc.log",
+    "FindingSessionIdMapperLostPrincipalTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "SessionIdMapperTest.kt holds the helper renderSessions used by the finding test. Adapter line numbers are those of tag 26.8.2 (not in sources/). Same class as F2; one fix (synchronized methods, as in PR #55521) removes both."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a core lookup throws ConcurrentModificationException, and the SAML logout by principal that runs it fails",
+   "title": "InMemorySessionIdMapper.getUserSessions iterates the user's Collections.synchronizedSet without its lock and throws ConcurrentModificationException during a concurrent login",
+   "structure": "org.keycloak.adapters.spi.InMemorySessionIdMapper",
+   "summary": "getUserSessions copies the principal's set with copy.addAll(lookup) (InMemorySessionIdMapper.java:60), which iterates the Collections.synchronizedSet (created at 84) through its unsynchronized iterator. A concurrent map adds to the set with the synchronized add (90) after the iterator was created, and the iterator's next() throws ConcurrentModificationException.",
+   "evidence": "classic trace (agent's and verifier's re-run): HashIterator.<init> reads modCount 1, map(2) runs completely, next() throws ConcurrentModificationException at HashMap.java:1597 via AbstractCollection.addAll(AbstractCollection.java:335) and InMemorySessionIdMapper.java:60. sc and jmm fail with the same result (agent's logs).",
+   "contract": "Collections.synchronizedSet Javadoc: 'It is imperative that the user manually synchronize on the returned set when iterating over it ... Failure to follow this advice may result in non-deterministic behavior.' Against SessionIdMapper.getUserSessions: 'Returns set of HTTP session IDs for the given principal.' (SessionIdMapper.java:40-44); caller ElytronSamlSessionStore.logoutByPrincipal (line 98 at 26.8.2).",
+   "upstream": "not reported; open PR #55521 (not merged) makes getUserSessions synchronized; unchanged on main 8e7f0ca5",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "repro": [
+    {
+     "class": "FindingSessionIdMapperIterationTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSessionIdMapperIterationTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingSessionIdMapperIterationTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSessionIdMapperIterationTest.kt",
+    "SessionIdMapperTest.kt"
+   ],
+   "logs": [
+    "FindingSessionIdMapperIterationTest.classic.log",
+    "verify-logs/FindingSessionIdMapperIterationTest.classic.log",
+    "FindingSessionIdMapperIterationTest.sc.log",
+    "FindingSessionIdMapperIterationTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The random SessionIdMapperTest's minimized failure (map(1) || getUserSessions(): []) is a different, harmless intermediate state (map publishes the empty set at line 85 before adding at 90); not a candidate."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "an update is lost: the refresh time of a session is never written to the database",
+   "title": "AbstractLastSessionRefreshStore (PersisterLastSessionRefreshStore): a session refresh recorded during a flush lands in the batch being written and is never written to the database",
+   "structure": "org.keycloak.models.sessions.infinispan.changes.sessions.AbstractLastSessionRefreshStore",
+   "summary": "putLastSessionRefresh reads the volatile batch field and puts into the ConcurrentHashMap it got (AbstractLastSessionRefreshStore.java:48) without the store's lock; the flush swaps in a new map under synchronized (68-81) and writes the old one outside the lock (59-61). A put that read the old map before the swap and lands behind the writer's iterator (or after it finished) is in a map nobody reads again, and its own flush check sees the new, empty map.",
+   "evidence": "classic trace (agent's and verifier's re-run): thread 2 reads batch A and stops inside putVal; thread 1 puts s2, swaps A for B and its sendMessage iterator passes bins 0-8; thread 2 puts s3 into bin 0 and sees B empty; the writer writes [s2]; the timer run finds B empty; written(): [s2] instead of [s2, s3]. sc and jmm fail with the same results (agent's logs).",
+   "contract": "sendMessage Javadoc: 'Bulk update the underlying store with all the user sessions, which were refreshed by Keycloak since the last call of this method' (AbstractLastSessionRefreshStore.java:91); PersisterLastSessionRefreshStore: 'The store is supposed to do periodic bulk update of lastSessionRefresh times of all userSessions, which were refreshed during some period of time.' (PersisterLastSessionRefreshStore.java:35-36).",
+   "upstream": "not reported; open issue #56051 (2026-12-10) plans to replace the direct persister writes of volatile offline sessions with the changelog, #52122 (open) tracks removing volatile sessions; the code ships in 26.8.2 and is unchanged on main 8e7f0ca5",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "repro": [
+    {
+     "class": "FindingRefreshStoreLostUpdateTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRefreshStoreLostUpdateTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingRefreshStoreLostUpdateTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRefreshStoreLostUpdateTest.kt",
+    "LastSessionRefreshStoreTest.kt"
+   ],
+   "logs": [
+    "FindingRefreshStoreLostUpdateTest.classic.log",
+    "verify-logs/FindingRefreshStoreLostUpdateTest.classic.log",
+    "FindingRefreshStoreLostUpdateTest.sc.log",
+    "FindingRefreshStoreLostUpdateTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Only used when persistent user sessions are disabled (deprecated in 26.8, still supported): UserSessionAdapter.java:226-229 for offline sessions; store created in InfinispanUserSessionProviderFactory.java:256-261. LastSessionRefreshStoreTest.kt holds RecordingRefreshStore, doRefresh and runTimer used by the finding test. The test flushes at one pending refresh and switches the time trigger off, so it does not depend on the clock (G1); the production triggers use the same swap."
+  },
+  {
+   "key": "F4",
+   "verdict": "BY-DESIGN",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "by design: best-effort stampede protection; the overlap costs a second database load, not a wrong result",
+   "title": "RealmCacheManager.computeSerialized can run two computations for the same realm at once (accepted limit of its best-effort stampede protection)",
+   "structure": "org.keycloak.models.cache.infinispan.RealmCacheManager",
+   "summary": "A thread that obtained the per-realm ReentrantLock just before its holder removed it from the map (RealmCacheManager.java:141, 153) locks an orphaned lock while the next caller creates a new one; computeSerialized detects this with putIfAbsent (145), logs 'Concurrent execution detected' at debug (146-148) and computes anyway. The behaviour is real, but the maintainers knowingly accepted it.",
+   "evidence": "classic trace (agent's and verifier's re-run): compute(): 2 while thread 1's computation runs; sc and jmm TIMEOUT at 120 s (agent's logs, L26).",
+   "contract": "Allows it: review of PR #21522 that introduced the method, pruivo 'It does not ensure that only a single thread is computing in the same id ... T2 and T3 will synchronize in different lock instances.' (https://github.com/keycloak/keycloak/pull/21522#discussion_r1257955082), author ahus1 'this is true, still the behavior is sufficient to solve the cache stampede IMHO' (#discussion_r1257960061); the identical SerializeExecutionsByKey: 'Adding an in-JVM lock to prevent a best-effort concurrent executions for the same ID.' (SerializeExecutionsByKey.java:26). The Javadoc's 'ensure that this happens only once' (RealmCacheManager.java:131-137) states the stampede-protection aim.",
+   "upstream": "known and accepted in the review of PR #21522 (2023)",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "TIMEOUT",
+    "jmm": "TIMEOUT"
+   },
+   "repro": [
+    {
+     "class": "FindingRealmComputeSerializedTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingRealmComputeSerializedTest.kt"
+   ],
+   "logs": [
+    "FindingRealmComputeSerializedTest.classic.log",
+    "verify-logs/FindingRealmComputeSerializedTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "explanations/F4.md and stories/F4.json were written by the agent and are not for publication."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: System.nanoTime()/currentTimeMillis() return the constant 1337 inside the analysed code but the real clock in the test-class constructor: a start, creation or last-run time taken in the constructor is later than every time read in an operation, so the clock runs backwards and correct code fails (Keycloak AbstractLastSessionRefreshStore.lastRun: the timer never flushed, out/logs/v1/)",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapNanoTimeInConstructorTest.kt (verifier, one thread, no Keycloak code); tests/ToolGapClockInConstructorTest.kt (agent)",
+   "log": "verify-logs/ToolGapNanoTimeInConstructorTest.classic.log",
+   "notes": "classic FAIL and sc FAIL in a one-thread, one-operation scenario: elapsedIsNegative() = System.nanoTime() - start < 0 returns true (trace: System.nanoTime(): 1337, start = 11246642471759), the sequential specification false. Cause: DeterministicTimeMethodDescriptor.kt:15-22 substitutes only inside the analysed part. In the family of the documented time limitation (docs/topics/lincheck-model-checking.md:228-234: 'always returning a predefined constant ... might not correctly simulate ... elapsed-time comparisons'; upstream JetBrains/lincheck#390, open), but sharper: a consistent constant gives elapsed time 0, which a real clock can show, while this gives a negative elapsed time no JVM produces for nanoTime, and a false failure. Not in data/lincheck-issues.json. Related to, not the same as, spotube's G1 (java.time Instant.now() not intercepted at all: replay divergence and hang under sc/jmm only, classic unaffected); both come from the narrow time model and fall under lincheck#390, with different triggers, effects and fixes."
+  },
+  {
+   "title": "sc/jmm TIMEOUT at 120 s on lock-heavy code: FindingRealmComputeSerializedTest (ConcurrentHashMap.computeIfAbsent + ReentrantLock, 1 custom scenario) and ScriptCacheTest (spin lock with parkNanos around a synchronized LinkedHashMap)",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/FindingRealmComputeSerializedTest.kt, tests/ScriptCacheTest.kt",
+   "log": "FindingRealmComputeSerializedTest.sc.log",
+   "notes": "Agent's logs, not re-run. Known slowness of the experimental checker on lock-heavy code (L26, partly fixed)."
+  }
+ ]
+}

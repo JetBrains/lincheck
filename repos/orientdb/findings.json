@@ -1,0 +1,50 @@
+{
+  "slug": "orientdb",
+  "repo": "orientechnologies/orientdb",
+  "artifacts": ["com.orientechnologies:orientdb-core:3.2.58"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "com.orientechnologies.orient.core.storage.cache.chm.writequeue.MPSCLinkedQueue",
+     "test": "tests/MPSCLinkedQueueTest.kt", "operations": "offer / poll (single consumer)",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "PASS",
+     "verdict": "NO-FINDING"},
+    {"fqn": "com.orientechnologies.orient.core.storage.impl.local.paginated.wal.common.deque.MPSCFAAArrayDequeue",
+     "test": "tests/MPSCFAAArrayDequeueTest.kt", "operations": "offer, peekFirst, peekLast / poll, peek (single consumer)",
+     "classic": "not run", "sc": "not run", "jmm": "PASS",
+     "verdict": "NO-FINDING"},
+    {"fqn": "com.orientechnologies.common.concur.lock.OReadersWriterSpinLock",
+     "test": "tests/OReadersWriterSpinLockTest.kt", "operations": "write / read critical sections (operation API)",
+     "classic": "PASS", "sc": "FAIL", "jmm": "FAIL",
+     "verdict": "TOOL-GAP"},
+    {"fqn": "com.orientechnologies.common.concur.lock.OReadersWriterSpinLock",
+     "test": "tests/OReadersWriterSpinLockLitmusTest.kt", "operations": "litmus: writer x2 vs reader; writer vs writer",
+     "classic": "not run", "sc": "PASS", "jmm": "FAIL",
+     "verdict": "CANDIDATE"},
+    {"fqn": "com.orientechnologies.common.concur.lock.ScalableRWLock",
+     "test": "tests/ScalableRWLockTest.kt", "operations": "write / read critical sections (operation API)",
+     "classic": "PASS", "sc": "FAIL", "jmm": "FAIL",
+     "verdict": "TOOL-GAP"},
+    {"fqn": "com.orientechnologies.common.concur.lock.ScalableRWLock",
+     "test": "tests/ScalableRWLockLitmusTest.kt", "operations": "litmus: writer x2 vs reader; writer vs writer",
+     "classic": "not run", "sc": "not run", "jmm": "PASS",
+     "verdict": "NO-FINDING"}
+  ],
+  "candidates": [
+    {"key": "F1",
+     "title": "OReadersWriterSpinLock: a reader and a writer are inside the lock together, because LongAdder.increment() is only a release CAS",
+     "structure": "com.orientechnologies.common.concur.lock.OReadersWriterSpinLock",
+     "class": "JMM-SPEC-ONLY",
+     "test": "tests/FindingSpinLockReaderEntersTest.kt",
+     "checkers": {"classic": "PASS", "sc": "PASS", "jmm": "FAIL"},
+     "explanation": "The reader announces itself with distributedCounter.increment() (OReadersWriterSpinLock.java:130), i.e. LongAdder.add -> Striped64.casBase = BASE.weakCompareAndSetRelease (Striped64.java:181, JDK 17), a Release CAS, and then reads tail with a volatile get (line 132) and finds the constructor's unlocked node (line 133). The writer sets its node locked (179), swaps tail with a volatile getAndSet (181) and reads LongAdder.sum() (191), whose volatile read of base (LongAdder.java:122) returns the initial 0. Store buffering on (base, tail): a release write does not order the reader's later volatile read, so both enter; the reader sees x=1, y=0 (exhaustive jmm: 2 of 669 executions; exhaustive sc: none of 257).",
+     "contract": "None written on the class (no Javadoc); the evident readers-writer contract, relied on by OWOWCache's file-table lock (OWOWCache.java:327, acquireWriteLock at 431, 472, 585). LongAdder itself promises no ordering: it is meant for 'collecting statistics, not for fine-grained synchronization control' (LongAdder.java:48-51, JDK 17).",
+     "herd": "herd/SpinLockReaderEnters.java.litmus: JAM21 Sometimes (herd/SpinLockReaderEntersVolatile.java.litmus, the same with a volatile CAS as in JDK 8: Never); herd/SpinLockReaderEnters-casl.litmus and herd/SpinLockReaderEnters-llsc.litmus: Arm Never; herd/SpinLockReaderEnters.x86-litmus: x86-TSO Never",
+     "upstream": "not found (issues #6099, #5826 concern CPU use and a hang); code unchanged on develop and 3.2.x",
+     "confidence": "high that the Java access-mode semantics allow it and that HotSpot on x86-64/AArch64 cannot produce it; POWER and other JVMs not checked"}
+  ],
+  "tool_gaps": [
+    {"title": "ThreadLocal values survive the event-structure checker's re-executions on its reused worker threads: 'Expected to replay event ... Alloc(...) but got Read^req(...)' internal error at the first ThreadLocal access of the first scenario (OReadersWriterSpinLock, ScalableRWLock); classic unaffected; litmus programs with fresh threads avoid it",
+     "effect": "crash",
+     "test": "tests/OReadersWriterSpinLockTest.kt, tests/ScalableRWLockTest.kt"}
+  ]
+}

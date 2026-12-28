@@ -1,0 +1,16 @@
+AArch64 UnboundedProcessorLostFrame-casal
+"UnboundedProcessor as C2 compiles it, with LSE atomics (verifier's corrected version: adds the DMB ISH + STR of the queue's soRefElement putOrdered, which the first version left out). P0 = producer: casProducerIndex 2->4 (CASAL, BaseMpscLinkedArrayQueue.java:276/67), soRefElement of frame 2 (DMB ISH; STR, line 282), markValueAdded's CAS on state (CASAL, UnboundedProcessor.java:844), onComplete's done = true (STR, line 302), markTerminatedOrFinalized's CAS to TERMINATED (CASAL, line 909). Left out on P0: the LDAR of producerIndex/state before each CAS and the LDRs of done, which add no ordering (each CASAL's acquire read already orders everything after it). Frame 2 is allocated before tryEmitNormal, so its DMB ISHST precedes everything shown; nothing escaping is allocated in between. P1 = drainer after delivering frame 1: done (LDR, line 378), q.isEmpty: consumerIndex then producerIndex (LDAR, BaseMpscLinkedArrayQueue.java:228), checkTerminated: state (LDAR, line 410). State: 1 = after the drainer's request (initial), 2 = markValueAdded, 3 = TERMINATED."
+{
+p=2; e=0; s=1; d=0; c=2;
+0:X1=p; 0:X2=s; 0:X3=d; 0:X14=e;
+0:X4=2; 0:X5=4; 0:X6=1; 0:X7=2; 0:X8=2; 0:X9=3; 0:X10=1; 0:X15=1;
+1:X1=p; 1:X2=s; 1:X3=d; 1:X6=c;
+}
+ P0                 | P1              ;
+ CASAL W4,W5,[X1]   | LDR W0,[X3]     ;
+ DMB ISH            | LDAR W7,[X6]    ;
+ STR W15,[X14]      | LDAR W4,[X1]    ;
+ CASAL W6,W7,[X2]   | LDAR W5,[X2]    ;
+ STR W10,[X3]       |                 ;
+ CASAL W8,W9,[X2]   |                 ;
+exists (0:X4=2 /\ 0:X6=1 /\ 0:X8=2 /\ 1:X0=1 /\ 1:X7=2 /\ 1:X4=2 /\ 1:X5=3)

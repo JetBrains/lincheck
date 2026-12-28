@@ -1,0 +1,33 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+exhausted=true completed=16
+values={JoinOutcome(cursorBeforeCas=1, gate=1, published=2, firstEvent=0)=1, JoinOutcome(cursorBeforeCas=0, gate=1, published=2, firstEvent=0)=2, JoinOutcome(cursorBeforeCas=0, gate=0, published=2, firstEvent=2)=3, JoinOutcome(cursorBeforeCas=-1, gate=1, published=2, firstEvent=0)=1, JoinOutcome(cursorBeforeCas=-1, gate=0, published=2, firstEvent=2)=3, JoinOutcome(cursorBeforeCas=-1, gate=0, published=1, firstEvent=0)=2, JoinOutcome(cursorBeforeCas=-1, gate=-1, published=1, firstEvent=1)=4}
+exceptions={}
+
+#Total invocations   = 17         
+    #consistent      = 16    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 237.24
+#Events per event struct (avg) = 286.82
+#Events in exec graph    (max) = 254
+#Events in event struct  (max) = 365
+#Events ratio (struct / graph) = 1.209
+HUNT_RESULT class=FindingAddGatingSequencesMultiProducerTest method=sc status=PASS millis=4515

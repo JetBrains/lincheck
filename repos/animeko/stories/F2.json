@@ -1,0 +1,35 @@
+{
+  "finding": "F2",
+  "caption": "AtomicSingleTaskExecutor with invocation A running (its block waits); T1 is the callers' dispatcher thread, T2 runs a new invoke B whose block returns 2.",
+  "threads": [
+    {"id": "T1", "name": "dispatcher thread"},
+    {"id": "T2", "name": "caller B"}
+  ],
+  "state": [
+    {"key": "job", "label": "_job", "kind": "value"},
+    {"key": "prev", "label": "B's previousJob", "kind": "value"},
+    {"key": "queue", "label": "dispatcher queue", "kind": "array"},
+    {"key": "a", "label": "invoke A", "kind": "value"},
+    {"key": "b", "label": "invoke B", "kind": "value"}
+  ],
+  "initial": {"job": "null", "prev": "-", "queue": [], "a": "-", "b": "-"},
+  "steps": [
+    {"thread": "init", "op": "startA()", "action": "A's invoke installs job A with a CAS, starts it and suspends in await; A's block waits",
+     "src": "SingleTaskExecutor.kt:70, 86, 90, 101", "set": {"job": "A", "a": "running"}},
+    {"thread": "T2", "op": "invokeB()", "action": "reads the current job", "src": "SingleTaskExecutor.kt:70",
+     "reads": "_job → A", "set": {"prev": "A"}},
+    {"thread": "T2", "op": "invokeB()", "action": "cancels A; A's coroutine must handle the cancellation on the dispatcher",
+     "src": "SingleTaskExecutor.kt:71", "set": {"queue": ["A: cancelled"], "a": "cancelling"}},
+    {"thread": "T1", "op": "drain()", "action": "runs A's cancellation: A's block throws, job A ends cancelled, A's await throws",
+     "src": "SingleTaskExecutor.kt:101", "set": {"queue": []}},
+    {"thread": "T1", "op": "drain()", "action": "A's finally clears the slot because it still holds A",
+     "src": "SingleTaskExecutor.kt:104", "set": {"job": "null", "a": "CancellationException"}},
+    {"thread": "T2", "op": "invokeB()", "action": "creates its lazy job B", "src": "SingleTaskExecutor.kt:79-83"},
+    {"thread": "T2", "op": "invokeB()", "action": "installs B with compareAndSet(A, B): the slot holds null, so the CAS fails",
+     "src": "SingleTaskExecutor.kt:86", "reads": "_job → null (expected A)", "mark": "stale"},
+    {"thread": "T2", "op": "invokeB()", "action": "branch 7 takes the failure for a newer invocation: cancels its own job and throws",
+     "src": "SingleTaskExecutor.kt:106-109, 130", "set": {"b": "CancellationException"},
+     "result": "CancellationException: superseded by a new invocation", "mark": "bad"}
+  ],
+  "outcome": "Both invocations end with CancellationException and no block completes. B was the newest call, and in every sequential order it runs and returns 2."
+}

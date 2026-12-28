@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F16 puniverse/quasar · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=quasar">puniverse/quasar</a>
+  <span class="pager">
+    <a href="F15.html" id="prev" title="Previous (F15) — key ←">←&nbsp;F15</a>
+    <a href="F62.html" id="next" title="Next (F62) — key →">F62&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F16</span>Quasar ticker channel (<code>CircularObjectBuffer</code>): the consumer receives one message twice</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-critical"></i>critical</span>
+    <a class="tag" href="../index.html#cause=torn-state">Inconsistent snapshot</a>
+    <a class="tag" href="../index.html#model=relaxed-arm">Relaxed memory, Arm</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 4 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/puniverse/quasar">puniverse/quasar</a> <span class="muted">★ 4,541 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">co.paralleluniverse:quasar-core:0.8.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">co.paralleluniverse.strands.queues.CircularObjectBuffer</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/quasar/herd/CircularSeqlock.java.litmus">CircularSeqlock.java.litmus</a><a class="mono small" href="../../repos/quasar/herd/CircularSeqlockRelease.java.litmus">CircularSeqlockRelease.java.litmus</a><a class="mono small" href="../../repos/quasar/herd/CircularSeqlock-c2.litmus">CircularSeqlock-c2.litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">CircularBufferSeqlockTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">CircularBufferSeqlockTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">CircularBufferSeqlockTest.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/quasar/CircularBufferSeqlockTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>enq(1)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1'>enq(2)</td></tr></tbody><tbody><tr><td class='t0'>poll()</td><td class='t1 e'></td></tr></tbody></table></div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/quasar/logs/CircularBufferSeqlockTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>enq(1): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1'>enq(2): true</td></tr></tbody><tbody><tr><td class='t0'>poll(): 2</td><td class='t1 e'></td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div></div>
+    
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc CircularBufferSeqlockTest#1
+    hb: T-1:0
+  T0:3: Actor Start enq(1)
+    hb: T-1:0
+  T0:4: Read^req Plain CircularBufferSeqlockTest#1.q final at CircularBufferSeqlockTest.enq(CircularBufferSeqlockTest.kt:22)
+    hb: T-1:0
+  T0:5: Read^rsp Plain CircularBufferSeqlockTest#1.q final read=CircularObjectBuffer#2 at CircularBufferSeqlockTest.enq(CircularBufferSeqlockTest.kt:22)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain CircularObjectBuffer#2.CircularBuffer.singleProducer final at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:63)
+    hb: T-1:0
+  T0:7: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.singleProducer final read=true at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:63)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.tail at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:64)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.tail read=0 at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:64)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.tail at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:65)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.tail read=0 at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:65)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Write Volatile CircularObjectBuffer#2.CircularBuffer.tail write=1 at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:65)
+    hb: T-1:0
+  T0:13: Read^req Plain CircularObjectBuffer#2.CircularBuffer.mask final at co/paralleluniverse/strands/queues/CircularObjectBuffer.enq(CircularObjectBuffer.java:34)
+    hb: T-1:0
+  T0:14: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.mask final read=0 at co/paralleluniverse/strands/queues/CircularObjectBuffer.enq(CircularObjectBuffer.java:34)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain CircularObjectBuffer.ARRAY final at co/paralleluniverse/strands/queues/CircularObjectBuffer.orderedSet(CircularObjectBuffer.java:66)
+    hb: T-1:0
+  T0:16: Read^rsp Plain CircularObjectBuffer.ARRAY final read=Array#3 at co/paralleluniverse/strands/queues/CircularObjectBuffer.orderedSet(CircularObjectBuffer.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain CircularObjectBuffer#2.array final at co/paralleluniverse/strands/queues/CircularObjectBuffer.orderedSet(CircularObjectBuffer.java:66)
+    hb: T-1:0
+  T0:18: Read^rsp Plain CircularObjectBuffer#2.array final read=Object[]#4 at co/paralleluniverse/strands/queues/CircularObjectBuffer.orderedSet(CircularObjectBuffer.java:66)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Write Opaque Object[]#4[0] write=Integer#5(1) at co/paralleluniverse/strands/queues/CircularObjectBuffer.orderedSet(CircularObjectBuffer.java:66)
+    hb: T-1:0
+  T0:20: Read^req Plain CircularObjectBuffer#2.CircularBuffer.singleProducer final at co/paralleluniverse/strands/queues/CircularBuffer.postEnq(CircularBuffer.java:75)
+    hb: T-1:0
+  T0:21: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.singleProducer final read=true at co/paralleluniverse/strands/queues/CircularBuffer.postEnq(CircularBuffer.java:75)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.lastWritten at co/paralleluniverse/strands/queues/CircularBuffer.postEnq(CircularBuffer.java:76)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.lastWritten read=0 at co/paralleluniverse/strands/queues/CircularBuffer.postEnq(CircularBuffer.java:76)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Write Volatile CircularObjectBuffer#2.CircularBuffer.lastWritten write=1 at co/paralleluniverse/strands/queues/CircularBuffer.postEnq(CircularBuffer.java:76)
+    hb: T-1:0
+  T0:25: Actor End enq(1)
+    hb: T-1:0
+  T0:26: ThreadFinish [0]
+    hb: T-1:0
+  T0:27: ThreadFork [1]
+    hb: T-1:0
+  T0:28: Actor Start poll()
+    hb: T-1:0
+  T0:29: Read^req Plain CircularBufferSeqlockTest#1.q final at CircularBufferSeqlockTest.poll(CircularBufferSeqlockTest.kt:23)
+    hb: T-1:0
+  T0:30: Read^rsp Plain CircularBufferSeqlockTest#1.q final read=CircularObjectBuffer#2 at CircularBufferSeqlockTest.poll(CircularBufferSeqlockTest.kt:23)
+    rf: T0:2
+    hb: T-1:0
+  T0:31: Read^req Plain CircularObjectBuffer#2.CircularBuffer.consumer final at co/paralleluniverse/strands/queues/CircularBuffer.poll(CircularBuffer.java:90)
+    hb: T-1:0
+  T0:32: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.consumer final read=ObjectConsumer#6 at co/paralleluniverse/strands/queues/CircularBuffer.poll(CircularBuffer.java:90)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    hb: T-1:0
+  T0:34: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.tail at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.tail read=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    rf: T0:12
+    hb: T-1:0
+  T0:37: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.head at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    hb: T-1:0
+  T0:38: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.head read=0 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Plain CircularBuffer$Consumer.$assertionsDisabled final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:121)
+    hb: T-1:0
+  T0:40: Read^rsp Plain CircularBuffer$Consumer.$assertionsDisabled final read=true at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    hb: T-1:0
+  T0:42: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.lastWritten at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.lastWritten read=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    rf: T0:24
+    hb: T-1:0
+  T0:45: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.head at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    hb: T-1:0
+  T0:46: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.head read=0 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.head at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    hb: T-1:0
+  T0:48: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.head read=0 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    hb: T-1:0
+  T0:50: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain CircularObjectBuffer#2.CircularBuffer.mask final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    hb: T-1:0
+  T0:52: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.mask final read=0 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.this$0 final at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.grabValue(CircularObjectBuffer.java:49)
+    hb: T-1:0
+  T0:54: Read^rsp Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.grabValue(CircularObjectBuffer.java:49)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Plain CircularObjectBuffer#2.array final at co/paralleluniverse/strands/queues/CircularObjectBuffer.access$100(CircularObjectBuffer.java:23)
+    hb: T-1:0
+  T0:56: Read^rsp Plain CircularObjectBuffer#2.array final read=Object[]#4 at co/paralleluniverse/strands/queues/CircularObjectBuffer.access$100(CircularObjectBuffer.java:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Plain Object[]#4[0] at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.grabValue(CircularObjectBuffer.java:49)
+    hb: T-1:0
+  T0:58: Read^rsp Plain Object[]#4[0] read=Integer#7(2) at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.grabValue(CircularObjectBuffer.java:49)
+    rf: T1:18
+    hb: T-1:0
+  T0:59: Write Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.value write=Integer#7(2) at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.grabValue(CircularObjectBuffer.java:49)
+    hb: T-1:0
+  T0:60: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    hb: T-1:0
+  T0:61: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.tail at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.tail read=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    rf: T0:12
+    hb: T-1:0
+  T0:64: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    hb: T-1:0
+  T0:65: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Plain CircularObjectBuffer#2.CircularBuffer.capacity final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    hb: T-1:0
+  T0:67: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.capacity final read=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.head at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:129)
+    hb: T-1:0
+  T0:69: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.head read=0 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:129)
+    rf: T-1:0
+    hb: T-1:0
+  T0:70: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.head at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:130)
+    hb: T-1:0
+  T0:71: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.head read=0 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:130)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Write Plain ObjectConsumer#6.CircularBuffer$Consumer.head write=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:130)
+    hb: T-1:0
+  T0:73: Read^req Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.value at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.getValue(CircularObjectBuffer.java:59)
+    hb: T-1:0
+  T0:74: Read^rsp Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.value read=Integer#7(2) at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.getValue(CircularObjectBuffer.java:59)
+    rf: T0:59
+    hb: T-1:0
+  T0:75: Write Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.value write=null at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.clearValue(CircularObjectBuffer.java:54)
+    hb: T-1:0
+  T0:76: Actor End poll()
+    hb: T-1:0
+  T0:77: ThreadFinish [0]
+    hb: T-1:0
+  T0:78: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:79: ThreadJoin^rsp []
+    senders: T1:25
+    hb: T-1:0, T1:25
+  T0:80: Actor Start poll()
+    hb: T-1:0, T1:25
+  T0:81: Read^req Plain CircularBufferSeqlockTest#1.q final at CircularBufferSeqlockTest.poll(CircularBufferSeqlockTest.kt:23)
+    hb: T-1:0, T1:25
+  T0:82: Read^rsp Plain CircularBufferSeqlockTest#1.q final read=CircularObjectBuffer#2 at CircularBufferSeqlockTest.poll(CircularBufferSeqlockTest.kt:23)
+    rf: T0:2
+    hb: T-1:0, T1:25
+  T0:83: Read^req Plain CircularObjectBuffer#2.CircularBuffer.consumer final at co/paralleluniverse/strands/queues/CircularBuffer.poll(CircularBuffer.java:90)
+    hb: T-1:0, T1:25
+  T0:84: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.consumer final read=ObjectConsumer#6 at co/paralleluniverse/strands/queues/CircularBuffer.poll(CircularBuffer.java:90)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:85: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    hb: T-1:0, T1:25
+  T0:86: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:87: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.tail at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    hb: T-1:0, T1:25
+  T0:88: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.tail read=2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    rf: T1:11
+    hb: T-1:0, T1:25
+  T0:89: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.head at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    hb: T-1:0, T1:25
+  T0:90: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.head read=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.hasNext(CircularBuffer.java:117)
+    rf: T0:72
+    hb: T-1:0, T1:25
+  T0:91: Read^req Plain CircularBuffer$Consumer.$assertionsDisabled final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:121)
+    hb: T-1:0, T1:25
+  T0:92: Read^rsp Plain CircularBuffer$Consumer.$assertionsDisabled final read=true at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:121)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:93: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    hb: T-1:0, T1:25
+  T0:94: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:95: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.lastWritten at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    hb: T-1:0, T1:25
+  T0:96: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.lastWritten read=2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    rf: T1:23
+    hb: T-1:0, T1:25
+  T0:97: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.head at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    hb: T-1:0, T1:25
+  T0:98: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.head read=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:125)
+    rf: T0:72
+    hb: T-1:0, T1:25
+  T0:99: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.head at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    hb: T-1:0, T1:25
+  T0:100: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.head read=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    rf: T0:72
+    hb: T-1:0, T1:25
+  T0:101: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    hb: T-1:0, T1:25
+  T0:102: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:103: Read^req Plain CircularObjectBuffer#2.CircularBuffer.mask final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    hb: T-1:0, T1:25
+  T0:104: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.mask final read=0 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:127)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:105: Read^req Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.this$0 final at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.grabValue(CircularObjectBuffer.java:49)
+    hb: T-1:0, T1:25
+  T0:106: Read^rsp Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.grabValue(CircularObjectBuffer.java:49)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:107: Read^req Plain CircularObjectBuffer#2.array final at co/paralleluniverse/strands/queues/CircularObjectBuffer.access$100(CircularObjectBuffer.java:23)
+    hb: T-1:0, T1:25
+  T0:108: Read^rsp Plain CircularObjectBuffer#2.array final read=Object[]#4 at co/paralleluniverse/strands/queues/CircularObjectBuffer.access$100(CircularObjectBuffer.java:23)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:109: Read^req Plain Object[]#4[0] at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.grabValue(CircularObjectBuffer.java:49)
+    hb: T-1:0, T1:25
+  T0:110: Read^rsp Plain Object[]#4[0] read=Integer#7(2) at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.grabValue(CircularObjectBuffer.java:49)
+    rf: T1:18
+    hb: T-1:0, T1:25
+  T0:111: Write Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.value write=Integer#7(2) at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.grabValue(CircularObjectBuffer.java:49)
+    hb: T-1:0, T1:25
+  T0:112: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    hb: T-1:0, T1:25
+  T0:113: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:114: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.tail at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    hb: T-1:0, T1:25
+  T0:115: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.tail read=2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    rf: T1:11
+    hb: T-1:0, T1:25
+  T0:116: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    hb: T-1:0, T1:25
+  T0:117: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.this$0 final read=CircularObjectBuffer#2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:118: Read^req Plain CircularObjectBuffer#2.CircularBuffer.capacity final at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    hb: T-1:0, T1:25
+  T0:119: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.capacity final read=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:128)
+    rf: T-1:0
+    hb: T-1:0, T1:25
+  T0:120: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.head at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:129)
+    hb: T-1:0, T1:25
+  T0:121: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.head read=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:129)
+    rf: T0:72
+    hb: T-1:0, T1:25
+  T0:122: Read^req Plain ObjectConsumer#6.CircularBuffer$Consumer.head at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:130)
+    hb: T-1:0, T1:25
+  T0:123: Read^rsp Plain ObjectConsumer#6.CircularBuffer$Consumer.head read=1 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:130)
+    rf: T0:72
+    hb: T-1:0, T1:25
+  T0:124: Write Plain ObjectConsumer#6.CircularBuffer$Consumer.head write=2 at co/paralleluniverse/strands/queues/CircularBuffer$Consumer.poll0(CircularBuffer.java:130)
+    hb: T-1:0, T1:25
+  T0:125: Read^req Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.value at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.getValue(CircularObjectBuffer.java:59)
+    hb: T-1:0, T1:25
+  T0:126: Read^rsp Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.value read=Integer#7(2) at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.getValue(CircularObjectBuffer.java:59)
+    rf: T0:111
+    hb: T-1:0, T1:25
+  T0:127: Write Plain ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.value write=null at co/paralleluniverse/strands/queues/CircularObjectBuffer$ObjectConsumer.clearValue(CircularObjectBuffer.java:54)
+    hb: T-1:0, T1:25
+  T0:128: Actor End poll()
+    hb: T-1:0, T1:25
+  T0:129: ThreadFinish [0]
+    hb: T-1:0, T1:25
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:27
+    hb: T-1:0, T0:27
+  T1:2: Actor Start enq(2)
+    hb: T-1:0, T0:27
+  T1:3: Read^req Plain CircularBufferSeqlockTest#1.q final at CircularBufferSeqlockTest.enq(CircularBufferSeqlockTest.kt:22)
+    hb: T-1:0, T0:27
+  T1:4: Read^rsp Plain CircularBufferSeqlockTest#1.q final read=CircularObjectBuffer#2 at CircularBufferSeqlockTest.enq(CircularBufferSeqlockTest.kt:22)
+    rf: T0:2
+    hb: T-1:0, T0:27
+  T1:5: Read^req Plain CircularObjectBuffer#2.CircularBuffer.singleProducer final at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:63)
+    hb: T-1:0, T0:27
+  T1:6: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.singleProducer final read=true at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:63)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:7: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.tail at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:64)
+    hb: T-1:0, T0:27
+  T1:8: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.tail read=1 at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:64)
+    rf: T0:12
+    hb: T-1:0, T0:27
+  T1:9: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.tail at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:65)
+    hb: T-1:0, T0:27
+  T1:10: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.tail read=1 at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:65)
+    rf: T0:12
+    hb: T-1:0, T0:27
+  T1:11: Write Volatile CircularObjectBuffer#2.CircularBuffer.tail write=2 at co/paralleluniverse/strands/queues/CircularBuffer.preEnq(CircularBuffer.java:65)
+    hb: T-1:0, T0:27
+  T1:12: Read^req Plain CircularObjectBuffer#2.CircularBuffer.mask final at co/paralleluniverse/strands/queues/CircularObjectBuffer.enq(CircularObjectBuffer.java:34)
+    hb: T-1:0, T0:27
+  T1:13: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.mask final read=0 at co/paralleluniverse/strands/queues/CircularObjectBuffer.enq(CircularObjectBuffer.java:34)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:14: Read^req Plain CircularObjectBuffer.ARRAY final at co/paralleluniverse/strands/queues/CircularObjectBuffer.orderedSet(CircularObjectBuffer.java:66)
+    hb: T-1:0, T0:27
+  T1:15: Read^rsp Plain CircularObjectBuffer.ARRAY final read=Array#3 at co/paralleluniverse/strands/queues/CircularObjectBuffer.orderedSet(CircularObjectBuffer.java:66)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:16: Read^req Plain CircularObjectBuffer#2.array final at co/paralleluniverse/strands/queues/CircularObjectBuffer.orderedSet(CircularObjectBuffer.java:66)
+    hb: T-1:0, T0:27
+  T1:17: Read^rsp Plain CircularObjectBuffer#2.array final read=Object[]#4 at co/paralleluniverse/strands/queues/CircularObjectBuffer.orderedSet(CircularObjectBuffer.java:66)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:18: Write Opaque Object[]#4[0] write=Integer#7(2) at co/paralleluniverse/strands/queues/CircularObjectBuffer.orderedSet(CircularObjectBuffer.java:66)
+    hb: T-1:0, T0:27
+  T1:19: Read^req Plain CircularObjectBuffer#2.CircularBuffer.singleProducer final at co/paralleluniverse/strands/queues/CircularBuffer.postEnq(CircularBuffer.java:75)
+    hb: T-1:0, T0:27
+  T1:20: Read^rsp Plain CircularObjectBuffer#2.CircularBuffer.singleProducer final read=true at co/paralleluniverse/strands/queues/CircularBuffer.postEnq(CircularBuffer.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:27
+  T1:21: Read^req Volatile CircularObjectBuffer#2.CircularBuffer.lastWritten at co/paralleluniverse/strands/queues/CircularBuffer.postEnq(CircularBuffer.java:76)
+    hb: T-1:0, T0:27
+  T1:22: Read^rsp Volatile CircularObjectBuffer#2.CircularBuffer.lastWritten read=1 at co/paralleluniverse/strands/queues/CircularBuffer.postEnq(CircularBuffer.java:76)
+    rf: T0:24
+    hb: T-1:0, T0:27
+  T1:23: Write Volatile CircularObjectBuffer#2.CircularBuffer.lastWritten write=2 at co/paralleluniverse/strands/queues/CircularBuffer.postEnq(CircularBuffer.java:76)
+    hb: T-1:0, T0:27
+  T1:24: Actor End enq(2)
+    hb: T-1:0, T0:27
+  T1:25: ThreadFinish [1]
+    hb: T-1:0, T0:27
+Coherence (adjacent atomic writes, including initialization):
+  CircularBuffer$Consumer.$assertionsDisabled: T-1:0
+  CircularBufferSeqlockTest#1.q: T0:2
+  CircularObjectBuffer#2.CircularBuffer.consumer: T-1:0
+  CircularObjectBuffer#2.CircularBuffer.lastWritten: T-1:0 -&gt; T0:24 -&gt; T1:23
+  CircularObjectBuffer#2.CircularBuffer.mask: T-1:0
+  CircularObjectBuffer#2.CircularBuffer.singleProducer: T-1:0
+  CircularObjectBuffer#2.CircularBuffer.tail: T-1:0 -&gt; T0:12 -&gt; T1:11
+  CircularObjectBuffer#2.array: T-1:0
+  CircularObjectBuffer.ARRAY: T-1:0
+  ObjectConsumer#6.CircularBuffer$Consumer.head: T-1:0
+  ObjectConsumer#6.CircularBuffer$Consumer.this$0: T-1:0
+  ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.this$0: T-1:0
+  ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.value: T-1:0
+  Object[]#4[0]: T-1:0 -&gt; T0:19 -&gt; T1:18
+Additional coherence edges involving plain writes:
+  ObjectConsumer#6.CircularBuffer$Consumer.head: T-1:0 -&gt; T0:72, T-1:0 -&gt; T0:124, T0:72 -&gt; T0:124
+  ObjectConsumer#6.CircularObjectBuffer$ObjectConsumer.value: T-1:0 -&gt; T0:59, T-1:0 -&gt; T0:75, T-1:0 -&gt; T0:111, T-1:0 -&gt; T0:127, T0:59 -&gt; T0:75, T0:59 -&gt; T0:111, T0:59 -&gt; T0:127, T0:75 -&gt; T0:111, T0:75 -&gt; T0:127, T0:111 -&gt; T0:127
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/quasar/tests/CircularBufferSeqlockTest.kt</span><a class="raw" href="../../repos/quasar/tests/CircularBufferSeqlockTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Quasar 0.8.0 — CircularObjectBuffer (buffer of DISPLACE channels), single producer, built-in consumer.</span>
+<span class="c1">// Suspicion: Consumer.poll0() reads the slot with a plain array load and validates it afterwards with a</span>
+<span class="c1">// volatile read of `tail` (a sequence-lock without a fence); the producer bumps `tail` (volatile) and then</span>
+<span class="c1">// stores the slot with VarHandle.setOpaque. A plain load is not ordered before a later volatile load.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">co.paralleluniverse.strands.queues.BasicQueue</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">co.paralleluniverse.strands.queues.CircularObjectBuffer</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="c1">// Class loading and static initialisers (VarHandle lookups) happen here, before a checker is attached.</span>
+<span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">warmUp</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">q</span><span class="p">:</span><span class="w"> </span><span class="n">BasicQueue</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CircularObjectBuffer</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+<span class="w">    </span><span class="n">q</span><span class="p">.</span><span class="na">enq</span><span class="p">(</span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">enq</span><span class="p">(</span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">();</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">();</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">enq</span><span class="p">(</span><span class="m">3</span><span class="p">);</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">CircularBufferSeqlockTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Capacity 1 is what Channels.newChannel(1, OverflowPolicy.DISPLACE, true, true) creates.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">q</span><span class="p">:</span><span class="w"> </span><span class="n">BasicQueue</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CircularObjectBuffer</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"producer"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">enq</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">enq</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="p">(</span><span class="n">nonParallelGroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"consumer"</span><span class="p">)</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">poll</span><span class="p">():</span><span class="w"> </span><span class="kt">Int?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// The buffer holds 1; the producer displaces it with 2 while the consumer polls; then the consumer polls again.</span>
+<span class="w">    </span><span class="c1">// Sequentially the two polls return (1, 2) or (2, null).</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">minimizeFailedScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">CircularBufferSeqlockTest</span><span class="o">::</span><span class="n">enq</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">CircularBufferSeqlockTest</span><span class="o">::</span><span class="n">poll</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">CircularBufferSeqlockTest</span><span class="o">::</span><span class="n">enq</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">CircularBufferSeqlockTest</span><span class="o">::</span><span class="n">poll</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F16</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

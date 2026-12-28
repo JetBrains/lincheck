@@ -1,0 +1,20 @@
+Java JsonPathSlotPublish
+
+{
+e = 0; s = 0;
+0:E=e; 0:S=s;
+1:E=e; 1:S=s;
+}
+
+Thread0 {
+  E.set(1);
+  S.set(1);
+}
+
+Thread1 {
+  int r1 = S.get();
+  int r2 = E.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

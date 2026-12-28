@@ -1,0 +1,34 @@
+{
+  "finding": "F1",
+  "caption": "Earlybird posting list of a field without positions, two terms that both hold document 10 (pool length 26, published 26); one indexing thread adds document 5 while one searcher runs a query over both terms.",
+  "threads": [
+    {"id": "T1", "name": "indexing thread"},
+    {"id": "T2", "name": "searcher"}
+  ],
+  "state": [
+    {"key": "published", "label": "published (max published pointer)", "kind": "value"},
+    {"key": "length", "label": "pool length", "kind": "value"},
+    {"key": "term0", "label": "term 0 list (doc @ index)", "kind": "text"},
+    {"key": "term1", "label": "term 1 list (doc @ index)", "kind": "text"},
+    {"key": "snapshot", "label": "T2 snapshot", "kind": "value"}
+  ],
+  "initial": {"published": -1, "length": 0, "term0": "", "term1": "", "snapshot": null},
+  "steps": [
+    {"thread": "init", "op": "index(10)", "action": "the constructor indexes document 10 into both terms and publishes the pool length",
+     "src": "SkipListPostingList.java:51-77, 141-143",
+     "set": {"published": 26, "length": 26, "term0": "head@0 → 10@11", "term1": "head@13 → 10@24"}},
+    {"thread": "T2", "op": "search()", "action": "takes one snapshot of the published pointer for the whole query",
+     "reads": "published → 26", "set": {"snapshot": 26}},
+    {"thread": "T1", "op": "index(5)", "action": "appends document 5 to term 0: the document ID goes to the next free slot, index 26, which equals the snapshot; then the head is linked to it",
+     "src": "SkipListContainer.java:374, 379, 386", "set": {"length": 28, "term0": "head@0 → 5@26 → 10@11"}},
+    {"thread": "T1", "op": "index(5)", "action": "appends document 5 to term 1 at index 28 and links it",
+     "src": "SkipListContainer.java:374, 379, 386", "set": {"length": 31, "term1": "head@13 → 5@28 → 10@24"}},
+    {"thread": "T1", "op": "index(5)", "action": "publishes the new pool length", "src": "SkipListPostingList.java:141-143",
+     "set": {"published": 31}},
+    {"thread": "T2", "op": "search()", "action": "walks term 0: pointer 26 passes the check 26 <= 26, so the unpublished document 5 is returned, then 10",
+     "src": "SkipListPostingsEnum.java:134, 154", "reads": "head link → 26", "mark": "bad"},
+    {"thread": "T2", "op": "search()", "action": "walks term 1: pointer 28 fails the check 28 <= 26 and is skipped, so only 10 is returned",
+     "src": "SkipListPostingsEnum.java:143-148", "reads": "head link → 28", "result": "[[5, 10], [10]]"}
+  ],
+  "outcome": "The searcher saw document 5 in term 0 but not in term 1. With its snapshot of 26 it should see neither ([[10], [10]]), and after the publication it would see both ([[5, 10], [5, 10]]): the check pointer <= maxPublishedPointer accepts the first posting of the document in progress, which lies exactly at the published pool length."
+}

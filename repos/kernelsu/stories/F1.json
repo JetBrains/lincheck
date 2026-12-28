@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "KernelSU's DownloadManager with no download; two screens request the same ZIP at the same time, each with its own completion callback, and the download service then finishes the download.",
+  "threads": [
+    {"id": "T1", "name": "module list (callback A)"},
+    {"id": "T2", "name": "module repository page (callback B)"}
+  ],
+  "state": [
+    {"key": "downloads", "label": "downloads (state flow)", "kind": "text"},
+    {"key": "callbacks", "label": "completionCallbacks", "kind": "text"},
+    {"key": "store", "label": "T2's unfinished store", "kind": "pending"},
+    {"key": "posted", "label": "posted to the main thread", "kind": "pending"},
+    {"key": "ran", "label": "callbacks that ran", "kind": "text"}
+  ],
+  "initial": {"downloads": "{}", "callbacks": "{}", "store": [], "posted": [], "ran": "none"},
+  "steps": [
+    {"thread": "T2", "op": "enqueue(B)", "action": "finds no running download of m.zip and takes id 1",
+     "src": "DownloadManager.kt:80-86, 102", "reads": "downloads → {}"},
+    {"thread": "T2", "op": "enqueue(B)", "action": "publishes download 1 as PENDING, then starts to store its callback but stops before the store",
+     "src": "DownloadManager.kt:112, 120", "set": {"downloads": "{1: PENDING}", "store": ["callbacks[1] = B"]}},
+    {"thread": "T1", "op": "enqueue(A)", "action": "finds download 1 running with the same file and URL",
+     "src": "DownloadManager.kt:80-86", "reads": "downloads → {1: PENDING}"},
+    {"thread": "T1", "op": "enqueue(A)", "action": "merges A into the callback map; there is no entry for id 1 yet, so the map now holds A",
+     "src": "DownloadManager.kt:89", "set": {"callbacks": "{1: A}"}},
+    {"thread": "T1", "op": "enqueue(A)", "action": "re-reads the state: still PENDING, so it neither runs nor drops A, and returns the shared id",
+     "src": "DownloadManager.kt:92-99", "reads": "downloads[1] → PENDING", "result": "1"},
+    {"thread": "T2", "op": "enqueue(B)", "action": "finishes its store: a plain put replaces A with B; then starts the download service",
+     "src": "DownloadManager.kt:120, 138", "set": {"callbacks": "{1: B}", "store": []}, "result": "1", "mark": "bad"},
+    {"thread": "after", "op": "complete()", "action": "the service finishes download 1: markCompleted marks it COMPLETED, takes B out of the map and posts it",
+     "src": "DownloadManager.kt:150-159", "set": {"downloads": "{1: COMPLETED}", "callbacks": "{}", "posted": ["B(uri)"]}},
+    {"thread": "after", "op": "callbacks()", "action": "the main thread runs what was posted: only B",
+     "src": "DownloadManager.kt:158", "set": {"posted": [], "ran": "B"}, "result": "A=0 B=1", "mark": "bad"}
+  ],
+  "outcome": "The shared download completed, but only callback B ran; callback A was overwritten before the download finished and never runs. Run one after the other, the second request would join the first and the completion would run both callbacks."
+}

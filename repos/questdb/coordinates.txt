@@ -1,0 +1,2 @@
+org.questdb:questdb:10.2.0
+org.questdb:questdb:9.3.5

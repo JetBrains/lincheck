@@ -1,0 +1,20 @@
+Java AccountInstanceDcl
+
+{
+c = 0; p = 0;
+0:C=c; 0:P=p;
+1:C=c; 1:P=p;
+}
+
+Thread0 {
+  C.set(1);
+  P.set(1);
+}
+
+Thread1 {
+  int r1 = P.get();
+  int r2 = C.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

@@ -1,0 +1,31 @@
+{
+  "finding": "F1",
+  "caption": "A fresh Counter (ConcurrentAutoTable with four stripes, all 0, no cached sum); thread T1 reads it while thread T2 adds 1 and then reads it.",
+  "threads": [
+    {"id": "T1", "name": "reader"},
+    {"id": "T2", "name": "adder"}
+  ],
+  "state": [
+    {"key": "stripes", "label": "stripes t[]", "kind": "array"},
+    {"key": "cache", "label": "_sum_cache", "kind": "value"},
+    {"key": "sum1", "label": "T1 local sum", "kind": "value"}
+  ],
+  "initial": {"stripes": [0, 0, 0, 0], "cache": "MIN (none)", "sum1": "-"},
+  "steps": [
+    {"thread": "T1", "op": "get()", "action": "reads the cache: no sum is cached, so it starts adding up the stripes",
+     "src": "ConcurrentAutoTable.java:200-201", "reads": "_sum_cache → MIN"},
+    {"thread": "T1", "op": "get()", "action": "reads the four stripes and adds them up",
+     "src": "ConcurrentAutoTable.java:204-205", "reads": "t[0..3] → 0, 0, 0, 0", "set": {"sum1": 0}},
+    {"thread": "T2", "op": "add(1)", "action": "reads its stripe and changes it from 0 to 1 with a CAS",
+     "src": "ConcurrentAutoTable.java:154-155", "set": {"stripes": [1, 0, 0, 0]}},
+    {"thread": "T2", "op": "add(1)", "action": "reads the cache: there is no cached sum, so there is nothing to clear; add returns",
+     "src": "ConcurrentAutoTable.java:156", "reads": "_sum_cache → MIN"},
+    {"thread": "T1", "op": "get()", "action": "stores its sum in the cache; the cached sum misses T2's add",
+     "src": "ConcurrentAutoTable.java:206", "set": {"cache": 0}, "result": "0", "mark": "stale"},
+    {"thread": "T2", "op": "get()", "action": "finds a cached sum and returns it without looking at the stripes",
+     "src": "ConcurrentAutoTable.java:200-201", "reads": "_sum_cache → 0", "result": "0", "mark": "bad"},
+    {"thread": "after", "op": "get()", "action": "the cache still holds 0 although stripe 0 holds 1; only the next add clears it",
+     "src": "ConcurrentAutoTable.java:200-201", "reads": "_sum_cache → 0", "result": "0", "mark": "bad"}
+  ],
+  "outcome": "T2's get() after its own add(1) returned 0, and so did the get() after both threads had stopped. The Javadoc promises that get() includes all counts made by the current thread; any order of the four calls gives T2's get() at least 1."
+}

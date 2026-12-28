@@ -1,0 +1,86 @@
+==== A isEmpty of the published pipeline under SC (expected in every execution: 0)
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+exhausted=true completed=3
+values={0=3}
+exceptions={}
+
+stats: #Total invocations   = 3         
+    #consistent      = 3    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1143.00
+#Events per event struct (avg) = 1280.67
+#Events in exec graph    (max) = 1413
+#Events in event struct  (max) = 1419
+#Events ratio (struct / graph) = 1.120
+exhausted=true, cap=1500 executions, 6 s since the start
+==== B handler of the published call pipeline under SC (expected in every execution: 11)
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+exhausted=true completed=4
+values={11=4}
+exceptions={}
+
+stats: #Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1391.75
+#Events per event struct (avg) = 1503.25
+#Events in exec graph    (max) = 1630
+#Events in event struct  (max) = 1631
+#Events ratio (struct / graph) = 1.080
+exhausted=true, cap=3000 executions, 9 s since the start
+==== C interceptor list cached by the second request under SC (expected in every execution: 33)
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+exhausted=true completed=4
+values={33=4}
+exceptions={}
+
+stats: #Total invocations   = 4         
+    #consistent      = 4    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1946.00
+#Events per event struct (avg) = 2072.25
+#Events in exec graph    (max) = 2249
+#Events in event struct  (max) = 2250
+#Events ratio (struct / graph) = 1.065
+exhausted=true, cap=3000 executions, 11 s since the start
+HUNT_RESULT class=CachedPipelinePublicationLitmusTest method=sc status=PASS millis=11802

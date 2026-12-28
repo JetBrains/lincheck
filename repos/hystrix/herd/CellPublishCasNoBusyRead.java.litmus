@@ -1,0 +1,23 @@
+Java CellPublishCasNoBusyRead
+
+{
+v = 0; s = 0;
+0:V=v; 0:S=s;
+1:V=v; 1:S=s;
+}
+
+Thread0 {
+  V.setVolatile(4);
+  S.set(1);
+}
+
+Thread1 {
+  int c = 9;
+  int s = S.get();
+  if (s == 1) {
+    c = V.compareAndExchange(0, 8);
+  }
+}
+
+exists
+(1:s=1 /\ 1:c=0)

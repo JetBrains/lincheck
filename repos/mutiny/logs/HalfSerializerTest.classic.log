@@ -1,0 +1,123 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 3 =
+| ------------------------ |
+| Thread 1  |   Thread 2   |
+| ------------------------ |
+| onError() | onComplete() |
+| ------------------------ |
+| events()  |              |
+| ------------------------ |
+
+---- FAILURE: classic(HalfSerializerTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ----------------------------------------------- |
+|          Thread 1          |      Thread 2      |
+| ----------------------------------------------- |
+| onError(): void            | onComplete(): void |
+| ----------------------------------------------- |
+| events(): error(composite) |                    |
+| ----------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------ |
+|                                        Thread 1                                         |   Thread 2   |
+| ------------------------------------------------------------------------------------------------------ |
+| onError()                                                                               |              |
+|   TestFailure.<init>(): TestFailure#1                                                   |              |
+|   HalfSerializer.onError(Recorder#1, TestFailure#1, AtomicInteger#1, AtomicReference#1) |              |
+|     Subscriptions.addFailure(AtomicReference#1, TestFailure#1): true                    |              |
+|     AtomicInteger#1.getAndIncrement(): 0                                                |              |
+|     Subscriptions.terminate(AtomicReference#1): CompositeException#1                    |              |
+|       switch                                                                            |              |
+|                                                                                         | onComplete() |
+|       AtomicReference#1.getAndSet(Exception#1): CompositeException#1                    |              |
+|     subscriber.onError(CompositeException#1)                                            |              |
+|   result: void                                                                          |              |
+| ------------------------------------------------------------------------------------------------------ |
+| events(): error(composite)                                                              |              |
+| ------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                    Thread 1                                                                     |                                                                           Thread 2                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| onError()                                                                                                                                       |                                                                                                                                                              |
+|   TestFailure.<init>(): TestFailure#1 at HalfSerializerTest.onError(HalfSerializerTest.kt:23)                                                   |                                                                                                                                                              |
+|     RuntimeException.<init>(null, null, false, false): TestFailure#1 at TestFailure.<init>(Support.kt:18)                                       |                                                                                                                                                              |
+|   HalfSerializer.onError(Recorder#1, TestFailure#1, AtomicInteger#1, AtomicReference#1) at HalfSerializerTest.onError(HalfSerializerTest.kt:23) |                                                                                                                                                              |
+|     Subscriptions.addFailure(AtomicReference#1, TestFailure#1): true at HalfSerializer.onError(HalfSerializer.java:62)                          |                                                                                                                                                              |
+|       AtomicReference#1.get(): null at Subscriptions.addFailure(Subscriptions.java:152)                                                         |                                                                                                                                                              |
+|       AtomicReference#1.set(TestFailure#1) at Subscriptions.addFailure(Subscriptions.java:164)                                                  |                                                                                                                                                              |
+|     AtomicInteger#1.getAndIncrement(): 0 at HalfSerializer.onError(HalfSerializer.java:63)                                                      |                                                                                                                                                              |
+|     Subscriptions.terminate(AtomicReference#1): CompositeException#1 at HalfSerializer.onError(HalfSerializer.java:64)                          |                                                                                                                                                              |
+|       switch                                                                                                                                    |                                                                                                                                                              |
+|                                                                                                                                                 | onComplete()                                                                                                                                                 |
+|                                                                                                                                                 |   HalfSerializer.onComplete(Recorder#1, AtomicInteger#1, AtomicReference#1) at HalfSerializerTest.onComplete(HalfSerializerTest.kt:24)                       |
+|                                                                                                                                                 |     Subscriptions.addFailure(AtomicReference#1, Exception#2): true at HalfSerializer.onComplete(HalfSerializer.java:78)                                      |
+|                                                                                                                                                 |       AtomicReference#1.get(): TestFailure#1 at Subscriptions.addFailure(Subscriptions.java:152)                                                             |
+|                                                                                                                                                 |       CompositeException.<init>(Array<Throwable>#1): CompositeException#1 at Subscriptions.addFailure(Subscriptions.java:166)                                |
+|                                                                                                                                                 |         CompositeException.getFirstOrFail(Array<Throwable>#1): TestFailure#1 at CompositeException.<init>(CompositeException.java:45)                        |
+|                                                                                                                                                 |           ParameterValidation.nonNull(TestFailure#1, "cause"): TestFailure#1 at CompositeException.getFirstOrFail(CompositeException.java:41)                |
+|                                                                                                                                                 |         RuntimeException.<init>("Multiple exceptions caught:", TestFailure#1): CompositeException#1 at CompositeException.<init>(CompositeException.java:45) |
+|                                                                                                                                                 |         loop(2 iterations) at CompositeException.<init>(CompositeException.java:46)                                                                          |
+|                                                                                                                                                 |           <iteration 1> at CompositeException.<init>(CompositeException.java:46)                                                                             |
+|                                                                                                                                                 |             addSuppressed(Exception#2) at CompositeException.<init>(CompositeException.java:47)                                                              |
+|                                                                                                                                                 |           <iteration 2> at CompositeException.<init>(CompositeException.java:46)                                                                             |
+|                                                                                                                                                 |       AtomicReference#1.set(CompositeException#1) at Subscriptions.addFailure(Subscriptions.java:166)                                                        |
+|                                                                                                                                                 |     AtomicInteger#1.getAndIncrement(): 1 at HalfSerializer.onComplete(HalfSerializer.java:79)                                                                |
+|                                                                                                                                                 |   result: void                                                                                                                                               |
+|       AtomicReference#1.getAndSet(Exception#1): CompositeException#1 at Subscriptions.terminate(Subscriptions.java:276)                         |                                                                                                                                                              |
+|     subscriber.onError(CompositeException#1) at HalfSerializer.onError(HalfSerializer.java:64)                                                  |                                                                                                                                                              |
+|       onFailure(CompositeException#1) at MultiSubscriber.onError(MultiSubscriber.java:73)                                                       |                                                                                                                                                              |
+|         SupportKt.describe(CompositeException#1): "composite" at Recorder.<unknown method>(Support.kt:54)                                       |                                                                                                                                                              |
+|         record("error(composite)") at Recorder.<unknown method>(Support.kt:54)                                                                  |                                                                                                                                                              |
+|           MONITORENTER at Recorder.<unknown method>(Support.kt:58)                                                                              |                                                                                                                                                              |
+|           events ➜ "" at Recorder.<unknown method>(Support.kt:58)                                                                               |                                                                                                                                                              |
+|           events.length(): 0 at Recorder.<unknown method>(Support.kt:58)                                                                        |                                                                                                                                                              |
+|           events = "error(composite)" at Recorder.<unknown method>(Support.kt:58)                                                               |                                                                                                                                                              |
+|           MONITOREXIT at Recorder.<unknown method>(Support.kt:58)                                                                               |                                                                                                                                                              |
+|   result: void                                                                                                                                  |                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| events(): error(composite)                                                                                                                      |                                                                                                                                                              |
+|   downstream.log(): "error(composite)" at HalfSerializerTest.events(HalfSerializerTest.kt:25)                                                   |                                                                                                                                                              |
+|     MONITORENTER at Recorder.<unknown method>(Support.kt:61)                                                                                    |                                                                                                                                                              |
+|     events ➜ "error(composite)" at Recorder.<unknown method>(Support.kt:61)                                                                     |                                                                                                                                                              |
+|     MONITOREXIT at Recorder.<unknown method>(Support.kt:61)                                                                                     |                                                                                                                                                              |
+|   result: error(composite)                                                                                                                      |                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at HalfSerializerTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=HalfSerializerTest method=classic status=FAIL millis=11788

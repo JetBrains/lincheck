@@ -1,0 +1,15 @@
+AArch64 AddGatingDekker-llsc-getAcquire
+"As AddGatingDekker-llsc, with Sequence.get() as VarHandle.getAcquire (ldar), as upstream PR 528 proposes"
+{
+cursor=0; gating=0;
+0:X0=1; 0:X1=cursor; 0:X2=gating;
+1:X1=cursor; 1:X2=gating; 1:X6=1; 1:X8=1;
+}
+ P0             | P1                ;
+ DMB ISH        | LDAXR W5,[X2]     ;
+ STR W0,[X1]    | CBNZ W5,Lfail     ;
+ DMB ISH        | STLXR W8,W6,[X2]  ;
+ LDAR W3,[X2]   | CBNZ W8,Lfail     ;
+                | LDAR W4,[X1]      ;
+                | Lfail:            ;
+exists (0:X3=0 /\ 1:X8=0 /\ 1:X4=0)

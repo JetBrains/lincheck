@@ -1,0 +1,13 @@
+AArch64 IndexSb-llsc
+"As IndexSb-casl without LSE: weakCompareAndSetRelease = LDXR/STLXR (no loop, no trailing DMB)"
+{
+h=1; t=1;
+0:X1=h; 0:X2=t; 0:X6=2;
+1:X1=h; 1:X2=t; 1:X6=2;
+}
+ P0                | P1                ;
+ LDXR W5,[X1]      | LDXR W5,[X2]      ;
+ STLXR W8,W6,[X1]  | STLXR W8,W6,[X2]  ;
+ LDAR W3,[X1]      | LDAR W3,[X2]      ;
+ LDAR W4,[X2]      | LDAR W4,[X1]      ;
+exists (0:X5=1 /\ 1:X5=1 /\ 0:X8=0 /\ 1:X8=0 /\ 0:X4=1 /\ 1:X4=1)

@@ -1,0 +1,31 @@
+{
+  "finding": "F1",
+  "caption": "FreshSnapshot with a refresh interval of 1 s (a value taken at t is fresh until t + 2 s), holding 1 taken at t = 0, clock at t = 2; thread 1 keeps the value fresh while thread 2 advances the clock and reads.",
+  "threads": [
+    {"id": "T1", "name": "keepFresh"},
+    {"id": "T2", "name": "clock + reader"}
+  ],
+  "state": [
+    {"key": "clock", "label": "clock (s)", "kind": "value"},
+    {"key": "latest", "label": "latest (value @ taken at)", "kind": "value"},
+    {"key": "now", "label": "keepFresh's now (local)", "kind": "value"}
+  ],
+  "initial": {"clock": 0, "latest": "null", "now": "-"},
+  "steps": [
+    {"thread": "init", "op": "set(1)", "action": "stores the value 1 stamped with the current time",
+     "src": "FreshSnapshot.java:35", "set": {"latest": "1 @ 0"}},
+    {"thread": "init", "op": "advance(2)", "action": "the clock moves to t = 2; the value is still fresh (2 is not after 0 + 2)",
+     "set": {"clock": 2}},
+    {"thread": "T1", "op": "keepFresh()", "action": "reads the clock once, before the compare-and-set loop",
+     "src": "FreshSnapshot.java:50", "reads": "clock → 2", "set": {"now": 2}},
+    {"thread": "T2", "op": "advance(1)", "action": "the clock moves to t = 3", "set": {"clock": 3}},
+    {"thread": "T2", "op": "fresh()", "action": "3 is after 0 + 2: the value is stale, so fresh() reports nothing",
+     "src": "FreshSnapshot.java:62-64, 70", "reads": "latest → 1 @ 0, clock → 3", "result": "Optional.empty"},
+    {"thread": "T1", "op": "keepFresh()", "action": "updateAndGet checks the value against its own now = 2, finds it fresh and stores it again stamped with 2",
+     "src": "FreshSnapshot.java:51", "reads": "latest → 1 @ 0, now = 2 (stale clock reading)", "mark": "stale",
+     "set": {"latest": "1 @ 2"}},
+    {"thread": "after", "op": "fresh()", "action": "3 is not after 2 + 2: the value reported stale is exported again",
+     "src": "FreshSnapshot.java:62-66", "reads": "latest → 1 @ 2, clock → 3", "mark": "bad", "result": "Optional[1]"}
+  ],
+  "outcome": "Thread 2's fresh() found the value stale and the later fresh() returned it. If keepFresh() ran before thread 2's read, that read returned 1; if it ran after, it found the value stale and left it stale (\"A stale value stays stale\"), so no order of the operations explains both results."
+}

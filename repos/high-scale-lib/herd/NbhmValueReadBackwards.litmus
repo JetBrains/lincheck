@@ -1,0 +1,13 @@
+AArch64 NbhmValueReadBackwards
+"NonBlockingHashMap: putIfAbsent loads the value slot plainly (sees the put), loads _newkvs (LDAR), then get loads the same slot plainly again"
+{
+v=0; nk=0;
+0:X1=v;
+1:X1=v; 1:X3=nk;
+0:X5=0; 0:X6=1;
+}
+ P0                  | P1              ;
+ CASAL W5,W6,[X1]    | LDR W4,[X1]     ;
+                     | LDAR W9,[X3]    ;
+                     | LDR W10,[X1]    ;
+exists (1:X4=1 /\ 1:X10=0)

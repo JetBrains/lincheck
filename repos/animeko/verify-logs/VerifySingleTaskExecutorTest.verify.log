@@ -1,0 +1,41 @@
+F2 step by step:
+  cancel race, no pause (control): A=cancelled B=ok2
+  cancel race, empty pause (control): A=cancelled B=ok2
+  cancel race, dispatcher runs in B's window: A=cancelled B=cancelled: AtomicSingleTaskExecutor.invoke is superseded by a new invocation
+  finish race, no pause (control): A=ok1 B=ok2
+  finish race, empty pause (control): A=ok1 B=ok2
+  finish race, dispatcher runs in B's window: A=ok1 B=cancelled: AtomicSingleTaskExecutor.invoke is superseded by a new invocation
+F2 real threads (finish race): 30000 rounds in 5450 ms
+  53 x A=cancelled B=cancelled: AtomicSingleTaskExecutor.invoke is superseded by a new invocation
+  27275 x A=cancelled B=ok2
+  550 x A=ok1 B=cancelled: AtomicSingleTaskExecutor.invoke is superseded by a new invocation
+  2122 x A=ok1 B=ok2
+VERIFY_RESULT F2 stepByStepBad=2 realThreadsBad=603/30000
+---- FAILURE: verify(VerifySingleTaskExecutorTest)
+java.lang.IllegalStateException: the newest invoke was cancelled: step by step in [cancel race, dispatcher runs in B's window, finish race, dispatcher runs in B's window]; on real threads 603 times
+	at VerifySingleTaskExecutorTest.verify(VerifySingleTaskExecutorTest.kt:171)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=VerifySingleTaskExecutorTest method=verify status=FAIL millis=5771

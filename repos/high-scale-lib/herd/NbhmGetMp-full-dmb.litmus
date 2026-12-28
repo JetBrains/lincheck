@@ -1,0 +1,18 @@
+AArch64 NbhmGetMp-full-dmb
+"Verifier: as NbhmGetMp-full-casal, with a DMB ISH after every CAS of the writer (C1's casl/casw end with membar(AnyAny), c1_LIRAssembler_aarch64.cpp:1533-1543). The reader stays C2 code"
+{
+k1=0; v1=0; k2=0; v2=0; nk=0;
+0:X1=k1; 0:X2=v1; 0:X3=k2; 0:X4=v2;
+0:X5=0; 0:X6=1; 0:X7=0; 0:X8=1; 0:X9=0; 0:X10=1; 0:X11=0; 0:X12=1;
+1:X1=k1; 1:X2=v1; 1:X3=k2; 1:X4=v2; 1:X5=nk;
+}
+ P0                   | P1               ;
+ CASAL W5,W6,[X1]     | LDR W13,[X3]     ;
+ DMB ISH              | LDR W14,[X4]     ;
+ CASAL W7,W8,[X2]     | LDAR W15,[X5]    ;
+ DMB ISH              | LDR W16,[X1]     ;
+ CASAL W9,W10,[X3]    | LDR W17,[X2]     ;
+ DMB ISH              | LDAR W18,[X5]    ;
+ CASAL W11,W12,[X4]   |                  ;
+ DMB ISH              |                  ;
+exists (1:X13=1 /\ 1:X14=1 /\ 1:X16=1 /\ 1:X17=0)

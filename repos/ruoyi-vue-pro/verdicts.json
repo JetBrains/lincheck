@@ -1,0 +1,116 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "an open connection silently drops out of its user's index, so every message to that user or user type misses it until it reconnects (lost notifications, wrong getSessionList result)",
+   "title": "WebSocketSessionManagerImpl loses a user's new WebSocket connection from the user index when it opens while the user's last connection closes",
+   "structure": "cn.iocoder.yudao.framework.websocket.core.session.WebSocketSessionManagerImpl",
+   "summary": "removeSession removes the session from the user's CopyOnWriteArrayList (line 83), sees the list empty (line 84) and then removes it from the per-user ConcurrentHashMap with remove(userId, list) (line 85); a concurrent addSession of the same user gets that list (line 56) and appends the new session (line 63) between the check and the removal. The removal then unlinks a list holding the new session: it stays open and is found by id, but getSessionList(userType, userId) and getSessionList(userType), through which all user and user-type messages are sent, never return it.",
+   "evidence": "classic FAIL with the interleaving (check at line 84, addSession's get and append at lines 56/63, remove(3, L) at line 85), sc and jmm FAIL with the same result user=[] ids=[s1]; without Lincheck, a single-thread hook that runs addSession(s1) between lines 84 and 85 loses s1, and two real threads lose s1 in 313,107 of 1,000,000 rounds (162,669 in a first run)",
+   "contract": "WebSocketSessionManager.java:15 '添加 Session' and :45-51 '获得指定用户编号的 Session 列表'; one Spring singleton (YudaoWebSocketAutoConfiguration.java:76-79) called by WebSocketSessionHandlerDecorator.afterConnectionEstablished (line 56) and afterConnectionClosed (line 61) from the connections' threads; concurrent collections throughout and WebSocketSessionManagerImpl.java:80 '重复移除时，可能已经被移除，保证幂等' (evident thread-safety contract: an added, not removed session is in its user's list)",
+   "upstream": "not found (GitHub issues/PRs of YunaiV/ruoyi-vue-pro, Gitee issues of zhijiantianya/ruoyi-vue-pro); file identical on master, master-jdk17, master-jdk25; develop has the same race in an older version",
+   "repro": [
+    {
+     "class": "FindingWebSocketSessionLostTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingWebSocketSessionLostTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingWebSocketSessionLostTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifyWebSocketSessionLostTest",
+     "method": "realJvm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingWebSocketSessionLostTest.kt",
+    "VerifyWebSocketSessionLostTest.kt"
+   ],
+   "logs": [
+    "FindingWebSocketSessionLostTest.classic.log",
+    "FindingWebSocketSessionLostTest.sc.log",
+    "FindingWebSocketSessionLostTest.jmm.log",
+    "verify-logs/FindingWebSocketSessionLostTest.classic.log",
+    "verify-logs/VerifyWebSocketSessionLostTest.realJvm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Upstream sources at the pinned commit, compiled from java-src/; the manager, its interface and WebSocketFrameworkUtils are byte-identical to upstream, LoginUser is hand-delomboked (getters/setters only, one appended line; equals/hashCode not used by the race), the JsonUtils stub is not on this path. VerifyWebSocketSessionLostTest.realJvm uses no Lincheck and asserts the contract (FAIL = bug shown); its hook part needs only one thread. Messages addressed by session id still reach the lost connection (AbstractWebSocketMessageSender.java:129). A fix would make the check and the removal atomic (e.g. computeIfPresent for the removal and compute for the add)."
+  },
+  {
+   "key": "F2",
+   "verdict": "BY-DESIGN",
+   "class": null,
+   "fp_kind": null,
+   "severity": null,
+   "severity_reason": "not a bug: no documented promise about the close reason in this race, index stays clean, same client-visible end state as a sequential order",
+   "title": "SseEmitterSessionManager: a connection refused during shutdown still closes the old connection of the same client with reason REPLACED instead of SHUTDOWN",
+   "structure": "cn.iocoder.yudao.framework.sse.core.session.SseEmitterSessionManager",
+   "summary": "register(B) passes the shutdown check (line 67), replaces A under the index lock (lines 73-86), closes A with REPLACED outside the lock (line 89), then sees the shutdown flag and rolls B back (lines 92-95), returning false. Sequentially a refused B would leave A to be closed with SHUTDOWN; the race yields register(B)=false with A closed as REPLACED.",
+   "evidence": "classic, sc and jmm FAIL with register(1)=false and A=[close(REPLACED) complete] (agent's logs, not re-run); reachable from the source as described",
+   "contract": "SseEmitterSessionManager.java:64 '@return 是否注册成功；已停机时返回 false' and :91 '注册期间已停机，回滚注册，避免残留' (holds: the index is left clean); SseCloseReasonEnum.java:15-18 documents the reasons but nothing about this race",
+   "upstream": "not reported (code added in da4b1b4c57, 2026-11-22)",
+   "repro": [
+    {
+     "class": "SseSessionManagerTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "SseTests.kt"
+   ],
+   "logs": [
+    "SseSessionManagerTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "A and B share the client id; B is refused with HTTP 503 (SseController.java:105-110) and the client reconnects through that path, as it would after close(SHUTDOWN) on B in the register-first order, in which A gets REPLACED too. The JsonUtils stub only changes the payload text of the close event, not the chosen reason."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "L1: the SseEmitterSessionManager shutdown/registration scenario is too slow: sc/jmm report 'The execution has hung' while thread 2 is still progressing inside Lincheck's Injections.beforeReadField, classic needs about 320 ms per invocation",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/SseTests.kt (SseSessionManagerLeakTest)",
+   "log": "SseSessionManagerLeakTest.sc.log",
+   "notes": "Presented as a limitation, not as a new defect, so not reduced. The 'hang' is the 30 s invocation timeout reached by a slow execution; classicShort: 200 invocations in 64.5 s without lock contention."
+  },
+  {
+   "title": "L2: a contended timed ReentrantLock.tryLock(1000 ms) makes the classic checker run past the timeout (suspected real-time waiting of the timed park)",
+   "defect": "new",
+   "genuine": false,
+   "test": "tests/ToolGapTimedTryLockClassicTest.kt",
+   "log": "verify-logs/ToolGapTimedTryLockClassicTest.classic.log",
+   "notes": "Not reproduced: with 200 invocations of lock-holder || waiter, classic needs 103 ms with tryLock(1000 ms), 134 ms with tryLock(0 ms) and 1898 ms with an untimed lock() (first check, includes warm-up). No real-time waiting; the SseConnectionTest classic timeout (5000 invocations) is the per-invocation cost of the Spring SseEmitter code, as in L1."
+  },
+  {
+   "title": "L3: '[WARN] Failed to get object field offset for field arg$1/arg$2' for the hidden lambda class of SseEmitterSessionManager.java:70",
+   "defect": "new",
+   "genuine": false,
+   "test": "tests/SseTests.kt",
+   "log": "SseSessionManagerTest.jmm.log",
+   "notes": "The same warning appears in many repositories of the hunt; the fields are the lambda's final captured values written before publication, and no result depended on them. Not a demonstrated defect."
+  }
+ ]
+}

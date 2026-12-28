@@ -1,0 +1,45 @@
+{
+  "slug": "vavr",
+  "repo": "vavr-io/vavr",
+  "artifacts": ["io.vavr:vavr:1.1.0"],
+  "jdk": 17,
+  "structures": [
+    {"fqn": "io.vavr.Lazy", "test": "tests/LazyTest.kt",
+     "operations": "get/isEvaluated; 1 custom (get || isEvaluated, get) + 8 random scenarios, 1000 invocations each; the supplier returns a Box whose plain fields are set after its constructor and counts its evaluations",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "io.vavr.concurrent.FutureImpl (via io.vavr.concurrent.Promise.make(direct executor))", "test": "tests/PromiseTest.kt",
+     "operations": "trySuccess/isCompleted/getValue/onComplete, fired() in the post part; 4 custom scenarios. First version (2000 invocations per scenario, two counters): classic PASS, sc TIMEOUT, jmm TIMEOUT (scenario 2 of 4, logs in out/logs/v1/). Second version (300 invocations, one counter): jmm PASS",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "io.vavr.concurrent.FutureImpl", "test": "tests/FindingFutureCancelTest.kt",
+     "operations": "custom: cancel(false) || isCancelled(), isCompleted()",
+     "classic": "FAIL", "sc": "FAIL", "jmm": "FAIL", "verdict": "CANDIDATE"},
+    {"fqn": "io.vavr.collection.Stream (Cons with Lazy tails over a one-shot iterator)", "test": "tests/StreamTest.kt",
+     "operations": "get(i)/length() on a Stream.ofAll of an iterator yielding 10..13 from a plain counter. First version (1 custom + 8 random scenarios, 1000 invocations): classic PASS, sc and jmm passed the custom scenario and TIMEOUT in the first random one (logs in out/logs/v1/). Second version (2 custom scenarios, 500 invocations): jmm PASS",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "PASS", "verdict": "NO-FINDING"},
+    {"fqn": "io.vavr.collection.AbstractMultimap (size cache, via HashMultimap)", "test": "tests/MultimapSizeTest.kt",
+     "operations": "size/containsKey; 1 custom (size || size, size) + 8 random scenarios",
+     "classic": "PASS", "sc": "FAIL", "jmm": "FAIL", "verdict": "TOOL-GAP"},
+    {"fqn": "io.vavr.collection.AbstractMultimap (size cache, via TreeMultimap)", "test": "tests/TreeMultimapSizeTest.kt",
+     "operations": "size/containsKey; 1 custom (size || size, size) + 4 random scenarios, 500 invocations",
+     "classic": "not run", "sc": "not run", "jmm": "PASS", "verdict": "NO-FINDING"}
+  ],
+  "candidates": [
+    {"key": "F1",
+     "title": "Vavr `Future.cancel` is visible half-done: `isCancelled()` returns `true` while `isCompleted()` still returns `false`",
+     "structure": "io.vavr.concurrent.FutureImpl",
+     "class": "BUG-SC",
+     "test": "tests/FindingFutureCancelTest.kt",
+     "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+     "explanation": "cancel(false) takes the lock and sets the volatile flag `cancelled = true` (FutureImpl.java:282) before tryComplete builds the CancellationException result and stores `value = Option.some(...)` (line 399). Both fields are marked GuardedBy(\"lock\") (lines 59-69), but isCancelled() (line 333) and isCompleted() (line 338) read them without the lock. A reader between lines 282 and 399 gets isCancelled() = true and then isCompleted() = false; by the code getValue() is None and isFailure() is false in the same window (not run). Plain interleaving: classic, sc and jmm all report cancel(): true | isCancelled(): true, isCompleted(): false.",
+     "contract": "Future.java:45-48: \"A Future has two states: Pending: The computation is ongoing. Only a pending future may be completed or cancelled. Completed: The computation has finished, either successfully with a result, with an exception, or via cancellation.\"; Future.java:823 isCompleted(): \"whether it has finished with a value, failed, or was cancelled\"; Future.java:667 cancel: \"If the future is successfully cancelled, its result becomes a Failure(CancellationException).\"",
+     "herd": "not run (plain interleaving)",
+     "upstream": "not found; cancel() is identical on main (FutureImpl.java:286-302, last push 2026-11-18), and main adds completeWithFailure() (lines 455-468), which sets cancelled = true before tryComplete in the same order for an InterruptedException cause; issue search (isCancelled, cancel isCompleted, FutureImpl cancel PRs) finds only unrelated #2010, #2408, #2552, #3107, #3323",
+     "confidence": "high that the interleaving is real (shown by classic on the real classes); medium on impact: a small window that only a concurrent reader of isCancelled()/isCompleted() can observe; no lost or duplicated completion"}
+  ],
+  "tool_gaps": [
+    {"title": "HashMultimap.size() under sc and jmm: replay errors ('Expected to replay event with label [1, 76] Read^req(LeafSingleton@13::key) but got ActorLabel(spanKind=End, ...)'), then a NullPointerException that real memory cannot produce (the captured `mapper` of Iterator.map read as null, Iterator.java:1828) and a reported hang in scenario 1; classic passes, and the same size cache through TreeMultimap passes jmm. Hypothesis, not verified: the non-capturing lambda of HashArrayMappedTrie.java:226, a call-site singleton created in an earlier execution (defects L15/L16).",
+     "effect": "false failure", "test": "tests/MultimapSizeTest.kt"},
+    {"title": "sc and jmm do not finish lock-heavy scenarios within 120 s: PromiseTest scenario 2 (trySuccess || onComplete, onComplete: ReentrantLock, AtomicIntegers, capturing lambdas of FutureImpl.perform) at 2000 invocations, and StreamTest's first random scenario (three length() walks and a get) at 1000 invocations; classic passes both. Reduced invocations / custom scenarios pass jmm. Probably defect L26 (slow exploration of lock internals).",
+     "effect": "hang", "test": "tests/PromiseTest.kt, tests/StreamTest.kt (first versions, out/logs/v1/)"}
+  ]
+}

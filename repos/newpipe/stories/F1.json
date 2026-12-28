@@ -1,0 +1,39 @@
+{
+  "finding": "F1",
+  "caption": "A fresh SeekbarPreviewThumbnailHolder (empty frame map); the main thread switches from video A to video B, and each resetFrom runs its task on its own executor thread. Each video has one preview frame, at position 0.",
+  "threads": [
+    {"id": "T1", "name": "main thread (player)"},
+    {"id": "T2", "name": "executor of task A"},
+    {"id": "T3", "name": "executor of task B"}
+  ],
+  "state": [
+    {"key": "current", "label": "currentUpdateRequestIdentifier", "kind": "value"},
+    {"key": "privA", "label": "task A's private frame map", "kind": "text"},
+    {"key": "privB", "label": "task B's private frame map", "kind": "text"},
+    {"key": "data", "label": "seekbarPreviewData (shared frame map)", "kind": "text"}
+  ],
+  "initial": {"current": "random id", "privA": "", "privB": "", "data": "{}"},
+  "steps": [
+    {"thread": "T1", "op": "resetFrom(A)", "action": "stores A's request id in the plain field and starts task A on a new executor",
+     "src": "SeekbarPreviewThumbnailHolder.java:47-57", "set": {"current": "A"}},
+    {"thread": "T2", "op": "task A", "action": "clears the shared map under its lock, then checks that A is the latest request",
+     "src": "SeekbarPreviewThumbnailHolder.java:66-68, 86", "reads": "currentUpdateRequestIdentifier → A", "set": {"data": "{}"}},
+    {"thread": "T2", "op": "task A", "action": "downloads A's storyboard image and cuts its frame into a private map",
+     "src": "SeekbarPreviewThumbnailHolder.java:118-141", "set": {"privA": "{0 → frame of A}"}},
+    {"thread": "T2", "op": "task A", "action": "checks again whether A is still the latest request, outside the lock: it is",
+     "src": "SeekbarPreviewThumbnailHolder.java:145, 228", "reads": "currentUpdateRequestIdentifier → A"},
+    {"thread": "T1", "op": "resetFrom(B)", "action": "stores B's request id and starts task B on another executor",
+     "src": "SeekbarPreviewThumbnailHolder.java:47-57", "set": {"current": "B"}},
+    {"thread": "T3", "op": "task B", "action": "clears the shared map and checks that B is the latest request",
+     "src": "SeekbarPreviewThumbnailHolder.java:66-68, 86", "reads": "currentUpdateRequestIdentifier → B", "set": {"data": "{}"}},
+    {"thread": "T3", "op": "task B", "action": "downloads B's storyboard image and cuts its frame into a private map",
+     "src": "SeekbarPreviewThumbnailHolder.java:118-141", "set": {"privB": "{0 → frame of B}"}},
+    {"thread": "T3", "op": "task B", "action": "checks that B is still the latest request and copies its frame into the shared map",
+     "src": "SeekbarPreviewThumbnailHolder.java:145-148", "reads": "currentUpdateRequestIdentifier → B", "set": {"data": "{0 → frame of B}"}},
+    {"thread": "T2", "op": "task A", "action": "continues after its earlier check, takes the lock and copies A's frame over B's",
+     "src": "SeekbarPreviewThumbnailHolder.java:146-148", "set": {"data": "{0 → frame of A}"}, "mark": "bad"},
+    {"thread": "after", "op": "getBitmapAt(0)", "action": "the seekbar asks for the frame closest to position 0",
+     "src": "SeekbarPreviewThumbnailHolder.java:231-245", "result": "frame of A", "mark": "bad"}
+  ],
+  "outcome": "Video B was requested last and both tasks finished, yet the seekbar preview of video B shows the frame of video A. Task A's check (line 145) and its copy (line 147) are two steps: had they been one, task A would either have copied before task B cleared the map, or seen B's id and stopped."
+}

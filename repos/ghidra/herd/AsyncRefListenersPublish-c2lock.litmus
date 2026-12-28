@@ -1,0 +1,14 @@
+AArch64 AsyncRefListenersPublish-c2lock
+"Verifier's variant of AsyncRefListenersPublish: removeChangeListener compiled by C2 with the nested synchronized(this) not eliminated. C2's fast_lock (aarch64.ad:3814-3861 of jdk17u) tries cmpxchg(mark | unlocked -> box) with acquire and release (CASAL with LSE), which fails because the monitor is already stack-locked by this thread, then takes the recursive path (a store of 0 into the on-stack box, left out here). A failing CASAL writes nothing and orders only later accesses (acquire); it does not order the earlier elementData store before the listeners store. lock = 2 stands for the stack-locked mark word, X6 = 1 for the expected unlocked mark."
+{
+elem=0; listeners=0; lock=2;
+0:X1=elem; 0:X2=listeners; 0:X8=lock;
+1:X1=elem; 1:X2=listeners;
+0:X5=1; 0:X6=1; 0:X7=3;
+}
+ P0                | P1                   ;
+ DMB ISHST         | LDR W3,[X2]          ;
+ STR W5,[X1]       | EOR W7,W3,W3         ;
+ CASAL W6,W7,[X8]  | LDR W4,[X1,W7,SXTW]  ;
+ STR W5,[X2]       |                      ;
+exists (0:X6=2 /\ 1:X3=1 /\ 1:X4=0)

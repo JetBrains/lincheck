@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F74 neo4j/neo4j · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=neo4j">neo4j/neo4j</a>
+  <span class="pager">
+    <a href="F25.html" id="prev" title="Previous (F25) — key ←">←&nbsp;F25</a>
+    <a href="F61.html" id="next" title="Next (F61) — key →">F61&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F74</span>Neo4j <code>ArrayQueueOutOfOrderSequence.reverseSnapshot()</code> is stale after <code>set(number, meta)</code></h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-medium"></i>medium</span>
+    <a class="tag" href="../index.html#cause=sequential">Sequential logic error</a>
+    <a class="tag" href="../index.html#model=single-thread">Single thread</a>
+    
+    
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/neo4j/neo4j">neo4j/neo4j</a> <span class="muted">★ 17,454 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.neo4j:neo4j-concurrent:2026.10.2</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.neo4j.util.concurrent.ArrayQueueOutOfOrderSequence</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker ERROR">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">ERROR</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker ERROR">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">ERROR</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingStaleReverseSnapshotTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingStaleReverseSnapshotTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">OutOfOrderSequenceTests.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/neo4j/logs/FindingStaleReverseSnapshotTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>plain JVM: (a) set(5,meta): gapFree=5 everSeen=5 reverse=0/0/[] stale=true | (b) new(10,8,meta,[7,9]): gapFree=6 everSeen=10 reverse=10/10/[] stale=true | (c) set(5,meta,[]): gapFree=5 everSeen=5 reverse=5/5/[] stale=false | (d) set(10,meta,[7,9]): gapFree=6 everSeen=10 reverse=6/10/[7,9] stale=false
+java.lang.IllegalStateException: reverseSnapshot() does not reflect the sequence: [(a) set(5,meta): gapFree=5 everSeen=5 reverse=0/0/[] stale=true | (b) new(10,8,meta,[7,9]): gapFree=6 everSeen=10 reverse=10/10/[] stale=true | (c) set(5,meta,[]): gapFree=5 everSeen=5 reverse=5/5/[] stale=false | (d) set(10,meta,[7,9]): gapFree=6 everSeen=10 reverse=6/10/[7,9] stale=false]</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/neo4j/FindingStaleReverseSnapshotTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>plain JVM: (a) set(5,meta): gapFree=5 everSeen=5 reverse=0/0/[] stale=true | (b) new(10,8,meta,[7,9]): gapFree=6 everSeen=10 reverse=10/10/[] stale=true | (c) set(5,meta,[]): gapFree=5 everSeen=5 reverse=5/5/[] stale=false | (d) set(10,meta,[7,9]): gapFree=6 everSeen=10 reverse=6/10/[7,9] stale=false
+java.lang.IllegalStateException: reverseSnapshot() does not reflect the sequence: [(a) set(5,meta): gapFree=5 everSeen=5 reverse=0/0/[] stale=true | (b) new(10,8,meta,[7,9]): gapFree=6 everSeen=10 reverse=10/10/[] stale=true | (c) set(5,meta,[]): gapFree=5 everSeen=5 reverse=5/5/[] stale=false | (d) set(10,meta,[7,9]): gapFree=6 everSeen=10 reverse=6/10/[7,9] stale=false]</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/neo4j/tests/OutOfOrderSequenceTests.kt</span><a class="raw" href="../../repos/neo4j/tests/OutOfOrderSequenceTests.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Neo4j 2026.10.2 (neo4j-concurrent) — org.neo4j.util.concurrent.ArrayQueueOutOfOrderSequence</span>
+<span class="c1">// ("A crude, synchronized implementation of OutOfOrderSequence."): the writers (offer, set) are synchronized and</span>
+<span class="c1">// publish with setRelease; get(), getHighestGapFreeNumber(), highestEverSeen() and the fast path of</span>
+<span class="c1">// reverseSnapshot() read with getAcquire without the lock.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.neo4j.util.concurrent.ArrayQueueOutOfOrderSequence</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.neo4j.util.concurrent.OutOfOrderSequence</span>
+
+<span class="cm">/** Meta data that names its number, so that get() can be checked for a matching (number, meta) pair. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">metaOf</span><span class="p">(</span><span class="n">n</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">):</span><span class="w"> </span><span class="n">OutOfOrderSequence</span><span class="p">.</span><span class="na">Meta</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OutOfOrderSequence</span><span class="p">.</span><span class="na">Meta</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="m">1.</span><span class="n">toByte</span><span class="p">(),</span><span class="w"> </span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+
+<span class="cm">/** highestGapFree/highestEverSeen/[missing ids] */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">renderReverse</span><span class="p">(</span><span class="n">rs</span><span class="p">:</span><span class="w"> </span><span class="n">OutOfOrderSequence</span><span class="p">.</span><span class="na">ReverseSnapshot</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">ids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rs</span><span class="p">.</span><span class="na">missingIds</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">sb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StringBuilder</span><span class="p">()</span>
+<span class="w">    </span><span class="n">sb</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="n">rs</span><span class="p">.</span><span class="na">highestGapFree</span><span class="p">()).</span><span class="na">append</span><span class="p">(</span><span class="sc">'/'</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">rs</span><span class="p">.</span><span class="na">highestEverSeen</span><span class="p">()).</span><span class="na">append</span><span class="p">(</span><span class="s">"/["</span><span class="p">)</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">ids</span><span class="p">.</span><span class="na">indices</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="n">sb</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="sc">','</span><span class="p">)</span>
+<span class="w">        </span><span class="n">sb</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="n">ids</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">sb</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="sc">']'</span><span class="p">)</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">sb</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Linearizability of offer against one kind of lock-free reader at a time.</span>
+<span class="cm"> * Every number is offered once and is higher than the gap-free number, as offer requires.</span>
+<span class="cm"> * Reading through two different accessors in one thread (for example highestEverSeen() and then get()) is left out:</span>
+<span class="cm"> * offer publishes its fields one after the other, so such pairs are not atomic even under plain interleavings.</span>
+<span class="cm"> */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">OutOfOrderSequenceTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">seq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayQueueOutOfOrderSequence</span><span class="p">(</span><span class="m">0L</span><span class="p">,</span><span class="w"> </span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="n">OutOfOrderSequence</span><span class="p">.</span><span class="na">EMPTY_META</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">offer</span><span class="p">(</span><span class="n">n</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">seq</span><span class="p">.</span><span class="na">offer</span><span class="p">(</span><span class="n">n</span><span class="p">.</span><span class="na">toLong</span><span class="p">(),</span><span class="w"> </span><span class="n">metaOf</span><span class="p">(</span><span class="n">n</span><span class="p">.</span><span class="na">toLong</span><span class="p">()))</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">seq</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"</span><span class="si">${</span><span class="n">g</span><span class="p">.</span><span class="na">number</span><span class="p">()</span><span class="si">}</span><span class="s">:</span><span class="si">${</span><span class="n">g</span><span class="p">.</span><span class="na">meta</span><span class="p">().</span><span class="na">logVersion</span><span class="p">()</span><span class="si">}</span><span class="s">"</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">gapFree</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">seq</span><span class="p">.</span><span class="na">getHighestGapFreeNumber</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">everSeen</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">seq</span><span class="p">.</span><span class="na">highestEverSeen</span><span class="p">()</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">reverse</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">renderReverse</span><span class="p">(</span><span class="n">seq</span><span class="p">.</span><span class="na">reverseSnapshot</span><span class="p">())</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="k">get</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="k">get</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">everSeen</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">reverse</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">reverse</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">reverse</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">gapFree</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">gapFree</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">gapFree</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">reverse</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">reverse</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">reverse</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">offer</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">post</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">OutOfOrderSequenceTest</span><span class="o">::</span><span class="n">reverse</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Single-threaded: the reverse snapshot is cached in a field that offer() and set(highestSeen, meta, missingNumbers)</span>
+<span class="cm"> * reset, but set(number, meta) and the constructor that takes missing numbers do not.</span>
+<span class="cm"> * "stale=true" marks a sequence whose reverseSnapshot() disagrees with its own getHighestGapFreeNumber().</span>
+<span class="cm"> */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">staleReverseSnapshotReport</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">meta</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OutOfOrderSequence</span><span class="p">.</span><span class="na">EMPTY_META</span>
+
+<span class="w">    </span><span class="c1">// (a) set(number, meta) on a sequence whose cache still holds the snapshot made by the constructor</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayQueueOutOfOrderSequence</span><span class="p">(</span><span class="m">0L</span><span class="p">,</span><span class="w"> </span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="n">meta</span><span class="p">)</span>
+<span class="w">    </span><span class="n">a</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">5L</span><span class="p">,</span><span class="w"> </span><span class="n">meta</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">ra</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">reverseSnapshot</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">staleA</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ra</span><span class="p">.</span><span class="na">highestGapFree</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getHighestGapFreeNumber</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// (b) the constructor with missing numbers: highest seen 10, numbers 7 and 9 missing</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayQueueOutOfOrderSequence</span><span class="p">(</span><span class="m">10L</span><span class="p">,</span><span class="w"> </span><span class="m">8</span><span class="p">,</span><span class="w"> </span><span class="n">meta</span><span class="p">,</span><span class="w"> </span><span class="n">longArrayOf</span><span class="p">(</span><span class="m">7L</span><span class="p">,</span><span class="w"> </span><span class="m">9L</span><span class="p">))</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">rb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">reverseSnapshot</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">staleB</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rb</span><span class="p">.</span><span class="na">highestGapFree</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">getHighestGapFreeNumber</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// (c) control: the same state as (a) reached through set(highestSeen, meta, missingNumbers)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayQueueOutOfOrderSequence</span><span class="p">(</span><span class="m">0L</span><span class="p">,</span><span class="w"> </span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="n">meta</span><span class="p">)</span>
+<span class="w">    </span><span class="n">c</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">5L</span><span class="p">,</span><span class="w"> </span><span class="n">meta</span><span class="p">,</span><span class="w"> </span><span class="n">LongArray</span><span class="p">(</span><span class="m">0</span><span class="p">))</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">rc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">reverseSnapshot</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">staleC</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rc</span><span class="p">.</span><span class="na">highestGapFree</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">getHighestGapFreeNumber</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// (d) control: the same state as (b) reached through set(highestSeen, meta, missingNumbers)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayQueueOutOfOrderSequence</span><span class="p">(</span><span class="m">0L</span><span class="p">,</span><span class="w"> </span><span class="m">8</span><span class="p">,</span><span class="w"> </span><span class="n">meta</span><span class="p">)</span>
+<span class="w">    </span><span class="n">d</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="m">10L</span><span class="p">,</span><span class="w"> </span><span class="n">meta</span><span class="p">,</span><span class="w"> </span><span class="n">longArrayOf</span><span class="p">(</span><span class="m">7L</span><span class="p">,</span><span class="w"> </span><span class="m">9L</span><span class="p">))</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">rd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="na">reverseSnapshot</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">staleD</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rd</span><span class="p">.</span><span class="na">highestGapFree</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="na">getHighestGapFreeNumber</span><span class="p">()</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"(a) set(5,meta): gapFree=</span><span class="si">${</span><span class="n">a</span><span class="p">.</span><span class="na">getHighestGapFreeNumber</span><span class="p">()</span><span class="si">}</span><span class="s"> everSeen=</span><span class="si">${</span><span class="n">a</span><span class="p">.</span><span class="na">highestEverSeen</span><span class="p">()</span><span class="si">}</span><span class="s"> reverse=</span><span class="si">${</span><span class="n">renderReverse</span><span class="p">(</span><span class="n">ra</span><span class="p">)</span><span class="si">}</span><span class="s"> stale=</span><span class="si">$</span><span class="n">staleA</span><span class="s">"</span><span class="w"> </span><span class="o">+</span>
+<span class="w">        </span><span class="s">" | (b) new(10,8,meta,[7,9]): gapFree=</span><span class="si">${</span><span class="n">b</span><span class="p">.</span><span class="na">getHighestGapFreeNumber</span><span class="p">()</span><span class="si">}</span><span class="s"> everSeen=</span><span class="si">${</span><span class="n">b</span><span class="p">.</span><span class="na">highestEverSeen</span><span class="p">()</span><span class="si">}</span><span class="s"> reverse=</span><span class="si">${</span><span class="n">renderReverse</span><span class="p">(</span><span class="n">rb</span><span class="p">)</span><span class="si">}</span><span class="s"> stale=</span><span class="si">$</span><span class="n">staleB</span><span class="s">"</span><span class="w"> </span><span class="o">+</span>
+<span class="w">        </span><span class="s">" | (c) set(5,meta,[]): gapFree=</span><span class="si">${</span><span class="n">c</span><span class="p">.</span><span class="na">getHighestGapFreeNumber</span><span class="p">()</span><span class="si">}</span><span class="s"> everSeen=</span><span class="si">${</span><span class="n">c</span><span class="p">.</span><span class="na">highestEverSeen</span><span class="p">()</span><span class="si">}</span><span class="s"> reverse=</span><span class="si">${</span><span class="n">renderReverse</span><span class="p">(</span><span class="n">rc</span><span class="p">)</span><span class="si">}</span><span class="s"> stale=</span><span class="si">$</span><span class="n">staleC</span><span class="s">"</span><span class="w"> </span><span class="o">+</span>
+<span class="w">        </span><span class="s">" | (d) set(10,meta,[7,9]): gapFree=</span><span class="si">${</span><span class="n">d</span><span class="p">.</span><span class="na">getHighestGapFreeNumber</span><span class="p">()</span><span class="si">}</span><span class="s"> everSeen=</span><span class="si">${</span><span class="n">d</span><span class="p">.</span><span class="na">highestEverSeen</span><span class="p">()</span><span class="si">}</span><span class="s"> reverse=</span><span class="si">${</span><span class="n">renderReverse</span><span class="p">(</span><span class="n">rd</span><span class="p">)</span><span class="si">}</span><span class="s"> stale=</span><span class="si">$</span><span class="n">staleD</span><span class="s">"</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingStaleReverseSnapshotTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="n">checker</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">reports</span><span class="p">:</span><span class="w"> </span><span class="n">Collection</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">r</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">reports</span><span class="p">.</span><span class="na">toSet</span><span class="p">())</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="s">"</span><span class="si">$</span><span class="n">checker</span><span class="s">: </span><span class="si">$</span><span class="n">r</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">reports</span><span class="p">.</span><span class="na">isNotEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"no outcome"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">reports</span><span class="p">.</span><span class="na">none</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="s">"stale=true"</span><span class="p">)</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"reverseSnapshot() does not reflect the sequence: </span><span class="si">${</span><span class="n">reports</span><span class="p">.</span><span class="na">toSet</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">explored</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">staleReverseSnapshotReport</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">printExploration</span><span class="p">(</span><span class="s">"ArrayQueueOutOfOrderSequence.reverseSnapshot, sequential, </span><span class="si">$</span><span class="n">model</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"checker failure"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"exceptions: </span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="si">}</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">verify</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">values</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** No model checker at all: the program is sequential, so this is a plain unit test on real memory. */</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">verify</span><span class="p">(</span><span class="s">"plain JVM"</span><span class="p">,</span><span class="w"> </span><span class="n">listOf</span><span class="p">(</span><span class="n">staleReverseSnapshotReport</span><span class="p">()))</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explored</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explored</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F74</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

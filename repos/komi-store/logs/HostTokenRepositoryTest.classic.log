@@ -1,0 +1,31 @@
+warm-up: get(h2)=t2, after delete get(h2)=null
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Irreducible CFG detected for kotlinx.coroutines.flow.StateFlowImpl::collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation): java.lang.Object
+
+= Scenario 1 / 8 =
+| ------------------------------------ |
+|    Thread 1     |      Thread 2      |
+| ------------------------------------ |
+| get(2)          | get(2)             |
+| get(2) + cancel | delete(3) + cancel |
+| ------------------------------------ |
+
+
+= Scenario 2 / 8 =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| delete(2) + cancel | delete(3) + cancel |
+| delete(2)          | get(3) + cancel    |
+| --------------------------------------- |
+
+
+= Scenario 3 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| get(2)    | delete(3) |
+| delete(2) | get(3)    |
+| --------------------- |
+
+HUNT_RESULT class=HostTokenRepositoryTest method=classic status=TIMEOUT millis=120000

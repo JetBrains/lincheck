@@ -1,0 +1,2 @@
+io.servicetalk:servicetalk-concurrent-api:0.42.68
+io.servicetalk:servicetalk-concurrent-internal:0.42.68

@@ -1,0 +1,25 @@
+Java MpFaddAcq
+
+{
+x = 0; y = 0;
+0:X=x; 0:Y=y;
+1:Y=y;
+2:X=x; 2:Y=y;
+}
+
+Thread0 {
+  X.set(42);
+  Y.setRelease(1);
+}
+
+Thread1 {
+  int r1 = Y.getAndAddAcquire(1);
+}
+
+Thread2 {
+  int r2 = Y.getAcquire();
+  int r3 = X.get();
+}
+
+exists
+(1:r1=1 /\ 2:r2=2 /\ 2:r3=0)

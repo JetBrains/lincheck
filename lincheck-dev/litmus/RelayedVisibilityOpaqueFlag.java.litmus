@@ -1,0 +1,25 @@
+Java RelayedVisibilityOpaqueFlag
+
+{
+x = 0; f = 0;
+0:X=x; 0:F=f;
+1:X=x; 1:F=f;
+2:X=x; 2:F=f;
+}
+
+Thread0 {
+  X.set(1);
+}
+
+Thread1 {
+  int r10 = X.get();
+  F.setOpaque(1);
+}
+
+Thread2 {
+  int r20 = F.getOpaque();
+  int r21 = X.get();
+}
+
+locations [1:r10; 2:r20; 2:r21;]
+exists (1:r10=1 /\ 2:r20=1 /\ 2:r21=0)

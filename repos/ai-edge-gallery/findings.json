@@ -1,0 +1,208 @@
+{
+  "slug": "ai-edge-gallery",
+  "repo": "google-ai-edge/gallery",
+  "source": "upstream",
+  "commit": "ec4f562d81d586a415494a9da2aa770b6899df39",
+  "artifacts": [
+    "github:google-ai-edge/gallery@ec4f562d81d586a415494a9da2aa770b6899df39"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "com.google.ai.edge.gallery.worker.ThroughputReferenceStore",
+      "kind": "cache",
+      "mechanism": "@Synchronized methods over a plain HashMap and a plain generation field; AtomicLong connection ids",
+      "tested": "tests/ThroughputReferenceStoreTest.kt"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.worker.NetworkGenerationTracker",
+      "kind": "counter",
+      "mechanism": "@Synchronized event handlers; @Volatile generation read without the lock",
+      "tested": "tests/NetworkGenerationTrackerTest.kt"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.worker.DefaultNetworkMonitor",
+      "kind": "lazy init",
+      "mechanism": "AtomicBoolean CAS, reset on failure (DownloadNetworkMonitor.kt:115, 127, 134)",
+      "tested": "no: one CAS around an Android ConnectivityManager registration"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.worker.RelativeStallDetector / RelativeStallFileState / SlowConnectionDetector",
+      "kind": "other",
+      "mechanism": "plain fields, ArrayDeque samples",
+      "tested": "no: one download at a time by contract (DownloadSlowConnectionDetector.kt:246-247); their shared collaborators are the two tested classes"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.worker.DownloadWorker (companion)",
+      "kind": "registry",
+      "mechanism": "@Volatile var references (DownloadWorker.kt:579-591), replaced only by tests",
+      "tested": "no: volatile references only; one download's files are fetched in sequence (line 187)"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.data.DefaultDownloadRepository",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMaps and key sets, @Volatile fields of ObservedDownload (DownloadRepository.kt:165-209)",
+      "tested": "no: built on WorkManager (line 147) and LiveData observers"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.data.ModelDownloadInfo",
+      "kind": "lazy init",
+      "mechanism": "AtomicLong CAS 0 -> size in updateDiscoveredSize (ModelDownloadInfo.kt:134, 149-152)",
+      "tested": "no: a single CAS"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.common.metrics.LitertlmInferenceMetricsTracker",
+      "kind": "state machine",
+      "mechanism": "CAS on AtomicReference<TurnState> (line 95; CASes at 139, 185, 489), AtomicInteger token count",
+      "tested": "no: needs generated protobuf classes (no protoc in the kit) and LiteRT-LM; disabled in the app (MetricsTracker.kt:154); see RESULT.md Notes"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.common.metrics.LitertlmMetricsTracker / MemoryMonitor / PeriodicSampler",
+      "kind": "counter",
+      "mechanism": "@Synchronized, @Volatile, AtomicReference.updateAndGet (MemoryMonitor.kt:74), coroutine sampling loop",
+      "tested": "no: generated protobuf classes, coroutine timers; statistics; unreachable while metrics are disabled"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.customtasks.decisionlab.MediaPipeDecisionLabRunner (twin: customtasks.photocheck.MediaPipePhotoCheckRunner)",
+      "kind": "state machine",
+      "mechanism": "coroutine Mutex + AtomicInteger IDLE/ACTIVE/CLOSE_PENDING/CLOSED CAS (DecisionLabRunner.kt:90, 95-109, 146; PhotoCheckRunner.kt:577-584)",
+      "tested": "no: private constructor over MediaPipe's native DecisionMaker, built only with an Android Context and the native library; read: correct"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.services.asr.AsrServiceProvider",
+      "kind": "registry",
+      "mechanism": "copy-on-write Map in an AtomicReference with CAS (AsrServiceProvider.kt:78-93, 214, 234), coroutine Mutex",
+      "tested": "no: constructor takes the concrete AsrSettingsRepository (DataStore + generated AsrSettingsProto)"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.services.asr.SpeechProcessorAsrService (+ PrepareAttempt, RecordingSession)",
+      "kind": "future",
+      "mechanism": "AtomicReference<EngineState> CAS, AtomicInteger waiters, @Volatile flags (SpeechProcessorAsrHelper.kt:41-58)",
+      "tested": "no: MediaPipe audio transcriber, coroutines on the engine's scope"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.services.tts.MediaPipeTtsEngine",
+      "kind": "other",
+      "mechanism": "coroutine Mutex, synchronized(stateLock) job sets (line 189), @Volatile prepared, Unconfined teardown scope (line 198)",
+      "tested": "no: MediaPipe TextToSpeech, coroutines launched from plain code"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.services.tts.MlKitTtsEngine",
+      "kind": "lazy init",
+      "mechanism": "@Volatile double-checked locking in acquireSynthesizer (lines 131, 169-182), ConcurrentHashMaps, Mutexes",
+      "tested": "no: ML Kit; the DCL publishes through a volatile field"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.services.tts.PlatformTtsEngine",
+      "kind": "other",
+      "mechanism": "synchronized bind handshake, ConcurrentHashMap callbacks (lines 291-293), Mutexes",
+      "tested": "no: android.speech.tts.TextToSpeech"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.tools.SensitiveDataGuard",
+      "kind": "other",
+      "mechanism": "coroutine Mutex around every decision (line 55), ConcurrentHashMap sets, AtomicBoolean",
+      "tested": "no: every decision runs inside one Mutex; suspend round trip over a SendChannel"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.agent.DefaultAgentRuntimeExecutor",
+      "kind": "state machine",
+      "mechanism": "AtomicReference<ActiveSession>, synchronized tool-attach and stream locks",
+      "tested": "no: LiteRT-LM Contents, Android Context, model runtime helpers, callbackFlow"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.agent.sessions.DefaultLlmSessionManager (and SummarizationContextCompactor)",
+      "kind": "lock",
+      "mechanism": "ConcurrentHashMap<String, Mutex>.getOrPut (DefaultLlmSessionManager.kt:86-90), removed in deleteSession (229) and clearAllSessions (251)",
+      "tested": "no: Android Context, DataStore repository, LiteRT-LM; see RESULT.md Notes"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.skills.ConversationSkillsProvider",
+      "kind": "other",
+      "mechanism": "synchronized(stateLock) + MutableStateFlow, retry loop (lines 38, 71-116)",
+      "tested": "no: needs the generated proto Skill; the critical section re-reads the snapshot under the lock"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.customtasks.xrlanguageteacher.viewmodels.XrLanguageTeacherHudController",
+      "kind": "other",
+      "mechanism": "two AtomicBooleans, check-then-act (lines 25-89)",
+      "tested": "no: main-thread confined (callers in viewModelScope or Compose LaunchedEffect)"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.customtasks.xrlanguageteacher.viewmodels.XrLanguageTeacherTeacherModelSuspension",
+      "kind": "state machine",
+      "mechanism": "@Volatile flags + coroutine Mutex + scope.launch (lines 57-110)",
+      "tested": "no: main-thread confined (viewModelScope)"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.customtasks.xrlanguageteacher.models.XrLanguageTeacherOrderedWriter",
+      "kind": "queue",
+      "mechanism": "Channel(UNLIMITED) drained by one coroutine (lines 50-128)",
+      "tested": "no: ordering delegated to kotlinx.coroutines Channel; coroutines launched from plain code break sc/jmm replay (known gap)"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.customtasks.xrlanguageteacher.models.PresynthesizedFillerCache / PresynthesizedGamePromptsCache",
+      "kind": "cache",
+      "mechanism": "one @Volatile entry / AtomicReference.updateAndGet (XrLanguageTeacherThinkingFillers.kt:98-167)",
+      "tested": "no: one atomic reference each, linearizable by construction"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.customtasks.xrlanguageteacher.models.XrLanguageTeacherVocabImageCache",
+      "kind": "cache",
+      "mechanism": "synchronized(lock) around android.util.LruCache + IdentityHashMap (lines 54-95)",
+      "tested": "no: Android LruCache/Bitmap; static object"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.customtasks.xrlanguageteacher.services.PreparedTtsKeys",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMap.newKeySet (lines 30-56)",
+      "tested": "no: delegates to ConcurrentHashMap; used from the view model"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.huggingface.DeviceMemoryCache",
+      "kind": "lazy init",
+      "mechanism": "@Volatile double-checked locking (HfModelUtils.kt:73-99)",
+      "tested": "no: static, ActivityManager; correct by construction"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.services.tts.TtsModelRegistry / services.asr.AsrModelRegistry",
+      "kind": "registry",
+      "mechanism": "synchronized(lock) over a list (static objects)",
+      "tested": "no: static state; a lock-guarded field"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.customtasks.agentchat.AgentChatSamplingParamsManager / xrlanguageteacher.models.XrLanguageTeacherSamplingParamsManager",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMaps + @Synchronized top-level functions (static monitor)",
+      "tested": "no: static objects over Model.configValues"
+    },
+    {
+      "fqn": "ModelManagerViewModel / XrLanguageTeacherViewModel / PhotoCheckViewModel / LlmChatViewModel",
+      "kind": "other",
+      "mechanism": "AndroidViewModel state with atomics, ConcurrentHashMaps and Mutexes",
+      "tested": "no: view models (Android runtime)"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "com.google.ai.edge.gallery.worker.ThroughputReferenceStore",
+      "test": "tests/ThroughputReferenceStoreTest.kt",
+      "operations": "newConnectionId/record/bestBytesPerSecond",
+      "classic": "PASS",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.google.ai.edge.gallery.worker.NetworkGenerationTracker",
+      "test": "tests/NetworkGenerationTrackerTest.kt",
+      "operations": "onAvailable/onLost/onCapabilitiesChanged/generation",
+      "classic": "PASS",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [],
+  "tool_gaps": []
+}

@@ -1,0 +1,116 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "A configuration update is lost: after a change has completed, the cache serves the old value until the key changes again (or is read with another default value); the configuration centers never re-send an unchanged value",
+      "title": "ConfigurationCache loses a configuration change that arrives while another thread loads the same key, and keeps serving the old value until the key changes again",
+      "structure": "org.apache.seata.config.ConfigurationCache",
+      "summary": "On a cache miss the proxy handler reads the value from the configuration (method.invoke, ConfigurationCache.java:92) and later stores it with an unconditional CONFIG_CACHE.put (line 96); a change event stores the new value with its own put (line 60 or 64-66). When the event runs between the loader's read and its put, the loader overwrites the new value with the old one, and since File/Nacos/Apollo/ZooKeeper listeners report a key only when its value changes, nothing corrects the entry; only a read with a different default value, or (for keys with a CachedConfigurationChangeListener) a later asynchronous second delivery, can repair it.",
+      "evidence": "classic re-run FAIL (verify-logs/FindingConfigurationCacheStaleTest.classic.log, 18 s): get(): v1 || change(): void, post get(): v1. Trace: T1 CONFIG_CACHE.get -> null (line 79), method.invoke -> v1 (line 92), switch inside CONFIG_CACHE.put; T2 sets the source to v2, onChangeEvent finds no entry (line 56) and puts ObjectWrapper(v2) (line 60); T1's put replaces it (returns the v2 wrapper) and returns v1; the post read hits the v1 wrapper. The agent's sc and jmm runs fail the same way. Plain interleaving of ConcurrentHashMap operations.",
+      "contract": "No Javadoc (empty class comment, ConfigurationCache.java:31-32). Evident contract: the cache subscribes to every key it loads (ConfigurationCache.java:89-90) to store each new value (lines 55-72); upstream ConfigurationCacheTests.java:56-60 (b33d3e1) asserts getConfig returns the last change event's value (assertEquals(\"1\", test)); transaction-group guide (apache/incubator-seata-website, i18n/en/docusaurus-plugin-content-docs/current/user/txgroup/transaction-group.md:20): \"When a cluster failure occurs, failover can be quickly performed by switching to the corresponding group\" (a run-time change of service.vgroupMapping.<group>, read through the cache at RegistryService.java:145); configurations.md:246-249 marks the ratelimit.* keys \"(support hot configuration)\"",
+      "upstream": "not found; related open issue #3798 (unsynchronized concurrent miss path, proposes double-checked locking, does not describe the lost change); code identical at the 2.x head (= b33d3e1) and at the v2.7.0 RC tag",
+      "repro": [
+        {"class": "FindingConfigurationCacheStaleTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingConfigurationCacheStaleTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingConfigurationCacheStaleTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "tests": ["FindingConfigurationCacheStaleTest.kt"],
+      "logs": [
+        "verify-logs/FindingConfigurationCacheStaleTest.classic.log",
+        "FindingConfigurationCacheStaleTest.classic.log",
+        "FindingConfigurationCacheStaleTest.sc.log",
+        "FindingConfigurationCacheStaleTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647",
+      "lincheck_issues": [],
+      "notes": "Readers are application and RPC threads (e.g. every client request: sendSyncRequest -> loadBalance -> aliveLookup -> RegistryService.getServiceGroup -> getConfig(service.vgroupMapping.<group>)); changes come from config-center threads (FileConfiguration fileListener executor, Nacos/Apollo/ZooKeeper client callbacks). Nacos fires the event before it replaces seataConfig (upstream NacosConfiguration.java:459-477), which widens the window. The window needs a load of the key (first read, or a read with a new default) to overlap its change. Contract is evident (code, upstream test, guide), not a Javadoc sentence."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "A core operation throws: every GlobalBegin that crosses the switch window fails with a NullPointerException and gets no response (the client times out)",
+      "title": "Switching server.ratelimit.enable on at run time makes concurrent GlobalBegin requests fail with a NullPointerException in TokenBucketLimiter.canPass",
+      "structure": "org.apache.seata.server.limit.ratelimit.TokenBucketLimiter",
+      "summary": "A server started with the limiter off has bucket == null (init builds it only when enabled, TokenBucketLimiter.java:94-95). Turning the switch on runs reInit, which sets the plain enable flag first (line 111) and stores the new bucket only at the end of initBucket (line 150); a TC request that reads isEnable() == true in between (RateLimiterHandler.java:74) calls bucket.tryConsume(1) on null (line 106, via canPass at RateLimiterHandler.java:79).",
+      "evidence": "classic re-run FAIL (verify-logs/FindingRateLimiterEnableTest.classic.log, 16 s): enable(): void || begin(): NullPointerException, post begin(): Success; the switch is inside bucket.addTokens(100) (line 148) before bucket is stored (line 150); stack TokenBucketLimiter.canPass(TokenBucketLimiter.java:106) <- RateLimiterHandler.handle(RateLimiterHandler.java:79). The agent's sc and jmm runs agree. The six copied server classes are identical to upstream b33d3e1; the MetricsPublisher stub is only called after a rejection (line 85), never reached.",
+      "contract": "Seata configuration reference, ratelimit.enable: \"Default is false (support hot configuration)\" (apache/incubator-seata-website@a0d2af8e and docusaurus head e0114c39, i18n/en/docusaurus-plugin-content-docs/current/user/configurations.md:246)",
+      "upstream": "not found (feature PR #6756; no issue about an NPE in canPass); code identical at v2.6.0, the 2.x head (= b33d3e1) and the v2.7.0 RC tag",
+      "repro": [
+        {"class": "FindingRateLimiterEnableTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingRateLimiterEnableTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingRateLimiterEnableTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "tests": ["FindingRateLimiterEnableTest.kt"],
+      "logs": [
+        "verify-logs/FindingRateLimiterEnableTest.classic.log",
+        "FindingRateLimiterEnableTest.classic.log",
+        "FindingRateLimiterEnableTest.sc.log",
+        "FindingRateLimiterEnableTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Server classes compiled from github:apache/incubator-seata@b33d3e1 (java-src/, unmodified) against the 2.6.0 jars and bucket4j 8.1.0; seata-server is not on Maven Central. Server wiring checked upstream: DefaultCoordinator.onRequest (lines 809-817) -> LimitRequestDecorator (lines 37-44) -> RateLimiterHandler.getInstance().handle; the NPE leaves onRequest, ServerOnRequestProcessor.java:216-217 sends no response and AbstractNettyRemoting.java:314-318 only logs it. Only the first switch-on after a start with the limiter off is affected (later the old bucket is non-null)."
+    },
+    {
+      "key": "F3",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "The core operation returns a wrong result: select returns a server that is not in the list the caller passed, and the client sends the request there",
+      "title": "ConsistentHashLoadBalance.select returns a server that is not in the caller's list while another thread selects from a changed server list",
+      "structure": "org.apache.seata.discovery.loadbalance.ConsistentHashLoadBalance",
+      "summary": "ConsistentHashSelectorWrapper.getSelector compares the caller's list with the volatile invokers set without the lock (equals, ConsistentHashLoadBalance.java:93-103) and then returns the volatile selector (line 90); a caller with another list rebuilds both under the wrapper's monitor, selector first (line 85), invokers second (line 86). A reader whose check passed against the old set and that reads selector after the rebuild (or reads between lines 85 and 86) selects from the other list's ring.",
+      "evidence": "classic re-run FAIL with loopIterationsBeforeThreadSwitch = 200, loopBound = 300 (verify-logs/FindingConsistentHashSelectTest.classic.log, 38 s): selectB(): 10.0.0.3:8091 || selectA(): 10.0.0.3:8091 with A = {10.0.0.1, 10.0.0.2}, B = {10.0.0.1, 10.0.0.3}; T2's equals(A) reads the old set {1, 2}, T1 runs the whole selectB, T2 reads the ring of B. Second window in the agent's one-server jmm log (singleton-lists/FindingConsistentHashSelectTest.jmm.log): selectB(): 10.0.0.2:8091 || selectA(): 10.0.0.2:8091 with A = {10.0.0.1}. Volatile accesses and a monitor only: an interleaving bug. With default loop heuristics classic passes (G2, L24 (b)); the sc runs are unusable (G1); the two-server jmm run times out (L26).",
+      "contract": "LoadBalance.java:29-38: \"Select t. @param invokers the invokers ... @return the t\" (one of invokers; every other LoadBalance implementation returns an element of the list); upstream LoadBalanceTest.java:121-136 (b33d3e1) changes the list between calls and asserts a new selector (assertNotEquals(o1, o3)), lines 187-189 count every result in a map keyed by the given addresses; open PR #7887 documents the wrapper as \"update selectors when the service instance list changes\"",
+      "upstream": "not found (cached wrapper from PR #7072, merged 2025-03-07); code identical at the 2.x head (= b33d3e1) and the v2.7.0 RC tag",
+      "repro": [
+        {"class": "FindingConsistentHashSelectTest", "method": "classic", "expect": "FAIL"}
+      ],
+      "tests": ["FindingConsistentHashSelectTest.kt"],
+      "logs": [
+        "verify-logs/FindingConsistentHashSelectTest.classic.log",
+        "FindingConsistentHashSelectTest.classic.log",
+        "singleton-lists/FindingConsistentHashSelectTest.jmm.log",
+        "singleton-lists/FindingConsistentHashSelectTest.classicLoops.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": ["L24", "L15", "L26"],
+      "notes": "The test raises the loop heuristics for all checkers (L24 (b) workaround, GUIDE-RUN3 section 6); the jmm evidence is the first, one-server version (out/logs/singleton-lists/), whose lists the client never passes to the balancer (doSelect needs > 1 server) but which shows the second window on the same code. In practice one singleton (LoadLevel.java:50, LoadBalanceFactory.java:53-55) serves the TM and RM clients, normally of one transaction group; different lists meet during membership changes: every request reads the current alive list (AbstractNettyRemotingClient.java:298, 309-314), which each reconnect replaces (NettyClientChannelManager.java:280, 282), and on a documented vgroupMapping switch. Not the default balancer (XID)."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1: under sc, code that creates a MessageDigest inside the run and synchronizes makes the experimental checker diverge on replay; collecting the trace of a found failure then crashes with NullPointerException at CoherenceOrder$Entry.position (CoherenceOrder.kt:87), or the run ends in a false hang",
+      "defect": "L15",
+      "genuine": true,
+      "test": "tests/ToolGapScLockCoherenceNpeTest.kt (ScLockDigestTest); tests/ToolGapDigestTraceReplayTest.kt (ToolGapDigestMonitorReplayTest, reduction)",
+      "log": "verify-logs/ScLockDigestTest.sc.log; verify-logs/ToolGapDigestMonitorReplayTest.sc.log",
+      "notes": "ScLockDigestTest re-run: the NPE comes from Strategy.verify$collectTrace -> ManagedStrategy.tryCollectTrace -> EventStructureStrategy.runNextExploration:181 (also at the monitorenter via canAppendLockResponse, EventStructure.kt:1306), followed by 'Expected to replay event' errors; the found failure (invalid results) is never reported. Reduction ToolGapDigestMonitorReplayTest (selector owning a digest, rebuilt under a monitor): internal error 'Expected to replay event ... Read^req(ConcurrentHashMap@11::table) but got Read^req(ConcurrentHashMap@28::table)' in ConcurrentHashMap.get <- sun.security.util.CryptoAlgorithmConstraints.cachedCheckAlgorithm <- MessageDigest.getInstance: a JDK-internal cache map created by uninstrumented sun.security code gets a different identity in a later exploration (L15). A digest per call without a monitor (ToolGapDigestTraceReplayTest) reports correctly. Crash site: positions[write]!! - the coherence candidates come from the memory-access index (event.allocation + writes) while relates() also attributes Init (externalObjects) or Alloc events to the location (EventLabel.kt:829-840). The trace-collection crash is the shape of L29, which GUIDE-RUN3 section 1 lists as fixed; the CoherenceOrder NPE is a new crash site. The false hang of the two-server versions (thread busy in Injections.lock) was not re-run: L26 signature (as apollo G1), preceded in ScLockDigestPairTest by an NPE in ExecutionImpl.add (Execution.kt:198)."
+    },
+    {
+      "title": "G2: the classic checker passes FindingConsistentHashSelectTest with its default loop heuristics (1000 invocations, 0 of 1 scenarios exhausted): the ring's constructor loops 10 times per server and the forced switch at the 10th iteration never lets the rebuilding thread finish it while the other waits",
+      "defect": "L24",
+      "genuine": true,
+      "test": "tests/FindingConsistentHashSelectTest.kt (first version; the final version raises the heuristics)",
+      "log": "singleton-lists/FindingConsistentHashSelectTest.classic.log",
+      "notes": "Known open part of L24 (b) (GUIDE-RUN3 section 6). With loopIterationsBeforeThreadSwitch = 200 and loopBound = 300 classic fails (agent's singleton-lists/...classicLoops.log; verifier's re-run of the final test, verify-logs/FindingConsistentHashSelectTest.classic.log). Not re-run with the defaults."
+    }
+  ]
+}

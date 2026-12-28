@@ -1,0 +1,133 @@
+{
+  "finding": "F1",
+  "caption": "A fresh Retrofit whose service interface has a method bad() without an HTTP method annotation, so every parse of it fails; thread T1 calls bad() twice, thread T2 calls it once.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "caller 1 (two calls)"
+    },
+    {
+      "id": "T2",
+      "name": "caller 2 (one call)"
+    }
+  ],
+  "state": [
+    {
+      "key": "map",
+      "label": "serviceMethodCache[bad]",
+      "kind": "value"
+    },
+    {
+      "key": "l1",
+      "label": "lock L1",
+      "kind": "value"
+    },
+    {
+      "key": "l2",
+      "label": "lock L2",
+      "kind": "value"
+    },
+    {
+      "key": "t2",
+      "label": "T2's lookup",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "map": "(no entry)",
+    "l1": "-",
+    "l2": "-",
+    "t2": "-"
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "bad() #1",
+      "action": "finds no entry, creates lock L1, locks it and puts it into the map",
+      "src": "Retrofit.java:217-229",
+      "reads": "serviceMethodCache.get(bad) → null",
+      "set": {
+        "map": "L1",
+        "l1": "held by T1"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "bad() #1",
+      "action": "starts parsing the annotations of bad()",
+      "src": "Retrofit.java:235"
+    },
+    {
+      "thread": "T2",
+      "op": "bad()",
+      "action": "finds T1's lock in the map: neither a model nor empty, so it waits for that lock",
+      "src": "Retrofit.java:217-224, 254",
+      "reads": "serviceMethodCache.get(bad) → L1",
+      "set": {
+        "t2": "L1 (waiting)"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "bad() #1",
+      "action": "parsing fails: no HTTP method annotation; T1 removes its lock from the map, rethrows and unlocks L1",
+      "src": "RequestFactory.java:192, Retrofit.java:236-239",
+      "set": {
+        "map": "(no entry)",
+        "l1": "free"
+      },
+      "result": "IllegalArgumentException"
+    },
+    {
+      "thread": "T1",
+      "op": "bad() #2",
+      "action": "before T2 wakes up, T1 calls again: finds no entry, creates lock L2, locks it and puts it into the map",
+      "src": "Retrofit.java:217-229",
+      "reads": "serviceMethodCache.get(bad) → null",
+      "set": {
+        "map": "L2",
+        "l2": "held by T1"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "bad() #2",
+      "action": "parses again; the parse fails, but T1 has not removed L2 from the map yet",
+      "src": "Retrofit.java:235, RequestFactory.java:192"
+    },
+    {
+      "thread": "T2",
+      "op": "bad()",
+      "action": "gets lock L1 and reads the map again, expecting a model or nothing; it finds T1's new lock L2",
+      "src": "Retrofit.java:254-256",
+      "reads": "serviceMethodCache.get(bad) → L2",
+      "set": {
+        "l1": "held by T2",
+        "t2": "L2"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "bad()",
+      "action": "the value is not null, so T2 casts it to ServiceMethod; L2 is a plain Object",
+      "src": "Retrofit.java:260",
+      "mark": "bad",
+      "set": {
+        "l1": "free"
+      },
+      "result": "ClassCastException"
+    },
+    {
+      "thread": "T1",
+      "op": "bad() #2",
+      "action": "T1 removes L2, rethrows the parsing error and unlocks L2",
+      "src": "Retrofit.java:238-239",
+      "set": {
+        "map": "(no entry)",
+        "l2": "free"
+      },
+      "result": "IllegalArgumentException"
+    }
+  ],
+  "outcome": "T1's two calls end with the parsing error, IllegalArgumentException, but T2's call ends with a ClassCastException. In any sequential order all three calls parse the method and fail with IllegalArgumentException; Retrofit 2.11.0 promised that every caller sees the parsing exception."
+}

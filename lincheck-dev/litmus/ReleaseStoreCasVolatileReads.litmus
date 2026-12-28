@@ -1,0 +1,19 @@
+AArch64 ReleaseStoreCasVolatileReads
+"a release store, a successful CAS and volatile reads against a volatile write, a volatile read and an acquire read (ConcurrentHashMap: remove of a bin head against a value replacement)"
+{
+bin=0; val=0; cnt=0; tbl=0;
+0:X1=bin; 0:X2=val; 0:X3=cnt; 0:X4=tbl; 0:X5=7; 0:X6=77; 0:X7=1; 0:X8=2; 0:X9=77; 0:X10=77;
+1:X1=bin; 1:X2=val; 1:X3=cnt; 1:X4=tbl; 1:X5=5; 1:X6=77; 1:X7=77;
+}
+ P0                | P1                ;
+ DMB ISH           | STLR W5,[X2]      ;
+ STR W5,[X1]       | LDAR W6,[X4]      ;
+ LDAXR W6,[X3]     | LDAR W7,[X1]      ;
+ CMP W6,#0         |                   ;
+ B.NE L01          |                   ;
+ STLXR W8,W7,[X3]  |                   ;
+ L01:              |                   ;
+ LDAR W9,[X4]      |                   ;
+ LDAR W10,[X2]     |                   ;
+locations [0:X6; 0:X9; 0:X10; 1:X6; 1:X7; 0:X8;]
+exists (0:X6=0 /\ 0:X8=0 /\ 0:X10=0 /\ 1:X7=0)

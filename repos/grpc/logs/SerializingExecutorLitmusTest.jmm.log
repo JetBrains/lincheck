@@ -1,0 +1,87 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== twoExecutes: allowed outcomes [12, 21]
+exhausted=true completed=196
+values={12=98, 21=98}
+exceptions={}
+
+#Total invocations   = 243         
+    #consistent      = 196    
+    #inconsistent    = 47
+    #blocked         = 0
+#Discarded early     = 66
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 21
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 26
+    #coher.  phase   = 26
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 255.26
+#Events per event struct (avg) = 410.81
+#Events in exec graph    (max) = 301
+#Events in event struct  (max) = 631
+#Events ratio (struct / graph) = 1.609
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== switchDelegate: allowed outcomes [1728, 17282, 187, 1872, 1817, 18172]
+exhausted=true completed=202
+values={1728=71, 17282=33, 1872=9, 187=9, 1817=55, 18172=25}
+exceptions={}
+
+#Total invocations   = 239         
+    #consistent      = 202    
+    #inconsistent    = 37
+    #blocked         = 0
+#Discarded early     = 74
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 13
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 24
+    #coher.  phase   = 24
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 300.67
+#Events per event struct (avg) = 472.90
+#Events in exec graph    (max) = 361
+#Events in event struct  (max) = 715
+#Events ratio (struct / graph) = 1.573
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== orderedExecutes: allowed outcomes [123, 132, 312]
+exhausted=false completed=2268
+values={123=552, 132=1716}
+exceptions={}
+
+#Total invocations   = 3000         
+    #consistent      = 2268    
+    #inconsistent    = 732
+    #blocked         = 0
+#Discarded early     = 778
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 343
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 389
+    #coher.  phase   = 389
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 362.38
+#Events per event struct (avg) = 673.22
+#Events in exec graph    (max) = 439
+#Events in event struct  (max) = 993
+#Events ratio (struct / graph) = 1.858
+HUNT_RESULT class=SerializingExecutorLitmusTest method=jmm status=PASS millis=26884

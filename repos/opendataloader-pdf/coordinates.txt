@@ -1,0 +1,20 @@
+github:opendataloader-project/opendataloader-pdf@f4993de31bf677005e37071b880fdefb4934c499
+# Read only: a sparse clone of java/**/*.java and the POMs (HEAD = the pinned commit, 2026-12-11).
+# Nothing was fetched, compiled or run: no class qualified for a test (see RESULT.md).
+# Newest release: org.opendataloader:opendataloader-pdf-core:2.6.0 (Maven Central, tag v2.6.0 =
+# 1087bb3cbfe3d3e643d74a45a06cf3115223639c). The pinned commit is 5 commits ahead of it; none of the 5 touches
+# concurrent code (GitHub compare v2.6.0...f4993de: a CLI output-name collision check and a PDF-header helper).
+# Dependencies of the core module at the pinned commit (java/pom.xml; parser and core versions from the 2.6.0 POM):
+org.verapdf:validation-model:1.31.250
+org.verapdf:wcag-validation:1.31.250
+org.verapdf:wcag-algorithms:1.31.53
+org.verapdf:parser:1.31.77
+org.verapdf:core:1.31.61
+org.apache.pdfbox:pdfbox:3.0.4
+com.fasterxml.jackson.core:jackson-databind:2.22.4
+com.squareup.okhttp3:okhttp-jvm:5.5.0
+commons-cli:commons-cli:1.11.0
+# veraPDF wcag-algorithms sources read (GET, raw.githubusercontent.com/veraPDF/veraPDF-wcag-algs/v1.31.53), for the
+# objects the parallel page loops share: semanticalgorithms/containers/StaticContainers.java,
+# entities/content/LinesCollection.java, entities/tables/TableBordersCollection.java,
+# semanticalgorithms/consumers/LinesPreprocessingConsumer.java

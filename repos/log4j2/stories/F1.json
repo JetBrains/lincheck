@@ -1,0 +1,39 @@
+{
+  "finding": "F1",
+  "caption": "One FixedDateFormat for yyyy-MM-dd HH:mm:ss,SSS in UTC, shared by two threads; its cache holds 2026-12-08. T1 formats 23:59:59.999 of 8 December, T2 formats 00:00:00.000 of 9 December.",
+  "threads": [
+    {"id": "T1", "name": "formats 2026-12-08 23:59:59.999"},
+    {"id": "T2", "name": "formats 2026-12-09 00:00:00.000"}
+  ],
+  "state": [
+    {"key": "cachedDate", "label": "cachedDate (plain)", "kind": "value"},
+    {"key": "today", "label": "midnightToday (volatile)", "kind": "value"},
+    {"key": "tomorrow", "label": "midnightTomorrow (volatile)", "kind": "value"},
+    {"key": "lock", "label": "monitor of the formatter", "kind": "value"}
+  ],
+  "initial": {"cachedDate": null, "today": "0", "tomorrow": "0", "lock": "free"},
+  "steps": [
+    {"thread": "init", "op": "format(MIDNIGHT - 2)", "action": "fills the cache for 8 December under the lock",
+     "src": "FixedDateFormat.java:563-566",
+     "set": {"cachedDate": "2026-12-08 ", "today": "12-08 00:00", "tomorrow": "12-09 00:00"},
+     "result": "2026-12-08 23:59:59,998"},
+    {"thread": "T2", "op": "format(MIDNIGHT)", "action": "its time is not below midnightTomorrow, so it takes the lock to update the cache",
+     "src": "FixedDateFormat.java:555-563", "reads": "midnightTomorrow → 12-09 00:00",
+     "set": {"lock": "T2"}},
+    {"thread": "T2", "op": "format(MIDNIGHT)", "action": "writes the new date text first, then starts computing the new midnight with a Calendar",
+     "src": "FixedDateFormat.java:604-605, 565",
+     "set": {"cachedDate": "2026-12-09 "}},
+    {"thread": "T1", "op": "format(MIDNIGHT - 1)", "action": "its time lies inside the cached day, so it skips the update and does not take the lock",
+     "src": "FixedDateFormat.java:555", "reads": "midnightTomorrow → 12-09 00:00, midnightToday → 12-08 00:00"},
+    {"thread": "T1", "op": "format(MIDNIGHT - 1)", "action": "computes the time of day against the old midnight: 86,399,999 ms",
+     "src": "FixedDateFormat.java:558", "reads": "midnightToday → 12-08 00:00"},
+    {"thread": "T1", "op": "format(MIDNIGHT - 1)", "action": "copies the cached date text, which T2 has already replaced",
+     "src": "FixedDateFormat.java:652-653", "reads": "cachedDate → 2026-12-09 ",
+     "mark": "bad", "result": "2026-12-09 23:59:59,999"},
+    {"thread": "T2", "op": "format(MIDNIGHT)", "action": "writes the new midnights, leaves the lock and formats its own time",
+     "src": "FixedDateFormat.java:565-569",
+     "set": {"today": "12-09 00:00", "tomorrow": "12-10 00:00", "lock": "free"},
+     "result": "2026-12-09 00:00:00,000"}
+  ],
+  "outcome": "T1 printed the time of 8 December with the date of 9 December. In a sequential run T1 always gets 2026-12-08 23:59:59,999: run second, its time lies before the new midnightToday and it moves the cache back first."
+}

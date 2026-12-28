@@ -1,0 +1,10 @@
+X86_64 ReleaseFenceMessagePassing
+"plain writes separated by a release fence, plain reads separated by an acquire fence"
+{
+[x]=0; [y]=0;
+}
+ P0             | P1             ;
+ movl $1,(x)    | movl (y),%ebx  ;
+ movl $1,(y)    | movl (x),%edx  ;
+locations [1:rbx; 1:rdx;]
+exists (1:rbx=1 /\ 1:rdx=0)

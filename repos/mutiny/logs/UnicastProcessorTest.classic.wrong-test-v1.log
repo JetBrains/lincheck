@@ -1,0 +1,248 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 3 =
+| ------------------------- |
+|   Thread 1   |  Thread 2  |
+| ------------------------- |
+| subscribe()  |            |
+| ------------------------- |
+| onNext(1)    | request(1) |
+| onComplete() |            |
+| ------------------------- |
+| events()     |            |
+| ------------------------- |
+
+
+= Scenario 2 / 3 =
+| ----------------------- |
+| Thread 1  |  Thread 2   |
+| ----------------------- |
+| onNext(1) | subscribe() |
+| onNext(2) | request(1)  |
+| ----------------------- |
+| events()  |             |
+| ----------------------- |
+
+
+= Scenario 3 / 3 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| subscribe() |            |
+| onNext(1)   |            |
+| ------------------------ |
+| onError()   | request(1) |
+|             | cancel()   |
+| ------------------------ |
+| events()    |            |
+| ------------------------ |
+
+---- FAILURE: classic(UnicastProcessorTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------------ |
+|     Thread 1      |     Thread 2     |
+| ------------------------------------ |
+| subscribe(): void |                  |
+| onNext(1): void   |                  |
+| ------------------------------------ |
+| onError(): void   | request(1): void |
+|                   | cancel(): void   |
+| ------------------------------------ |
+| events():         |                  |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------ |
+|                                   Thread 1                                    |  Thread 2  |
+| ------------------------------------------------------------------------------------------ |
+| subscribe()                                                                   |            |
+| onNext(1)                                                                     |            |
+| ------------------------------------------------------------------------------------------ |
+| onError()                                                                     |            |
+|   TestFailure.<init>(): TestFailure#1                                         |            |
+|   processor.onError(TestFailure#1)                                            |            |
+|     isDoneOrCancelled(): false                                                |            |
+|     onTerminate()                                                             |            |
+|     failure = TestFailure#1                                                   |            |
+|     done = true                                                               |            |
+|     drain()                                                                   |            |
+|       wip.getAndIncrement(): 0                                                |            |
+|       loop(2 iterations) at UnicastProcessor.drain(UnicastProcessor.java:138) |            |
+|         <iteration 1>                                                         |            |
+|           switch                                                              |            |
+|                                                                               | request(1) |
+|                                                                               | cancel()   |
+|           downstream ➜ null                                                   |            |
+|           wip.addAndGet(-1): 2                                                |            |
+|         <iteration 2>                                                         |            |
+|   result: void                                                                |            |
+| ------------------------------------------------------------------------------------------ |
+| events():                                                                     |            |
+| ------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                           Thread 1                                                                                            |                                                    Thread 2                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| subscribe()                                                                                                                                                                                   |                                                                                                                |
+|   processor.subscribe(Recorder#1) at UnicastProcessorTest.subscribe(UnicastProcessorTest.kt:24)                                                                                               |                                                                                                                |
+|     ParameterValidation.nonNull(Recorder#1, "downstream"): Recorder#1 at UnicastProcessor.subscribe(UnicastProcessor.java:186)                                                                |                                                                                                                |
+|     downstream.compareAndSet(null, Recorder#1): true at UnicastProcessor.subscribe(UnicastProcessor.java:187)                                                                                 |                                                                                                                |
+|     downstream.onSubscribe(UnicastProcessor#1) at UnicastProcessor.subscribe(UnicastProcessor.java:188)                                                                                       |                                                                                                                |
+|       subscription = UnicastProcessor#1 at Recorder.<unknown method>(Support.kt:50)                                                                                                           |                                                                                                                |
+|     cancelled ➜ false at UnicastProcessor.subscribe(UnicastProcessor.java:189)                                                                                                                |                                                                                                                |
+|     drain() at UnicastProcessor.subscribe(UnicastProcessor.java:190)                                                                                                                          |                                                                                                                |
+|       wip.getAndIncrement(): 0 at UnicastProcessor.drain(UnicastProcessor.java:132)                                                                                                           |                                                                                                                |
+|       loop(1 iterations) at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                                 |                                                                                                                |
+|         <iteration 1> at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                                    |                                                                                                                |
+|           downstream ➜ Recorder#1 at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                        |                                                                                                                |
+|       drainWithDownstream(Recorder#1) at UnicastProcessor.drain(UnicastProcessor.java:140)                                                                                                    |                                                                                                                |
+|         loop(1 iterations) at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:92)                                                                                                  |                                                                                                                |
+|           <iteration 1> at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:92)                                                                                                     |                                                                                                                |
+|             requested.get(): 0 at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:92)                                                                                              |                                                                                                                |
+|             loop(1 iterations) at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:95)                                                                                              |                                                                                                                |
+|               <iteration 1> at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:95)                                                                                                 |                                                                                                                |
+|             done ➜ false at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:115)                                                                                                   |                                                                                                                |
+|             q.isEmpty(): true at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:115)                                                                                              |                                                                                                                |
+|               IndexedQueueSizeUtil.isEmpty(SpscUnboundedAtomicUnpaddedArrayQueue#1): true at BaseSpscLinkedAtomicUnpaddedArrayQueue.isEmpty(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:132)  |                                                                                                                |
+|                 iq.lvConsumerIndex(): 0 at IndexedQueueSizeUtil.isEmpty(IndexedQueueSizeUtil.java:89)                                                                                         |                                                                                                                |
+|                   consumerIndex ➜ 0 at BaseSpscLinkedAtomicUnpaddedArrayQueueConsumerField.lvConsumerIndex(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:55)                                    |                                                                                                                |
+|                 iq.lvProducerIndex(): 0 at IndexedQueueSizeUtil.isEmpty(IndexedQueueSizeUtil.java:89)                                                                                         |                                                                                                                |
+|                   producerIndex ➜ 0 at BaseSpscLinkedAtomicUnpaddedArrayQueueProducerFields.lvProducerIndex(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:86)                                   |                                                                                                                |
+|             isCancelledOrDone(false, true): false at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:115)                                                                          |                                                                                                                |
+|               downstream ➜ Recorder#1 at UnicastProcessor.isCancelledOrDone(UnicastProcessor.java:151)                                                                                        |                                                                                                                |
+|               cancelled ➜ false at UnicastProcessor.isCancelledOrDone(UnicastProcessor.java:152)                                                                                              |                                                                                                                |
+|             wip.addAndGet(-1): 0 at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:124)                                                                                           |                                                                                                                |
+|   result: void                                                                                                                                                                                |                                                                                                                |
+| onNext(1)                                                                                                                                                                                     |                                                                                                                |
+|   processor.onNext(1) at UnicastProcessorTest.onNext(UnicastProcessorTest.kt:21)                                                                                                              |                                                                                                                |
+|     MONITORENTER at UnicastProcessor.onNext(UnicastProcessor.java:0)                                                                                                                          |                                                                                                                |
+|     isDoneOrCancelled(): false at UnicastProcessor.onNext(UnicastProcessor.java:199)                                                                                                          |                                                                                                                |
+|       done ➜ false at UnicastProcessor.isDoneOrCancelled(UnicastProcessor.java:211)                                                                                                           |                                                                                                                |
+|       cancelled ➜ false at UnicastProcessor.isDoneOrCancelled(UnicastProcessor.java:211)                                                                                                      |                                                                                                                |
+|     queue.offer(1): true at UnicastProcessor.onNext(UnicastProcessor.java:202)                                                                                                                |                                                                                                                |
+|       offer(1): true at SpscUnboundedAtomicUnpaddedArrayQueue.offer(SpscUnboundedAtomicUnpaddedArrayQueue.java:32)                                                                            |                                                                                                                |
+|         producerBuffer ➜ AtomicReferenceArray#1 at BaseSpscLinkedAtomicUnpaddedArrayQueue.offer(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:252)                                              |                                                                                                                |
+|         lpProducerIndex(): 0 at BaseSpscLinkedAtomicUnpaddedArrayQueue.offer(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:253)                                                                 |                                                                                                                |
+|           producerIndex ➜ 0 at BaseSpscLinkedAtomicUnpaddedArrayQueueProducerFields.lpProducerIndex(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:90)                                           |                                                                                                                |
+|         producerMask ➜ 15 at BaseSpscLinkedAtomicUnpaddedArrayQueue.offer(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:254)                                                                    |                                                                                                                |
+|         AtomicQueueUtil.calcCircularRefElementOffset(0, 15): 0 at BaseSpscLinkedAtomicUnpaddedArrayQueue.offer(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:255)                               |                                                                                                                |
+|         producerBufferLimit ➜ 14 at BaseSpscLinkedAtomicUnpaddedArrayQueue.offer(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:257)                                                             |                                                                                                                |
+|         writeToQueue(AtomicReferenceArray#1, 1, 0, 0) at BaseSpscLinkedAtomicUnpaddedArrayQueue.offer(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:258)                                        |                                                                                                                |
+|           AtomicQueueUtil.soRefElement(AtomicReferenceArray#1, 0, 1) at BaseSpscLinkedAtomicUnpaddedArrayQueue.writeToQueue(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:322)                  |                                                                                                                |
+|             AtomicReferenceArray#1[0].lazySet(1) at AtomicQueueUtil.soRefElement(AtomicQueueUtil.java:28)                                                                                     |                                                                                                                |
+|           soProducerIndex(1) at BaseSpscLinkedAtomicUnpaddedArrayQueue.writeToQueue(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:324)                                                          |                                                                                                                |
+|             producerIndex.lazySet(1) at BaseSpscLinkedAtomicUnpaddedArrayQueueProducerFields.soProducerIndex(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:94)                                  |                                                                                                                |
+|     drain() at UnicastProcessor.onNext(UnicastProcessor.java:207)                                                                                                                             |                                                                                                                |
+|       wip.getAndIncrement(): 0 at UnicastProcessor.drain(UnicastProcessor.java:132)                                                                                                           |                                                                                                                |
+|       loop(1 iterations) at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                                 |                                                                                                                |
+|         <iteration 1> at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                                    |                                                                                                                |
+|           downstream ➜ Recorder#1 at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                        |                                                                                                                |
+|       drainWithDownstream(Recorder#1) at UnicastProcessor.drain(UnicastProcessor.java:140)                                                                                                    |                                                                                                                |
+|         loop(1 iterations) at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:92)                                                                                                  |                                                                                                                |
+|           <iteration 1> at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:92)                                                                                                     |                                                                                                                |
+|             requested.get(): 0 at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:92)                                                                                              |                                                                                                                |
+|             loop(1 iterations) at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:95)                                                                                              |                                                                                                                |
+|               <iteration 1> at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:95)                                                                                                 |                                                                                                                |
+|             done ➜ false at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:115)                                                                                                   |                                                                                                                |
+|             q.isEmpty(): false at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:115)                                                                                             |                                                                                                                |
+|               IndexedQueueSizeUtil.isEmpty(SpscUnboundedAtomicUnpaddedArrayQueue#1): false at BaseSpscLinkedAtomicUnpaddedArrayQueue.isEmpty(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:132) |                                                                                                                |
+|                 iq.lvConsumerIndex(): 0 at IndexedQueueSizeUtil.isEmpty(IndexedQueueSizeUtil.java:89)                                                                                         |                                                                                                                |
+|                   consumerIndex ➜ 0 at BaseSpscLinkedAtomicUnpaddedArrayQueueConsumerField.lvConsumerIndex(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:55)                                    |                                                                                                                |
+|                 iq.lvProducerIndex(): 1 at IndexedQueueSizeUtil.isEmpty(IndexedQueueSizeUtil.java:89)                                                                                         |                                                                                                                |
+|                   producerIndex ➜ 1 at BaseSpscLinkedAtomicUnpaddedArrayQueueProducerFields.lvProducerIndex(BaseSpscLinkedAtomicUnpaddedArrayQueue.java:86)                                   |                                                                                                                |
+|             isCancelledOrDone(false, false): false at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:115)                                                                         |                                                                                                                |
+|               downstream ➜ Recorder#1 at UnicastProcessor.isCancelledOrDone(UnicastProcessor.java:151)                                                                                        |                                                                                                                |
+|               cancelled ➜ false at UnicastProcessor.isCancelledOrDone(UnicastProcessor.java:152)                                                                                              |                                                                                                                |
+|             wip.addAndGet(-1): 0 at UnicastProcessor.drainWithDownstream(UnicastProcessor.java:124)                                                                                           |                                                                                                                |
+|     MONITOREXIT at UnicastProcessor.onNext(UnicastProcessor.java:208)                                                                                                                         |                                                                                                                |
+|   result: void                                                                                                                                                                                |                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| onError()                                                                                                                                                                                     |                                                                                                                |
+|   TestFailure.<init>(): TestFailure#1 at UnicastProcessorTest.onError(UnicastProcessorTest.kt:23)                                                                                             |                                                                                                                |
+|     RuntimeException.<init>(null, null, false, false): TestFailure#1 at TestFailure.<init>(Support.kt:18)                                                                                     |                                                                                                                |
+|   processor.onError(TestFailure#1) at UnicastProcessorTest.onError(UnicastProcessorTest.kt:23)                                                                                                |                                                                                                                |
+|     isDoneOrCancelled(): false at UnicastProcessor.onError(UnicastProcessor.java:217)                                                                                                         |                                                                                                                |
+|       done ➜ false at UnicastProcessor.isDoneOrCancelled(UnicastProcessor.java:211)                                                                                                           |                                                                                                                |
+|       cancelled ➜ false at UnicastProcessor.isDoneOrCancelled(UnicastProcessor.java:211)                                                                                                      |                                                                                                                |
+|     onTerminate() at UnicastProcessor.onError(UnicastProcessor.java:221)                                                                                                                      |                                                                                                                |
+|     failure = TestFailure#1 at UnicastProcessor.onError(UnicastProcessor.java:222)                                                                                                            |                                                                                                                |
+|     done = true at UnicastProcessor.onError(UnicastProcessor.java:223)                                                                                                                        |                                                                                                                |
+|     drain() at UnicastProcessor.onError(UnicastProcessor.java:225)                                                                                                                            |                                                                                                                |
+|       wip.getAndIncrement(): 0 at UnicastProcessor.drain(UnicastProcessor.java:132)                                                                                                           |                                                                                                                |
+|       loop(2 iterations) at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                                 |                                                                                                                |
+|         <iteration 1> at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                                    |                                                                                                                |
+|           switch                                                                                                                                                                              |                                                                                                                |
+|                                                                                                                                                                                               | request(1)                                                                                                     |
+|                                                                                                                                                                                               |   downstream.getSubscription(): UnicastProcessor#1 at UnicastProcessorTest.request(UnicastProcessorTest.kt:25) |
+|                                                                                                                                                                                               |     subscription ➜ UnicastProcessor#1 at Recorder.<unknown method>(Support.kt:46)                              |
+|                                                                                                                                                                                               |   processor.request(1) at UnicastProcessorTest.request(UnicastProcessorTest.kt:25)                             |
+|                                                                                                                                                                                               |     cancelled ➜ false at UnicastProcessor.request(UnicastProcessor.java:240)                                   |
+|                                                                                                                                                                                               |     Subscriptions.add(AtomicLong#1, 1): 0 at UnicastProcessor.request(UnicastProcessor.java:247)               |
+|                                                                                                                                                                                               |       loop(1 iterations) at Subscriptions.add(Subscriptions.java:96)                                           |
+|                                                                                                                                                                                               |         <iteration 1> at Subscriptions.add(Subscriptions.java:96)                                              |
+|                                                                                                                                                                                               |           AtomicLong#1.get(): 0 at Subscriptions.add(Subscriptions.java:96)                                    |
+|                                                                                                                                                                                               |           Subscriptions.add(0, 1): 1 at Subscriptions.add(Subscriptions.java:100)                              |
+|                                                                                                                                                                                               |           AtomicLong#1.compareAndSet(0, 1): true at Subscriptions.add(Subscriptions.java:101)                  |
+|                                                                                                                                                                                               |     drain() at UnicastProcessor.request(UnicastProcessor.java:248)                                             |
+|                                                                                                                                                                                               |       wip.getAndIncrement(): 1 at UnicastProcessor.drain(UnicastProcessor.java:132)                            |
+|                                                                                                                                                                                               |   result: void                                                                                                 |
+|                                                                                                                                                                                               | cancel()                                                                                                       |
+|                                                                                                                                                                                               |   downstream.getSubscription(): UnicastProcessor#1 at UnicastProcessorTest.cancel(UnicastProcessorTest.kt:26)  |
+|                                                                                                                                                                                               |     subscription ➜ UnicastProcessor#1 at Recorder.<unknown method>(Support.kt:46)                              |
+|                                                                                                                                                                                               |   processor.cancel() at UnicastProcessorTest.cancel(UnicastProcessorTest.kt:26)                                |
+|                                                                                                                                                                                               |     cancelled ➜ false at UnicastProcessor.cancel(UnicastProcessor.java:254)                                    |
+|                                                                                                                                                                                               |     cancelled = true at UnicastProcessor.cancel(UnicastProcessor.java:257)                                     |
+|                                                                                                                                                                                               |     downstream.getAndSet(null): Recorder#1 at UnicastProcessor.cancel(UnicastProcessor.java:258)               |
+|                                                                                                                                                                                               |     onTerminate() at UnicastProcessor.cancel(UnicastProcessor.java:259)                                        |
+|                                                                                                                                                                                               |     wip.getAndIncrement(): 2 at UnicastProcessor.cancel(UnicastProcessor.java:260)                             |
+|                                                                                                                                                                                               |   result: void                                                                                                 |
+|           downstream ➜ null at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                              |                                                                                                                |
+|           wip.addAndGet(-1): 2 at UnicastProcessor.drain(UnicastProcessor.java:143)                                                                                                           |                                                                                                                |
+|         <iteration 2> at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                                    |                                                                                                                |
+|           downstream ➜ null at UnicastProcessor.drain(UnicastProcessor.java:138)                                                                                                              |                                                                                                                |
+|           wip.addAndGet(-2): 0 at UnicastProcessor.drain(UnicastProcessor.java:143)                                                                                                           |                                                                                                                |
+|   result: void                                                                                                                                                                                |                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| events():                                                                                                                                                                                     |                                                                                                                |
+|   downstream.log(): "" at UnicastProcessorTest.events(UnicastProcessorTest.kt:27)                                                                                                             |                                                                                                                |
+|     MONITORENTER at Recorder.<unknown method>(Support.kt:61)                                                                                                                                  |                                                                                                                |
+|     events ➜ "" at Recorder.<unknown method>(Support.kt:61)                                                                                                                                   |                                                                                                                |
+|     MONITOREXIT at Recorder.<unknown method>(Support.kt:61)                                                                                                                                   |                                                                                                                |
+|   result:                                                                                                                                                                                     |                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at UnicastProcessorTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=UnicastProcessorTest method=classic status=FAIL millis=37392

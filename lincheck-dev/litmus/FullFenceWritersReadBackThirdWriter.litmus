@@ -1,0 +1,14 @@
+AArch64 FullFenceWritersReadBackThirdWriter
+"VolatileAccessesMemoryModelTests.TestFullFencesWithConcurrentPlainAndAtomicWrites, outcome (2, 1)"
+{
+x=0;
+0:X1=x; 0:X2=1; 0:X3=77;
+1:X1=x; 1:X2=2; 1:X3=77;
+2:X1=x; 2:X2=3;
+}
+ P0           | P1           | P2           ;
+ STR W2,[X1]  | STR W2,[X1]  | STR W2,[X1]  ;
+ DMB ISH      | DMB ISH      |              ;
+ LDR W3,[X1]  | LDR W3,[X1]  |              ;
+locations [0:X3; 1:X3;]
+exists (0:X3=2 /\ 1:X3=1)

@@ -1,0 +1,1719 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| store()  |          |
+| ------------------- |
+| store()  | store()  |
+| ------------------- |
+| events() |          |
+| ------------------- |
+
+= Invalid execution results =
+| -------------------------- |
+|   Thread 1    |  Thread 2  |
+| -------------------------- |
+| store(): 1    |            |
+| -------------------------- |
+| store(): 2    | store(): 3 |
+| -------------------------- |
+| events(): 1,3 |            |
+| -------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------------------- |
+|                            Thread 1                             |                            Thread 2                             |
+| --------------------------------------------------------------------------------------------------------------------------------- |
+| store(): 1                                                      |                                                                 |
+|   store ➜ InMemoryEventStore#1                                  |                                                                 |
+|   ArthasSupportKt.progressNotification(): JSONRPCNotification#1 |                                                                 |
+|   store.storeEvent("s", JSONRPCNotification#1): "1"             |                                                                 |
+|     globalEventIdCounter ➜ AtomicLong#1                         |                                                                 |
+|     globalEventIdCounter.incrementAndGet(): 1                   |                                                                 |
+|     Instant.now(): Instant#1                                    |                                                                 |
+|     eventId = "1"                                               |                                                                 |
+|     sessionId = "s"                                             |                                                                 |
+|     message = JSONRPCNotification#1                             |                                                                 |
+|     timestamp = Instant#1                                       |                                                                 |
+|     sessionEvents ➜ ConcurrentHashMap#1                         |                                                                 |
+|     sessionEvents.computeIfAbsent("s", Lambda#1): ArrayList#1   |                                                                 |
+|     ArrayList#1.add(StoredEvent#1): true                        |                                                                 |
+|       modCount ➜ 0                                              |                                                                 |
+|       modCount = 1                                              |                                                                 |
+|       elementData ➜ Array<Object>#1                             |                                                                 |
+|       size ➜ 0                                                  |                                                                 |
+|       add(StoredEvent#1, Array<Object>#1, 0)                    |                                                                 |
+|         grow(): Array<Object>#2 [recursive call x 2 times]      |                                                                 |
+|         Array<Object>#2[0] = StoredEvent#1                      |                                                                 |
+|         size = 1 [W106]                                         |                                                                 |
+|     eventIdToSession ➜ ConcurrentHashMap#2                      |                                                                 |
+|     eventIdToSession.put("1", "s"): null                        |                                                                 |
+|     sessionEvents ➜ ConcurrentHashMap#1                         |                                                                 |
+|     sessionEvents.get("s"): ArrayList#1                         |                                                                 |
+|     events.size(): 1                                            |                                                                 |
+|     maxEventsPerSession ➜ 1000                                  |                                                                 |
+|     logger ➜ NOPLogger#1                                        |                                                                 |
+|   result: 1                                                     |                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------- |
+| store(): 2                                                      |                                                                 |
+|                                                                 | store(): 3                                                      |
+|                                                                 |   store ➜ InMemoryEventStore#1                                  |
+|                                                                 |   ArthasSupportKt.progressNotification(): JSONRPCNotification#3 |
+|                                                                 |   store.storeEvent("s", JSONRPCNotification#3): "3"             |
+|                                                                 |     globalEventIdCounter ➜ AtomicLong#1                         |
+|                                                                 |     globalEventIdCounter.incrementAndGet(): 3                   |
+|                                                                 |     Instant.now(): Instant#5                                    |
+|                                                                 |     eventId = "3"                                               |
+|                                                                 |     sessionId = "s"                                             |
+|                                                                 |     message = JSONRPCNotification#3                             |
+|                                                                 |     timestamp = Instant#5                                       |
+|                                                                 |     sessionEvents ➜ ConcurrentHashMap#1                         |
+|                                                                 |     sessionEvents.computeIfAbsent("s", Lambda#1): ArrayList#1   |
+|                                                                 |     ArrayList#1.add(StoredEvent#3): true                        |
+|                                                                 |       modCount ➜ 2                                              |
+|                                                                 |       modCount = 3                                              |
+|                                                                 |       elementData ➜ Array<Object>#2                             |
+|                                                                 |       size ➜ 1 [reads-from W106]                                |
+|                                                                 |       add(StoredEvent#3, Array<Object>#2, 1)                    |
+|                                                                 |     eventIdToSession ➜ ConcurrentHashMap#2                      |
+|                                                                 |     eventIdToSession.put("3", "s"): null                        |
+|                                                                 |     sessionEvents ➜ ConcurrentHashMap#1                         |
+|                                                                 |     sessionEvents.get("s"): ArrayList#1                         |
+|                                                                 |     events.size(): 2                                            |
+|                                                                 |     maxEventsPerSession ➜ 1000                                  |
+|                                                                 |     logger ➜ NOPLogger#1                                        |
+|                                                                 |   result: 3                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------- |
+| events(): 1,3                                                   |                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                     Thread 1                                                                      |                                                                   Thread 2                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| store(): 1                                                                                                                                        |                                                                                                                                               |
+|   store ➜ InMemoryEventStore#1 at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)                                      |                                                                                                                                               |
+|   ArthasSupportKt.progressNotification(): JSONRPCNotification#1 at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)     |                                                                                                                                               |
+|     jsonrpc = "2.0" at McpSchema.JSONRPCNotification.<init>(McpSchema.java:267)                                                                   |                                                                                                                                               |
+|     method = "notifications/progress" at McpSchema.JSONRPCNotification.<init>(McpSchema.java:268)                                                 |                                                                                                                                               |
+|     params = null at McpSchema.JSONRPCNotification.<init>(McpSchema.java:269)                                                                     |                                                                                                                                               |
+|   store.storeEvent("s", JSONRPCNotification#1): "1" at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)                 |                                                                                                                                               |
+|     globalEventIdCounter ➜ AtomicLong#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)                                              |                                                                                                                                               |
+|     globalEventIdCounter.incrementAndGet(): 1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)                                        |                                                                                                                                               |
+|     Instant.now(): Instant#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:62)                                                         |                                                                                                                                               |
+|     eventId = "1" at EventStore.StoredEvent.<init>(EventStore.java:23)                                                                            |                                                                                                                                               |
+|     sessionId = "s" at EventStore.StoredEvent.<init>(EventStore.java:24)                                                                          |                                                                                                                                               |
+|     message = JSONRPCNotification#1 at EventStore.StoredEvent.<init>(EventStore.java:25)                                                          |                                                                                                                                               |
+|     timestamp = Instant#1 at EventStore.StoredEvent.<init>(EventStore.java:26)                                                                    |                                                                                                                                               |
+|     sessionEvents ➜ ConcurrentHashMap#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                                              |                                                                                                                                               |
+|     sessionEvents.computeIfAbsent("s", Lambda#1): ArrayList#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                        |                                                                                                                                               |
+|       spread(115): 115 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1694)                                                          |                                                                                                                                               |
+|       table ➜ null at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)                                                              |                                                                                                                                               |
+|       loop(2 iterations) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                        |                                                                                                                                               |
+|         <iteration 1> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                           |                                                                                                                                               |
+|           initTable(): Array<Node>#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1700)                                            |                                                                                                                                               |
+|             loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                        |                                                                                                                                               |
+|               <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                           |                                                                                                                                               |
+|                 table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                          |                                                                                                                                               |
+|                 sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                           |                                                                                                                                               |
+|                 U ➜ Unsafe#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                          |                                                                                                                                               |
+|                 SIZECTL ➜ 20 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                          |                                                                                                                                               |
+|                 sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                 |                                                                                                                                               |
+|             table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                              |                                                                                                                                               |
+|             table = Array<Node>#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                                     |                                                                                                                                               |
+|             sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                              |                                                                                                                                               |
+|         <iteration 2> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                           |                                                                                                                                               |
+|           tabAt(Array<Node>#1, 3): null at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1701)                                         |                                                                                                                                               |
+|             ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                 |                                                                                                                                               |
+|             ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                   |                                                                                                                                               |
+|             ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                   |                                                                                                                                               |
+|             tab[3].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                             |                                                                                                                                               |
+|           hash = -3 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                                                  |                                                                                                                                               |
+|           key = null at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                                                 |                                                                                                                                               |
+|           val = null at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                                                 |                                                                                                                                               |
+|           MONITORENTER at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1703)                                                          |                                                                                                                                               |
+|           casTabAt(Array<Node>#1, 3, null, ReservationNode#1): true at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1704)             |                                                                                                                                               |
+|             ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                              |                                                                                                                                               |
+|             ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                |                                                                                                                                               |
+|             ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                                |                                                                                                                                               |
+|             tab[3].compareAndSetReference(null, ReservationNode#1): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                |                                                                                                                                               |
+|           mappingFunction.apply("s"): ArrayList#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708)                               |                                                                                                                                               |
+|             modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                            |                                                                                                                                               |
+|             ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                 |                                                                                                                                               |
+|             elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                                 |                                                                                                                                               |
+|           hash = 115 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                                                 |                                                                                                                                               |
+|           key = "s" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                                                  |                                                                                                                                               |
+|           val = ArrayList#1 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                                          |                                                                                                                                               |
+|           setTabAt(Array<Node>#1, 3, Node#1) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1711)                                    |                                                                                                                                               |
+|             ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                              |                                                                                                                                               |
+|             ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                |                                                                                                                                               |
+|             ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                                |                                                                                                                                               |
+|             tab[3].putReferenceRelease(Node#1) at ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)                                          |                                                                                                                                               |
+|           MONITOREXIT at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1714)                                                           |                                                                                                                                               |
+|       addCount(1, 1) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1776)                                                            |                                                                                                                                               |
+|         counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                            |                                                                                                                                               |
+|         U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                   |                                                                                                                                               |
+|         BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                 |                                                                                                                                               |
+|         baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                  |                                                                                                                                               |
+|         baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                        |                                                                                                                                               |
+|         loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                             |                                                                                                                                               |
+|           <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                                |                                                                                                                                               |
+|             sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                               |                                                                                                                                               |
+|     ArrayList#1.add(StoredEvent#1): true at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                                             |                                                                                                                                               |
+|       modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                                           |                                                                                                                                               |
+|       modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                                           |                                                                                                                                               |
+|       elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                                          |                                                                                                                                               |
+|       size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                               |                                                                                                                                               |
+|       add(StoredEvent#1, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                                                 |                                                                                                                                               |
+|         grow(): Array<Object>#2 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                                   |                                                                                                                                               |
+|           size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                          |                                                                                                                                               |
+|           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                                     |                                                                                                                                               |
+|           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                                     |                                                                                                                                               |
+|           DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                               |                                                                                                                                               |
+|           Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                               |                                                                                                                                               |
+|           elementData = Array<Object>#2 at ArrayList.grow(ArrayList.java:239)                                                                     |                                                                                                                                               |
+|         Array<Object>#2[0] = StoredEvent#1 at ArrayList.add(ArrayList.java:455)                                                                   |                                                                                                                                               |
+|         size = 1 [W106] at ArrayList.add(ArrayList.java:456)                                                                                      |                                                                                                                                               |
+|     eventIdToSession ➜ ConcurrentHashMap#2 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)                                           |                                                                                                                                               |
+|     eventIdToSession.put("1", "s"): null at InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)                                             |                                                                                                                                               |
+|       putVal("1", "s", false): null at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                                                         |                                                                                                                                               |
+|         spread(49): 49 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                                   |                                                                                                                                               |
+|         table ➜ null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                                     |                                                                                                                                               |
+|         loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                               |                                                                                                                                               |
+|           <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                  |                                                                                                                                               |
+|             initTable(): Array<Node>#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                                   |                                                                                                                                               |
+|               loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                      |                                                                                                                                               |
+|                 <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                         |                                                                                                                                               |
+|                   table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                                        |                                                                                                                                               |
+|                   sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                                         |                                                                                                                                               |
+|                   U ➜ Unsafe#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                        |                                                                                                                                               |
+|                   SIZECTL ➜ 20 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                                        |                                                                                                                                               |
+|                   sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                               |                                                                                                                                               |
+|               table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                                            |                                                                                                                                               |
+|               table = Array<Node>#2 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                                   |                                                                                                                                               |
+|               sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                                            |                                                                                                                                               |
+|           <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                  |                                                                                                                                               |
+|             tabAt(Array<Node>#2, 1): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                                |                                                                                                                                               |
+|               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                               |                                                                                                                                               |
+|               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                 |                                                                                                                                               |
+|               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                 |                                                                                                                                               |
+|               tab[1].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                           |                                                                                                                                               |
+|             hash = 49 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                                                |                                                                                                                                               |
+|             key = "1" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                                                |                                                                                                                                               |
+|             val = "s" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                                                |                                                                                                                                               |
+|             casTabAt(Array<Node>#2, 1, null, Node#2): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                               |                                                                                                                                               |
+|               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                            |                                                                                                                                               |
+|               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                              |                                                                                                                                               |
+|               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                              |                                                                                                                                               |
+|               tab[1].compareAndSetReference(null, Node#2): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                         |                                                                                                                                               |
+|         addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                                   |                                                                                                                                               |
+|           counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                          |                                                                                                                                               |
+|           U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                 |                                                                                                                                               |
+|           BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                               |                                                                                                                                               |
+|           baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                |                                                                                                                                               |
+|           baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                      |                                                                                                                                               |
+|           loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                           |                                                                                                                                               |
+|             <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                              |                                                                                                                                               |
+|               sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                             |                                                                                                                                               |
+|     sessionEvents ➜ ConcurrentHashMap#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)                                              |                                                                                                                                               |
+|     sessionEvents.get("s"): ArrayList#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)                                              |                                                                                                                                               |
+|       spread(115): 115 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                       |                                                                                                                                               |
+|       table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                  |                                                                                                                                               |
+|       tabAt(Array<Node>#1, 3): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                        |                                                                                                                                               |
+|         ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                     |                                                                                                                                               |
+|         ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                       |                                                                                                                                               |
+|         ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                       |                                                                                                                                               |
+|         tab[3].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                               |                                                                                                                                               |
+|       e.hash ➜ 115 at ConcurrentHashMap.get(ConcurrentHashMap.java:939)                                                                           |                                                                                                                                               |
+|       e.key ➜ "s" at ConcurrentHashMap.get(ConcurrentHashMap.java:940)                                                                            |                                                                                                                                               |
+|       e.val ➜ ArrayList#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                                    |                                                                                                                                               |
+|     events.size(): 1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)                                                                 |                                                                                                                                               |
+|       size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                                                              |                                                                                                                                               |
+|     maxEventsPerSession ➜ 1000 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)                                                       |                                                                                                                                               |
+|     logger ➜ NOPLogger#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:81)                                                             |                                                                                                                                               |
+|   result: 1                                                                                                                                       |                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| store(): 2                                                                                                                                        |                                                                                                                                               |
+|   store ➜ InMemoryEventStore#1 at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)                                      |                                                                                                                                               |
+|   ArthasSupportKt.progressNotification(): JSONRPCNotification#2 at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)     |                                                                                                                                               |
+|     jsonrpc = "2.0" at McpSchema.JSONRPCNotification.<init>(McpSchema.java:267)                                                                   |                                                                                                                                               |
+|     method = "notifications/progress" at McpSchema.JSONRPCNotification.<init>(McpSchema.java:268)                                                 |                                                                                                                                               |
+|     params = null at McpSchema.JSONRPCNotification.<init>(McpSchema.java:269)                                                                     |                                                                                                                                               |
+|   store.storeEvent("s", JSONRPCNotification#2): "2" at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)                 |                                                                                                                                               |
+|     globalEventIdCounter ➜ AtomicLong#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)                                              |                                                                                                                                               |
+|     globalEventIdCounter.incrementAndGet(): 2 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)                                        |                                                                                                                                               |
+|     Instant.now(): Instant#3 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:62)                                                         |                                                                                                                                               |
+|     eventId = "2" at EventStore.StoredEvent.<init>(EventStore.java:23)                                                                            |                                                                                                                                               |
+|     sessionId = "s" at EventStore.StoredEvent.<init>(EventStore.java:24)                                                                          |                                                                                                                                               |
+|     message = JSONRPCNotification#2 at EventStore.StoredEvent.<init>(EventStore.java:25)                                                          |                                                                                                                                               |
+|     timestamp = Instant#3 at EventStore.StoredEvent.<init>(EventStore.java:26)                                                                    |                                                                                                                                               |
+|     sessionEvents ➜ ConcurrentHashMap#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                                              |                                                                                                                                               |
+|     sessionEvents.computeIfAbsent("s", Lambda#1): ArrayList#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                        |                                                                                                                                               |
+|       spread(115): 115 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1694)                                                          |                                                                                                                                               |
+|       table ➜ Array<Node>#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)                                                     |                                                                                                                                               |
+|       loop(1 iterations) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                        |                                                                                                                                               |
+|         <iteration 1> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                           |                                                                                                                                               |
+|           tabAt(Array<Node>#1, 3): Node#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1701)                                       |                                                                                                                                               |
+|             ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                 |                                                                                                                                               |
+|             ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                   |                                                                                                                                               |
+|             ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                   |                                                                                                                                               |
+|             tab[3].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                           |                                                                                                                                               |
+|           f.hash ➜ 115 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1718)                                                          |                                                                                                                                               |
+|           f.key ➜ "s" at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1720)                                                           |                                                                                                                                               |
+|           f.val ➜ ArrayList#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1721)                                                   |                                                                                                                                               |
+|     ArrayList#1.add(StoredEvent#2): true at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                                             |                                                                                                                                               |
+|       modCount ➜ 1 at ArrayList.add(ArrayList.java:466)                                                                                           |                                                                                                                                               |
+|       modCount = 2 at ArrayList.add(ArrayList.java:466)                                                                                           |                                                                                                                                               |
+|       elementData ➜ Array<Object>#2 at ArrayList.add(ArrayList.java:467)                                                                          |                                                                                                                                               |
+|       size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                                               |                                                                                                                                               |
+|       add(StoredEvent#2, Array<Object>#2, 1) at ArrayList.add(ArrayList.java:467)                                                                 |                                                                                                                                               |
+|         Array<Object>#2[1] = StoredEvent#2 at ArrayList.add(ArrayList.java:455)                                                                   |                                                                                                                                               |
+|         size = 2 at ArrayList.add(ArrayList.java:456)                                                                                             |                                                                                                                                               |
+|     eventIdToSession ➜ ConcurrentHashMap#2 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)                                           |                                                                                                                                               |
+|     eventIdToSession.put("2", "s"): null at InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)                                             |                                                                                                                                               |
+|       putVal("2", "s", false): null at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                                                         |                                                                                                                                               |
+|         spread(50): 50 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                                   |                                                                                                                                               |
+|         table ➜ Array<Node>#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                            |                                                                                                                                               |
+|         loop(1 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                               |                                                                                                                                               |
+|           <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                                  |                                                                                                                                               |
+|             tabAt(Array<Node>#2, 2): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                                |                                                                                                                                               |
+|               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                               |                                                                                                                                               |
+|               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                 |                                                                                                                                               |
+|               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                 |                                                                                                                                               |
+|               tab[2].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                           |                                                                                                                                               |
+|             hash = 50 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                                                |                                                                                                                                               |
+|             key = "2" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                                                |                                                                                                                                               |
+|             val = "s" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                                                |                                                                                                                                               |
+|             casTabAt(Array<Node>#2, 2, null, Node#3): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                               |                                                                                                                                               |
+|               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                            |                                                                                                                                               |
+|               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                              |                                                                                                                                               |
+|               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                              |                                                                                                                                               |
+|               tab[2].compareAndSetReference(null, Node#3): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                         |                                                                                                                                               |
+|         addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                                   |                                                                                                                                               |
+|           counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                          |                                                                                                                                               |
+|           U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                 |                                                                                                                                               |
+|           BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                               |                                                                                                                                               |
+|           baseCount ➜ 1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                                |                                                                                                                                               |
+|           baseCount.compareAndSetLong(1, 2): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                      |                                                                                                                                               |
+|           loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                           |                                                                                                                                               |
+|             <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                              |                                                                                                                                               |
+|               sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                             |                                                                                                                                               |
+|     sessionEvents ➜ ConcurrentHashMap#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)                                              |                                                                                                                                               |
+|     sessionEvents.get("s"): ArrayList#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)                                              |                                                                                                                                               |
+|       spread(115): 115 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                       |                                                                                                                                               |
+|       table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                  |                                                                                                                                               |
+|       tabAt(Array<Node>#1, 3): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                        |                                                                                                                                               |
+|         ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                     |                                                                                                                                               |
+|         ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                       |                                                                                                                                               |
+|         ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                       |                                                                                                                                               |
+|         tab[3].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                               |                                                                                                                                               |
+|       e.hash ➜ 115 at ConcurrentHashMap.get(ConcurrentHashMap.java:939)                                                                           |                                                                                                                                               |
+|       e.key ➜ "s" at ConcurrentHashMap.get(ConcurrentHashMap.java:940)                                                                            |                                                                                                                                               |
+|       e.val ➜ ArrayList#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                                    |                                                                                                                                               |
+|     events.size(): 2 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)                                                                 |                                                                                                                                               |
+|       size ➜ 2 at ArrayList.size(ArrayList.java:253)                                                                                              |                                                                                                                                               |
+|     maxEventsPerSession ➜ 1000 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)                                                       |                                                                                                                                               |
+|     logger ➜ NOPLogger#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:81)                                                             |                                                                                                                                               |
+|   result: 2                                                                                                                                       |                                                                                                                                               |
+|                                                                                                                                                   | store(): 3                                                                                                                                    |
+|                                                                                                                                                   |   store ➜ InMemoryEventStore#1 at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)                                  |
+|                                                                                                                                                   |   ArthasSupportKt.progressNotification(): JSONRPCNotification#3 at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13) |
+|                                                                                                                                                   |     jsonrpc = "2.0" at McpSchema.JSONRPCNotification.<init>(McpSchema.java:267)                                                               |
+|                                                                                                                                                   |     method = "notifications/progress" at McpSchema.JSONRPCNotification.<init>(McpSchema.java:268)                                             |
+|                                                                                                                                                   |     params = null at McpSchema.JSONRPCNotification.<init>(McpSchema.java:269)                                                                 |
+|                                                                                                                                                   |   store.storeEvent("s", JSONRPCNotification#3): "3" at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)             |
+|                                                                                                                                                   |     globalEventIdCounter ➜ AtomicLong#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)                                          |
+|                                                                                                                                                   |     globalEventIdCounter.incrementAndGet(): 3 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)                                    |
+|                                                                                                                                                   |     Instant.now(): Instant#5 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:62)                                                     |
+|                                                                                                                                                   |     eventId = "3" at EventStore.StoredEvent.<init>(EventStore.java:23)                                                                        |
+|                                                                                                                                                   |     sessionId = "s" at EventStore.StoredEvent.<init>(EventStore.java:24)                                                                      |
+|                                                                                                                                                   |     message = JSONRPCNotification#3 at EventStore.StoredEvent.<init>(EventStore.java:25)                                                      |
+|                                                                                                                                                   |     timestamp = Instant#5 at EventStore.StoredEvent.<init>(EventStore.java:26)                                                                |
+|                                                                                                                                                   |     sessionEvents ➜ ConcurrentHashMap#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                                          |
+|                                                                                                                                                   |     sessionEvents.computeIfAbsent("s", Lambda#1): ArrayList#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                    |
+|                                                                                                                                                   |       spread(115): 115 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1694)                                                      |
+|                                                                                                                                                   |       table ➜ Array<Node>#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)                                                 |
+|                                                                                                                                                   |       loop(1 iterations) at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                    |
+|                                                                                                                                                   |         <iteration 1> at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1699)                                                       |
+|                                                                                                                                                   |           tabAt(Array<Node>#1, 3): Node#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1701)                                   |
+|                                                                                                                                                   |             ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                             |
+|                                                                                                                                                   |             ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                               |
+|                                                                                                                                                   |             ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                               |
+|                                                                                                                                                   |             tab[3].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                       |
+|                                                                                                                                                   |           f.hash ➜ 115 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1718)                                                      |
+|                                                                                                                                                   |           f.key ➜ "s" at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1720)                                                       |
+|                                                                                                                                                   |           f.val ➜ ArrayList#1 at ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1721)                                               |
+|                                                                                                                                                   |     ArrayList#1.add(StoredEvent#3): true at InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)                                         |
+|                                                                                                                                                   |       modCount ➜ 2 at ArrayList.add(ArrayList.java:466)                                                                                       |
+|                                                                                                                                                   |       modCount = 3 at ArrayList.add(ArrayList.java:466)                                                                                       |
+|                                                                                                                                                   |       elementData ➜ Array<Object>#2 at ArrayList.add(ArrayList.java:467)                                                                      |
+|                                                                                                                                                   |       size ➜ 1 [reads-from W106] at ArrayList.add(ArrayList.java:467)                                                                         |
+|                                                                                                                                                   |       add(StoredEvent#3, Array<Object>#2, 1) at ArrayList.add(ArrayList.java:467)                                                             |
+|                                                                                                                                                   |         Array<Object>#2[1] = StoredEvent#3 at ArrayList.add(ArrayList.java:455)                                                               |
+|                                                                                                                                                   |         size = 2 at ArrayList.add(ArrayList.java:456)                                                                                         |
+|                                                                                                                                                   |     eventIdToSession ➜ ConcurrentHashMap#2 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)                                       |
+|                                                                                                                                                   |     eventIdToSession.put("3", "s"): null at InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)                                         |
+|                                                                                                                                                   |       putVal("3", "s", false): null at ConcurrentHashMap.put(ConcurrentHashMap.java:1006)                                                     |
+|                                                                                                                                                   |         spread(51): 51 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                                               |
+|                                                                                                                                                   |         table ➜ Array<Node>#2 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                        |
+|                                                                                                                                                   |         loop(1 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                           |
+|                                                                                                                                                   |           <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                              |
+|                                                                                                                                                   |             tabAt(Array<Node>#2, 3): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                                            |
+|                                                                                                                                                   |               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                           |
+|                                                                                                                                                   |               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                             |
+|                                                                                                                                                   |               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                             |
+|                                                                                                                                                   |               tab[3].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                       |
+|                                                                                                                                                   |             hash = 51 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                                            |
+|                                                                                                                                                   |             key = "3" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                                            |
+|                                                                                                                                                   |             val = "s" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                                            |
+|                                                                                                                                                   |             casTabAt(Array<Node>#2, 3, null, Node#4): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)                           |
+|                                                                                                                                                   |               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                        |
+|                                                                                                                                                   |               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                          |
+|                                                                                                                                                   |               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                                          |
+|                                                                                                                                                   |               tab[3].compareAndSetReference(null, Node#4): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                     |
+|                                                                                                                                                   |         addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                               |
+|                                                                                                                                                   |           counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                      |
+|                                                                                                                                                   |           U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                             |
+|                                                                                                                                                   |           BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                           |
+|                                                                                                                                                   |           baseCount ➜ 2 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                                            |
+|                                                                                                                                                   |           baseCount.compareAndSetLong(2, 3): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                                  |
+|                                                                                                                                                   |           loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                       |
+|                                                                                                                                                   |             <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                          |
+|                                                                                                                                                   |               sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                                         |
+|                                                                                                                                                   |     sessionEvents ➜ ConcurrentHashMap#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)                                          |
+|                                                                                                                                                   |     sessionEvents.get("s"): ArrayList#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)                                          |
+|                                                                                                                                                   |       spread(115): 115 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                   |
+|                                                                                                                                                   |       table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                              |
+|                                                                                                                                                   |       tabAt(Array<Node>#1, 3): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                    |
+|                                                                                                                                                   |         ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                 |
+|                                                                                                                                                   |         ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                   |
+|                                                                                                                                                   |         ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                   |
+|                                                                                                                                                   |         tab[3].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                           |
+|                                                                                                                                                   |       e.hash ➜ 115 at ConcurrentHashMap.get(ConcurrentHashMap.java:939)                                                                       |
+|                                                                                                                                                   |       e.key ➜ "s" at ConcurrentHashMap.get(ConcurrentHashMap.java:940)                                                                        |
+|                                                                                                                                                   |       e.val ➜ ArrayList#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                                |
+|                                                                                                                                                   |     events.size(): 2 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)                                                             |
+|                                                                                                                                                   |       size ➜ 2 at ArrayList.size(ArrayList.java:253)                                                                                          |
+|                                                                                                                                                   |     maxEventsPerSession ➜ 1000 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)                                                   |
+|                                                                                                                                                   |     logger ➜ NOPLogger#1 at InMemoryEventStore.storeEvent(InMemoryEventStore.java:81)                                                         |
+|                                                                                                                                                   |   result: 3                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| events(): 1,3                                                                                                                                     |                                                                                                                                               |
+|   store ➜ InMemoryEventStore#1 at FindingEventStoreLostEventTest.events(FindingEventStoreLostEventTest.kt:14)                                     |                                                                                                                                               |
+|   ArthasSupportKt.storedEventIds(InMemoryEventStore#1, "s"): "1,3" at FindingEventStoreLostEventTest.events(FindingEventStoreLostEventTest.kt:14) |                                                                                                                                               |
+|     ArthasSupportKt.SESSION_EVENTS ➜ Field#1 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:57)                                             |                                                                                                                                               |
+|     SESSION_EVENTS.get(InMemoryEventStore#1): ConcurrentHashMap#1 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:57)                        |                                                                                                                                               |
+|     sessions.get("s"): ArrayList#1 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:58)                                                       |                                                                                                                                               |
+|       spread(115): 115 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                       |                                                                                                                                               |
+|       table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                  |                                                                                                                                               |
+|       tabAt(Array<Node>#1, 3): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                        |                                                                                                                                               |
+|         ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                     |                                                                                                                                               |
+|         ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                       |                                                                                                                                               |
+|         ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                       |                                                                                                                                               |
+|         tab[3].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                               |                                                                                                                                               |
+|       e.hash ➜ 115 at ConcurrentHashMap.get(ConcurrentHashMap.java:939)                                                                           |                                                                                                                                               |
+|       e.key ➜ "s" at ConcurrentHashMap.get(ConcurrentHashMap.java:940)                                                                            |                                                                                                                                               |
+|       e.val ➜ ArrayList#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                                    |                                                                                                                                               |
+|     events.size(): 2 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:60)                                                                     |                                                                                                                                               |
+|       size ➜ 2 at ArrayList.size(ArrayList.java:253)                                                                                              |                                                                                                                                               |
+|     loop(3 iterations) at ArthasSupportKt.<unknown method>(ArthasSupport.kt:62)                                                                   |                                                                                                                                               |
+|       <iteration 1> at ArthasSupportKt.<unknown method>(ArthasSupport.kt:62)                                                                      |                                                                                                                                               |
+|         events.get(0): StoredEvent#1 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:64)                                                     |                                                                                                                                               |
+|           size ➜ 2 at ArrayList.get(ArrayList.java:427)                                                                                           |                                                                                                                                               |
+|           elementData(0): StoredEvent#1 at ArrayList.get(ArrayList.java:428)                                                                      |                                                                                                                                               |
+|             elementData ➜ Array<Object>#2 at ArrayList.elementData(ArrayList.java:411)                                                            |                                                                                                                                               |
+|             Array<Object>#2[0] ➜ StoredEvent#1 at ArrayList.elementData(ArrayList.java:411)                                                       |                                                                                                                                               |
+|         StoredEvent#1.getEventId(): "1" at ArthasSupportKt.<unknown method>(ArthasSupport.kt:64)                                                  |                                                                                                                                               |
+|           eventId ➜ "1" at EventStore.StoredEvent.getEventId(EventStore.java:30)                                                                  |                                                                                                                                               |
+|         StringBuilder#1.append("1"): StringBuilder#1 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:64)                                     |                                                                                                                                               |
+|       <iteration 2> at ArthasSupportKt.<unknown method>(ArthasSupport.kt:62)                                                                      |                                                                                                                                               |
+|         sb.append(','): StringBuilder#1 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:63)                                                  |                                                                                                                                               |
+|         events.get(1): StoredEvent#3 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:64)                                                     |                                                                                                                                               |
+|           size ➜ 2 at ArrayList.get(ArrayList.java:427)                                                                                           |                                                                                                                                               |
+|           elementData(1): StoredEvent#3 at ArrayList.get(ArrayList.java:428)                                                                      |                                                                                                                                               |
+|             elementData ➜ Array<Object>#2 at ArrayList.elementData(ArrayList.java:411)                                                            |                                                                                                                                               |
+|             Array<Object>#2[1] ➜ StoredEvent#3 at ArrayList.elementData(ArrayList.java:411)                                                       |                                                                                                                                               |
+|         StoredEvent#3.getEventId(): "3" at ArthasSupportKt.<unknown method>(ArthasSupport.kt:64)                                                  |                                                                                                                                               |
+|           eventId ➜ "3" at EventStore.StoredEvent.getEventId(EventStore.java:30)                                                                  |                                                                                                                                               |
+|         StringBuilder#1.append("3"): StringBuilder#1 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:64)                                     |                                                                                                                                               |
+|       <iteration 3> at ArthasSupportKt.<unknown method>(ArthasSupport.kt:62)                                                                      |                                                                                                                                               |
+|     sb.toString(): "1,3" at ArthasSupportKt.<unknown method>(ArthasSupport.kt:67)                                                                 |                                                                                                                                               |
+|   result: 1,3                                                                                                                                     |                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingEventStoreLostEventTest#1
+    hb: T-1:0
+  T0:3: Alloc InMemoryEventStore#2
+    hb: T-1:0
+  T0:4: Alloc AtomicLong#3
+    hb: T-1:0
+  T0:5: Alloc ConcurrentHashMap#4
+    hb: T-1:0
+  T0:6: Alloc ConcurrentHashMap#5
+    hb: T-1:0
+  T0:7: Actor Start store()
+    hb: T-1:0
+  T0:8: Read^req Plain FindingEventStoreLostEventTest#1.store final at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)
+    hb: T-1:0
+  T0:9: Read^rsp Plain FindingEventStoreLostEventTest#1.store final read=InMemoryEventStore#2 at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:10: Alloc JSONRPCNotification#6
+    hb: T-1:0
+  T0:11: Write Plain JSONRPCNotification#6.McpSchema$JSONRPCNotification.jsonrpc final write=String#7("2.0") at com/taobao/arthas/mcp/server/protocol/spec/McpSchema$JSONRPCNotification.<init>(McpSchema.java:267)
+    hb: T-1:0
+  T0:12: Write Plain JSONRPCNotification#6.McpSchema$JSONRPCNotification.method final write=String#8("notifications/progress") at com/taobao/arthas/mcp/server/protocol/spec/McpSchema$JSONRPCNotification.<init>(McpSchema.java:268)
+    hb: T-1:0
+  T0:13: Write Plain JSONRPCNotification#6.McpSchema$JSONRPCNotification.params final write=null at com/taobao/arthas/mcp/server/protocol/spec/McpSchema$JSONRPCNotification.<init>(McpSchema.java:269)
+    hb: T-1:0
+  T0:14: Freeze JSONRPCNotification#6.McpSchema$JSONRPCNotification.jsonrpc, JSONRPCNotification#6.McpSchema$JSONRPCNotification.method, JSONRPCNotification#6.McpSchema$JSONRPCNotification.params
+    hb: T-1:0
+  T0:15: Read^req Plain InMemoryEventStore#2.globalEventIdCounter final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    hb: T-1:0
+  T0:16: Read^rsp Plain InMemoryEventStore#2.globalEventIdCounter final read=AtomicLong#3 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    rf: T0:3
+    hb: T-1:0
+  T0:17: Read^req Volatile AtomicLong#3.value fetchAndAdd(1, Post) at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile AtomicLong#3.value read=0 fetchAndAdd(1, Post) at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    rf: T0:4
+    hb: T-1:0
+  T0:19: Write Volatile AtomicLong#3.value write=1 fetchAndAdd(1, Post) at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    hb: T-1:0
+  T0:20: Alloc StoredEvent#9
+    hb: T-1:0
+  T0:21: Write Plain StoredEvent#9.EventStore$StoredEvent.eventId final write=String#10("1") at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:23)
+    hb: T-1:0
+  T0:22: Write Plain StoredEvent#9.EventStore$StoredEvent.sessionId final write=String#11("s") at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:24)
+    hb: T-1:0
+  T0:23: Write Plain StoredEvent#9.EventStore$StoredEvent.message final write=JSONRPCNotification#6 at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:25)
+    hb: T-1:0
+  T0:24: Write Plain StoredEvent#9.EventStore$StoredEvent.timestamp final write=Instant#12 at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:26)
+    hb: T-1:0
+  T0:25: Freeze StoredEvent#9.EventStore$StoredEvent.eventId, StoredEvent#9.EventStore$StoredEvent.message, StoredEvent#9.EventStore$StoredEvent.sessionId, StoredEvent#9.EventStore$StoredEvent.timestamp
+    hb: T-1:0
+  T0:26: Read^req Plain InMemoryEventStore#2.sessionEvents final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)
+    hb: T-1:0
+  T0:27: Read^rsp Plain InMemoryEventStore#2.sessionEvents final read=ConcurrentHashMap#4 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)
+    rf: T0:3
+    hb: T-1:0
+  T0:28: Alloc InMemoryEventStore$$Lambda#13
+    hb: T-1:0
+  T0:29: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile ConcurrentHashMap#4.table read=null at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    rf: T0:5
+    hb: T-1:0
+  T0:31: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile ConcurrentHashMap#4.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T0:5
+    hb: T-1:0
+  T0:33: Read^req Volatile ConcurrentHashMap#4.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile ConcurrentHashMap#4.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T0:5
+    hb: T-1:0
+  T0:35: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:36: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:38: Read^rsp Plain ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile ConcurrentHashMap#4.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile ConcurrentHashMap#4.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T0:5
+    hb: T-1:0
+  T0:41: Write Volatile ConcurrentHashMap#4.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:42: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile ConcurrentHashMap#4.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T0:5
+    hb: T-1:0
+  T0:44: Alloc Node[]#15
+    hb: T-1:0
+  T0:45: Write Volatile ConcurrentHashMap#4.table write=Node[]#15 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:46: Write Volatile ConcurrentHashMap#4.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:47: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:48: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:50: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:52: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Acquire Node[]#15[3] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:54: Read^rsp Acquire Node[]#15[3] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:44
+    hb: T-1:0
+  T0:55: Alloc ReservationNode#16
+    hb: T-1:0
+  T0:56: Write Plain ReservationNode#16.ConcurrentHashMap$Node.hash final write=-3 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:57: Write Plain ReservationNode#16.ConcurrentHashMap$Node.key final write=null at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:58: Write Volatile ReservationNode#16.ConcurrentHashMap$Node.val write=null at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:59: Freeze ReservationNode#16.ConcurrentHashMap$Node.hash, ReservationNode#16.ConcurrentHashMap$Node.key
+    hb: T-1:0
+  T0:60: Lock^req ReservationNode#16
+    hb: T-1:0
+  T0:61: Lock^rsp ReservationNode#16
+    senders: T0:55
+    hb: T-1:0
+  T0:62: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:63: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:65: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:67: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Volatile Node[]#15[3] compareAndSet(null, ReservationNode#16) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:69: Read^rsp Volatile Node[]#15[3] read=null compareAndSet(null, ReservationNode#16) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:44
+    hb: T-1:0
+  T0:70: Write Volatile Node[]#15[3] write=ReservationNode#16 compareAndSet(null, ReservationNode#16) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:71: Alloc ArrayList#17
+    hb: T-1:0
+  T0:72: Write Plain ArrayList#17.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:73: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:74: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#18 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Write Plain ArrayList#17.elementData write=Object[]#18 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:76: Alloc Node#19
+    hb: T-1:0
+  T0:77: Write Plain Node#19.ConcurrentHashMap$Node.hash final write=115 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:78: Write Plain Node#19.ConcurrentHashMap$Node.key final write=String#11("s") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:79: Write Volatile Node#19.ConcurrentHashMap$Node.val write=ArrayList#17 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:80: Freeze Node#19.ConcurrentHashMap$Node.hash, Node#19.ConcurrentHashMap$Node.key
+    hb: T-1:0
+  T0:81: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:82: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:84: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:86: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Write Release Node[]#15[3] write=Node#19 at java/util/concurrent/ConcurrentHashMap.setTabAt(ConcurrentHashMap.java:769)
+    hb: T-1:0
+  T0:88: Unlock ReservationNode#16
+    hb: T-1:0
+  T0:89: Read^req Volatile ConcurrentHashMap#4.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:90: Read^rsp Volatile ConcurrentHashMap#4.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:5
+    hb: T-1:0
+  T0:91: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:92: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:93: Read^req Plain ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:94: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:95: Read^req Volatile ConcurrentHashMap#4.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:96: Read^rsp Volatile ConcurrentHashMap#4.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:5
+    hb: T-1:0
+  T0:97: Read^req Volatile ConcurrentHashMap#4.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:98: Read^rsp Volatile ConcurrentHashMap#4.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:5
+    hb: T-1:0
+  T0:99: Write Volatile ConcurrentHashMap#4.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:100: Read^req Volatile ConcurrentHashMap#4.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:101: Read^rsp Volatile ConcurrentHashMap#4.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:46
+    hb: T-1:0
+  T0:102: Read^req Plain ArrayList#17.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:103: Read^rsp Plain ArrayList#17.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:72
+    hb: T-1:0
+  T0:104: Write Plain ArrayList#17.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:105: Read^req Plain ArrayList#17.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:106: Read^rsp Plain ArrayList#17.elementData read=Object[]#18 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:75
+    hb: T-1:0
+  T0:107: Read^req Plain ArrayList#17.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:108: Read^rsp Plain ArrayList#17.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:71
+    hb: T-1:0
+  T0:109: Read^req Plain ArrayList#17.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:110: Read^rsp Plain ArrayList#17.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:71
+    hb: T-1:0
+  T0:111: Read^req Plain ArrayList#17.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:112: Read^rsp Plain ArrayList#17.elementData read=Object[]#18 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:75
+    hb: T-1:0
+  T0:113: Read^req Plain ArrayList#17.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:114: Read^rsp Plain ArrayList#17.elementData read=Object[]#18 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:75
+    hb: T-1:0
+  T0:115: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:116: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#18 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:117: Alloc Object[]#20
+    hb: T-1:0
+  T0:118: Write Plain ArrayList#17.elementData write=Object[]#20 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:119: Write Plain Object[]#20[0] write=StoredEvent#9 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:120: Write Plain ArrayList#17.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:121: Read^req Plain InMemoryEventStore#2.eventIdToSession final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)
+    hb: T-1:0
+  T0:122: Read^rsp Plain InMemoryEventStore#2.eventIdToSession final read=ConcurrentHashMap#5 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)
+    rf: T0:3
+    hb: T-1:0
+  T0:123: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:124: Read^rsp Volatile ConcurrentHashMap#5.table read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:6
+    hb: T-1:0
+  T0:125: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:126: Read^rsp Volatile ConcurrentHashMap#5.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T0:6
+    hb: T-1:0
+  T0:127: Read^req Volatile ConcurrentHashMap#5.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:128: Read^rsp Volatile ConcurrentHashMap#5.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T0:6
+    hb: T-1:0
+  T0:129: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:130: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:131: Read^req Plain ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:132: Read^rsp Plain ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:133: Read^req Volatile ConcurrentHashMap#5.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:134: Read^rsp Volatile ConcurrentHashMap#5.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T0:6
+    hb: T-1:0
+  T0:135: Write Volatile ConcurrentHashMap#5.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:136: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:137: Read^rsp Volatile ConcurrentHashMap#5.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T0:6
+    hb: T-1:0
+  T0:138: Alloc Node[]#21
+    hb: T-1:0
+  T0:139: Write Volatile ConcurrentHashMap#5.table write=Node[]#21 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:140: Write Volatile ConcurrentHashMap#5.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:141: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:142: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:143: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:144: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:145: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:146: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:147: Read^req Acquire Node[]#21[1] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:148: Read^rsp Acquire Node[]#21[1] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:138
+    hb: T-1:0
+  T0:149: Alloc Node#22
+    hb: T-1:0
+  T0:150: Write Plain Node#22.ConcurrentHashMap$Node.hash final write=49 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:151: Write Plain Node#22.ConcurrentHashMap$Node.key final write=String#10("1") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:152: Write Volatile Node#22.ConcurrentHashMap$Node.val write=String#11("s") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:153: Freeze Node#22.ConcurrentHashMap$Node.hash, Node#22.ConcurrentHashMap$Node.key
+    hb: T-1:0
+  T0:154: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:155: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:156: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:157: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:158: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:159: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:160: Read^req Volatile Node[]#21[1] compareAndSet(null, Node#22) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:161: Read^rsp Volatile Node[]#21[1] read=null compareAndSet(null, Node#22) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:138
+    hb: T-1:0
+  T0:162: Write Volatile Node[]#21[1] write=Node#22 compareAndSet(null, Node#22) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:163: Read^req Volatile ConcurrentHashMap#5.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:164: Read^rsp Volatile ConcurrentHashMap#5.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:6
+    hb: T-1:0
+  T0:165: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:166: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:167: Read^req Plain ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:168: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:169: Read^req Volatile ConcurrentHashMap#5.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:170: Read^rsp Volatile ConcurrentHashMap#5.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:6
+    hb: T-1:0
+  T0:171: Read^req Volatile ConcurrentHashMap#5.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:172: Read^rsp Volatile ConcurrentHashMap#5.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:6
+    hb: T-1:0
+  T0:173: Write Volatile ConcurrentHashMap#5.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:174: Read^req Volatile ConcurrentHashMap#5.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:175: Read^rsp Volatile ConcurrentHashMap#5.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:140
+    hb: T-1:0
+  T0:176: Read^req Plain InMemoryEventStore#2.sessionEvents final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)
+    hb: T-1:0
+  T0:177: Read^rsp Plain InMemoryEventStore#2.sessionEvents final read=ConcurrentHashMap#4 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)
+    rf: T0:3
+    hb: T-1:0
+  T0:178: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:179: Read^rsp Volatile ConcurrentHashMap#4.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:45
+    hb: T-1:0
+  T0:180: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:181: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:182: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:183: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:184: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:185: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:186: Read^req Acquire Node[]#15[3] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:187: Read^rsp Acquire Node[]#15[3] read=Node#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:87
+    hb: T-1:0
+  T0:188: Read^req Plain Node#19.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0
+  T0:189: Read^rsp Plain Node#19.ConcurrentHashMap$Node.hash final read=115 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:77
+    hb: T-1:0
+  T0:190: Read^req Plain Node#19.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0
+  T0:191: Read^rsp Plain Node#19.ConcurrentHashMap$Node.key final read=String#11("s") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:78
+    hb: T-1:0
+  T0:192: Read^req Volatile Node#19.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0
+  T0:193: Read^rsp Volatile Node#19.ConcurrentHashMap$Node.val read=ArrayList#17 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:79
+    hb: T-1:0
+  T0:194: Read^req Plain ArrayList#17.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:195: Read^rsp Plain ArrayList#17.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:120
+    hb: T-1:0
+  T0:196: Read^req Plain InMemoryEventStore#2.maxEventsPerSession final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)
+    hb: T-1:0
+  T0:197: Read^rsp Plain InMemoryEventStore#2.maxEventsPerSession final read=1000 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)
+    rf: T0:3
+    hb: T-1:0
+  T0:198: Read^req Plain InMemoryEventStore.logger final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:81)
+    hb: T-1:0
+  T0:199: Read^rsp Plain InMemoryEventStore.logger final read=NOPLogger#23 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:81)
+    rf: T-1:0
+    hb: T-1:0
+  T0:200: Actor End store()
+    hb: T-1:0
+  T0:201: ThreadFinish [0]
+    hb: T-1:0
+  T0:202: ThreadFork [1]
+    hb: T-1:0
+  T0:203: Actor Start store()
+    hb: T-1:0
+  T0:204: Read^req Plain FindingEventStoreLostEventTest#1.store final at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)
+    hb: T-1:0
+  T0:205: Read^rsp Plain FindingEventStoreLostEventTest#1.store final read=InMemoryEventStore#2 at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:206: Alloc JSONRPCNotification#24
+    hb: T-1:0
+  T0:207: Write Plain JSONRPCNotification#24.McpSchema$JSONRPCNotification.jsonrpc final write=String#7("2.0") at com/taobao/arthas/mcp/server/protocol/spec/McpSchema$JSONRPCNotification.<init>(McpSchema.java:267)
+    hb: T-1:0
+  T0:208: Write Plain JSONRPCNotification#24.McpSchema$JSONRPCNotification.method final write=String#8("notifications/progress") at com/taobao/arthas/mcp/server/protocol/spec/McpSchema$JSONRPCNotification.<init>(McpSchema.java:268)
+    hb: T-1:0
+  T0:209: Write Plain JSONRPCNotification#24.McpSchema$JSONRPCNotification.params final write=null at com/taobao/arthas/mcp/server/protocol/spec/McpSchema$JSONRPCNotification.<init>(McpSchema.java:269)
+    hb: T-1:0
+  T0:210: Freeze JSONRPCNotification#24.McpSchema$JSONRPCNotification.jsonrpc, JSONRPCNotification#24.McpSchema$JSONRPCNotification.method, JSONRPCNotification#24.McpSchema$JSONRPCNotification.params
+    hb: T-1:0
+  T0:211: Read^req Plain InMemoryEventStore#2.globalEventIdCounter final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    hb: T-1:0
+  T0:212: Read^rsp Plain InMemoryEventStore#2.globalEventIdCounter final read=AtomicLong#3 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    rf: T0:3
+    hb: T-1:0
+  T0:213: Read^req Volatile AtomicLong#3.value fetchAndAdd(1, Post) at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    hb: T-1:0
+  T0:214: Read^rsp Volatile AtomicLong#3.value read=1 fetchAndAdd(1, Post) at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    rf: T0:19
+    hb: T-1:0
+  T0:215: Write Volatile AtomicLong#3.value write=2 fetchAndAdd(1, Post) at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    hb: T-1:0
+  T0:216: Alloc StoredEvent#25
+    hb: T-1:0
+  T0:217: Write Plain StoredEvent#25.EventStore$StoredEvent.eventId final write=String#26("2") at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:23)
+    hb: T-1:0
+  T0:218: Write Plain StoredEvent#25.EventStore$StoredEvent.sessionId final write=String#11("s") at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:24)
+    hb: T-1:0
+  T0:219: Write Plain StoredEvent#25.EventStore$StoredEvent.message final write=JSONRPCNotification#24 at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:25)
+    hb: T-1:0
+  T0:220: Write Plain StoredEvent#25.EventStore$StoredEvent.timestamp final write=Instant#27 at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:26)
+    hb: T-1:0
+  T0:221: Freeze StoredEvent#25.EventStore$StoredEvent.eventId, StoredEvent#25.EventStore$StoredEvent.message, StoredEvent#25.EventStore$StoredEvent.sessionId, StoredEvent#25.EventStore$StoredEvent.timestamp
+    hb: T-1:0
+  T0:222: Read^req Plain InMemoryEventStore#2.sessionEvents final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)
+    hb: T-1:0
+  T0:223: Read^rsp Plain InMemoryEventStore#2.sessionEvents final read=ConcurrentHashMap#4 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)
+    rf: T0:3
+    hb: T-1:0
+  T0:224: Alloc InMemoryEventStore$$Lambda#28
+    hb: T-1:0
+  T0:225: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    hb: T-1:0
+  T0:226: Read^rsp Volatile ConcurrentHashMap#4.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    rf: T0:45
+    hb: T-1:0
+  T0:227: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:228: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:229: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:230: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:231: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:232: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:233: Read^req Acquire Node[]#15[3] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:234: Read^rsp Acquire Node[]#15[3] read=Node#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:87
+    hb: T-1:0
+  T0:235: Read^req Plain Node#19.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1718)
+    hb: T-1:0
+  T0:236: Read^rsp Plain Node#19.ConcurrentHashMap$Node.hash final read=115 at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1718)
+    rf: T0:77
+    hb: T-1:0
+  T0:237: Read^req Plain Node#19.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1720)
+    hb: T-1:0
+  T0:238: Read^rsp Plain Node#19.ConcurrentHashMap$Node.key final read=String#11("s") at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1720)
+    rf: T0:78
+    hb: T-1:0
+  T0:239: Read^req Volatile Node#19.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1721)
+    hb: T-1:0
+  T0:240: Read^rsp Volatile Node#19.ConcurrentHashMap$Node.val read=ArrayList#17 at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1721)
+    rf: T0:79
+    hb: T-1:0
+  T0:241: Read^req Plain ArrayList#17.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:242: Read^rsp Plain ArrayList#17.AbstractList.modCount read=1 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:104
+    hb: T-1:0
+  T0:243: Write Plain ArrayList#17.AbstractList.modCount write=2 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:244: Read^req Plain ArrayList#17.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:245: Read^rsp Plain ArrayList#17.elementData read=Object[]#20 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:118
+    hb: T-1:0
+  T0:246: Read^req Plain ArrayList#17.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:247: Read^rsp Plain ArrayList#17.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:120
+    hb: T-1:0
+  T0:248: Write Plain Object[]#20[1] write=StoredEvent#25 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:249: Write Plain ArrayList#17.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:250: Read^req Plain InMemoryEventStore#2.eventIdToSession final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)
+    hb: T-1:0
+  T0:251: Read^rsp Plain InMemoryEventStore#2.eventIdToSession final read=ConcurrentHashMap#5 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)
+    rf: T0:3
+    hb: T-1:0
+  T0:252: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:253: Read^rsp Volatile ConcurrentHashMap#5.table read=Node[]#21 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:139
+    hb: T-1:0
+  T0:254: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:255: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:256: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:257: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:258: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:259: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:260: Read^req Acquire Node[]#21[2] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:261: Read^rsp Acquire Node[]#21[2] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:138
+    hb: T-1:0
+  T0:262: Alloc Node#29
+    hb: T-1:0
+  T0:263: Write Plain Node#29.ConcurrentHashMap$Node.hash final write=50 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:264: Write Plain Node#29.ConcurrentHashMap$Node.key final write=String#26("2") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:265: Write Volatile Node#29.ConcurrentHashMap$Node.val write=String#11("s") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:266: Freeze Node#29.ConcurrentHashMap$Node.hash, Node#29.ConcurrentHashMap$Node.key
+    hb: T-1:0
+  T0:267: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:268: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:269: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:270: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:271: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:272: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:273: Read^req Volatile Node[]#21[2] compareAndSet(null, Node#29) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:274: Read^rsp Volatile Node[]#21[2] read=null compareAndSet(null, Node#29) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:138
+    hb: T-1:0
+  T0:275: Write Volatile Node[]#21[2] write=Node#29 compareAndSet(null, Node#29) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:276: Read^req Volatile ConcurrentHashMap#5.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:277: Read^rsp Volatile ConcurrentHashMap#5.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:6
+    hb: T-1:0
+  T0:278: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:279: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:280: Read^req Plain ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:281: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:282: Read^req Volatile ConcurrentHashMap#5.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:283: Read^rsp Volatile ConcurrentHashMap#5.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:173
+    hb: T-1:0
+  T0:284: Read^req Volatile ConcurrentHashMap#5.baseCount compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:285: Read^rsp Volatile ConcurrentHashMap#5.baseCount read=1 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:173
+    hb: T-1:0
+  T0:286: Write Volatile ConcurrentHashMap#5.baseCount write=2 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:287: Read^req Volatile ConcurrentHashMap#5.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:288: Read^rsp Volatile ConcurrentHashMap#5.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:140
+    hb: T-1:0
+  T0:289: Read^req Plain InMemoryEventStore#2.sessionEvents final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)
+    hb: T-1:0
+  T0:290: Read^rsp Plain InMemoryEventStore#2.sessionEvents final read=ConcurrentHashMap#4 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)
+    rf: T0:3
+    hb: T-1:0
+  T0:291: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:292: Read^rsp Volatile ConcurrentHashMap#4.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:45
+    hb: T-1:0
+  T0:293: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:294: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:295: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:296: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:297: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:298: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:299: Read^req Acquire Node[]#15[3] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:300: Read^rsp Acquire Node[]#15[3] read=Node#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:87
+    hb: T-1:0
+  T0:301: Read^req Plain Node#19.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0
+  T0:302: Read^rsp Plain Node#19.ConcurrentHashMap$Node.hash final read=115 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:77
+    hb: T-1:0
+  T0:303: Read^req Plain Node#19.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0
+  T0:304: Read^rsp Plain Node#19.ConcurrentHashMap$Node.key final read=String#11("s") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:78
+    hb: T-1:0
+  T0:305: Read^req Volatile Node#19.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0
+  T0:306: Read^rsp Volatile Node#19.ConcurrentHashMap$Node.val read=ArrayList#17 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:79
+    hb: T-1:0
+  T0:307: Read^req Plain ArrayList#17.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:308: Read^rsp Plain ArrayList#17.size read=2 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:249
+    hb: T-1:0
+  T0:309: Read^req Plain InMemoryEventStore#2.maxEventsPerSession final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)
+    hb: T-1:0
+  T0:310: Read^rsp Plain InMemoryEventStore#2.maxEventsPerSession final read=1000 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)
+    rf: T0:3
+    hb: T-1:0
+  T0:311: Read^req Plain InMemoryEventStore.logger final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:81)
+    hb: T-1:0
+  T0:312: Read^rsp Plain InMemoryEventStore.logger final read=NOPLogger#23 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:81)
+    rf: T-1:0
+    hb: T-1:0
+  T0:313: Actor End store()
+    hb: T-1:0
+  T0:314: ThreadFinish [0]
+    hb: T-1:0
+  T0:315: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:316: ThreadJoin^rsp []
+    senders: T1:113
+    hb: T-1:0, T1:113
+  T0:317: Actor Start events()
+    hb: T-1:0, T1:113
+  T0:318: Read^req Plain FindingEventStoreLostEventTest#1.store final at FindingEventStoreLostEventTest.events(FindingEventStoreLostEventTest.kt:14)
+    hb: T-1:0, T1:113
+  T0:319: Read^rsp Plain FindingEventStoreLostEventTest#1.store final read=InMemoryEventStore#2 at FindingEventStoreLostEventTest.events(FindingEventStoreLostEventTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T1:113
+  T0:320: Read^req Plain ArthasSupportKt.SESSION_EVENTS final at ArthasSupportKt.<unknown method>(ArthasSupport.kt:57)
+    hb: T-1:0, T1:113
+  T0:321: Read^rsp Plain ArthasSupportKt.SESSION_EVENTS final read=Field#30 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:57)
+    rf: T-1:0
+    hb: T-1:0, T1:113
+  T0:322: Read^req Plain InMemoryEventStore#2.sessionEvents final at ArthasSupportKt.<unknown method>(ArthasSupport.kt:57)
+    hb: T-1:0, T1:113
+  T0:323: Read^rsp Plain InMemoryEventStore#2.sessionEvents final read=ConcurrentHashMap#4 at ArthasSupportKt.<unknown method>(ArthasSupport.kt:57)
+    rf: T0:3
+    hb: T-1:0, T1:113
+  T0:324: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T1:113
+  T0:325: Read^rsp Volatile ConcurrentHashMap#4.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:45
+    hb: T-1:0, T1:113
+  T0:326: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:113
+  T0:327: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:113
+  T0:328: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:113
+  T0:329: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:113
+  T0:330: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:113
+  T0:331: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T1:113
+  T0:332: Read^req Acquire Node[]#15[3] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T1:113
+  T0:333: Read^rsp Acquire Node[]#15[3] read=Node#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:87
+    hb: T-1:0, T1:113
+  T0:334: Read^req Plain Node#19.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0, T1:113
+  T0:335: Read^rsp Plain Node#19.ConcurrentHashMap$Node.hash final read=115 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:77
+    hb: T-1:0, T1:113
+  T0:336: Read^req Plain Node#19.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0, T1:113
+  T0:337: Read^rsp Plain Node#19.ConcurrentHashMap$Node.key final read=String#11("s") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:78
+    hb: T-1:0, T1:113
+  T0:338: Read^req Volatile Node#19.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0, T1:113
+  T0:339: Read^rsp Volatile Node#19.ConcurrentHashMap$Node.val read=ArrayList#17 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:79
+    hb: T-1:0, T1:113
+  T0:340: Alloc StringBuilder#31
+    hb: T-1:0, T1:113
+  T0:341: Read^req Plain ArrayList#17.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:113
+  T0:342: Read^rsp Plain ArrayList#17.size read=2 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T1:48
+    hb: T-1:0, T1:113
+  T0:343: Read^req Plain ArrayList#17.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0, T1:113
+  T0:344: Read^rsp Plain ArrayList#17.size read=2 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T1:48
+    hb: T-1:0, T1:113
+  T0:345: Read^req Plain ArrayList#17.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:113
+  T0:346: Read^rsp Plain ArrayList#17.elementData read=Object[]#20 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:118
+    hb: T-1:0, T1:113
+  T0:347: Read^req Plain Object[]#20[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:113
+  T0:348: Read^rsp Plain Object[]#20[0] read=StoredEvent#9 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:119
+    hb: T-1:0, T1:113
+  T0:349: Read^req Plain StoredEvent#9.EventStore$StoredEvent.eventId final at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.getEventId(EventStore.java:30)
+    hb: T-1:0, T1:113
+  T0:350: Read^rsp Plain StoredEvent#9.EventStore$StoredEvent.eventId final read=String#10("1") at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.getEventId(EventStore.java:30)
+    rf: T0:21
+    hb: T-1:0, T1:113
+  T0:351: Read^req Plain ArrayList#17.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0, T1:113
+  T0:352: Read^rsp Plain ArrayList#17.size read=2 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T1:48
+    hb: T-1:0, T1:113
+  T0:353: Read^req Plain ArrayList#17.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:113
+  T0:354: Read^rsp Plain ArrayList#17.elementData read=Object[]#20 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:118
+    hb: T-1:0, T1:113
+  T0:355: Read^req Plain Object[]#20[1] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:113
+  T0:356: Read^rsp Plain Object[]#20[1] read=StoredEvent#32 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T1:47
+    hb: T-1:0, T1:113
+  T0:357: Read^req Plain StoredEvent#32.EventStore$StoredEvent.eventId final at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.getEventId(EventStore.java:30)
+    hb: T-1:0, T1:113
+  T0:358: Read^rsp Plain StoredEvent#32.EventStore$StoredEvent.eventId final read=String#33("3") at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.getEventId(EventStore.java:30)
+    rf: T1:16
+    hb: T-1:0, T1:113
+  T0:359: Actor End events()
+    hb: T-1:0, T1:113
+  T0:360: ThreadFinish [0]
+    hb: T-1:0, T1:113
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:202
+    hb: T-1:0, T0:202
+  T1:2: Actor Start store()
+    hb: T-1:0, T0:202
+  T1:3: Read^req Plain FindingEventStoreLostEventTest#1.store final at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)
+    hb: T-1:0, T0:202
+  T1:4: Read^rsp Plain FindingEventStoreLostEventTest#1.store final read=InMemoryEventStore#2 at FindingEventStoreLostEventTest.store(FindingEventStoreLostEventTest.kt:13)
+    rf: T0:2
+    hb: T-1:0, T0:202
+  T1:5: Alloc JSONRPCNotification#34
+    hb: T-1:0, T0:202
+  T1:6: Write Plain JSONRPCNotification#34.McpSchema$JSONRPCNotification.jsonrpc final write=String#7("2.0") at com/taobao/arthas/mcp/server/protocol/spec/McpSchema$JSONRPCNotification.<init>(McpSchema.java:267)
+    hb: T-1:0, T0:202
+  T1:7: Write Plain JSONRPCNotification#34.McpSchema$JSONRPCNotification.method final write=String#8("notifications/progress") at com/taobao/arthas/mcp/server/protocol/spec/McpSchema$JSONRPCNotification.<init>(McpSchema.java:268)
+    hb: T-1:0, T0:202
+  T1:8: Write Plain JSONRPCNotification#34.McpSchema$JSONRPCNotification.params final write=null at com/taobao/arthas/mcp/server/protocol/spec/McpSchema$JSONRPCNotification.<init>(McpSchema.java:269)
+    hb: T-1:0, T0:202
+  T1:9: Freeze JSONRPCNotification#34.McpSchema$JSONRPCNotification.jsonrpc, JSONRPCNotification#34.McpSchema$JSONRPCNotification.method, JSONRPCNotification#34.McpSchema$JSONRPCNotification.params
+    hb: T-1:0, T0:202
+  T1:10: Read^req Plain InMemoryEventStore#2.globalEventIdCounter final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    hb: T-1:0, T0:202
+  T1:11: Read^rsp Plain InMemoryEventStore#2.globalEventIdCounter final read=AtomicLong#3 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    rf: T0:3
+    hb: T-1:0, T0:202
+  T1:12: Read^req Volatile AtomicLong#3.value fetchAndAdd(1, Post) at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    hb: T-1:0, T0:202
+  T1:13: Read^rsp Volatile AtomicLong#3.value read=2 fetchAndAdd(1, Post) at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    rf: T0:215
+    hb: T-1:0, T0:215
+  T1:14: Write Volatile AtomicLong#3.value write=3 fetchAndAdd(1, Post) at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:61)
+    hb: T-1:0, T0:215
+  T1:15: Alloc StoredEvent#32
+    hb: T-1:0, T0:215
+  T1:16: Write Plain StoredEvent#32.EventStore$StoredEvent.eventId final write=String#33("3") at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:23)
+    hb: T-1:0, T0:215
+  T1:17: Write Plain StoredEvent#32.EventStore$StoredEvent.sessionId final write=String#11("s") at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:24)
+    hb: T-1:0, T0:215
+  T1:18: Write Plain StoredEvent#32.EventStore$StoredEvent.message final write=JSONRPCNotification#34 at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:25)
+    hb: T-1:0, T0:215
+  T1:19: Write Plain StoredEvent#32.EventStore$StoredEvent.timestamp final write=Instant#35 at com/taobao/arthas/mcp/server/protocol/spec/EventStore$StoredEvent.<init>(EventStore.java:26)
+    hb: T-1:0, T0:215
+  T1:20: Freeze StoredEvent#32.EventStore$StoredEvent.eventId, StoredEvent#32.EventStore$StoredEvent.message, StoredEvent#32.EventStore$StoredEvent.sessionId, StoredEvent#32.EventStore$StoredEvent.timestamp
+    hb: T-1:0, T0:215
+  T1:21: Read^req Plain InMemoryEventStore#2.sessionEvents final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)
+    hb: T-1:0, T0:215
+  T1:22: Read^rsp Plain InMemoryEventStore#2.sessionEvents final read=ConcurrentHashMap#4 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:66)
+    rf: T0:3
+    hb: T-1:0, T0:215
+  T1:23: Alloc InMemoryEventStore$$Lambda#36
+    hb: T-1:0, T0:215
+  T1:24: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    hb: T-1:0, T0:215
+  T1:25: Read^rsp Volatile ConcurrentHashMap#4.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1697)
+    rf: T0:45
+    hb: T-1:0, T0:215
+  T1:26: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:215
+  T1:27: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:28: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:215
+  T1:29: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:30: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:215
+  T1:31: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:32: Read^req Acquire Node[]#15[3] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:215
+  T1:33: Read^rsp Acquire Node[]#15[3] read=Node#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:87
+    hb: T-1:0, T0:215
+  T1:34: Read^req Plain Node#19.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1718)
+    hb: T-1:0, T0:215
+  T1:35: Read^rsp Plain Node#19.ConcurrentHashMap$Node.hash final read=115 at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1718)
+    rf: T0:77
+    hb: T-1:0, T0:215
+  T1:36: Read^req Plain Node#19.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1720)
+    hb: T-1:0, T0:215
+  T1:37: Read^rsp Plain Node#19.ConcurrentHashMap$Node.key final read=String#11("s") at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1720)
+    rf: T0:78
+    hb: T-1:0, T0:215
+  T1:38: Read^req Volatile Node#19.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1721)
+    hb: T-1:0, T0:215
+  T1:39: Read^rsp Volatile Node#19.ConcurrentHashMap$Node.val read=ArrayList#17 at java/util/concurrent/ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1721)
+    rf: T0:79
+    hb: T-1:0, T0:215
+  T1:40: Read^req Plain ArrayList#17.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:215
+  T1:41: Read^rsp Plain ArrayList#17.AbstractList.modCount read=2 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:243
+    hb: T-1:0, T0:215
+  T1:42: Write Plain ArrayList#17.AbstractList.modCount write=3 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:215
+  T1:43: Read^req Plain ArrayList#17.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:215
+  T1:44: Read^rsp Plain ArrayList#17.elementData read=Object[]#20 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:118
+    hb: T-1:0, T0:215
+  T1:45: Read^req Plain ArrayList#17.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:215
+  T1:46: Read^rsp Plain ArrayList#17.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:120
+    hb: T-1:0, T0:215
+  T1:47: Write Plain Object[]#20[1] write=StoredEvent#32 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:215
+  T1:48: Write Plain ArrayList#17.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:215
+  T1:49: Read^req Plain InMemoryEventStore#2.eventIdToSession final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)
+    hb: T-1:0, T0:215
+  T1:50: Read^rsp Plain InMemoryEventStore#2.eventIdToSession final read=ConcurrentHashMap#5 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:67)
+    rf: T0:3
+    hb: T-1:0, T0:215
+  T1:51: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0, T0:215
+  T1:52: Read^rsp Volatile ConcurrentHashMap#5.table read=Node[]#21 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:139
+    hb: T-1:0, T0:215
+  T1:53: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:215
+  T1:54: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:55: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:215
+  T1:56: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:57: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:215
+  T1:58: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:59: Read^req Acquire Node[]#21[3] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:215
+  T1:60: Read^rsp Acquire Node[]#21[3] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:138
+    hb: T-1:0, T0:215
+  T1:61: Alloc Node#37
+    hb: T-1:0, T0:215
+  T1:62: Write Plain Node#37.ConcurrentHashMap$Node.hash final write=51 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0, T0:215
+  T1:63: Write Plain Node#37.ConcurrentHashMap$Node.key final write=String#33("3") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0, T0:215
+  T1:64: Write Volatile Node#37.ConcurrentHashMap$Node.val write=String#11("s") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0, T0:215
+  T1:65: Freeze Node#37.ConcurrentHashMap$Node.hash, Node#37.ConcurrentHashMap$Node.key
+    hb: T-1:0, T0:215
+  T1:66: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:215
+  T1:67: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:68: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:215
+  T1:69: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:70: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:215
+  T1:71: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:72: Read^req Volatile Node[]#21[3] compareAndSet(null, Node#37) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:215
+  T1:73: Read^rsp Volatile Node[]#21[3] read=null compareAndSet(null, Node#37) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:138
+    hb: T-1:0, T0:215
+  T1:74: Write Volatile Node[]#21[3] write=Node#37 compareAndSet(null, Node#37) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:215
+  T1:75: Read^req Volatile ConcurrentHashMap#5.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:215
+  T1:76: Read^rsp Volatile ConcurrentHashMap#5.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:6
+    hb: T-1:0, T0:215
+  T1:77: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:215
+  T1:78: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:79: Read^req Plain ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:215
+  T1:80: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:215
+  T1:81: Read^req Volatile ConcurrentHashMap#5.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:215
+  T1:82: Read^rsp Volatile ConcurrentHashMap#5.baseCount read=2 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:286
+    hb: T-1:0, T0:286
+  T1:83: Read^req Volatile ConcurrentHashMap#5.baseCount compareAndSet(2, 3) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:286
+  T1:84: Read^rsp Volatile ConcurrentHashMap#5.baseCount read=2 compareAndSet(2, 3) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:286
+    hb: T-1:0, T0:286
+  T1:85: Write Volatile ConcurrentHashMap#5.baseCount write=3 compareAndSet(2, 3) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:286
+  T1:86: Read^req Volatile ConcurrentHashMap#5.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0, T0:286
+  T1:87: Read^rsp Volatile ConcurrentHashMap#5.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:140
+    hb: T-1:0, T0:286
+  T1:88: Read^req Plain InMemoryEventStore#2.sessionEvents final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)
+    hb: T-1:0, T0:286
+  T1:89: Read^rsp Plain InMemoryEventStore#2.sessionEvents final read=ConcurrentHashMap#4 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:70)
+    rf: T0:3
+    hb: T-1:0, T0:286
+  T1:90: Read^req Volatile ConcurrentHashMap#4.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T0:286
+  T1:91: Read^rsp Volatile ConcurrentHashMap#4.table read=Node[]#15 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:45
+    hb: T-1:0, T0:286
+  T1:92: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:286
+  T1:93: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#14 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:286
+  T1:94: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:286
+  T1:95: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:286
+  T1:96: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:286
+  T1:97: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:286
+  T1:98: Read^req Acquire Node[]#15[3] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:286
+  T1:99: Read^rsp Acquire Node[]#15[3] read=Node#19 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:87
+    hb: T-1:0, T0:286
+  T1:100: Read^req Plain Node#19.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0, T0:286
+  T1:101: Read^rsp Plain Node#19.ConcurrentHashMap$Node.hash final read=115 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:77
+    hb: T-1:0, T0:286
+  T1:102: Read^req Plain Node#19.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0, T0:286
+  T1:103: Read^rsp Plain Node#19.ConcurrentHashMap$Node.key final read=String#11("s") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:78
+    hb: T-1:0, T0:286
+  T1:104: Read^req Volatile Node#19.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0, T0:286
+  T1:105: Read^rsp Volatile Node#19.ConcurrentHashMap$Node.val read=ArrayList#17 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:79
+    hb: T-1:0, T0:286
+  T1:106: Read^req Plain ArrayList#17.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T0:286
+  T1:107: Read^rsp Plain ArrayList#17.size read=2 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T1:48
+    hb: T-1:0, T0:286
+  T1:108: Read^req Plain InMemoryEventStore#2.maxEventsPerSession final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)
+    hb: T-1:0, T0:286
+  T1:109: Read^rsp Plain InMemoryEventStore#2.maxEventsPerSession final read=1000 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:71)
+    rf: T0:3
+    hb: T-1:0, T0:286
+  T1:110: Read^req Plain InMemoryEventStore.logger final at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:81)
+    hb: T-1:0, T0:286
+  T1:111: Read^rsp Plain InMemoryEventStore.logger final read=NOPLogger#23 at com/taobao/arthas/mcp/server/protocol/server/store/InMemoryEventStore.storeEvent(InMemoryEventStore.java:81)
+    rf: T-1:0
+    hb: T-1:0, T0:286
+  T1:112: Actor End store()
+    hb: T-1:0, T0:286
+  T1:113: ThreadFinish [1]
+    hb: T-1:0, T0:286
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#17.AbstractList.modCount: T0:71
+  ArrayList#17.elementData: T0:71
+  ArrayList#17.size: T0:71
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  AtomicLong#3.value: T0:4 -> T0:19 -> T0:215 -> T1:14
+  ConcurrentHashMap#4.baseCount: T0:5 -> T0:99
+  ConcurrentHashMap#4.counterCells: T0:5
+  ConcurrentHashMap#4.sizeCtl: T0:5 -> T0:41 -> T0:46
+  ConcurrentHashMap#4.table: T0:5 -> T0:45
+  ConcurrentHashMap#5.baseCount: T0:6 -> T0:173 -> T0:286 -> T1:85
+  ConcurrentHashMap#5.counterCells: T0:6
+  ConcurrentHashMap#5.sizeCtl: T0:6 -> T0:135 -> T0:140
+  ConcurrentHashMap#5.table: T0:6 -> T0:139
+  ConcurrentHashMap.ABASE: T-1:0
+  ConcurrentHashMap.ASHIFT: T-1:0
+  ConcurrentHashMap.BASECOUNT: T-1:0
+  ConcurrentHashMap.SIZECTL: T-1:0
+  ConcurrentHashMap.U: T-1:0
+  FindingEventStoreLostEventTest#1.store: T0:2
+  InMemoryEventStore#2.eventIdToSession: T0:3
+  InMemoryEventStore#2.globalEventIdCounter: T0:3
+  InMemoryEventStore#2.maxEventsPerSession: T0:3
+  InMemoryEventStore#2.sessionEvents: T0:3
+  InMemoryEventStore.logger: T-1:0
+  JSONRPCNotification#24.McpSchema$JSONRPCNotification.jsonrpc: T0:206
+  JSONRPCNotification#24.McpSchema$JSONRPCNotification.method: T0:206
+  JSONRPCNotification#24.McpSchema$JSONRPCNotification.params: T0:206
+  JSONRPCNotification#34.McpSchema$JSONRPCNotification.jsonrpc: T1:5
+  JSONRPCNotification#34.McpSchema$JSONRPCNotification.method: T1:5
+  JSONRPCNotification#34.McpSchema$JSONRPCNotification.params: T1:5
+  JSONRPCNotification#6.McpSchema$JSONRPCNotification.jsonrpc: T0:10
+  JSONRPCNotification#6.McpSchema$JSONRPCNotification.method: T0:10
+  JSONRPCNotification#6.McpSchema$JSONRPCNotification.params: T0:10
+  Node#19.ConcurrentHashMap$Node.hash: T0:76
+  Node#19.ConcurrentHashMap$Node.key: T0:76
+  Node#19.ConcurrentHashMap$Node.val: T0:76 -> T0:79
+  Node#22.ConcurrentHashMap$Node.hash: T0:149
+  Node#22.ConcurrentHashMap$Node.key: T0:149
+  Node#22.ConcurrentHashMap$Node.val: T0:149 -> T0:152
+  Node#29.ConcurrentHashMap$Node.hash: T0:262
+  Node#29.ConcurrentHashMap$Node.key: T0:262
+  Node#29.ConcurrentHashMap$Node.val: T0:262 -> T0:265
+  Node#37.ConcurrentHashMap$Node.val: T1:61 -> T1:64
+  Node[]#15[3]: T0:44 -> T0:70 -> T0:87
+  Node[]#21[1]: T0:138 -> T0:162
+  Node[]#21[2]: T0:138 -> T0:275
+  Node[]#21[3]: T0:138 -> T1:74
+  Object[]#20[0]: T0:117
+  Object[]#20[1]: T0:117
+  ReservationNode#16.ConcurrentHashMap$Node.hash: T0:55
+  ReservationNode#16.ConcurrentHashMap$Node.key: T0:55
+  ReservationNode#16.ConcurrentHashMap$Node.val: T0:55 -> T0:58
+  StoredEvent#25.EventStore$StoredEvent.eventId: T0:216
+  StoredEvent#25.EventStore$StoredEvent.message: T0:216
+  StoredEvent#25.EventStore$StoredEvent.sessionId: T0:216
+  StoredEvent#25.EventStore$StoredEvent.timestamp: T0:216
+  StoredEvent#32.EventStore$StoredEvent.eventId: T1:15
+  StoredEvent#32.EventStore$StoredEvent.message: T1:15
+  StoredEvent#32.EventStore$StoredEvent.sessionId: T1:15
+  StoredEvent#32.EventStore$StoredEvent.timestamp: T1:15
+  StoredEvent#9.EventStore$StoredEvent.eventId: T0:20
+  StoredEvent#9.EventStore$StoredEvent.message: T0:20
+  StoredEvent#9.EventStore$StoredEvent.sessionId: T0:20
+  StoredEvent#9.EventStore$StoredEvent.timestamp: T0:20
+Additional coherence edges involving plain writes:
+  ArrayList#17.AbstractList.modCount: T0:71 -> T0:72, T0:71 -> T0:104, T0:71 -> T0:243, T0:71 -> T1:42, T0:72 -> T0:104, T0:72 -> T0:243, T0:72 -> T1:42, T0:104 -> T0:243, T0:104 -> T1:42
+  ArrayList#17.elementData: T0:71 -> T0:75, T0:71 -> T0:118, T0:75 -> T0:118
+  ArrayList#17.size: T0:71 -> T0:120, T0:71 -> T0:249, T0:71 -> T1:48, T0:120 -> T0:249, T0:120 -> T1:48
+  JSONRPCNotification#24.McpSchema$JSONRPCNotification.jsonrpc: T0:206 -> T0:207
+  JSONRPCNotification#24.McpSchema$JSONRPCNotification.method: T0:206 -> T0:208
+  JSONRPCNotification#24.McpSchema$JSONRPCNotification.params: T0:206 -> T0:209
+  JSONRPCNotification#34.McpSchema$JSONRPCNotification.jsonrpc: T1:5 -> T1:6
+  JSONRPCNotification#34.McpSchema$JSONRPCNotification.method: T1:5 -> T1:7
+  JSONRPCNotification#34.McpSchema$JSONRPCNotification.params: T1:5 -> T1:8
+  JSONRPCNotification#6.McpSchema$JSONRPCNotification.jsonrpc: T0:10 -> T0:11
+  JSONRPCNotification#6.McpSchema$JSONRPCNotification.method: T0:10 -> T0:12
+  JSONRPCNotification#6.McpSchema$JSONRPCNotification.params: T0:10 -> T0:13
+  Node#19.ConcurrentHashMap$Node.hash: T0:76 -> T0:77
+  Node#19.ConcurrentHashMap$Node.key: T0:76 -> T0:78
+  Node#22.ConcurrentHashMap$Node.hash: T0:149 -> T0:150
+  Node#22.ConcurrentHashMap$Node.key: T0:149 -> T0:151
+  Node#29.ConcurrentHashMap$Node.hash: T0:262 -> T0:263
+  Node#29.ConcurrentHashMap$Node.key: T0:262 -> T0:264
+  Node#37.ConcurrentHashMap$Node.hash: T1:61 -> T1:62
+  Node#37.ConcurrentHashMap$Node.key: T1:61 -> T1:63
+  Object[]#20[0]: T0:117 -> T0:119
+  Object[]#20[1]: T0:117 -> T0:248, T0:117 -> T1:47
+  ReservationNode#16.ConcurrentHashMap$Node.hash: T0:55 -> T0:56
+  ReservationNode#16.ConcurrentHashMap$Node.key: T0:55 -> T0:57
+  StoredEvent#25.EventStore$StoredEvent.eventId: T0:216 -> T0:217
+  StoredEvent#25.EventStore$StoredEvent.message: T0:216 -> T0:219
+  StoredEvent#25.EventStore$StoredEvent.sessionId: T0:216 -> T0:218
+  StoredEvent#25.EventStore$StoredEvent.timestamp: T0:216 -> T0:220
+  StoredEvent#32.EventStore$StoredEvent.eventId: T1:15 -> T1:16
+  StoredEvent#32.EventStore$StoredEvent.message: T1:15 -> T1:18
+  StoredEvent#32.EventStore$StoredEvent.sessionId: T1:15 -> T1:17
+  StoredEvent#32.EventStore$StoredEvent.timestamp: T1:15 -> T1:19
+  StoredEvent#9.EventStore$StoredEvent.eventId: T0:20 -> T0:21
+  StoredEvent#9.EventStore$StoredEvent.message: T0:20 -> T0:23
+  StoredEvent#9.EventStore$StoredEvent.sessionId: T0:20 -> T0:22
+  StoredEvent#9.EventStore$StoredEvent.timestamp: T0:20 -> T0:24
+
+---- FAILURE: jmm(FindingEventStoreLostEventTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingEventStoreLostEventTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingEventStoreLostEventTest method=jmm status=FAIL millis=26246

@@ -1,0 +1,38 @@
+{
+  "finding": "F2",
+  "caption": "mihon's extension Installer with extension 2 being installed and extension 3 queued; thread T1 cancels extension 3 while the main thread T2 handles extension 2's install result.",
+  "threads": [
+    {"id": "T1", "name": "cancel(3), any thread"},
+    {"id": "T2", "name": "installed(), main thread"}
+  ],
+  "state": [
+    {"key": "active", "label": "waitingInstall (active entry)", "kind": "value"},
+    {"key": "queue", "label": "queue", "kind": "array"},
+    {"key": "copy", "label": "T1's copy of waitingInstall", "kind": "value"},
+    {"key": "step2", "label": "step of 2", "kind": "value"},
+    {"key": "step3", "label": "step of 3", "kind": "value"},
+    {"key": "service", "label": "service", "kind": "value"}
+  ],
+  "initial": {"active": null, "queue": [], "copy": "-", "step2": "-", "step3": "-", "service": "running"},
+  "steps": [
+    {"thread": "init", "op": "addToQueue(2)", "action": "queues 2; checkQueue makes it the active entry and processEntry reports it Installing",
+     "src": "Installer.kt:45, 101-104, 58", "set": {"active": "2", "step2": "Installing"}},
+    {"thread": "init", "op": "addToQueue(3)", "action": "queues 3; the active slot is taken, so 3 waits",
+     "src": "Installer.kt:45, 101", "set": {"queue": ["3"]}},
+    {"thread": "T2", "op": "installed()", "action": "empties the active slot and reports 2 Installed",
+     "src": "Installer.kt:79, 81", "set": {"active": null, "step2": "Installed"}},
+    {"thread": "T2", "op": "installed()", "action": "checkQueue takes the queue lock and reads the first queued entry, 3",
+     "src": "Installer.kt:96, 101"},
+    {"thread": "T1", "op": "cancel(3)", "action": "reads the active slot once and keeps the copy",
+     "src": "Installer.kt:129", "reads": "waitingInstall → null", "set": {"copy": "null"}},
+    {"thread": "T1", "op": "cancel(3)", "action": "needs the queue lock for its search and waits",
+     "src": "Installer.kt:131"},
+    {"thread": "T2", "op": "installed()", "action": "moves 3 from the queue into the active slot, releases the lock and starts the install",
+     "src": "Installer.kt:101-104, 58", "set": {"active": "3", "queue": [], "step3": "Installing"}, "result": "void"},
+    {"thread": "T1", "op": "cancel(3)", "action": "the queue is empty and its copy of the slot is empty too, so it returns without cancelling anything",
+     "src": "Installer.kt:131-133", "reads": "queue → [], copy → null", "mark": "bad", "result": "void"},
+    {"thread": "after", "op": "state()", "action": "3 is the active entry and is being installed; the service keeps running",
+     "src": "InstallerSupport.kt:77-89", "result": "active=3 2=Installed 3=Installing 4=- stops=0"}
+  ],
+  "outcome": "cancelInstallQueue(3) returned, yet extension 3 is being installed. In both sequential orders extension 3 is cancelled (removed from the queue, or cleared from the active slot) and ends Idle with the service stopped: active=null 2=Installed 3=Idle stops=1."
+}

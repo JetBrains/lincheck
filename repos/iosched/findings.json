@@ -1,0 +1,148 @@
+{
+ "slug": "iosched",
+ "repo": "google/iosched",
+ "source": "upstream",
+ "commit": "738e1e008096fad5f36612325275e80c33dbe436",
+ "artifacts": [
+  "github:google/iosched@738e1e008096fad5f36612325275e80c33dbe436"
+ ],
+ "artifacts_note": "Copied unmodified to kotlin-src/: mobile SnackbarMessageManager.kt, SnackbarMessage.kt; shared PreferenceStorage.kt, CoroutinesQualifiers.kt, StopSnackbarActionUseCase.kt, CoroutineUseCase.kt, Result.kt, ConferenceDataRepository.kt, ConferenceDataSource.kt, db/*Fts*.kt; the whole model module. Stubs (listed in RESULT.md): R.java (R.string.dont_show), timber.log.Timber, shared.data.db.AppDatabase (no RoomDatabase supertype), shared.util.TimeUtils (ConferenceDays). Dependencies: javax.inject:1, threetenbp:1.3.6, androidx annotation 1.3.0, room-common 2.4.2, datastore-preferences-core 1.0.0-beta01, lifecycle-common 2.4.1, core-common 2.1.0 (hunt-fetch with Google Maven), lifecycle-livedata-core 2.4.1 AAR classes.jar (curl). kotlinx-coroutines 1.7.3 from the Lincheck classpath (the app pins 1.6.0).",
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.google.samples.apps.iosched.ui.messages.SnackbarMessageManager",
+   "kind": "queue",
+   "mechanism": "plain ArrayList + MutableStateFlow check-then-act (loadNext); addMessage body launched on the @ApplicationScope scope (Dispatchers.Default), removeMessageAndLoadNext on the main thread; no lock",
+   "tested": "tests/SnackbarMessageManagerTest.kt, tests/FindingSnackbarDismissRaceTest.kt, tests/FindingSnackbarConcurrentAddTest.kt"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.shared.data.ConferenceDataRepository",
+   "kind": "cache",
+   "mechanism": "synchronized(loadConfDataLock) around a plain cache field and the FTS inserts; unlocked plain read in currentConferenceDataVersion; plain meta fields (latestException, latestUpdateSource) written outside the lock; MutableSharedFlow(replay = 1).tryEmit",
+   "tested": "tests/ConferenceDataRepositoryTest.kt"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.shared.data.signin.datasources.FirebaseAuthStateUserDataSource",
+   "kind": "other",
+   "mechanism": "@Volatile lastUid check-then-act inside the map of a callbackFlow(...).shareIn(...)",
+   "tested": "no: the check runs in the single collector of the shared flow (serial); needs a FirebaseAuth (Firebase SDK)"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.shared.domain.auth.ObserveUserAuthStateUseCase",
+   "kind": "state machine",
+   "mechanism": "plain observeUserRegisteredChangesJob: cancel, then externalScope.launch, inside a callbackFlow collector",
+   "tested": "no: one collector (serial); flow/suspend API over Firebase data sources"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.shared.data.config.RemoteAppConfigDataSource",
+   "kind": "cache",
+   "mechanism": "plain mutableMapOf times rewritten by Firebase completion listeners, read by getTimestamp",
+   "tested": "no: needs FirebaseRemoteConfig; listeners run on the main thread and only replace values of a fixed key set"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.shared.time.DefaultTimeProvider",
+   "kind": "other",
+   "mechanism": "object with a plain delegate field (debug time override)",
+   "tested": "no: static singleton state; set only from debug settings"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.shared.result.Event",
+   "kind": "other",
+   "mechanism": "plain hasBeenHandled check-then-act (consume once)",
+   "tested": "no: not used by any production class at this commit"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.shared.data.signin.AuthenticatedUserRegistration (and ConferenceDataDownloader)",
+   "kind": "lazy init",
+   "mechanism": "by lazy (kotlin SynchronizedLazyImpl) for an OkHttpClient",
+   "tested": "no: delegates to the Kotlin stdlib"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.shared.data.userevent.FirestoreUserEventDataSource (and FirestoreRegisteredUserDataSource, FcmTokenUpdater, NotificationAlarmUpdater)",
+   "kind": "other",
+   "mechanism": "callbackFlow over Firestore listeners, externalScope.launch; no shared mutable state of their own",
+   "tested": "no: Firestore/Android glue with nothing of its own to coordinate"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.google.samples.apps.iosched.ui.messages.SnackbarMessageManager",
+   "test": "tests/SnackbarMessageManagerTest.kt",
+   "operations": "add(id 2..3) (parallel), dismiss (non-parallel group main: read the shown message, removeMessageAndLoadNext), current; random 8 x 1000",
+   "classic": "FAIL",
+   "sc": "TIMEOUT",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.ui.messages.SnackbarMessageManager",
+   "test": "tests/FindingSnackbarDismissRaceTest.kt",
+   "operations": "init add(2); dismiss || add(3); post current, add(4)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.ui.messages.SnackbarMessageManager",
+   "test": "tests/FindingSnackbarConcurrentAddTest.kt",
+   "operations": "add(2) || add(3); post dismiss, current",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.google.samples.apps.iosched.shared.data.ConferenceDataRepository",
+   "test": "tests/ConferenceDataRepositoryTest.kt",
+   "operations": "refresh, offline (version), version (currentConferenceDataVersion), searchIndex (fake FTS); random 8 x 1000",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "SnackbarMessageManager: a message added while the Snackbar is dismissed is lost, and the message list can be left as [null, msg] so that every later addMessage throws NullPointerException",
+   "structure": "com.google.samples.apps.iosched.ui.messages.SnackbarMessageManager",
+   "class": "BUG-SC",
+   "test": "tests/FindingSnackbarDismissRaceTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "addMessage runs its body in coroutineScope.launch on Dispatchers.Default (SnackbarMessageManager.kt:61-79; AppModule.kt:72-77) and removeMessageAndLoadNext runs on the main thread from FadingSnackbar's dismiss timer (lines 87-93; FadingSnackbar.kt:77-81); both mutate the plain ArrayList messages (line 56) without a lock. classic: the worker's messages.add (line 74) copies size = 1 in ArrayList.add (ArrayList.java:466-467), the main thread's removeAll (line 88) removes message 2 (size 0, slot 0 = null) and stores null as the current message (lines 89-92), then the worker stores message 3 in slot 1 with size = 2 (ArrayList.java:455-456): the list is [null, msg3], loadNext shows firstOrNull() = null, and the next addMessage throws NullPointerException in find (lines 70-71), uncaught on Dispatchers.Default (no CoroutineExceptionHandler in the app). sc/jmm: the check-then-act in loadNext (lines 81-85) lets the main thread's stale null overwrite the worker's message 3. Plain interleaving.",
+   "contract": "SnackbarMessageManager.kt:36-38 'Only shows one Snackbar related to one change across all screens ... Emits new values on request (when a Snackbar is dismissed and ready to show a new message)'; upstream test SnackbarMessageManagerTest.kt:65 addTwoMessages_OrderMaintained_NullWhenNoMore (the pending message is shown after the dismissal).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (GitHub issue search in google/iosched: 'SnackbarMessageManager', 'ConcurrentModificationException', 'snackbar': 0 results); repository archived; introduced by commit 3ca052cc (2021-05-09), which moved the body of addMessage into coroutineScope.launch",
+   "confidence": "high for the race in the unmodified class (three checkers, the app's own main thread and Dispatchers.Default); medium for frequency (a message must arrive within a few instructions of a Snackbar timer's dismissal)"
+  },
+  {
+   "key": "F2",
+   "title": "SnackbarMessageManager: two concurrent addMessage calls (two Dispatchers.Default workers) overwrite one message in the ArrayList or end with ConcurrentModificationException",
+   "structure": "com.google.samples.apps.iosched.ui.messages.SnackbarMessageManager",
+   "class": "BUG-SC",
+   "test": "tests/FindingSnackbarConcurrentAddTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "Each addMessage launches its body on Dispatchers.Default (SnackbarMessageManager.kt:61-79), and its DataStore read (line 104) suspends and resumes on any worker, so two bodies overlap. classic: worker B's ArrayList.add copies size = 0, grows the array and stores message 3 in slot 0 (ArrayList.java:453-455, 466-467); worker A, still seeing size 0, stores message 2 in slot 0 over it and sets size = 1; worker B then writes size = 1: message 3 is lost and dismissing message 2 leaves nothing to show. Random test: worker B's find iterator (lines 70-72) sees worker A's append and throws ConcurrentModificationException (ArrayList.java:966-967, 1011-1013), uncaught on Dispatchers.Default. Same root cause as F1 (unsynchronized list and loadNext), different thread pair. Plain interleaving; the jmm report shows a JAM21-only execution of the same scenario.",
+   "contract": "SnackbarMessageManager.kt:36-38 (as F1); upstream test SnackbarMessageManagerTest.kt:65 adds two messages and expects both to be shown in turn.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (as F1); introduced by commit 3ca052cc (2021-05-09)",
+   "confidence": "high for the race (three checkers); medium for frequency (two addMessage bodies must overlap within microseconds; several view models add messages, two of them for the same reservation change in the two-pane schedule)"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "SnackbarMessageManagerTest.sc timed out (120 s) while minimizing a failing scenario it had already found: kotlinx.coroutines' launch machinery in every invocation is slow under the event-structure checker (L26, partly fixed); the minimized finding tests finish under sc in 45 and 107 s",
+   "effect": "hang",
+   "test": "tests/SnackbarMessageManagerTest.kt (sc)"
+  }
+ ]
+}

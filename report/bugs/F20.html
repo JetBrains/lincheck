@@ -1,0 +1,1945 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F20 ktorio/ktor · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=ktor">ktorio/ktor</a>
+  <span class="pager">
+    <a href="F49.html" id="prev" title="Previous (F49) — key ←">←&nbsp;F49</a>
+    <a href="F155.html" id="next" title="Next (F155) — key →">F155&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F20</span>Ktor routing: the first two requests of a route can race on its cached pipeline, and one of them skips the handler</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=publication">Published before ready</a>
+    <a class="tag" href="../index.html#model=relaxed-arm">Relaxed memory, Arm</a>
+    
+    
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/ktorio/ktor">ktorio/ktor</a> <span class="muted">★ 14,570 · Kotlin</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">io.ktor:ktor-utils-jvm:3.6.1 (ktor-server-core 3.6.1 read; its `RoutingNode` replaced by a stand-in)</dd>
+      <dt>Class</dt>
+      <dd class="mono small">io.ktor.server.routing.RoutingNode.cachedPipeline / io.ktor.util.pipeline.Pipeline</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/ktor/herd/CachedPipelineStaleVolatileTwoWrites.java.litmus">CachedPipelineStaleVolatileTwoWrites.java.litmus</a><a class="mono small" href="../../repos/ktor/herd/CachedPipelineStaleVolatileTwoWritesArm.litmus">CachedPipelineStaleVolatileTwoWritesArm.litmus</a><a class="mono small" href="../../repos/ktor/herd/CachedPipelineStaleVolatileDmb.litmus">CachedPipelineStaleVolatileDmb.litmus</a><a class="mono small" href="../../repos/ktor/herd/CachedPipelinePlain.java.litmus">CachedPipelinePlain.java.litmus</a><a class="mono small" href="../../repos/ktor/herd/CachedPipelinePlainArm.litmus">CachedPipelinePlainArm.litmus</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">FindingCachedPipelinePublicationTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">CachedPipelinePublicationLitmusTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingCachedPipelinePublicationTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingCachedPipelinePublicationTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">CachedPipelinePublicationLitmusTest.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/ktor/FindingCachedPipelinePublicationTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'></pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/ktor/CachedPipelinePublicationLitmusTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'></pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/ktor/logs/FindingCachedPipelinePublicationTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Concurrent test failed</div><div class='lc-text'>java.lang.IllegalStateException: the published pipeline looks empty</div></div>
+    
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc PipelinePhase#1
+    hb: T-1:0
+  T0:3: Write Plain PipelinePhase#1.name final write=String#2(&quot;Transform&quot;) at io/ktor/util/pipeline/PipelinePhase.&lt;init&gt;(PipelinePhase.kt:14)
+    hb: T-1:0
+  T0:4: Freeze PipelinePhase#1.name
+    hb: T-1:0
+  T0:5: Alloc PipelinePhase[]#3
+    hb: T-1:0
+  T0:6: Write Plain PipelinePhase[]#3[0] write=PipelinePhase#1 at CachedPipelinePublicationLitmusTestKt.&lt;unknown method&gt;(CachedPipelinePublicationLitmusTest.kt:110)
+    hb: T-1:0
+  T0:7: Alloc Pipeline#4
+    hb: T-1:0
+  T0:8: Alloc ConcurrentSafeAttributes#5
+    hb: T-1:0
+  T0:9: Alloc ConcurrentHashMap#6
+    hb: T-1:0
+  T0:10: Write Plain ConcurrentSafeAttributes#5.map final write=ConcurrentHashMap#6 at io/ktor/util/ConcurrentSafeAttributes.&lt;unknown method&gt;(AttributesJvm.kt:38)
+    hb: T-1:0
+  T0:11: Freeze ConcurrentSafeAttributes#5.map
+    hb: T-1:0
+  T0:12: Write Plain Pipeline#4.attributes final write=ConcurrentSafeAttributes#5 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:43)
+    hb: T-1:0
+  T0:13: Alloc PipelinePhase[]#7
+    hb: T-1:0
+  T0:14: Alloc ArrayAsCollection#8
+    hb: T-1:0
+  T0:15: Write Plain ArrayAsCollection#8.values final write=PipelinePhase[]#7 at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:61)
+    hb: T-1:0
+  T0:16: Write Plain ArrayAsCollection#8.isVarargs final write=true at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:61)
+    hb: T-1:0
+  T0:17: Freeze ArrayAsCollection#8.isVarargs, ArrayAsCollection#8.values
+    hb: T-1:0
+  T0:18: Alloc ArrayList#9
+    hb: T-1:0
+  T0:19: Write Plain ArrayList#9.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0
+  T0:20: Read^req Plain ArrayAsCollection#8.values final at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    hb: T-1:0
+  T0:21: Read^rsp Plain ArrayAsCollection#8.values final read=PipelinePhase[]#7 at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    rf: T0:15
+    hb: T-1:0
+  T0:22: Read^req Plain ArrayAsCollection#8.isVarargs final at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    hb: T-1:0
+  T0:23: Read^rsp Plain ArrayAsCollection#8.isVarargs final read=true at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    rf: T0:16
+    hb: T-1:0
+  T0:24: Alloc Object[]#10
+    hb: T-1:0
+  T0:25: Write Plain ArrayList#9.size write=1 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0
+  T0:26: Read^req Plain ArrayList#9.size at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    rf: T0:25
+    hb: T-1:0
+  T0:28: Alloc Object[]#11
+    hb: T-1:0
+  T0:29: Write Plain ArrayList#9.elementData write=Object[]#11 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    hb: T-1:0
+  T0:30: Write Plain Pipeline#4.phasesRaw final write=ArrayList#9 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:52)
+    hb: T-1:0
+  T0:31: Write Volatile Pipeline#4.interceptors$delegate write=null at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    hb: T-1:0
+  T0:32: Freeze Pipeline#4.attributes, Pipeline#4.developmentMode, Pipeline#4.phasesRaw
+    hb: T-1:0
+  T0:33: Alloc #12
+    hb: T-1:0
+  T0:34: Freeze #12.SuspendLambda.arity
+    hb: T-1:0
+  T0:35: Freeze #12.CachedPipelinePublicationLitmusTestKt$marker$1.$bit
+    hb: T-1:0
+  T0:36: Read^req Plain Pipeline#4.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:300)
+    hb: T-1:0
+  T0:37: Read^rsp Plain Pipeline#4.phasesRaw final read=ArrayList#9 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:300)
+    rf: T0:30
+    hb: T-1:0
+  T0:38: Read^req Plain ArrayList#9.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:39: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:25
+    hb: T-1:0
+  T0:40: Read^req Plain ArrayList#9.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:41: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:25
+    hb: T-1:0
+  T0:42: Read^req Plain ArrayList#9.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:43: Read^rsp Plain ArrayList#9.elementData read=Object[]#11 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:29
+    hb: T-1:0
+  T0:44: Read^req Plain Object[]#11[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:45: Read^rsp Plain Object[]#11[0] read=PipelinePhase#1 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:28
+    hb: T-1:0
+  T0:46: Read^req Plain PipelinePhaseRelation$Last.INSTANCE final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:305)
+    hb: T-1:0
+  T0:47: Read^rsp Plain PipelinePhaseRelation$Last.INSTANCE final read=Last#13 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:305)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Plain PhaseContent.SharedArrayList final at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:17)
+    hb: T-1:0
+  T0:49: Read^rsp Plain PhaseContent.SharedArrayList final read=ArrayList#14 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:17)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Alloc PhaseContent#15
+    hb: T-1:0
+  T0:51: Write Plain PhaseContent#15.phase final write=PipelinePhase#1 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:8)
+    hb: T-1:0
+  T0:52: Write Plain PhaseContent#15.relation final write=Last#13 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:9)
+    hb: T-1:0
+  T0:53: Write Plain PhaseContent#15.interceptors write=ArrayList#14 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:10)
+    hb: T-1:0
+  T0:54: Write Plain PhaseContent#15.shared write=true at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:21)
+    hb: T-1:0
+  T0:55: Freeze PhaseContent#15.phase, PhaseContent#15.relation
+    hb: T-1:0
+  T0:56: Read^req Plain PhaseContent.SharedArrayList final at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:18)
+    hb: T-1:0
+  T0:57: Read^rsp Plain PhaseContent.SharedArrayList final read=ArrayList#14 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:18)
+    rf: T-1:0
+    hb: T-1:0
+  T0:58: Read^req Plain ArrayList#14.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:59: Read^rsp Plain ArrayList#14.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Read^req Plain ArrayList#9.size at java/util/ArrayList.set(ArrayList.java:441)
+    hb: T-1:0
+  T0:61: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList.set(ArrayList.java:441)
+    rf: T0:25
+    hb: T-1:0
+  T0:62: Read^req Plain ArrayList#9.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:63: Read^rsp Plain ArrayList#9.elementData read=Object[]#11 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:29
+    hb: T-1:0
+  T0:64: Read^req Plain Object[]#11[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:65: Read^rsp Plain Object[]#11[0] read=PipelinePhase#1 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:28
+    hb: T-1:0
+  T0:66: Read^req Plain ArrayList#9.elementData at java/util/ArrayList.set(ArrayList.java:443)
+    hb: T-1:0
+  T0:67: Read^rsp Plain ArrayList#9.elementData read=Object[]#11 at java/util/ArrayList.set(ArrayList.java:443)
+    rf: T0:29
+    hb: T-1:0
+  T0:68: Write Plain Object[]#11[0] write=PhaseContent#15 at java/util/ArrayList.set(ArrayList.java:443)
+    hb: T-1:0
+  T0:69: Read^req Volatile Pipeline#4.interceptors$delegate at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    hb: T-1:0
+  T0:70: Read^rsp Volatile Pipeline#4.interceptors$delegate read=null at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    rf: T0:31
+    hb: T-1:0
+  T0:71: Read^req Plain Pipeline#4.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:455)
+    hb: T-1:0
+  T0:72: Read^rsp Plain Pipeline#4.phasesRaw final read=ArrayList#9 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:455)
+    rf: T0:30
+    hb: T-1:0
+  T0:73: Read^req Plain ArrayList#9.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:74: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:25
+    hb: T-1:0
+  T0:75: Read^req Plain PhaseContent#15.shared at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:27)
+    hb: T-1:0
+  T0:76: Read^rsp Plain PhaseContent#15.shared read=true at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:27)
+    rf: T0:54
+    hb: T-1:0
+  T0:77: Read^req Plain PhaseContent#15.interceptors at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:67)
+    hb: T-1:0
+  T0:78: Read^rsp Plain PhaseContent#15.interceptors read=ArrayList#14 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:67)
+    rf: T0:53
+    hb: T-1:0
+  T0:79: Alloc ArrayList#16
+    hb: T-1:0
+  T0:80: Write Plain ArrayList#16.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0
+  T0:81: Read^req Plain ArrayList#14.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:82: Read^rsp Plain ArrayList#14.elementData read=Object[]#17 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Read^req Plain ArrayList#14.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:84: Read^rsp Plain ArrayList#14.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Alloc Object[]#18
+    hb: T-1:0
+  T0:86: Write Plain ArrayList#16.size write=0 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0
+  T0:87: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0
+  T0:88: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#19 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Write Plain ArrayList#16.elementData write=Object[]#19 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:190)
+    hb: T-1:0
+  T0:90: Write Plain PhaseContent#15.interceptors write=ArrayList#16 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:72)
+    hb: T-1:0
+  T0:91: Write Plain PhaseContent#15.shared write=false at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:73)
+    hb: T-1:0
+  T0:92: Read^req Plain PhaseContent#15.interceptors at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:31)
+    hb: T-1:0
+  T0:93: Read^rsp Plain PhaseContent#15.interceptors read=ArrayList#16 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:31)
+    rf: T0:90
+    hb: T-1:0
+  T0:94: Read^req Plain ArrayList#16.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:95: Read^rsp Plain ArrayList#16.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:80
+    hb: T-1:0
+  T0:96: Write Plain ArrayList#16.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:97: Read^req Plain ArrayList#16.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:98: Read^rsp Plain ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:89
+    hb: T-1:0
+  T0:99: Read^req Plain ArrayList#16.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:100: Read^rsp Plain ArrayList#16.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:86
+    hb: T-1:0
+  T0:101: Read^req Plain ArrayList#16.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:102: Read^rsp Plain ArrayList#16.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:86
+    hb: T-1:0
+  T0:103: Read^req Plain ArrayList#16.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:104: Read^rsp Plain ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:89
+    hb: T-1:0
+  T0:105: Read^req Plain ArrayList#16.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:106: Read^rsp Plain ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:89
+    hb: T-1:0
+  T0:107: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:108: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#17 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:109: Read^req Plain ArrayList#16.elementData at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:110: Read^rsp Plain ArrayList#16.elementData read=Object[]#19 at java/util/ArrayList.grow(ArrayList.java:237)
+    rf: T0:89
+    hb: T-1:0
+  T0:111: Alloc Object[]#20
+    hb: T-1:0
+  T0:112: Write Plain ArrayList#16.elementData write=Object[]#20 at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:113: Write Plain Object[]#20[0] write=#12 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:114: Write Plain ArrayList#16.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:115: Read^req Plain Pipeline#4.interceptorsQuantity at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:180)
+    hb: T-1:0
+  T0:116: Read^rsp Plain Pipeline#4.interceptorsQuantity read=0 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:180)
+    rf: T0:7
+    hb: T-1:0
+  T0:117: Write Plain Pipeline#4.interceptorsQuantity write=1 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:180)
+    hb: T-1:0
+  T0:118: Write Volatile Pipeline#4.interceptors$delegate write=null at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    hb: T-1:0
+  T0:119: Write Plain Pipeline#4.interceptorsListShared write=false at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:428)
+    hb: T-1:0
+  T0:120: Write Plain Pipeline#4.interceptorsListSharedPhase write=null at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:429)
+    hb: T-1:0
+  T0:121: Alloc PipelinePhase[]#21
+    hb: T-1:0
+  T0:122: Write Plain PipelinePhase[]#21[0] write=PipelinePhase#1 at CachedPipelinePublicationLitmusTestKt.&lt;unknown method&gt;(CachedPipelinePublicationLitmusTest.kt:112)
+    hb: T-1:0
+  T0:123: Alloc Pipeline#22
+    hb: T-1:0
+  T0:124: Alloc ConcurrentSafeAttributes#23
+    hb: T-1:0
+  T0:125: Alloc ConcurrentHashMap#24
+    hb: T-1:0
+  T0:126: Write Plain ConcurrentSafeAttributes#23.map final write=ConcurrentHashMap#24 at io/ktor/util/ConcurrentSafeAttributes.&lt;unknown method&gt;(AttributesJvm.kt:38)
+    hb: T-1:0
+  T0:127: Freeze ConcurrentSafeAttributes#23.map
+    hb: T-1:0
+  T0:128: Write Plain Pipeline#22.attributes final write=ConcurrentSafeAttributes#23 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:43)
+    hb: T-1:0
+  T0:129: Alloc PipelinePhase[]#25
+    hb: T-1:0
+  T0:130: Alloc ArrayAsCollection#26
+    hb: T-1:0
+  T0:131: Write Plain ArrayAsCollection#26.values final write=PipelinePhase[]#25 at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:61)
+    hb: T-1:0
+  T0:132: Write Plain ArrayAsCollection#26.isVarargs final write=true at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:61)
+    hb: T-1:0
+  T0:133: Freeze ArrayAsCollection#26.isVarargs, ArrayAsCollection#26.values
+    hb: T-1:0
+  T0:134: Alloc ArrayList#27
+    hb: T-1:0
+  T0:135: Write Plain ArrayList#27.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0
+  T0:136: Read^req Plain ArrayAsCollection#26.values final at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    hb: T-1:0
+  T0:137: Read^rsp Plain ArrayAsCollection#26.values final read=PipelinePhase[]#25 at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    rf: T0:131
+    hb: T-1:0
+  T0:138: Read^req Plain ArrayAsCollection#26.isVarargs final at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    hb: T-1:0
+  T0:139: Read^rsp Plain ArrayAsCollection#26.isVarargs final read=true at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    rf: T0:132
+    hb: T-1:0
+  T0:140: Alloc Object[]#28
+    hb: T-1:0
+  T0:141: Write Plain ArrayList#27.size write=1 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0
+  T0:142: Read^req Plain ArrayList#27.size at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    hb: T-1:0
+  T0:143: Read^rsp Plain ArrayList#27.size read=1 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    rf: T0:141
+    hb: T-1:0
+  T0:144: Alloc Object[]#29
+    hb: T-1:0
+  T0:145: Write Plain ArrayList#27.elementData write=Object[]#29 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    hb: T-1:0
+  T0:146: Write Plain Pipeline#22.phasesRaw final write=ArrayList#27 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:52)
+    hb: T-1:0
+  T0:147: Write Volatile Pipeline#22.interceptors$delegate write=null at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    hb: T-1:0
+  T0:148: Freeze Pipeline#22.attributes, Pipeline#22.developmentMode, Pipeline#22.phasesRaw
+    hb: T-1:0
+  T0:149: Alloc PipelinePhase[]#30
+    hb: T-1:0
+  T0:150: Write Plain PipelinePhase[]#30[0] write=PipelinePhase#1 at CachedPipelinePublicationLitmusTestKt.&lt;unknown method&gt;(CachedPipelinePublicationLitmusTest.kt:98)
+    hb: T-1:0
+  T0:151: Alloc Pipeline#31
+    hb: T-1:0
+  T0:152: Alloc ConcurrentSafeAttributes#32
+    hb: T-1:0
+  T0:153: Alloc ConcurrentHashMap#33
+    hb: T-1:0
+  T0:154: Write Plain ConcurrentSafeAttributes#32.map final write=ConcurrentHashMap#33 at io/ktor/util/ConcurrentSafeAttributes.&lt;unknown method&gt;(AttributesJvm.kt:38)
+    hb: T-1:0
+  T0:155: Freeze ConcurrentSafeAttributes#32.map
+    hb: T-1:0
+  T0:156: Write Plain Pipeline#31.attributes final write=ConcurrentSafeAttributes#32 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:43)
+    hb: T-1:0
+  T0:157: Alloc PipelinePhase[]#34
+    hb: T-1:0
+  T0:158: Alloc ArrayAsCollection#35
+    hb: T-1:0
+  T0:159: Write Plain ArrayAsCollection#35.values final write=PipelinePhase[]#34 at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:61)
+    hb: T-1:0
+  T0:160: Write Plain ArrayAsCollection#35.isVarargs final write=true at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:61)
+    hb: T-1:0
+  T0:161: Freeze ArrayAsCollection#35.isVarargs, ArrayAsCollection#35.values
+    hb: T-1:0
+  T0:162: Alloc ArrayList#36
+    hb: T-1:0
+  T0:163: Write Plain ArrayList#36.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0
+  T0:164: Read^req Plain ArrayAsCollection#35.values final at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    hb: T-1:0
+  T0:165: Read^rsp Plain ArrayAsCollection#35.values final read=PipelinePhase[]#34 at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    rf: T0:159
+    hb: T-1:0
+  T0:166: Read^req Plain ArrayAsCollection#35.isVarargs final at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    hb: T-1:0
+  T0:167: Read^rsp Plain ArrayAsCollection#35.isVarargs final read=true at kotlin/collections/ArrayAsCollection.&lt;unknown method&gt;(Collections.kt:68)
+    rf: T0:160
+    hb: T-1:0
+  T0:168: Alloc Object[]#37
+    hb: T-1:0
+  T0:169: Write Plain ArrayList#36.size write=1 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0
+  T0:170: Read^req Plain ArrayList#36.size at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    hb: T-1:0
+  T0:171: Read^rsp Plain ArrayList#36.size read=1 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    rf: T0:169
+    hb: T-1:0
+  T0:172: Alloc Object[]#38
+    hb: T-1:0
+  T0:173: Write Plain ArrayList#36.elementData write=Object[]#38 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:186)
+    hb: T-1:0
+  T0:174: Write Plain Pipeline#31.phasesRaw final write=ArrayList#36 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:52)
+    hb: T-1:0
+  T0:175: Write Volatile Pipeline#31.interceptors$delegate write=null at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    hb: T-1:0
+  T0:176: Freeze Pipeline#31.attributes, Pipeline#31.developmentMode, Pipeline#31.phasesRaw
+    hb: T-1:0
+  T0:177: Read^req Plain Pipeline#4.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:378)
+    hb: T-1:0
+  T0:178: Read^rsp Plain Pipeline#4.phasesRaw final read=ArrayList#9 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:378)
+    rf: T0:30
+    hb: T-1:0
+  T0:179: Read^req Plain ArrayList#9.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:180: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:25
+    hb: T-1:0
+  T0:181: Read^req Plain Pipeline#31.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:382)
+    hb: T-1:0
+  T0:182: Read^rsp Plain Pipeline#31.phasesRaw final read=ArrayList#36 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:382)
+    rf: T0:174
+    hb: T-1:0
+  T0:183: Read^req Plain ArrayList#36.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:184: Read^rsp Plain ArrayList#36.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:169
+    hb: T-1:0
+  T0:185: Read^req Plain Pipeline#4.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:203)
+    hb: T-1:0
+  T0:186: Read^rsp Plain Pipeline#4.phasesRaw final read=ArrayList#9 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:203)
+    rf: T0:30
+    hb: T-1:0
+  T0:187: Alloc ArrayList#39
+    hb: T-1:0
+  T0:188: Write Plain ArrayList#39.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0
+  T0:189: Read^req Plain ArrayList#9.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:190: Read^rsp Plain ArrayList#9.elementData read=Object[]#11 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:29
+    hb: T-1:0
+  T0:191: Read^req Plain ArrayList#9.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:192: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:25
+    hb: T-1:0
+  T0:193: Alloc Object[]#40
+    hb: T-1:0
+  T0:194: Write Plain ArrayList#39.size write=1 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0
+  T0:195: Write Plain ArrayList#39.elementData write=Object[]#40 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:184)
+    hb: T-1:0
+  T0:196: Read^req Plain ArrayList#39.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:197: Read^rsp Plain ArrayList#39.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:194
+    hb: T-1:0
+  T0:198: Alloc Itr#41
+    hb: T-1:0
+  T0:199: Write Plain Itr#41.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:955)
+    hb: T-1:0
+  T0:200: Read^req Plain Itr#41.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:201: Read^rsp Plain Itr#41.ArrayList$Itr.this$0 final read=ArrayList#39 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    rf: T0:198
+    hb: T-1:0
+  T0:202: Read^req Plain ArrayList#39.AbstractList.modCount at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:203: Read^rsp Plain ArrayList#39.AbstractList.modCount read=0 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    rf: T0:188
+    hb: T-1:0
+  T0:204: Write Plain Itr#41.ArrayList$Itr.expectedModCount write=0 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:205: Freeze Itr#41.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:206: Read^req Plain Itr#41.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:207: Read^rsp Plain Itr#41.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:198
+    hb: T-1:0
+  T0:208: Read^req Plain Itr#41.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:209: Read^rsp Plain Itr#41.ArrayList$Itr.this$0 final read=ArrayList#39 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:198
+    hb: T-1:0
+  T0:210: Read^req Plain ArrayList#39.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:211: Read^rsp Plain ArrayList#39.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:194
+    hb: T-1:0
+  T0:212: Read^req Plain Itr#41.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:213: Read^rsp Plain Itr#41.ArrayList$Itr.this$0 final read=ArrayList#39 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:198
+    hb: T-1:0
+  T0:214: Read^req Plain ArrayList#39.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:215: Read^rsp Plain ArrayList#39.AbstractList.modCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:188
+    hb: T-1:0
+  T0:216: Read^req Plain Itr#41.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:217: Read^rsp Plain Itr#41.ArrayList$Itr.expectedModCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:204
+    hb: T-1:0
+  T0:218: Read^req Plain Itr#41.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:219: Read^rsp Plain Itr#41.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:198
+    hb: T-1:0
+  T0:220: Read^req Plain Itr#41.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:221: Read^rsp Plain Itr#41.ArrayList$Itr.this$0 final read=ArrayList#39 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:198
+    hb: T-1:0
+  T0:222: Read^req Plain ArrayList#39.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:223: Read^rsp Plain ArrayList#39.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:194
+    hb: T-1:0
+  T0:224: Read^req Plain Itr#41.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:225: Read^rsp Plain Itr#41.ArrayList$Itr.this$0 final read=ArrayList#39 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:198
+    hb: T-1:0
+  T0:226: Read^req Plain ArrayList#39.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:227: Read^rsp Plain ArrayList#39.elementData read=Object[]#40 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:195
+    hb: T-1:0
+  T0:228: Write Plain Itr#41.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:229: Write Plain Itr#41.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:230: Read^req Plain Object[]#40[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:231: Read^rsp Plain Object[]#40[0] read=PhaseContent#15 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:193
+    hb: T-1:0
+  T0:232: Read^req Plain PhaseContent#15.phase final at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:8)
+    hb: T-1:0
+  T0:233: Read^rsp Plain PhaseContent#15.phase final read=PipelinePhase#1 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:8)
+    rf: T0:51
+    hb: T-1:0
+  T0:234: Read^req Plain Pipeline#31.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:332)
+    hb: T-1:0
+  T0:235: Read^rsp Plain Pipeline#31.phasesRaw final read=ArrayList#36 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:332)
+    rf: T0:174
+    hb: T-1:0
+  T0:236: Read^req Plain ArrayList#36.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:237: Read^rsp Plain ArrayList#36.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:169
+    hb: T-1:0
+  T0:238: Read^req Plain ArrayList#36.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:239: Read^rsp Plain ArrayList#36.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:169
+    hb: T-1:0
+  T0:240: Read^req Plain ArrayList#36.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:241: Read^rsp Plain ArrayList#36.elementData read=Object[]#38 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:173
+    hb: T-1:0
+  T0:242: Read^req Plain Object[]#38[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:243: Read^rsp Plain Object[]#38[0] read=PipelinePhase#1 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:172
+    hb: T-1:0
+  T0:244: Read^req Plain Itr#41.ArrayList$Itr.lastRet at java/util/ArrayList$Itr.remove(ArrayList.java:979)
+    hb: T-1:0
+  T0:245: Read^rsp Plain Itr#41.ArrayList$Itr.lastRet read=0 at java/util/ArrayList$Itr.remove(ArrayList.java:979)
+    rf: T0:229
+    hb: T-1:0
+  T0:246: Read^req Plain Itr#41.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:247: Read^rsp Plain Itr#41.ArrayList$Itr.this$0 final read=ArrayList#39 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:198
+    hb: T-1:0
+  T0:248: Read^req Plain ArrayList#39.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:249: Read^rsp Plain ArrayList#39.AbstractList.modCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:188
+    hb: T-1:0
+  T0:250: Read^req Plain Itr#41.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:251: Read^rsp Plain Itr#41.ArrayList$Itr.expectedModCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:204
+    hb: T-1:0
+  T0:252: Read^req Plain Itr#41.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.remove(ArrayList.java:984)
+    hb: T-1:0
+  T0:253: Read^rsp Plain Itr#41.ArrayList$Itr.this$0 final read=ArrayList#39 at java/util/ArrayList$Itr.remove(ArrayList.java:984)
+    rf: T0:198
+    hb: T-1:0
+  T0:254: Read^req Plain Itr#41.ArrayList$Itr.lastRet at java/util/ArrayList$Itr.remove(ArrayList.java:984)
+    hb: T-1:0
+  T0:255: Read^rsp Plain Itr#41.ArrayList$Itr.lastRet read=0 at java/util/ArrayList$Itr.remove(ArrayList.java:984)
+    rf: T0:229
+    hb: T-1:0
+  T0:256: Read^req Plain ArrayList#39.size at java/util/ArrayList.remove(ArrayList.java:504)
+    hb: T-1:0
+  T0:257: Read^rsp Plain ArrayList#39.size read=1 at java/util/ArrayList.remove(ArrayList.java:504)
+    rf: T0:194
+    hb: T-1:0
+  T0:258: Read^req Plain ArrayList#39.elementData at java/util/ArrayList.remove(ArrayList.java:505)
+    hb: T-1:0
+  T0:259: Read^rsp Plain ArrayList#39.elementData read=Object[]#40 at java/util/ArrayList.remove(ArrayList.java:505)
+    rf: T0:195
+    hb: T-1:0
+  T0:260: Read^req Plain Object[]#40[0] at java/util/ArrayList.remove(ArrayList.java:507)
+    hb: T-1:0
+  T0:261: Read^rsp Plain Object[]#40[0] read=PhaseContent#15 at java/util/ArrayList.remove(ArrayList.java:507)
+    rf: T0:193
+    hb: T-1:0
+  T0:262: Read^req Plain ArrayList#39.AbstractList.modCount at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    hb: T-1:0
+  T0:263: Read^rsp Plain ArrayList#39.AbstractList.modCount read=0 at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    rf: T0:188
+    hb: T-1:0
+  T0:264: Write Plain ArrayList#39.AbstractList.modCount write=1 at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    hb: T-1:0
+  T0:265: Read^req Plain ArrayList#39.size at java/util/ArrayList.fastRemove(ArrayList.java:640)
+    hb: T-1:0
+  T0:266: Read^rsp Plain ArrayList#39.size read=1 at java/util/ArrayList.fastRemove(ArrayList.java:640)
+    rf: T0:194
+    hb: T-1:0
+  T0:267: Write Plain ArrayList#39.size write=0 at java/util/ArrayList.fastRemove(ArrayList.java:642)
+    hb: T-1:0
+  T0:268: Write Plain Object[]#40[0] write=null at java/util/ArrayList.fastRemove(ArrayList.java:642)
+    hb: T-1:0
+  T0:269: Read^req Plain Itr#41.ArrayList$Itr.lastRet at java/util/ArrayList$Itr.remove(ArrayList.java:985)
+    hb: T-1:0
+  T0:270: Read^rsp Plain Itr#41.ArrayList$Itr.lastRet read=0 at java/util/ArrayList$Itr.remove(ArrayList.java:985)
+    rf: T0:229
+    hb: T-1:0
+  T0:271: Write Plain Itr#41.ArrayList$Itr.cursor write=0 at java/util/ArrayList$Itr.remove(ArrayList.java:985)
+    hb: T-1:0
+  T0:272: Write Plain Itr#41.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.remove(ArrayList.java:986)
+    hb: T-1:0
+  T0:273: Read^req Plain Itr#41.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.remove(ArrayList.java:987)
+    hb: T-1:0
+  T0:274: Read^rsp Plain Itr#41.ArrayList$Itr.this$0 final read=ArrayList#39 at java/util/ArrayList$Itr.remove(ArrayList.java:987)
+    rf: T0:198
+    hb: T-1:0
+  T0:275: Read^req Plain ArrayList#39.AbstractList.modCount at java/util/ArrayList$Itr.remove(ArrayList.java:987)
+    hb: T-1:0
+  T0:276: Read^rsp Plain ArrayList#39.AbstractList.modCount read=1 at java/util/ArrayList$Itr.remove(ArrayList.java:987)
+    rf: T0:264
+    hb: T-1:0
+  T0:277: Write Plain Itr#41.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.remove(ArrayList.java:987)
+    hb: T-1:0
+  T0:278: Read^req Plain Itr#41.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:279: Read^rsp Plain Itr#41.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:271
+    hb: T-1:0
+  T0:280: Read^req Plain Itr#41.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:281: Read^rsp Plain Itr#41.ArrayList$Itr.this$0 final read=ArrayList#39 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:198
+    hb: T-1:0
+  T0:282: Read^req Plain ArrayList#39.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:283: Read^rsp Plain ArrayList#39.size read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:267
+    hb: T-1:0
+  T0:284: Read^req Plain ArrayList#39.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:285: Read^rsp Plain ArrayList#39.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:267
+    hb: T-1:0
+  T0:286: Read^req Plain Pipeline#31.interceptorsQuantity at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:230)
+    hb: T-1:0
+  T0:287: Read^rsp Plain Pipeline#31.interceptorsQuantity read=0 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:230)
+    rf: T0:151
+    hb: T-1:0
+  T0:288: Read^req Volatile Pipeline#4.interceptors$delegate at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    hb: T-1:0
+  T0:289: Read^rsp Volatile Pipeline#4.interceptors$delegate read=null at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    rf: T0:118
+    hb: T-1:0
+  T0:290: Read^req Plain Pipeline#4.interceptorsQuantity at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:344)
+    hb: T-1:0
+  T0:291: Read^rsp Plain Pipeline#4.interceptorsQuantity read=1 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:344)
+    rf: T0:117
+    hb: T-1:0
+  T0:292: Read^req Plain Pipeline#4.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:350)
+    hb: T-1:0
+  T0:293: Read^rsp Plain Pipeline#4.phasesRaw final read=ArrayList#9 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:350)
+    rf: T0:30
+    hb: T-1:0
+  T0:294: Read^req Plain ArrayList#9.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:295: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:25
+    hb: T-1:0
+  T0:296: Read^req Plain ArrayList#9.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:297: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:25
+    hb: T-1:0
+  T0:298: Read^req Plain ArrayList#9.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:299: Read^rsp Plain ArrayList#9.elementData read=Object[]#11 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:29
+    hb: T-1:0
+  T0:300: Read^req Plain Object[]#11[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:301: Read^rsp Plain Object[]#11[0] read=PhaseContent#15 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:68
+    hb: T-1:0
+  T0:302: Read^req Plain PhaseContent#15.interceptors at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:23)
+    hb: T-1:0
+  T0:303: Read^rsp Plain PhaseContent#15.interceptors read=ArrayList#16 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:23)
+    rf: T0:90
+    hb: T-1:0
+  T0:304: Read^req Plain ArrayList#16.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:305: Read^rsp Plain ArrayList#16.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:114
+    hb: T-1:0
+  T0:306: Write Plain PhaseContent#15.shared write=true at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:63)
+    hb: T-1:0
+  T0:307: Read^req Plain PhaseContent#15.interceptors at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:64)
+    hb: T-1:0
+  T0:308: Read^rsp Plain PhaseContent#15.interceptors read=ArrayList#16 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:64)
+    rf: T0:90
+    hb: T-1:0
+  T0:309: Write Plain PhaseContent#15.shared write=true at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:63)
+    hb: T-1:0
+  T0:310: Read^req Plain PhaseContent#15.interceptors at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:64)
+    hb: T-1:0
+  T0:311: Read^rsp Plain PhaseContent#15.interceptors read=ArrayList#16 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:64)
+    rf: T0:90
+    hb: T-1:0
+  T0:312: Write Volatile Pipeline#4.interceptors$delegate write=ArrayList#16 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    hb: T-1:0
+  T0:313: Write Plain Pipeline#4.interceptorsListShared write=false at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:440)
+    hb: T-1:0
+  T0:314: Read^req Plain PhaseContent#15.phase final at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:8)
+    hb: T-1:0
+  T0:315: Read^rsp Plain PhaseContent#15.phase final read=PipelinePhase#1 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:8)
+    rf: T0:51
+    hb: T-1:0
+  T0:316: Write Plain Pipeline#4.interceptorsListSharedPhase write=PipelinePhase#1 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:441)
+    hb: T-1:0
+  T0:317: Write Plain Pipeline#4.interceptorsListShared write=true at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:422)
+    hb: T-1:0
+  T0:318: Read^req Volatile Pipeline#4.interceptors$delegate at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    hb: T-1:0
+  T0:319: Read^rsp Volatile Pipeline#4.interceptors$delegate read=ArrayList#16 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    rf: T0:312
+    hb: T-1:0
+  T0:320: Write Volatile Pipeline#31.interceptors$delegate write=ArrayList#16 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    hb: T-1:0
+  T0:321: Write Plain Pipeline#31.interceptorsListShared write=true at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:446)
+    hb: T-1:0
+  T0:322: Write Plain Pipeline#31.interceptorsListSharedPhase write=null at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:447)
+    hb: T-1:0
+  T0:323: Read^req Plain Pipeline#4.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:236)
+    hb: T-1:0
+  T0:324: Read^rsp Plain Pipeline#4.phasesRaw final read=ArrayList#9 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:236)
+    rf: T0:30
+    hb: T-1:0
+  T0:325: Alloc Itr#42
+    hb: T-1:0
+  T0:326: Write Plain Itr#42.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:955)
+    hb: T-1:0
+  T0:327: Read^req Plain Itr#42.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:328: Read^rsp Plain Itr#42.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    rf: T0:325
+    hb: T-1:0
+  T0:329: Read^req Plain ArrayList#9.AbstractList.modCount at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:330: Read^rsp Plain ArrayList#9.AbstractList.modCount read=0 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    rf: T0:19
+    hb: T-1:0
+  T0:331: Write Plain Itr#42.ArrayList$Itr.expectedModCount write=0 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:332: Freeze Itr#42.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:333: Read^req Plain Itr#42.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:334: Read^rsp Plain Itr#42.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:325
+    hb: T-1:0
+  T0:335: Read^req Plain Itr#42.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:336: Read^rsp Plain Itr#42.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:325
+    hb: T-1:0
+  T0:337: Read^req Plain ArrayList#9.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:338: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:25
+    hb: T-1:0
+  T0:339: Read^req Plain Itr#42.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:340: Read^rsp Plain Itr#42.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:325
+    hb: T-1:0
+  T0:341: Read^req Plain ArrayList#9.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:342: Read^rsp Plain ArrayList#9.AbstractList.modCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:19
+    hb: T-1:0
+  T0:343: Read^req Plain Itr#42.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:344: Read^rsp Plain Itr#42.ArrayList$Itr.expectedModCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:331
+    hb: T-1:0
+  T0:345: Read^req Plain Itr#42.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:346: Read^rsp Plain Itr#42.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:325
+    hb: T-1:0
+  T0:347: Read^req Plain Itr#42.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:348: Read^rsp Plain Itr#42.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:325
+    hb: T-1:0
+  T0:349: Read^req Plain ArrayList#9.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:350: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:25
+    hb: T-1:0
+  T0:351: Read^req Plain Itr#42.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:352: Read^rsp Plain Itr#42.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:325
+    hb: T-1:0
+  T0:353: Read^req Plain ArrayList#9.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:354: Read^rsp Plain ArrayList#9.elementData read=Object[]#11 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:29
+    hb: T-1:0
+  T0:355: Write Plain Itr#42.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:356: Write Plain Itr#42.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:357: Read^req Plain Object[]#11[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:358: Read^rsp Plain Object[]#11[0] read=PhaseContent#15 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:68
+    hb: T-1:0
+  T0:359: Read^req Plain PhaseContent#15.phase final at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:8)
+    hb: T-1:0
+  T0:360: Read^rsp Plain PhaseContent#15.phase final read=PipelinePhase#1 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:8)
+    rf: T0:51
+    hb: T-1:0
+  T0:361: Read^req Plain PhaseContent#15.interceptors at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:23)
+    hb: T-1:0
+  T0:362: Read^rsp Plain PhaseContent#15.interceptors read=ArrayList#16 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:23)
+    rf: T0:90
+    hb: T-1:0
+  T0:363: Read^req Plain ArrayList#16.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:364: Read^rsp Plain ArrayList#16.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:114
+    hb: T-1:0
+  T0:365: Read^req Plain Pipeline#31.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:300)
+    hb: T-1:0
+  T0:366: Read^rsp Plain Pipeline#31.phasesRaw final read=ArrayList#36 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:300)
+    rf: T0:174
+    hb: T-1:0
+  T0:367: Read^req Plain ArrayList#36.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:368: Read^rsp Plain ArrayList#36.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:169
+    hb: T-1:0
+  T0:369: Read^req Plain ArrayList#36.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:370: Read^rsp Plain ArrayList#36.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:169
+    hb: T-1:0
+  T0:371: Read^req Plain ArrayList#36.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:372: Read^rsp Plain ArrayList#36.elementData read=Object[]#38 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:173
+    hb: T-1:0
+  T0:373: Read^req Plain Object[]#38[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:374: Read^rsp Plain Object[]#38[0] read=PipelinePhase#1 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:172
+    hb: T-1:0
+  T0:375: Read^req Plain PipelinePhaseRelation$Last.INSTANCE final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:305)
+    hb: T-1:0
+  T0:376: Read^rsp Plain PipelinePhaseRelation$Last.INSTANCE final read=Last#13 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:305)
+    rf: T-1:0
+    hb: T-1:0
+  T0:377: Read^req Plain PhaseContent.SharedArrayList final at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:17)
+    hb: T-1:0
+  T0:378: Read^rsp Plain PhaseContent.SharedArrayList final read=ArrayList#14 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:17)
+    rf: T-1:0
+    hb: T-1:0
+  T0:379: Alloc PhaseContent#43
+    hb: T-1:0
+  T0:380: Write Plain PhaseContent#43.phase final write=PipelinePhase#1 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:8)
+    hb: T-1:0
+  T0:381: Write Plain PhaseContent#43.relation final write=Last#13 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:9)
+    hb: T-1:0
+  T0:382: Write Plain PhaseContent#43.interceptors write=ArrayList#14 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:10)
+    hb: T-1:0
+  T0:383: Write Plain PhaseContent#43.shared write=true at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:21)
+    hb: T-1:0
+  T0:384: Freeze PhaseContent#43.phase, PhaseContent#43.relation
+    hb: T-1:0
+  T0:385: Read^req Plain PhaseContent.SharedArrayList final at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:18)
+    hb: T-1:0
+  T0:386: Read^rsp Plain PhaseContent.SharedArrayList final read=ArrayList#14 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:18)
+    rf: T-1:0
+    hb: T-1:0
+  T0:387: Read^req Plain ArrayList#14.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:388: Read^rsp Plain ArrayList#14.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T-1:0
+    hb: T-1:0
+  T0:389: Read^req Plain ArrayList#36.size at java/util/ArrayList.set(ArrayList.java:441)
+    hb: T-1:0
+  T0:390: Read^rsp Plain ArrayList#36.size read=1 at java/util/ArrayList.set(ArrayList.java:441)
+    rf: T0:169
+    hb: T-1:0
+  T0:391: Read^req Plain ArrayList#36.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:392: Read^rsp Plain ArrayList#36.elementData read=Object[]#38 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:173
+    hb: T-1:0
+  T0:393: Read^req Plain Object[]#38[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:394: Read^rsp Plain Object[]#38[0] read=PipelinePhase#1 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:172
+    hb: T-1:0
+  T0:395: Read^req Plain ArrayList#36.elementData at java/util/ArrayList.set(ArrayList.java:443)
+    hb: T-1:0
+  T0:396: Read^rsp Plain ArrayList#36.elementData read=Object[]#38 at java/util/ArrayList.set(ArrayList.java:443)
+    rf: T0:173
+    hb: T-1:0
+  T0:397: Write Plain Object[]#38[0] write=PhaseContent#43 at java/util/ArrayList.set(ArrayList.java:443)
+    hb: T-1:0
+  T0:398: Read^req Plain PhaseContent#15.interceptors at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:23)
+    hb: T-1:0
+  T0:399: Read^rsp Plain PhaseContent#15.interceptors read=ArrayList#16 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:23)
+    rf: T0:90
+    hb: T-1:0
+  T0:400: Read^req Plain ArrayList#16.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:401: Read^rsp Plain ArrayList#16.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:114
+    hb: T-1:0
+  T0:402: Read^req Plain PhaseContent#43.interceptors at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:23)
+    hb: T-1:0
+  T0:403: Read^rsp Plain PhaseContent#43.interceptors read=ArrayList#14 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:23)
+    rf: T0:382
+    hb: T-1:0
+  T0:404: Read^req Plain ArrayList#14.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:405: Read^rsp Plain ArrayList#14.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T-1:0
+    hb: T-1:0
+  T0:406: Write Plain PhaseContent#15.shared write=true at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:63)
+    hb: T-1:0
+  T0:407: Read^req Plain PhaseContent#15.interceptors at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:64)
+    hb: T-1:0
+  T0:408: Read^rsp Plain PhaseContent#15.interceptors read=ArrayList#16 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:64)
+    rf: T0:90
+    hb: T-1:0
+  T0:409: Write Plain PhaseContent#43.interceptors write=ArrayList#16 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:50)
+    hb: T-1:0
+  T0:410: Write Plain PhaseContent#43.shared write=true at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:51)
+    hb: T-1:0
+  T0:411: Read^req Plain Pipeline#31.interceptorsQuantity at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:246)
+    hb: T-1:0
+  T0:412: Read^rsp Plain Pipeline#31.interceptorsQuantity read=0 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:246)
+    rf: T0:151
+    hb: T-1:0
+  T0:413: Read^req Plain PhaseContent#15.interceptors at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:24)
+    hb: T-1:0
+  T0:414: Read^rsp Plain PhaseContent#15.interceptors read=ArrayList#16 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:24)
+    rf: T0:90
+    hb: T-1:0
+  T0:415: Read^req Plain ArrayList#16.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:416: Read^rsp Plain ArrayList#16.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:114
+    hb: T-1:0
+  T0:417: Write Plain Pipeline#31.interceptorsQuantity write=1 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:246)
+    hb: T-1:0
+  T0:418: Read^req Plain Itr#42.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:419: Read^rsp Plain Itr#42.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:355
+    hb: T-1:0
+  T0:420: Read^req Plain Itr#42.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:421: Read^rsp Plain Itr#42.ArrayList$Itr.this$0 final read=ArrayList#9 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:325
+    hb: T-1:0
+  T0:422: Read^req Plain ArrayList#9.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:423: Read^rsp Plain ArrayList#9.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:25
+    hb: T-1:0
+  T0:424: Read^req Plain Pipeline#22.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:378)
+    hb: T-1:0
+  T0:425: Read^rsp Plain Pipeline#22.phasesRaw final read=ArrayList#27 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:378)
+    rf: T0:146
+    hb: T-1:0
+  T0:426: Read^req Plain ArrayList#27.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:427: Read^rsp Plain ArrayList#27.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:141
+    hb: T-1:0
+  T0:428: Read^req Plain Pipeline#31.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:382)
+    hb: T-1:0
+  T0:429: Read^rsp Plain Pipeline#31.phasesRaw final read=ArrayList#36 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:382)
+    rf: T0:174
+    hb: T-1:0
+  T0:430: Read^req Plain ArrayList#36.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:431: Read^rsp Plain ArrayList#36.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:169
+    hb: T-1:0
+  T0:432: Read^req Plain Pipeline#22.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:203)
+    hb: T-1:0
+  T0:433: Read^rsp Plain Pipeline#22.phasesRaw final read=ArrayList#27 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:203)
+    rf: T0:146
+    hb: T-1:0
+  T0:434: Alloc ArrayList#44
+    hb: T-1:0
+  T0:435: Write Plain ArrayList#44.AbstractList.modCount write=0 at java/util/AbstractList.&lt;init&gt;(AbstractList.java:628)
+    hb: T-1:0
+  T0:436: Read^req Plain ArrayList#27.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:437: Read^rsp Plain ArrayList#27.elementData read=Object[]#29 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:145
+    hb: T-1:0
+  T0:438: Read^req Plain ArrayList#27.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:439: Read^rsp Plain ArrayList#27.size read=1 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:141
+    hb: T-1:0
+  T0:440: Alloc Object[]#45
+    hb: T-1:0
+  T0:441: Write Plain ArrayList#44.size write=1 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:182)
+    hb: T-1:0
+  T0:442: Write Plain ArrayList#44.elementData write=Object[]#45 at java/util/ArrayList.&lt;init&gt;(ArrayList.java:184)
+    hb: T-1:0
+  T0:443: Read^req Plain ArrayList#44.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:444: Read^rsp Plain ArrayList#44.size read=1 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:441
+    hb: T-1:0
+  T0:445: Alloc Itr#46
+    hb: T-1:0
+  T0:446: Write Plain Itr#46.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:955)
+    hb: T-1:0
+  T0:447: Read^req Plain Itr#46.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:448: Read^rsp Plain Itr#46.ArrayList$Itr.this$0 final read=ArrayList#44 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    rf: T0:445
+    hb: T-1:0
+  T0:449: Read^req Plain ArrayList#44.AbstractList.modCount at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:450: Read^rsp Plain ArrayList#44.AbstractList.modCount read=0 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    rf: T0:435
+    hb: T-1:0
+  T0:451: Write Plain Itr#46.ArrayList$Itr.expectedModCount write=0 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:452: Freeze Itr#46.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:453: Read^req Plain Itr#46.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:454: Read^rsp Plain Itr#46.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:445
+    hb: T-1:0
+  T0:455: Read^req Plain Itr#46.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:456: Read^rsp Plain Itr#46.ArrayList$Itr.this$0 final read=ArrayList#44 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:445
+    hb: T-1:0
+  T0:457: Read^req Plain ArrayList#44.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:458: Read^rsp Plain ArrayList#44.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:441
+    hb: T-1:0
+  T0:459: Read^req Plain Itr#46.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:460: Read^rsp Plain Itr#46.ArrayList$Itr.this$0 final read=ArrayList#44 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:445
+    hb: T-1:0
+  T0:461: Read^req Plain ArrayList#44.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:462: Read^rsp Plain ArrayList#44.AbstractList.modCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:435
+    hb: T-1:0
+  T0:463: Read^req Plain Itr#46.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:464: Read^rsp Plain Itr#46.ArrayList$Itr.expectedModCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:451
+    hb: T-1:0
+  T0:465: Read^req Plain Itr#46.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:466: Read^rsp Plain Itr#46.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:445
+    hb: T-1:0
+  T0:467: Read^req Plain Itr#46.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:468: Read^rsp Plain Itr#46.ArrayList$Itr.this$0 final read=ArrayList#44 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:445
+    hb: T-1:0
+  T0:469: Read^req Plain ArrayList#44.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:470: Read^rsp Plain ArrayList#44.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:441
+    hb: T-1:0
+  T0:471: Read^req Plain Itr#46.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:472: Read^rsp Plain Itr#46.ArrayList$Itr.this$0 final read=ArrayList#44 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:445
+    hb: T-1:0
+  T0:473: Read^req Plain ArrayList#44.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:474: Read^rsp Plain ArrayList#44.elementData read=Object[]#45 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:442
+    hb: T-1:0
+  T0:475: Write Plain Itr#46.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:476: Write Plain Itr#46.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:477: Read^req Plain Object[]#45[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:478: Read^rsp Plain Object[]#45[0] read=PipelinePhase#1 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:440
+    hb: T-1:0
+  T0:479: Read^req Plain Pipeline#31.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:332)
+    hb: T-1:0
+  T0:480: Read^rsp Plain Pipeline#31.phasesRaw final read=ArrayList#36 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:332)
+    rf: T0:174
+    hb: T-1:0
+  T0:481: Read^req Plain ArrayList#36.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:482: Read^rsp Plain ArrayList#36.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:169
+    hb: T-1:0
+  T0:483: Read^req Plain ArrayList#36.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:484: Read^rsp Plain ArrayList#36.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:169
+    hb: T-1:0
+  T0:485: Read^req Plain ArrayList#36.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:486: Read^rsp Plain ArrayList#36.elementData read=Object[]#38 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:173
+    hb: T-1:0
+  T0:487: Read^req Plain Object[]#38[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:488: Read^rsp Plain Object[]#38[0] read=PhaseContent#43 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:397
+    hb: T-1:0
+  T0:489: Read^req Plain PhaseContent#43.phase final at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:8)
+    hb: T-1:0
+  T0:490: Read^rsp Plain PhaseContent#43.phase final read=PipelinePhase#1 at io/ktor/util/pipeline/PhaseContent.&lt;unknown method&gt;(PhaseContent.kt:8)
+    rf: T0:380
+    hb: T-1:0
+  T0:491: Read^req Plain Itr#46.ArrayList$Itr.lastRet at java/util/ArrayList$Itr.remove(ArrayList.java:979)
+    hb: T-1:0
+  T0:492: Read^rsp Plain Itr#46.ArrayList$Itr.lastRet read=0 at java/util/ArrayList$Itr.remove(ArrayList.java:979)
+    rf: T0:476
+    hb: T-1:0
+  T0:493: Read^req Plain Itr#46.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:494: Read^rsp Plain Itr#46.ArrayList$Itr.this$0 final read=ArrayList#44 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:445
+    hb: T-1:0
+  T0:495: Read^req Plain ArrayList#44.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:496: Read^rsp Plain ArrayList#44.AbstractList.modCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:435
+    hb: T-1:0
+  T0:497: Read^req Plain Itr#46.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:498: Read^rsp Plain Itr#46.ArrayList$Itr.expectedModCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:451
+    hb: T-1:0
+  T0:499: Read^req Plain Itr#46.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.remove(ArrayList.java:984)
+    hb: T-1:0
+  T0:500: Read^rsp Plain Itr#46.ArrayList$Itr.this$0 final read=ArrayList#44 at java/util/ArrayList$Itr.remove(ArrayList.java:984)
+    rf: T0:445
+    hb: T-1:0
+  T0:501: Read^req Plain Itr#46.ArrayList$Itr.lastRet at java/util/ArrayList$Itr.remove(ArrayList.java:984)
+    hb: T-1:0
+  T0:502: Read^rsp Plain Itr#46.ArrayList$Itr.lastRet read=0 at java/util/ArrayList$Itr.remove(ArrayList.java:984)
+    rf: T0:476
+    hb: T-1:0
+  T0:503: Read^req Plain ArrayList#44.size at java/util/ArrayList.remove(ArrayList.java:504)
+    hb: T-1:0
+  T0:504: Read^rsp Plain ArrayList#44.size read=1 at java/util/ArrayList.remove(ArrayList.java:504)
+    rf: T0:441
+    hb: T-1:0
+  T0:505: Read^req Plain ArrayList#44.elementData at java/util/ArrayList.remove(ArrayList.java:505)
+    hb: T-1:0
+  T0:506: Read^rsp Plain ArrayList#44.elementData read=Object[]#45 at java/util/ArrayList.remove(ArrayList.java:505)
+    rf: T0:442
+    hb: T-1:0
+  T0:507: Read^req Plain Object[]#45[0] at java/util/ArrayList.remove(ArrayList.java:507)
+    hb: T-1:0
+  T0:508: Read^rsp Plain Object[]#45[0] read=PipelinePhase#1 at java/util/ArrayList.remove(ArrayList.java:507)
+    rf: T0:440
+    hb: T-1:0
+  T0:509: Read^req Plain ArrayList#44.AbstractList.modCount at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    hb: T-1:0
+  T0:510: Read^rsp Plain ArrayList#44.AbstractList.modCount read=0 at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    rf: T0:435
+    hb: T-1:0
+  T0:511: Write Plain ArrayList#44.AbstractList.modCount write=1 at java/util/ArrayList.fastRemove(ArrayList.java:638)
+    hb: T-1:0
+  T0:512: Read^req Plain ArrayList#44.size at java/util/ArrayList.fastRemove(ArrayList.java:640)
+    hb: T-1:0
+  T0:513: Read^rsp Plain ArrayList#44.size read=1 at java/util/ArrayList.fastRemove(ArrayList.java:640)
+    rf: T0:441
+    hb: T-1:0
+  T0:514: Write Plain ArrayList#44.size write=0 at java/util/ArrayList.fastRemove(ArrayList.java:642)
+    hb: T-1:0
+  T0:515: Write Plain Object[]#45[0] write=null at java/util/ArrayList.fastRemove(ArrayList.java:642)
+    hb: T-1:0
+  T0:516: Read^req Plain Itr#46.ArrayList$Itr.lastRet at java/util/ArrayList$Itr.remove(ArrayList.java:985)
+    hb: T-1:0
+  T0:517: Read^rsp Plain Itr#46.ArrayList$Itr.lastRet read=0 at java/util/ArrayList$Itr.remove(ArrayList.java:985)
+    rf: T0:476
+    hb: T-1:0
+  T0:518: Write Plain Itr#46.ArrayList$Itr.cursor write=0 at java/util/ArrayList$Itr.remove(ArrayList.java:985)
+    hb: T-1:0
+  T0:519: Write Plain Itr#46.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.remove(ArrayList.java:986)
+    hb: T-1:0
+  T0:520: Read^req Plain Itr#46.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.remove(ArrayList.java:987)
+    hb: T-1:0
+  T0:521: Read^rsp Plain Itr#46.ArrayList$Itr.this$0 final read=ArrayList#44 at java/util/ArrayList$Itr.remove(ArrayList.java:987)
+    rf: T0:445
+    hb: T-1:0
+  T0:522: Read^req Plain ArrayList#44.AbstractList.modCount at java/util/ArrayList$Itr.remove(ArrayList.java:987)
+    hb: T-1:0
+  T0:523: Read^rsp Plain ArrayList#44.AbstractList.modCount read=1 at java/util/ArrayList$Itr.remove(ArrayList.java:987)
+    rf: T0:511
+    hb: T-1:0
+  T0:524: Write Plain Itr#46.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.remove(ArrayList.java:987)
+    hb: T-1:0
+  T0:525: Read^req Plain Itr#46.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:526: Read^rsp Plain Itr#46.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:518
+    hb: T-1:0
+  T0:527: Read^req Plain Itr#46.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:528: Read^rsp Plain Itr#46.ArrayList$Itr.this$0 final read=ArrayList#44 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:445
+    hb: T-1:0
+  T0:529: Read^req Plain ArrayList#44.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:530: Read^rsp Plain ArrayList#44.size read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:514
+    hb: T-1:0
+  T0:531: Read^req Plain ArrayList#44.size at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    hb: T-1:0
+  T0:532: Read^rsp Plain ArrayList#44.size read=0 at java/util/ArrayList.isEmpty(ArrayList.java:262)
+    rf: T0:514
+    hb: T-1:0
+  T0:533: Read^req Plain Pipeline#31.interceptorsQuantity at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:230)
+    hb: T-1:0
+  T0:534: Read^rsp Plain Pipeline#31.interceptorsQuantity read=1 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:230)
+    rf: T0:417
+    hb: T-1:0
+  T0:535: Write Volatile Pipeline#31.interceptors$delegate write=null at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:74)
+    hb: T-1:0
+  T0:536: Write Plain Pipeline#31.interceptorsListShared write=false at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:428)
+    hb: T-1:0
+  T0:537: Write Plain Pipeline#31.interceptorsListSharedPhase write=null at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:429)
+    hb: T-1:0
+  T0:538: Read^req Plain Pipeline#22.phasesRaw final at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:236)
+    hb: T-1:0
+  T0:539: Read^rsp Plain Pipeline#22.phasesRaw final read=ArrayList#27 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:236)
+    rf: T0:146
+    hb: T-1:0
+  T0:540: Alloc Itr#47
+    hb: T-1:0
+  T0:541: Write Plain Itr#47.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:955)
+    hb: T-1:0
+  T0:542: Read^req Plain Itr#47.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:543: Read^rsp Plain Itr#47.ArrayList$Itr.this$0 final read=ArrayList#27 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    rf: T0:540
+    hb: T-1:0
+  T0:544: Read^req Plain ArrayList#27.AbstractList.modCount at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:545: Read^rsp Plain ArrayList#27.AbstractList.modCount read=0 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    rf: T0:135
+    hb: T-1:0
+  T0:546: Write Plain Itr#47.ArrayList$Itr.expectedModCount write=0 at java/util/ArrayList$Itr.&lt;init&gt;(ArrayList.java:956)
+    hb: T-1:0
+  T0:547: Freeze Itr#47.ArrayList$Itr.this$0
+    hb: T-1:0
+  T0:548: Read^req Plain Itr#47.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:549: Read^rsp Plain Itr#47.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:540
+    hb: T-1:0
+  T0:550: Read^req Plain Itr#47.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:551: Read^rsp Plain Itr#47.ArrayList$Itr.this$0 final read=ArrayList#27 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:540
+    hb: T-1:0
+  T0:552: Read^req Plain ArrayList#27.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:553: Read^rsp Plain ArrayList#27.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:141
+    hb: T-1:0
+  T0:554: Read^req Plain Itr#47.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:555: Read^rsp Plain Itr#47.ArrayList$Itr.this$0 final read=ArrayList#27 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:540
+    hb: T-1:0
+  T0:556: Read^req Plain ArrayList#27.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:557: Read^rsp Plain ArrayList#27.AbstractList.modCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:135
+    hb: T-1:0
+  T0:558: Read^req Plain Itr#47.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0
+  T0:559: Read^rsp Plain Itr#47.ArrayList$Itr.expectedModCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:546
+    hb: T-1:0
+  T0:560: Read^req Plain Itr#47.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0
+  T0:561: Read^rsp Plain Itr#47.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:540
+    hb: T-1:0
+  T0:562: Read^req Plain Itr#47.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:563: Read^rsp Plain Itr#47.ArrayList$Itr.this$0 final read=ArrayList#27 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:540
+    hb: T-1:0
+  T0:564: Read^req Plain ArrayList#27.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0
+  T0:565: Read^rsp Plain ArrayList#27.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:141
+    hb: T-1:0
+  T0:566: Read^req Plain Itr#47.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:567: Read^rsp Plain Itr#47.ArrayList$Itr.this$0 final read=ArrayList#27 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:540
+    hb: T-1:0
+  T0:568: Read^req Plain ArrayList#27.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0
+  T0:569: Read^rsp Plain ArrayList#27.elementData read=Object[]#29 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:145
+    hb: T-1:0
+  T0:570: Write Plain Itr#47.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0
+  T0:571: Write Plain Itr#47.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:572: Read^req Plain Object[]#29[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0
+  T0:573: Read^rsp Plain Object[]#29[0] read=PipelinePhase#1 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:144
+    hb: T-1:0
+  T0:574: Read^req Plain Itr#47.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:575: Read^rsp Plain Itr#47.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:570
+    hb: T-1:0
+  T0:576: Read^req Plain Itr#47.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:577: Read^rsp Plain Itr#47.ArrayList$Itr.this$0 final read=ArrayList#27 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:540
+    hb: T-1:0
+  T0:578: Read^req Plain ArrayList#27.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0
+  T0:579: Read^rsp Plain ArrayList#27.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:141
+    hb: T-1:0
+  T0:580: Alloc RouteNodeStandIn#48
+    hb: T-1:0
+  T0:581: Write Plain RouteNodeStandIn#48.phase final write=PipelinePhase#1 at RouteNodeStandIn.&lt;init&gt;(CachedPipelinePublicationLitmusTest.kt:45)
+    hb: T-1:0
+  T0:582: Write Plain RouteNodeStandIn#48.ancestor final write=Pipeline#4 at RouteNodeStandIn.&lt;init&gt;(CachedPipelinePublicationLitmusTest.kt:46)
+    hb: T-1:0
+  T0:583: Write Plain RouteNodeStandIn#48.own final write=Pipeline#22 at RouteNodeStandIn.&lt;init&gt;(CachedPipelinePublicationLitmusTest.kt:47)
+    hb: T-1:0
+  T0:584: Write Plain RouteNodeStandIn#48.handler final write=null at RouteNodeStandIn.&lt;init&gt;(CachedPipelinePublicationLitmusTest.kt:48)
+    hb: T-1:0
+  T0:585: Freeze RouteNodeStandIn#48.ancestor, RouteNodeStandIn#48.handler, RouteNodeStandIn#48.own, RouteNodeStandIn#48.phase
+    hb: T-1:0
+  T0:586: Alloc BooleanRef#49
+    hb: T-1:0
+  T0:587: Alloc CachedPipelinePublicationLitmusTestKt$$Lambda$172#50
+    hb: T-1:0
+  T0:588: Alloc #51
+    hb: T-1:0
+  T0:589: Freeze #51.Thread.blockerLock, #51.Thread.stackSize, #51.Thread.tid
+    hb: T-1:0
+  T0:590: Freeze #51.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:591: ThreadFork [1]
+    hb: T-1:0
+  T0:592: Alloc CachedPipelinePublicationLitmusTestKt$$Lambda$175#52
+    hb: T-1:0
+  T0:593: Alloc #53
+    hb: T-1:0
+  T0:594: Freeze #53.Thread.blockerLock, #53.Thread.stackSize, #53.Thread.tid
+    hb: T-1:0
+  T0:595: Freeze #53.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:596: ThreadFork [2]
+    hb: T-1:0
+  T0:597: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:598: ThreadJoin^rsp []
+    senders: T1:421
+    hb: T-1:0, T1:421
+  T0:599: ThreadJoin^req [2]
+    hb: T-1:0, T1:421
+  T0:600: ThreadJoin^rsp []
+    senders: T2:11
+    hb: T-1:0, T1:421, T2:11
+  T0:601: Read^req Plain BooleanRef#49.Ref$BooleanRef.element at CachedPipelinePublicationLitmusTestKt.&lt;unknown method&gt;(CachedPipelinePublicationLitmusTest.kt:120)
+    hb: T-1:0, T1:421, T2:11
+  T0:602: Read^rsp Plain BooleanRef#49.Ref$BooleanRef.element read=true at CachedPipelinePublicationLitmusTestKt.&lt;unknown method&gt;(CachedPipelinePublicationLitmusTest.kt:120)
+    rf: T2:8
+    hb: T-1:0, T1:421, T2:11
+  T0:603: Alloc IllegalStateException#54
+    hb: T-1:0, T1:421, T2:11
+  T0:604: Write Plain IllegalStateException#54.Throwable.cause write=IllegalStateException#54 at java/lang/Throwable.&lt;init&gt;(Throwable.java:198)
+    hb: T-1:0, T1:421, T2:11
+  T0:605: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:421, T2:11
+  T0:606: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#55 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:421, T2:11
+  T0:607: Write Plain IllegalStateException#54.Throwable.stackTrace write=StackTraceElement[]#55 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:421, T2:11
+  T0:608: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:421, T2:11
+  T0:609: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#56 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:421, T2:11
+  T0:610: Write Plain IllegalStateException#54.Throwable.suppressedExceptions write=EmptyList#56 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:421, T2:11
+  T0:611: Lock^req IllegalStateException#54
+    hb: T-1:0, T1:421, T2:11
+  T0:612: Lock^rsp IllegalStateException#54
+    senders: T0:603
+    hb: T-1:0, T1:421, T2:11
+  T0:613: Read^req Plain IllegalStateException#54.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:421, T2:11
+  T0:614: Read^rsp Plain IllegalStateException#54.Throwable.stackTrace read=StackTraceElement[]#55 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:607
+    hb: T-1:0, T1:421, T2:11
+  T0:615: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:421, T2:11
+  T0:616: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#55 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:421, T2:11
+  T0:617: Write Plain IllegalStateException#54.Throwable.stackTrace write=StackTraceElement[]#55 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:421, T2:11
+  T0:618: Unlock IllegalStateException#54
+    hb: T-1:0, T1:421, T2:11
+  T0:619: Write Plain IllegalStateException#54.Throwable.detailMessage write=String#57(&quot;the published pipeline looks empty&quot;) at java/lang/Throwable.&lt;init&gt;(Throwable.java:272)
+    hb: T-1:0, T1:421, T2:11
+  T0:620: ThreadFinish [0]
+    hb: T-1:0, T1:421, T2:11
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:591
+    hb: T-1:0, T0:591
+  T1:2: Read^req Plain #51.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:591
+  T1:3: Read^rsp Plain #51.ThreadsKt$thread$thread$1.$block final read=CachedPipelinePublicationLitmusTestKt$$Lambda$172#50 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:588
+    hb: T-1:0, T0:591
+  T1:4: Read^req Plain RouteNodeStandIn#48.cachedPipeline at RouteNodeStandIn.buildPipeline(CachedPipelinePublicationLitmusTest.kt:52)
+    hb: T-1:0, T0:591
+  T1:5: Read^rsp Plain RouteNodeStandIn#48.cachedPipeline read=null at RouteNodeStandIn.buildPipeline(CachedPipelinePublicationLitmusTest.kt:52)
+    rf: T0:580
+    hb: T-1:0, T0:591
+  T1:6: Alloc PipelinePhase[]#58
+    hb: T-1:0, T0:591
+  T1:7: Read^req Plain RouteNodeStandIn#48.phase final at RouteNodeStandIn.buildPipeline(CachedPipelinePublicationLitmusTest.kt:53)
+    hb: T-1:0, T0:591
+  T1:8: Read^rsp Plain RouteNodeStandIn#48.phase final read=PipelinePhase#1 at RouteNodeStandIn.buildPipeline(CachedPipelinePublicationLitmusTest.kt:53)
+    rf: T0:581
+    hb: T-1:0, T0:591
+  T1:9: Write Plain PipelinePhase[]#58[0] write=PipelinePhase#1 at RouteNodeStandIn.buildPipeline(CachedPipelinePublicationLitmusTest.kt:53)
+    hb: T-1:0, T0:591
+  T1:10: Alloc Pipeline#59
+    hb: T-1:0, T0:591
+  T1:11: Alloc ConcurrentSafeAttributes#60
+    hb: T-1:0, T0:591
+  T1:12: Alloc ConcurrentHashMap#61
+    hb: T-1:0, T0:591
+  T1:13: Write Plain ConcurrentSafeAttributes#60.map final write=ConcurrentHashMap#61 at io/ktor/util/ConcurrentSafeAttributes.&lt;unknown method&gt;(AttributesJvm.kt:38)
+    hb: T-1:0, T0:591
+  T1:14: Freeze ConcurrentSafeAttributes#60.map
+    hb: T-1:0, T0:591
+  T1:15: Write Plain Pipeline#59.attributes final write=ConcurrentSafeAttributes#60 at io/ktor/util/pipeline/Pipeline.&lt;unknown method&gt;(Pipeline.kt:43)
+    hb: T-1:0, T0:591
+  T1:16: Alloc PipelinePhase[]#62
+    hb: T-1:0, T0:591</pre>
+      <p class="cut">4285 more lines in the raw log.</p></details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/ktor/tests/FindingCachedPipelinePublicationTest.kt</span><a class="raw" href="../../repos/ktor/tests/FindingCachedPipelinePublicationTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// ktor-utils 3.6.1 / ktor-server-core 3.6.1 — candidate: the per-route pipeline is published through the plain field</span>
+<span class="c1">// RoutingNode.cachedPipeline; a racing request can use it before the builder's writes are visible.</span>
+<span class="c1">//</span>
+<span class="c1">// The programs are those of CachedPipelinePublicationLitmusTest (same functions, same order of exploration);</span>
+<span class="c1">// here the exploration stops at the first execution with an outcome no interleaving has, so that the log holds</span>
+<span class="c1">// its execution graph.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingCachedPipelinePublicationTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">found</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">report</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Exploration</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"stats: </span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">stats</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isNotEmpty</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="n">found</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">name</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">warmUpPipelines</span><span class="p">()</span>
+
+<span class="w">        </span><span class="c1">// A. The second request finds the pipeline of the route empty (Pipeline.isEmpty, as in RoutingRoot.kt:154).</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"==== A isEmpty of the published pipeline under </span><span class="si">$</span><span class="n">model</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">report</span><span class="p">(</span>
+<span class="w">            </span><span class="s">"A"</span><span class="p">,</span>
+<span class="w">            </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">invocations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1500</span><span class="p">,</span><span class="w"> </span><span class="n">stopOnException</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">litmusLooksEmpty</span><span class="p">()</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">outcome</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">"the published pipeline looks empty"</span><span class="p">)</span>
+<span class="w">                </span><span class="n">outcome</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">)</span>
+
+<span class="w">        </span><span class="c1">// B. The second request executes the call pipeline of the route and the handler does not run.</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"==== B handler of the published call pipeline under </span><span class="si">$</span><span class="n">model</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">report</span><span class="p">(</span>
+<span class="w">            </span><span class="s">"B"</span><span class="p">,</span>
+<span class="w">            </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">invocations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3000</span><span class="p">,</span><span class="w"> </span><span class="n">stopOnException</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">litmusHandlerSkipped</span><span class="p">()</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">outcome</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">"the handler did not run"</span><span class="p">)</span>
+<span class="w">                </span><span class="n">outcome</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">)</span>
+
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">found</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"executions with an outcome that no interleaving has: </span><span class="si">$</span><span class="n">found</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** The programs on real threads, once each (sanity check only). */</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">warmUpPipelines</span><span class="p">()</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">litmusLooksEmpty</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">litmusHandlerSkipped</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">11</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/ktor/tests/CachedPipelinePublicationLitmusTest.kt</span><a class="raw" href="../../repos/ktor/tests/CachedPipelinePublicationLitmusTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// ktor-utils 3.6.1 — io.ktor.util.pipeline.Pipeline, published the way ktor-server-core publishes route pipelines.</span>
+<span class="c1">//</span>
+<span class="c1">// io.ktor.server.routing.RoutingNode (ktor-server-core 3.6.1, RoutingNode.kt) builds the pipeline of a route on the</span>
+<span class="c1">// first request and caches it in a PLAIN field:</span>
+<span class="c1">//</span>
+<span class="c1">//     47   private var cachedPipeline: ApplicationCallPipeline? = null</span>
+<span class="c1">//    104   internal fun buildPipeline(): ApplicationCallPipeline = cachedPipeline ?: run {</span>
+<span class="c1">//    106       val pipeline = ApplicationCallPipeline(developmentMode, application.environment)</span>
+<span class="c1">//    115           pipeline.merge(routePipeline)                                   // ancestors first, the route last</span>
+<span class="c1">//    116           pipeline.receivePipeline.merge(routePipeline.receivePipeline)</span>
+<span class="c1">//    117           pipeline.sendPipeline.merge(routePipeline.sendPipeline)</span>
+<span class="c1">//    122           pipeline.intercept(Call) { ... handlers[index].invoke(routingContext) }</span>
+<span class="c1">//    130       cachedPipeline = pipeline</span>
+<span class="c1">//</span>
+<span class="c1">// and RoutingRoot.executeResult (RoutingRoot.kt:110-159) uses the result on every request:</span>
+<span class="c1">// `second.isEmpty` on the receive and send pipelines, then `routingCallPipeline.execute(call)`.</span>
+<span class="c1">// Request threads race on `cachedPipeline`; the comment at RoutingNode.kt:94 says "We don't need synchronisation here".</span>
+<span class="c1">//</span>
+<span class="c1">// ktor-server-core needs a running Application, so the three programs below keep the publication protocol</span>
+<span class="c1">// (RouteNodeStandIn mirrors the quoted lines for ONE of the three pipelines) and use the real Pipeline class</span>
+<span class="c1">// for everything the racing threads do: merge, intercept, isEmpty, execute.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.ktor.util.pipeline.Pipeline</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.ktor.util.pipeline.PipelineInterceptor</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">io.ktor.util.pipeline.PipelinePhase</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.concurrent.thread</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.coroutines.Continuation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.coroutines.CoroutineContext</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.coroutines.EmptyCoroutineContext</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn</span>
+
+<span class="cm">/** Subject of the test pipelines: every interceptor that runs sets its bit. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">Tally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@JvmField</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">mask</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="p">}</span>
+
+<span class="k">typealias</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Pipeline</span><span class="o">&lt;</span><span class="n">Tally</span><span class="p">,</span><span class="w"> </span><span class="kt">Unit</span><span class="o">&gt;</span>
+
+<span class="kd">fun</span><span class="w"> </span><span class="nf">marker</span><span class="p">(</span><span class="n">bit</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="n">PipelineInterceptor</span><span class="o">&lt;</span><span class="n">Tally</span><span class="p">,</span><span class="w"> </span><span class="kt">Unit</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">subject</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">subject</span><span class="p">.</span><span class="na">mask</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">subject</span><span class="p">.</span><span class="na">mask</span><span class="w"> </span><span class="n">or</span><span class="w"> </span><span class="n">bit</span><span class="w"> </span><span class="p">}</span>
+
+<span class="cm">/** RoutingNode.kt:47 and 104-131, for one pipeline: merge the ancestors, then the route itself, add the handler, cache. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">RouteNodeStandIn</span><span class="p">(</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">phase</span><span class="p">:</span><span class="w"> </span><span class="n">PipelinePhase</span><span class="p">,</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">ancestor</span><span class="p">:</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">,</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">own</span><span class="p">:</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">,</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">handler</span><span class="p">:</span><span class="w"> </span><span class="n">PipelineInterceptor</span><span class="o">&lt;</span><span class="n">Tally</span><span class="p">,</span><span class="w"> </span><span class="kt">Unit</span><span class="o">&gt;?</span><span class="p">,</span>
+<span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">cachedPipeline</span><span class="p">:</span><span class="w"> </span><span class="n">TallyPipeline?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">buildPipeline</span><span class="p">():</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cachedPipeline</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="n">run</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">pipeline</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+<span class="w">        </span><span class="n">pipeline</span><span class="p">.</span><span class="na">merge</span><span class="p">(</span><span class="n">ancestor</span><span class="p">)</span>
+<span class="w">        </span><span class="n">pipeline</span><span class="p">.</span><span class="na">merge</span><span class="p">(</span><span class="n">own</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">handler</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">handler</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="n">pipeline</span><span class="p">.</span><span class="na">intercept</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">handler</span><span class="p">)</span>
+<span class="w">        </span><span class="n">cachedPipeline</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pipeline</span>
+<span class="w">        </span><span class="n">pipeline</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">object</span><span class="w"> </span><span class="nc">NoCompletion</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Continuation</span><span class="o">&lt;</span><span class="kt">Any?</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">context</span><span class="p">:</span><span class="w"> </span><span class="n">CoroutineContext</span><span class="w"> </span><span class="k">get</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EmptyCoroutineContext</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">resumeWith</span><span class="p">(</span><span class="n">result</span><span class="p">:</span><span class="w"> </span><span class="n">Result</span><span class="o">&lt;</span><span class="kt">Any?</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+
+<span class="cm">/** Pipeline.execute without a coroutine library: the interceptors never suspend. Returns the bits of the interceptors that ran. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">runPipeline</span><span class="p">(</span><span class="n">pipeline</span><span class="p">:</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">):</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">tally</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Tally</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">block</span><span class="p">:</span><span class="w"> </span><span class="n">suspend</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Tally</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">pipeline</span><span class="p">.</span><span class="na">execute</span><span class="p">(</span><span class="kt">Unit</span><span class="p">,</span><span class="w"> </span><span class="n">tally</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">.</span><span class="na">startCoroutineUninterceptedOrReturn</span><span class="p">(</span><span class="n">NoCompletion</span><span class="p">)</span>
+<span class="w">    </span><span class="n">check</span><span class="p">(</span><span class="n">result</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="n">COROUTINE_SUSPENDED</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"the pipeline suspended"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">tally</span><span class="p">.</span><span class="na">mask</span>
+<span class="p">}</span>
+
+<span class="c1">// Exception codes; the interceptor bits used by the three programs stay below 4.</span>
+<span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">INDEX_OUT_OF_BOUNDS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">4</span>
+<span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">CLASS_CAST</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span>
+<span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">NPE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">8</span>
+<span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">OTHER_EXCEPTION</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">9</span>
+
+<span class="cm">/** [runPipeline], with an exception thrown by the pipeline reported as a value. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">runCode</span><span class="p">(</span><span class="n">pipeline</span><span class="p">:</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">):</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">runPipeline</span><span class="p">(</span><span class="n">pipeline</span><span class="p">)</span>
+<span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">NullPointerException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">NPE</span>
+<span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">IndexOutOfBoundsException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">INDEX_OUT_OF_BOUNDS</span>
+<span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">ClassCastException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">CLASS_CAST</span>
+<span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">OTHER_EXCEPTION</span>
+<span class="p">}</span>
+
+<span class="cm">/** A sibling route below the same ancestors was requested earlier: the ancestors' interceptor lists are already cached. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">primeAsSiblingRoute</span><span class="p">(</span><span class="n">phase</span><span class="p">:</span><span class="w"> </span><span class="n">PipelinePhase</span><span class="p">,</span><span class="w"> </span><span class="n">ancestor</span><span class="p">:</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">,</span><span class="w"> </span><span class="n">own</span><span class="p">:</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">sibling</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+<span class="w">    </span><span class="n">sibling</span><span class="p">.</span><span class="na">merge</span><span class="p">(</span><span class="n">ancestor</span><span class="p">)</span>
+<span class="w">    </span><span class="n">sibling</span><span class="p">.</span><span class="na">merge</span><span class="p">(</span><span class="n">own</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * A. A route below an ancestor that has one receive interceptor (a route-scoped plugin).</span>
+<span class="cm"> * Two requests: the first builds, the second does RoutingRoot.kt:154 `if (second.isEmpty) return first`.</span>
+<span class="cm"> * Returns 1 if the second request found the route's pipeline empty, 0 otherwise. Every interleaving gives 0.</span>
+<span class="cm"> */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">litmusLooksEmpty</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">phase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PipelinePhase</span><span class="p">(</span><span class="s">"Transform"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">ancestor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+<span class="w">    </span><span class="n">ancestor</span><span class="p">.</span><span class="na">intercept</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">marker</span><span class="p">(</span><span class="m">1</span><span class="p">))</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">own</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+<span class="w">    </span><span class="n">primeAsSiblingRoute</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">ancestor</span><span class="p">,</span><span class="w"> </span><span class="n">own</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RouteNodeStandIn</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">ancestor</span><span class="p">,</span><span class="w"> </span><span class="n">own</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">looksEmpty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="na">buildPipeline</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">looksEmpty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="na">buildPipeline</span><span class="p">().</span><span class="na">isEmpty</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">first</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="n">second</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">looksEmpty</span><span class="p">)</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="m">0</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * B. The call pipeline of a route with one handler and no plugins on its ancestors.</span>
+<span class="cm"> * Two requests: the first builds, the second builds-or-reads and executes; a third request runs after both.</span>
+<span class="cm"> * Returns 10 * (bits run by the second request) + (bits run by the third). Every interleaving gives 11.</span>
+<span class="cm"> */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">litmusHandlerSkipped</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">phase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PipelinePhase</span><span class="p">(</span><span class="s">"Call"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">ancestor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">own</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+<span class="w">    </span><span class="n">primeAsSiblingRoute</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">ancestor</span><span class="p">,</span><span class="w"> </span><span class="n">own</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RouteNodeStandIn</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">ancestor</span><span class="p">,</span><span class="w"> </span><span class="n">own</span><span class="p">,</span><span class="w"> </span><span class="n">marker</span><span class="p">(</span><span class="m">1</span><span class="p">))</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">1</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="na">buildPipeline</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runCode</span><span class="p">(</span><span class="n">node</span><span class="p">.</span><span class="na">buildPipeline</span><span class="p">())</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">first</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="n">second</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">runCode</span><span class="p">(</span><span class="n">node</span><span class="p">.</span><span class="na">buildPipeline</span><span class="p">())</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * C. The receive pipeline of a route that has an interceptor of its own (bit 2) below an ancestor with one (bit 1).</span>
+<span class="cm"> * Same three requests as in B. Every interleaving gives 33.</span>
+<span class="cm"> */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">litmusIncompleteListCached</span><span class="p">():</span><span class="w"> </span><span class="kt">Int</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">phase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PipelinePhase</span><span class="p">(</span><span class="s">"Transform"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">ancestor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+<span class="w">    </span><span class="n">ancestor</span><span class="p">.</span><span class="na">intercept</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">marker</span><span class="p">(</span><span class="m">1</span><span class="p">))</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">own</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+<span class="w">    </span><span class="n">own</span><span class="p">.</span><span class="na">intercept</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">marker</span><span class="p">(</span><span class="m">2</span><span class="p">))</span>
+<span class="w">    </span><span class="n">primeAsSiblingRoute</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">ancestor</span><span class="p">,</span><span class="w"> </span><span class="n">own</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RouteNodeStandIn</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">ancestor</span><span class="p">,</span><span class="w"> </span><span class="n">own</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">1</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="na">buildPipeline</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runCode</span><span class="p">(</span><span class="n">node</span><span class="p">.</span><span class="na">buildPipeline</span><span class="p">())</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">first</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="n">second</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">runCode</span><span class="p">(</span><span class="n">node</span><span class="p">.</span><span class="na">buildPipeline</span><span class="p">())</span>
+<span class="p">}</span>
+
+<span class="cm">/** Loads and initializes every class the programs use, on one thread, before the checker is installed. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">warmUpPipelines</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">phase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PipelinePhase</span><span class="p">(</span><span class="s">"WarmUp"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">ancestor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+<span class="w">    </span><span class="n">ancestor</span><span class="p">.</span><span class="na">intercept</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">marker</span><span class="p">(</span><span class="m">1</span><span class="p">))</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">own</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+<span class="w">    </span><span class="n">own</span><span class="p">.</span><span class="na">intercept</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">marker</span><span class="p">(</span><span class="m">2</span><span class="p">))</span>
+<span class="w">    </span><span class="n">primeAsSiblingRoute</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">ancestor</span><span class="p">,</span><span class="w"> </span><span class="n">own</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RouteNodeStandIn</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span><span class="w"> </span><span class="n">ancestor</span><span class="p">,</span><span class="w"> </span><span class="n">own</span><span class="p">,</span><span class="w"> </span><span class="n">marker</span><span class="p">(</span><span class="m">4</span><span class="p">))</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">pipeline</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="na">buildPipeline</span><span class="p">()</span>
+<span class="w">    </span><span class="n">check</span><span class="p">(</span><span class="o">!</span><span class="n">pipeline</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">)</span>
+<span class="w">    </span><span class="n">check</span><span class="p">(</span><span class="n">runCode</span><span class="p">(</span><span class="n">pipeline</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">7</span><span class="p">)</span>
+<span class="w">    </span><span class="n">check</span><span class="p">(</span><span class="n">runCode</span><span class="p">(</span><span class="n">node</span><span class="p">.</span><span class="na">buildPipeline</span><span class="p">())</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">7</span><span class="p">)</span>
+<span class="w">    </span><span class="n">check</span><span class="p">(</span><span class="n">runCode</span><span class="p">(</span><span class="n">TallyPipeline</span><span class="p">(</span><span class="n">phase</span><span class="p">))</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">CachedPipelinePublicationLitmusTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">problems</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">startedAt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">elapsedSeconds</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">nanoTime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">startedAt</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="m">1</span><span class="n">_000_000_000</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">exploreProgram</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">,</span><span class="w"> </span><span class="n">invocations</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">expected</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">program</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">elapsedSeconds</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="m">170</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"==== </span><span class="si">$</span><span class="n">name</span><span class="s"> under </span><span class="si">$</span><span class="n">model</span><span class="s">: NOT RUN, </span><span class="si">${</span><span class="n">elapsedSeconds</span><span class="p">()</span><span class="si">}</span><span class="s"> s already spent"</span><span class="p">)</span>
+<span class="w">            </span><span class="k">return</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"==== </span><span class="si">$</span><span class="n">name</span><span class="s"> under </span><span class="si">$</span><span class="n">model</span><span class="s"> (expected in every execution: </span><span class="si">$</span><span class="n">expected</span><span class="s">)"</span><span class="p">)</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">invocations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">invocations</span><span class="p">,</span><span class="w"> </span><span class="n">block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">program</span><span class="p">)</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"stats: </span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">stats</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"exhausted=</span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="si">}</span><span class="s">, cap=</span><span class="si">$</span><span class="n">invocations</span><span class="s"> executions, </span><span class="si">${</span><span class="n">elapsedSeconds</span><span class="p">()</span><span class="si">}</span><span class="s"> s since the start"</span><span class="p">)</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="n">problems</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">name</span><span class="s">: the checker reported a failure"</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isNotEmpty</span><span class="p">())</span><span class="w"> </span><span class="n">problems</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">name</span><span class="s">: exceptions </span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span><span class="w"> </span><span class="p">}.</span><span class="na">toSet</span><span class="p">()</span><span class="si">}</span><span class="s">"</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">unexpected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">expected</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">unexpected</span><span class="p">.</span><span class="na">isNotEmpty</span><span class="p">())</span><span class="w"> </span><span class="n">problems</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">name</span><span class="s">: outcomes other than </span><span class="si">$</span><span class="n">expected</span><span class="s">: </span><span class="si">$</span><span class="n">unexpected</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">t</span><span class="p">.</span><span class="na">printStackTrace</span><span class="p">(</span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">)</span>
+<span class="w">            </span><span class="n">problems</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">name</span><span class="s">: the exploration itself failed with </span><span class="si">$</span><span class="n">t</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">warmUpPipelines</span><span class="p">()</span>
+<span class="w">        </span><span class="n">exploreProgram</span><span class="p">(</span><span class="s">"A isEmpty of the published pipeline"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="m">1500</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">litmusLooksEmpty</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">exploreProgram</span><span class="p">(</span><span class="s">"B handler of the published call pipeline"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="m">3000</span><span class="p">,</span><span class="w"> </span><span class="m">11</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">litmusHandlerSkipped</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">exploreProgram</span><span class="p">(</span><span class="s">"C interceptor list cached by the second request"</span><span class="p">,</span><span class="w"> </span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="m">3000</span><span class="p">,</span><span class="w"> </span><span class="m">33</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">litmusIncompleteListCached</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">problems</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">problems</span><span class="p">.</span><span class="na">joinToString</span><span class="p">(</span><span class="n">separator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"\n"</span><span class="p">,</span><span class="w"> </span><span class="n">prefix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"\n"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** The three programs on real threads, once each: a sanity check of the expected values, not an exploration. */</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">warmUpPipelines</span><span class="p">()</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">litmusLooksEmpty</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">litmusHandlerSkipped</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">11</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">litmusIncompleteListCached</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">33</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F20</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

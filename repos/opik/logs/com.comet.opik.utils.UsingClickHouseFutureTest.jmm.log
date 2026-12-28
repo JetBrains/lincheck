@@ -1,0 +1,62 @@
+18:21:55.183 [main] DEBUG reactor.util.Loggers -- Using Slf4j logging framework
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 3 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| subscribe() |          |
+| ---------------------- |
+| complete()  | cancel() |
+| ---------------------- |
+| closes()    |          |
+| ---------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 3 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| subscribe() | complete() |
+| ------------------------ |
+| cancel()    |            |
+| closes()    |            |
+| ------------------------ |
+
+
+= Scenario 3 / 3 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| subscribe() |            |
+| ------------------------ |
+| cancel()    | complete() |
+| closes()    | cancel()   |
+| ------------------------ |
+| closes()    |            |
+| ------------------------ |
+
+
+= No failure found: 3 scenarios, 145 invocations (fewest in one scenario: 29); exploration exhausted in 3 of 3 scenarios =
+HUNT_RESULT class=com.comet.opik.utils.UsingClickHouseFutureTest method=jmm status=PASS millis=40368

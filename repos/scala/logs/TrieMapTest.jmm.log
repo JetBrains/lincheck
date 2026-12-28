@@ -1,0 +1,8 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+HUNT_PART name=snapshot-vs-updates status=PASS millis=12494
+HUNT_PART name=tomb-vs-insert status=PASS millis=7668
+HUNT_PART name=clear-vs-put status=PASS millis=6932
+HUNT_PART name=size-vs-updates status=PASS millis=8727
+HUNT_PART name=putIfAbsent-vs-remove status=PASS millis=1311
+HUNT_PART name=random-4x500 status=PASS millis=123147
+HUNT_RESULT class=TrieMapTest method=jmm status=PASS millis=160613

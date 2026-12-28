@@ -1,0 +1,20 @@
+Java WstpLostWakeup
+
+{
+t = 0; s = 0;
+0:T=t; 0:S=s;
+1:T=t; 1:S=s;
+}
+
+Thread0 {
+  T.setRelease(1);
+  int r = S.getVolatile();
+}
+
+Thread1 {
+  int p = S.getAndAdd(1);
+  int r = T.getVolatile();
+}
+
+exists
+(0:r=0 /\ 1:r=0)

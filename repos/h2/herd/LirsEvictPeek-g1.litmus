@@ -1,0 +1,15 @@
+AArch64 LirsEvictPeek-g1
+"As LirsEvictPeek, with the StoreLoad fence (DMB ISH) that G1's post-write barrier can execute after the reference store (an old-region entry whose card is not young). The fence orders the writer's two stores, but the reader's two loads stay unordered (a control dependency does not order a later load), so the outcome remains allowed."
+{
+val=1; ref=0;
+0:X1=val; 0:X2=ref;
+1:X1=val; 1:X2=ref;
+0:X5=1; 0:X6=0;
+1:X4=1;
+}
+ P0             | P1              ;
+ STR W5,[X2]    | LDR W3,[X1]     ;
+ DMB ISH        | CBNZ W3,LC00    ;
+ STR W6,[X1]    | LDR W4,[X2]     ;
+                | LC00:           ;
+exists (1:X3=0 /\ 1:X4=0)

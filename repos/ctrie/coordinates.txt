@@ -1,0 +1,2 @@
+com.github.romix:java-concurrent-hash-trie-map:0.2.23
+org.scala-lang:scala-library:2.13.18

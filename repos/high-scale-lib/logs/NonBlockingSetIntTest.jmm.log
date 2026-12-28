@@ -1,0 +1,1540 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| contains(1) |             |
+| ------------------------- |
+| remove(1)   | contains(1) |
+| contains(2) | remove(1)   |
+| ------------------------- |
+| contains(0) |             |
+| ------------------------- |
+
+
+= Scenario 2 / 8 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| remove(1)   |          |
+| ---------------------- |
+| add(1)      | add(1)   |
+| add(2)      | add(1)   |
+| ---------------------- |
+| contains(0) |          |
+| ---------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| ---------------------- |
+|  Thread 1   | Thread 2 |
+| ---------------------- |
+| remove(1)   |          |
+| ---------------------- |
+| add(1)      | add(1)   |
+| add(2)      |          |
+| ---------------------- |
+| contains(0) |          |
+| ---------------------- |
+
+
+= Scenario 2 =
+| ----------- |
+|  Thread 1   |
+| ----------- |
+| remove(1)   |
+| add(1)      |
+| add(2)      |
+| contains(0) |
+| ----------- |
+
+
+= Scenario 3 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(1) |          |
+| -------------------- |
+| add(1)    | add(1)   |
+| add(2)    |          |
+| -------------------- |
+
+
+= Scenario 4 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(1) |
+| add(1)    |
+| add(2)    |
+| --------- |
+
+
+= Scenario 5 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(1) |          |
+| -------------------- |
+| add(1)    | add(1)   |
+| -------------------- |
+
+
+= Scenario 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| remove(1) |          |
+| -------------------- |
+| add(2)    | add(1)   |
+| -------------------- |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(1) |
+| add(2)    |
+| --------- |
+
+
+= Scenario 8 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(1) |
+| add(1)    |
+| --------- |
+
+
+= Scenario 9 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(2)   | add(1)   |
+| ------------------- |
+
+
+= Scenario 10 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| -------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(1)   |
+| -------- |
+
+
+= Scenario 12 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| -------- |
+| add(1)   |
+| -------- |
+
+
+= Scenario 13 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(1)   |
+| -------- |
+| add(2)   |
+| -------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(1)   |
+| -------- |
+| add(2)   |
+| -------- |
+
+
+= Scenario 15 =
+| -------- |
+| Thread 1 |
+| -------- |
+| add(2)   |
+| -------- |
+| add(1)   |
+| -------- |
+
+= Invalid execution results =
+| ---------------------------------------------- |
+|   Thread 1   |            Thread 2             |
+| ---------------------------------------------- |
+| add(2): true | add(1): NullPointerException #1 |
+| ---------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------- |
+|   Thread 1   |            Thread 2             |
+| ---------------------------------------------- |
+| add(2): true |                                 |
+|              | add(1): NullPointerException #1 |
+| ---------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot invoke "org.cliffc.high_scale_lib.NonBlockingSetInt$NBSI.add(int)" because "<local68>" is null
+	at org.cliffc.high_scale_lib.NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:373)
+	at org.cliffc.high_scale_lib.NonBlockingSetInt.add(NonBlockingSetInt.java:110)
+	at org.cliffc.high_scale_lib.NonBlockingSetInt.add(NonBlockingSetInt.java:78)
+	at org.cliffc.high_scale_lib.NonBlockingSetInt.add(NonBlockingSetInt.java:38)
+	at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                      Thread 1                                                                      |                                                               Thread 2                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(2): true                                                                                                                                       |                                                                                                                                      |
+|   set ➜ NonBlockingSetInt#1 at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)                                                              |                                                                                                                                      |
+|   elem(2): 100 at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)                                                                           |                                                                                                                                      |
+|   set.add(100): true at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)                                                                     |                                                                                                                                      |
+|     add(100): true at NonBlockingSetInt.add(NonBlockingSetInt.java:38) [recursive call x 2 times]                                                  |                                                                                                                                      |
+|       _nbsi ➜ NBSI#1 at NonBlockingSetInt.add(NonBlockingSetInt.java:110)                                                                          |                                                                                                                                      |
+|       _nbsi.add(100): true at NonBlockingSetInt.add(NonBlockingSetInt.java:110) [recursive call x 2 times]                                         |                                                                                                                                      |
+|         _bits ➜ LongArray#1 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:355)                                                              |                                                                                                                                      |
+|         install_larger_new_bits(100): NBSI#1 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:356)                                             |                                                                                                                                      |
+|           _new ➜ null at NonBlockingSetInt.NBSI.install_larger_new_bits(NonBlockingSetInt.java:482)                                                |                                                                                                                                      |
+|           _bits ➜ LongArray#1 at NonBlockingSetInt.NBSI.install_larger_new_bits(NonBlockingSetInt.java:485)                                        |                                                                                                                                      |
+|           _size ➜ Counter#1 at NonBlockingSetInt.NBSI.install_larger_new_bits(NonBlockingSetInt.java:490)                                          |                                                                                                                                      |
+|           _non_blocking_set_int ➜ NonBlockingSetInt#1 at NonBlockingSetInt.NBSI.install_larger_new_bits(NonBlockingSetInt.java:490)                |                                                                                                                                      |
+|           _non_blocking_set_int = NonBlockingSetInt#1 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:303)                                 |                                                                                                                                      |
+|           _size = Counter#1 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:304)                                                           |                                                                                                                                      |
+|           NBSI#21._copyIdx = AtomicInteger#21 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:305)                                         |                                                                                                                                      |
+|           NBSI#21._copyDone = AtomicInteger#22 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:306)                                        |                                                                                                                                      |
+|           _bits = LongArray#22 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:308)                                                        |                                                                                                                                      |
+|           _non_blocking_set_int = null at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:303)                                                |                                                                                                                                      |
+|           _size = null at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:304)                                                                |                                                                                                                                      |
+|           NBSI#22._copyIdx = null at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:305)                                                     |                                                                                                                                      |
+|           NBSI#22._copyDone = null at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:306)                                                    |                                                                                                                                      |
+|           _bits = LongArray#23 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:308)                                                        |                                                                                                                                      |
+|           NBSI#22._nbsi64 = null at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:311)                                                      |                                                                                                                                      |
+|           _bits ➜ LongArray#23 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:312)                                                        |                                                                                                                                      |
+|           _nbsi64 ➜ null at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:312)                                                              |                                                                                                                                      |
+|           NBSI#22._sum_bits_length = 1 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:312)                                                |                                                                                                                                      |
+|           NBSI#21._nbsi64 = NBSI#22 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:311)                                                   |                                                                                                                                      |
+|           _bits ➜ LongArray#22 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:312)                                                        |                                                                                                                                      |
+|           _nbsi64 ➜ NBSI#22 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:312)                                                           |                                                                                                                                      |
+|           _nbsi64 ➜ NBSI#22 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:312)                                                           |                                                                                                                                      |
+|           _nbsi64._sum_bits_length ➜ 1 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:312)                                                |                                                                                                                                      |
+|           NBSI#21._sum_bits_length = 3 at NonBlockingSetInt.NBSI.<init>(NonBlockingSetInt.java:312)                                                |                                                                                                                                      |
+|           CAS_new(NBSI#21): true at NonBlockingSetInt.NBSI.install_larger_new_bits(NonBlockingSetInt.java:490)                                     |                                                                                                                                      |
+|             NonBlockingSetInt.access$600(): Unsafe#1 at NonBlockingSetInt.NBSI.CAS_new(NonBlockingSetInt.java:283)                                 |                                                                                                                                      |
+|               NonBlockingSetInt._unsafe ➜ Unsafe#1 at NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)                                      |                                                                                                                                      |
+|             _new_offset ➜ 28 at NonBlockingSetInt.NBSI.CAS_new(NonBlockingSetInt.java:283)                                                         |                                                                                                                                      |
+|             _new.compareAndSwapObject(null, NBSI#21): true at NonBlockingSetInt.NBSI.CAS_new(NonBlockingSetInt.java:283)                           |                                                                                                                                      |
+|         help_copy(): NBSI#21 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:356)                                                             |                                                                                                                                      |
+|           _non_blocking_set_int ➜ NonBlockingSetInt#1 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:501)                              |                                                                                                                                      |
+|           NonBlockingSetInt.access$300(NonBlockingSetInt#1): NBSI#1 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:501)                |                                                                                                                                      |
+|             x0._nbsi ➜ NBSI#1 at NonBlockingSetInt.access$300(NonBlockingSetInt.java:38)                                                           |                                                                                                                                      |
+|           _copyIdx ➜ AtomicInteger#3 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:505)                                               |                                                                                                                                      |
+|           _copyIdx.getAndAdd(512): 0 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:505)                                               |                                                                                                                                      |
+|           loop(9 iterations) at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:506)                                                       |                                                                                                                                      |
+|             <iteration 1> at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:506)                                                          |                                                                                                                                      |
+|               _bits ➜ LongArray#1 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:508)                                                  |                                                                                                                                      |
+|               help_copy_impl(0): NBSI#1 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:509)                                            |                                                                                                                                      |
+|                 _new ➜ NBSI#21 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                                |                                                                                                                                      |
+|                 loop(1 iterations) at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                            |                                                                                                                                      |
+|                   <iteration 1> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                               |                                                                                                                                      |
+|                 _bits ➜ LongArray#1 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:547)                                           |                                                                                                                                      |
+|                 LongArray#1[0] ➜ 0 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:547)                                            |                                                                                                                                      |
+|                 loop(1 iterations) at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:548)                                            |                                                                                                                                      |
+|                   <iteration 1> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:548)                                               |                                                                                                                                      |
+|                     mask(63): -9223372036854775808 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:550)                            |                                                                                                                                      |
+|                     CAS(0, 0, -9223372036854775808): true at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:551)                     |                                                                                                                                      |
+|                       NonBlockingSetInt.access$600(): Unsafe#1 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                           |                                                                                                                                      |
+|                         NonBlockingSetInt._unsafe ➜ Unsafe#1 at NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)                            |                                                                                                                                      |
+|                       _bits ➜ LongArray#1 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                                |                                                                                                                                      |
+|                       _bits ➜ LongArray#1 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                                |                                                                                                                                      |
+|                       rawIndex(LongArray#1, 0): 16 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                       |                                                                                                                                      |
+|                         NonBlockingSetInt$NBSI.$assertionsDisabled ➜ true at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:262)           |                                                                                                                                      |
+|                         NonBlockingSetInt$NBSI._Lbase ➜ 16 at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:263)                          |                                                                                                                                      |
+|                         NonBlockingSetInt$NBSI._Lscale ➜ 8 at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:263)                          |                                                                                                                                      |
+|                       _bits[0].compareAndSwapLong(0, -9223372036854775808): true at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)         |                                                                                                                                      |
+|                 _copyDone ➜ AtomicInteger#4 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:552)                                   |                                                                                                                                      |
+|                 _copyDone.addAndGet(1): 1 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:552)                                     |                                                                                                                                      |
+|                 mask(63): -9223372036854775808 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:559)                                |                                                                                                                                      |
+|               help_copy_impl(63): NBSI#1 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:510)                                           |                                                                                                                                      |
+|                 _new ➜ NBSI#21 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                                |                                                                                                                                      |
+|                 loop(2 iterations) at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                            |                                                                                                                                      |
+|                   <iteration 1> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                               |                                                                                                                                      |
+|                     _nbsi64 ➜ NBSI#4 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:540)                                          |                                                                                                                                      |
+|                     nnn._nbsi64 ➜ NBSI#22 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:541)                                     |                                                                                                                                      |
+|                   <iteration 2> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                               |                                                                                                                                      |
+|                 old._bits ➜ LongArray#4 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:547)                                       |                                                                                                                                      |
+|                 LongArray#4[0] ➜ 0 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:547)                                            |                                                                                                                                      |
+|                 loop(1 iterations) at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:548)                                            |                                                                                                                                      |
+|                   <iteration 1> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:548)                                               |                                                                                                                                      |
+|                     mask(63): -9223372036854775808 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:550)                            |                                                                                                                                      |
+|                     old.CAS(0, 0, -9223372036854775808): true at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:551)                 |                                                                                                                                      |
+|                       NonBlockingSetInt.access$600(): Unsafe#1 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                           |                                                                                                                                      |
+|                         NonBlockingSetInt._unsafe ➜ Unsafe#1 at NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)                            |                                                                                                                                      |
+|                       _bits ➜ LongArray#4 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                                |                                                                                                                                      |
+|                       _bits ➜ LongArray#4 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                                |                                                                                                                                      |
+|                       rawIndex(LongArray#4, 0): 16 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                       |                                                                                                                                      |
+|                         NonBlockingSetInt$NBSI.$assertionsDisabled ➜ true at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:262)           |                                                                                                                                      |
+|                         NonBlockingSetInt$NBSI._Lbase ➜ 16 at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:263)                          |                                                                                                                                      |
+|                         NonBlockingSetInt$NBSI._Lscale ➜ 8 at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:263)                          |                                                                                                                                      |
+|                       _bits[0].compareAndSwapLong(0, -9223372036854775808): true at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)         |                                                                                                                                      |
+|                 _copyDone ➜ AtomicInteger#4 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:552)                                   |                                                                                                                                      |
+|                 _copyDone.addAndGet(1): 2 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:552)                                     |                                                                                                                                      |
+|                 mask(63): -9223372036854775808 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:559)                                |                                                                                                                                      |
+|             <iterations 2-8> at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:506)                                                       |                                                                                                                                      |
+|               _bits ➜ LongArray#1 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:508)                                                  |                                                                                                                                      |
+|               help_copy_impl(0): NBSI#1 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:509)                                            |                                                                                                                                      |
+|                 _new ➜ NBSI#21 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                                |                                                                                                                                      |
+|                 loop(1 iterations) at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                            |                                                                                                                                      |
+|                   <iteration 1> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                               |                                                                                                                                      |
+|                 _bits ➜ LongArray#1 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:547)                                           |                                                                                                                                      |
+|                 LongArray#1[0] ➜ -9223372036854775808 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:547)                         |                                                                                                                                      |
+|                 loop(1 iterations) at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:548)                                            |                                                                                                                                      |
+|                   <iteration 1> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:548)                                               |                                                                                                                                      |
+|                 mask(63): -9223372036854775808 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:559)                                |                                                                                                                                      |
+|               help_copy_impl(63): NBSI#1 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:510)                                           |                                                                                                                                      |
+|                 _new ➜ NBSI#21 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                                |                                                                                                                                      |
+|                 loop(2 iterations) at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                            |                                                                                                                                      |
+|                   <iteration 1> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                               |                                                                                                                                      |
+|                     _nbsi64 ➜ NBSI#4 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:540)                                          |                                                                                                                                      |
+|                     nnn._nbsi64 ➜ NBSI#22 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:541)                                     |                                                                                                                                      |
+|                   <iteration 2> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                               |                                                                                                                                      |
+|                 old._bits ➜ LongArray#4 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:547)                                       |                                                                                                                                      |
+|                 LongArray#4[0] ➜ -9223372036854775808 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:547)                         |                                                                                                                                      |
+|                 loop(1 iterations) at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:548)                                            |                                                                                                                                      |
+|                   <iteration 1> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:548)                                               |                                                                                                                                      |
+|                 mask(63): -9223372036854775808 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:559)                                |                                                                                                                                      |
+|             <iteration 9> at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:506)                                                          |                                                                                                                                      |
+|           _copyDone ➜ AtomicInteger#4 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:515)                                              |                                                                                                                                      |
+|           _copyDone.get(): 2 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:515)                                                       |                                                                                                                                      |
+|           _sum_bits_length ➜ 2 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:515)                                                     |                                                                                                                                      |
+|           _non_blocking_set_int ➜ NonBlockingSetInt#1 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:518)                              |                                                                                                                                      |
+|           _new ➜ NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:518)                                                           |                                                                                                                                      |
+|           NonBlockingSetInt.access$700(NonBlockingSetInt#1, NBSI#1, NBSI#21): true at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:518) |                                                                                                                                      |
+|             x0.CAS_nbsi(NBSI#1, NBSI#21): true at NonBlockingSetInt.access$700(NonBlockingSetInt.java:38)                                          |                                                                                                                                      |
+|               _unsafe ➜ Unsafe#1 at NonBlockingSetInt.CAS_nbsi(NonBlockingSetInt.java:53)                                                          |                                                                                                                                      |
+|               _nbsi_offset ➜ 12 at NonBlockingSetInt.CAS_nbsi(NonBlockingSetInt.java:53)                                                           |                                                                                                                                      |
+|               _nbsi.compareAndSwapObject(NBSI#1, NBSI#21): true at NonBlockingSetInt.CAS_nbsi(NonBlockingSetInt.java:53)                           |                                                                                                                                      |
+|           _new ➜ NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:523)                                                           |                                                                                                                                      |
+|         _bits ➜ LongArray#22 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:355)                                                             |                                                                                                                                      |
+|         loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)                                                               |                                                                                                                                      |
+|           <iteration 1> at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)                                                                  |                                                                                                                                      |
+|         mask(100): 68719476736 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:367)                                                           |                                                                                                                                      |
+|         loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                                               |                                                                                                                                      |
+|           <iteration 1> at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                                                  |                                                                                                                                      |
+|             _bits ➜ LongArray#22 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                                         |                                                                                                                                      |
+|             LongArray#22[1] ➜ 0 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                                          |                                                                                                                                      |
+|             CAS(1, 0, 68719476736): true at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:375)                                                 |                                                                                                                                      |
+|               NonBlockingSetInt.access$600(): Unsafe#1 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                   |                                                                                                                                      |
+|                 NonBlockingSetInt._unsafe ➜ Unsafe#1 at NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)                                    |                                                                                                                                      |
+|               _bits ➜ LongArray#22 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                                       |                                                                                                                                      |
+|               _bits ➜ LongArray#22 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                                       |                                                                                                                                      |
+|               rawIndex(LongArray#22, 1): 24 at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                                              |                                                                                                                                      |
+|                 NonBlockingSetInt$NBSI.$assertionsDisabled ➜ true at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:262)                   |                                                                                                                                      |
+|                 NonBlockingSetInt$NBSI._Lbase ➜ 16 at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:263)                                  |                                                                                                                                      |
+|                 NonBlockingSetInt$NBSI._Lscale ➜ 8 at NonBlockingSetInt.NBSI.rawIndex(NonBlockingSetInt.java:263)                                  |                                                                                                                                      |
+|               _bits[1].compareAndSwapLong(0, 68719476736): true at NonBlockingSetInt.NBSI.CAS(NonBlockingSetInt.java:266)                          |                                                                                                                                      |
+|         _size ➜ Counter#1 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:376)                                                                |                                                                                                                                      |
+|         _size.add(1) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:376)                                                                     |                                                                                                                                      |
+|           add_if_mask(1, 0): 0 at ConcurrentAutoTable.add(ConcurrentAutoTable.java:39)                                                             |                                                                                                                                      |
+|             _cat ➜ CAT#1 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                                                           |                                                                                                                                      |
+|             ConcurrentAutoTable.hash(): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                                          |                                                                                                                                      |
+|               Thread.currentThread(): Thread#1 at ConcurrentAutoTable.hash(ConcurrentAutoTable.java:104)                                           |                                                                                                                                      |
+|             _cat.add_if_mask(1, 0, 0, Counter#1): 0 at ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)                                |                                                                                                                                      |
+|               _t ➜ LongArray#5 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:151)                                                |                                                                                                                                      |
+|               LongArray#5[0] ➜ 0 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:154)                                              |                                                                                                                                      |
+|               CAS(LongArray#5, 0, 0, 1): true at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:155)                                 |                                                                                                                                      |
+|                 ConcurrentAutoTable$CAT._unsafe ➜ Unsafe#1 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)                            |                                                                                                                                      |
+|                 ConcurrentAutoTable.CAT.rawIndex(LongArray#5, 0): 16 at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)                  |                                                                                                                                      |
+|                   ConcurrentAutoTable$CAT.$assertionsDisabled ➜ true at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:121)             |                                                                                                                                      |
+|                   ConcurrentAutoTable$CAT._Lbase ➜ 16 at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:122)                            |                                                                                                                                      |
+|                   ConcurrentAutoTable$CAT._Lscale ➜ 8 at ConcurrentAutoTable.CAT.rawIndex(ConcurrentAutoTable.java:122)                            |                                                                                                                                      |
+|                 A[0].compareAndSwapLong(0, 1): true at ConcurrentAutoTable.CAT.CAS(ConcurrentAutoTable.java:125)                                   |                                                                                                                                      |
+|               _sum_cache ➜ -9223372036854775808 at ConcurrentAutoTable.CAT.add_if_mask(ConcurrentAutoTable.java:156)                               |                                                                                                                                      |
+|   result: true                                                                                                                                     |                                                                                                                                      |
+|                                                                                                                                                    | add(1): NullPointerException #1                                                                                                      |
+|                                                                                                                                                    |   set ➜ NonBlockingSetInt#1 at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)                                                |
+|                                                                                                                                                    |   elem(1): 63 at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)                                                              |
+|                                                                                                                                                    |   set.add(63): threw NullPointerException at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)                                  |
+|                                                                                                                                                    |     add(63): threw NullPointerException at NonBlockingSetInt.add(NonBlockingSetInt.java:38) [recursive call x 2 times]               |
+|                                                                                                                                                    |       _nbsi ➜ NBSI#1 at NonBlockingSetInt.add(NonBlockingSetInt.java:110)                                                            |
+|                                                                                                                                                    |       _nbsi.add(63): threw NullPointerException at NonBlockingSetInt.add(NonBlockingSetInt.java:110) [recursive call x 2 times]      |
+|                                                                                                                                                    |         _bits ➜ LongArray#1 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:355)                                                |
+|                                                                                                                                                    |         loop(2 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)                                                 |
+|                                                                                                                                                    |           <iteration 1> at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)                                                    |
+|                                                                                                                                                    |             _nbsi64 ➜ NBSI#4 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:363)                                               |
+|                                                                                                                                                    |           <iteration 2> at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:362)                                                    |
+|                                                                                                                                                    |         mask(0): 1 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:367)                                                         |
+|                                                                                                                                                    |         loop(1 iterations) at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                                 |
+|                                                                                                                                                    |           <iteration 1> at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                                    |
+|                                                                                                                                                    |             nbsi._bits ➜ LongArray#4 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                                       |
+|                                                                                                                                                    |             LongArray#4[0] ➜ -9223372036854775808 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:370)                          |
+|                                                                                                                                                    |         help_copy_impl(63): NBSI#1 at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:373)                                         |
+|                                                                                                                                                    |           _new ➜ NBSI#21 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                        |
+|                                                                                                                                                    |           loop(2 iterations) at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                    |
+|                                                                                                                                                    |             <iteration 1> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                       |
+|                                                                                                                                                    |               _nbsi64 ➜ NBSI#4 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:540)                                  |
+|                                                                                                                                                    |               nnn._nbsi64 ➜ NBSI#22 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:541)                             |
+|                                                                                                                                                    |             <iteration 2> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:539)                                       |
+|                                                                                                                                                    |           old._bits ➜ LongArray#4 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:547)                               |
+|                                                                                                                                                    |           LongArray#4[0] ➜ -9223372036854775808 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:547)                 |
+|                                                                                                                                                    |           loop(1 iterations) at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:548)                                    |
+|                                                                                                                                                    |             <iteration 1> at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:548)                                       |
+|                                                                                                                                                    |           mask(63): -9223372036854775808 at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:559)                        |
+|                                                                                                                                                    |         help_copy(): null at NonBlockingSetInt.NBSI.add(NonBlockingSetInt.java:373)                                                  |
+|                                                                                                                                                    |           _non_blocking_set_int ➜ NonBlockingSetInt#1 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:501)                |
+|                                                                                                                                                    |           NonBlockingSetInt.access$300(NonBlockingSetInt#1): NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:501) |
+|                                                                                                                                                    |             x0._nbsi ➜ NBSI#21 at NonBlockingSetInt.access$300(NonBlockingSetInt.java:38)                                            |
+|                                                                                                                                                    |           top_nbsi._copyIdx ➜ AtomicInteger#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:505)                       |
+|                                                                                                                                                    |           AtomicInteger#21.getAndAdd(512): 0 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:505)                         |
+|                                                                                                                                                    |           loop(9 iterations) at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:506)                                         |
+|                                                                                                                                                    |             <iteration 1> at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:506)                                            |
+|                                                                                                                                                    |               top_nbsi._bits ➜ LongArray#22 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:508)                          |
+|                                                                                                                                                    |               top_nbsi.help_copy_impl(0): NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:509)                    |
+|                                                                                                                                                    |                 _new ➜ null at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                     |
+|                                                                                                                                                    |               top_nbsi.help_copy_impl(63): NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:510)                   |
+|                                                                                                                                                    |                 _new ➜ null at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                     |
+|                                                                                                                                                    |             <iteration 2> at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:506)                                            |
+|                                                                                                                                                    |               top_nbsi._bits ➜ LongArray#22 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:508)                          |
+|                                                                                                                                                    |               top_nbsi.help_copy_impl(64): NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:509)                   |
+|                                                                                                                                                    |                 _new ➜ null at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                     |
+|                                                                                                                                                    |               top_nbsi.help_copy_impl(127): NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:510)                  |
+|                                                                                                                                                    |                 _new ➜ null at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                     |
+|                                                                                                                                                    |             ...                                                                                                                      |
+|                                                                                                                                                    |             <iteration 7> at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:506)                                            |
+|                                                                                                                                                    |               top_nbsi._bits ➜ LongArray#22 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:508)                          |
+|                                                                                                                                                    |               top_nbsi.help_copy_impl(0): NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:509)                    |
+|                                                                                                                                                    |                 _new ➜ null at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                     |
+|                                                                                                                                                    |               top_nbsi.help_copy_impl(63): NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:510)                   |
+|                                                                                                                                                    |                 _new ➜ null at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                     |
+|                                                                                                                                                    |             <iteration 8> at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:506)                                            |
+|                                                                                                                                                    |               top_nbsi._bits ➜ LongArray#22 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:508)                          |
+|                                                                                                                                                    |               top_nbsi.help_copy_impl(64): NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:509)                   |
+|                                                                                                                                                    |                 _new ➜ null at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                     |
+|                                                                                                                                                    |               top_nbsi.help_copy_impl(127): NBSI#21 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:510)                  |
+|                                                                                                                                                    |                 _new ➜ null at NonBlockingSetInt.NBSI.help_copy_impl(NonBlockingSetInt.java:536)                                     |
+|                                                                                                                                                    |             <iteration 9> at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:506)                                            |
+|                                                                                                                                                    |           top_nbsi._copyDone ➜ AtomicInteger#22 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:515)                      |
+|                                                                                                                                                    |           AtomicInteger#22.get(): 0 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:515)                                  |
+|                                                                                                                                                    |           top_nbsi._sum_bits_length ➜ 3 at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:515)                              |
+|                                                                                                                                                    |           _new ➜ null at NonBlockingSetInt.NBSI.help_copy(NonBlockingSetInt.java:523)                                                |
+|                                                                                                                                                    |   result: NullPointerException #1                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc NonBlockingSetIntTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start add(2)
+    hb: T-1:0
+  T0:5: Read^req Plain NonBlockingSetIntTest#1.set final at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)
+    hb: T-1:0
+  T0:6: Read^rsp Plain NonBlockingSetIntTest#1.set final read=NonBlockingSetInt#2 at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.add(NonBlockingSetInt.java:110)
+    hb: T-1:0
+  T0:8: Read^rsp Plain NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.add(NonBlockingSetInt.java:110)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:355)
+    hb: T-1:0
+  T0:10: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:355)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.install_larger_new_bits(NonBlockingSetInt.java:482)
+    hb: T-1:0
+  T0:12: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.install_larger_new_bits(NonBlockingSetInt.java:482)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.install_larger_new_bits(NonBlockingSetInt.java:485)
+    hb: T-1:0
+  T0:14: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.install_larger_new_bits(NonBlockingSetInt.java:485)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._size final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.install_larger_new_bits(NonBlockingSetInt.java:490)
+    hb: T-1:0
+  T0:16: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._size final read=Counter#5 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.install_larger_new_bits(NonBlockingSetInt.java:490)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._non_blocking_set_int final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.install_larger_new_bits(NonBlockingSetInt.java:490)
+    hb: T-1:0
+  T0:18: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._non_blocking_set_int final read=NonBlockingSetInt#2 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.install_larger_new_bits(NonBlockingSetInt.java:490)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Alloc NBSI#6
+    hb: T-1:0
+  T0:20: Write Plain NBSI#6.NonBlockingSetInt$NBSI._non_blocking_set_int final write=NonBlockingSetInt#2 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:303)
+    hb: T-1:0
+  T0:21: Write Plain NBSI#6.NonBlockingSetInt$NBSI._size final write=Counter#5 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:304)
+    hb: T-1:0
+  T0:22: Alloc AtomicInteger#7
+    hb: T-1:0
+  T0:23: Write Plain NBSI#6.NonBlockingSetInt$NBSI._copyIdx final write=AtomicInteger#7 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:305)
+    hb: T-1:0
+  T0:24: Alloc AtomicInteger#8
+    hb: T-1:0
+  T0:25: Write Plain NBSI#6.NonBlockingSetInt$NBSI._copyDone final write=AtomicInteger#8 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:306)
+    hb: T-1:0
+  T0:26: Alloc long[]#9
+    hb: T-1:0
+  T0:27: Write Plain NBSI#6.NonBlockingSetInt$NBSI._bits final write=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:308)
+    hb: T-1:0
+  T0:28: Alloc NBSI#10
+    hb: T-1:0
+  T0:29: Write Plain NBSI#10.NonBlockingSetInt$NBSI._non_blocking_set_int final write=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:303)
+    hb: T-1:0
+  T0:30: Write Plain NBSI#10.NonBlockingSetInt$NBSI._size final write=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:304)
+    hb: T-1:0
+  T0:31: Write Plain NBSI#10.NonBlockingSetInt$NBSI._copyIdx final write=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:305)
+    hb: T-1:0
+  T0:32: Write Plain NBSI#10.NonBlockingSetInt$NBSI._copyDone final write=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:306)
+    hb: T-1:0
+  T0:33: Alloc long[]#11
+    hb: T-1:0
+  T0:34: Write Plain NBSI#10.NonBlockingSetInt$NBSI._bits final write=long[]#11 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:308)
+    hb: T-1:0
+  T0:35: Write Plain NBSI#10.NonBlockingSetInt$NBSI._nbsi64 final write=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:311)
+    hb: T-1:0
+  T0:36: Read^req Plain NBSI#10.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    hb: T-1:0
+  T0:37: Read^rsp Plain NBSI#10.NonBlockingSetInt$NBSI._bits final read=long[]#11 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    rf: T0:34
+    hb: T-1:0
+  T0:38: Read^req Plain NBSI#10.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    hb: T-1:0
+  T0:39: Read^rsp Plain NBSI#10.NonBlockingSetInt$NBSI._nbsi64 final read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    rf: T0:35
+    hb: T-1:0
+  T0:40: Write Plain NBSI#10.NonBlockingSetInt$NBSI._sum_bits_length final write=1 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    hb: T-1:0
+  T0:41: Freeze NBSI#10.NonBlockingSetInt$NBSI._bits, NBSI#10.NonBlockingSetInt$NBSI._copyDone, NBSI#10.NonBlockingSetInt$NBSI._copyIdx, NBSI#10.NonBlockingSetInt$NBSI._nbsi64, NBSI#10.NonBlockingSetInt$NBSI._non_blocking_set_int, NBSI#10.NonBlockingSetInt$NBSI._size, NBSI#10.NonBlockingSetInt$NBSI._sum_bits_length
+    hb: T-1:0
+  T0:42: Write Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final write=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:311)
+    hb: T-1:0
+  T0:43: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    hb: T-1:0
+  T0:44: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    rf: T0:27
+    hb: T-1:0
+  T0:45: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    hb: T-1:0
+  T0:46: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    rf: T0:42
+    hb: T-1:0
+  T0:47: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    hb: T-1:0
+  T0:48: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    rf: T0:42
+    hb: T-1:0
+  T0:49: Read^req Plain NBSI#10.NonBlockingSetInt$NBSI._sum_bits_length final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    hb: T-1:0
+  T0:50: Read^rsp Plain NBSI#10.NonBlockingSetInt$NBSI._sum_bits_length final read=1 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    rf: T0:40
+    hb: T-1:0
+  T0:51: Write Plain NBSI#6.NonBlockingSetInt$NBSI._sum_bits_length final write=3 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.<init>(NonBlockingSetInt.java:312)
+    hb: T-1:0
+  T0:52: Freeze NBSI#6.NonBlockingSetInt$NBSI._bits, NBSI#6.NonBlockingSetInt$NBSI._copyDone, NBSI#6.NonBlockingSetInt$NBSI._copyIdx, NBSI#6.NonBlockingSetInt$NBSI._nbsi64, NBSI#6.NonBlockingSetInt$NBSI._non_blocking_set_int, NBSI#6.NonBlockingSetInt$NBSI._size, NBSI#6.NonBlockingSetInt$NBSI._sum_bits_length
+    hb: T-1:0
+  T0:53: Read^req Plain NonBlockingSetInt._unsafe final at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    hb: T-1:0
+  T0:54: Read^rsp Plain NonBlockingSetInt._unsafe final read=Unsafe#12 at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Plain NonBlockingSetInt$NBSI._new_offset final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS_new(NonBlockingSetInt.java:283)
+    hb: T-1:0
+  T0:56: Read^rsp Plain NonBlockingSetInt$NBSI._new_offset final read=28 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS_new(NonBlockingSetInt.java:283)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Volatile NBSI#3.NonBlockingSetInt$NBSI._new compareAndSet(null, NBSI#6) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS_new(NonBlockingSetInt.java:283)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile NBSI#3.NonBlockingSetInt$NBSI._new read=null compareAndSet(null, NBSI#6) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS_new(NonBlockingSetInt.java:283)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Write Volatile NBSI#3.NonBlockingSetInt$NBSI._new write=NBSI#6 compareAndSet(null, NBSI#6) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS_new(NonBlockingSetInt.java:283)
+    hb: T-1:0
+  T0:60: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._non_blocking_set_int final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:501)
+    hb: T-1:0
+  T0:61: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._non_blocking_set_int final read=NonBlockingSetInt#2 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:501)
+    rf: T-1:0
+    hb: T-1:0
+  T0:62: Read^req Plain NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.access$300(NonBlockingSetInt.java:38)
+    hb: T-1:0
+  T0:63: Read^rsp Plain NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.access$300(NonBlockingSetInt.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._copyIdx final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:505)
+    hb: T-1:0
+  T0:65: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._copyIdx final read=AtomicInteger#13 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:505)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Volatile AtomicInteger#13.value fetchAndAdd(512, Pre) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:505)
+    hb: T-1:0
+  T0:67: Read^rsp Volatile AtomicInteger#13.value read=0 fetchAndAdd(512, Pre) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:505)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Write Volatile AtomicInteger#13.value write=512 fetchAndAdd(512, Pre) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:505)
+    hb: T-1:0
+  T0:69: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0
+  T0:70: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:72: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:73: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:74: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Plain long[]#4[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:76: Read^rsp Plain long[]#4[0] read=0 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:77: Read^req Plain NonBlockingSetInt._unsafe final at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    hb: T-1:0
+  T0:78: Read^rsp Plain NonBlockingSetInt._unsafe final read=Unsafe#12 at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:79: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:80: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0
+  T0:81: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:82: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Read^req Plain NonBlockingSetInt$NBSI.$assertionsDisabled final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:262)
+    hb: T-1:0
+  T0:84: Read^rsp Plain NonBlockingSetInt$NBSI.$assertionsDisabled final read=true at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:262)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Plain NonBlockingSetInt$NBSI._Lbase final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    hb: T-1:0
+  T0:86: Read^rsp Plain NonBlockingSetInt$NBSI._Lbase final read=16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Read^req Plain NonBlockingSetInt$NBSI._Lscale final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    hb: T-1:0
+  T0:88: Read^rsp Plain NonBlockingSetInt$NBSI._Lscale final read=8 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    rf: T-1:0
+    hb: T-1:0
+  T0:89: Read^req Volatile long[]#4[0] compareAndSet(0, -9223372036854775808) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:90: Read^rsp Volatile long[]#4[0] read=0 compareAndSet(0, -9223372036854775808) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Write Volatile long[]#4[0] write=-9223372036854775808 compareAndSet(0, -9223372036854775808) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:92: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._copyDone final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:552)
+    hb: T-1:0
+  T0:93: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._copyDone final read=AtomicInteger#14 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:552)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Read^req Volatile AtomicInteger#14.value fetchAndAdd(1, Post) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:552)
+    hb: T-1:0
+  T0:95: Read^rsp Volatile AtomicInteger#14.value read=0 fetchAndAdd(1, Post) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:552)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Write Volatile AtomicInteger#14.value write=1 fetchAndAdd(1, Post) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:552)
+    hb: T-1:0
+  T0:97: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:98: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:99: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    hb: T-1:0
+  T0:100: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#15 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    rf: T-1:0
+    hb: T-1:0
+  T0:101: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    hb: T-1:0
+  T0:102: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    rf: T0:42
+    hb: T-1:0
+  T0:103: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:104: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:105: Read^req Plain long[]#16[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:106: Read^rsp Plain long[]#16[0] read=0 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:107: Read^req Plain NonBlockingSetInt._unsafe final at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    hb: T-1:0
+  T0:108: Read^rsp Plain NonBlockingSetInt._unsafe final read=Unsafe#12 at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:109: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:110: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0
+  T0:111: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:112: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0
+  T0:113: Read^req Plain NonBlockingSetInt$NBSI.$assertionsDisabled final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:262)
+    hb: T-1:0
+  T0:114: Read^rsp Plain NonBlockingSetInt$NBSI.$assertionsDisabled final read=true at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:262)
+    rf: T-1:0
+    hb: T-1:0
+  T0:115: Read^req Plain NonBlockingSetInt$NBSI._Lbase final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    hb: T-1:0
+  T0:116: Read^rsp Plain NonBlockingSetInt$NBSI._Lbase final read=16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    rf: T-1:0
+    hb: T-1:0
+  T0:117: Read^req Plain NonBlockingSetInt$NBSI._Lscale final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    hb: T-1:0
+  T0:118: Read^rsp Plain NonBlockingSetInt$NBSI._Lscale final read=8 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    rf: T-1:0
+    hb: T-1:0
+  T0:119: Read^req Volatile long[]#16[0] compareAndSet(0, -9223372036854775808) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:120: Read^rsp Volatile long[]#16[0] read=0 compareAndSet(0, -9223372036854775808) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T-1:0
+    hb: T-1:0
+  T0:121: Write Volatile long[]#16[0] write=-9223372036854775808 compareAndSet(0, -9223372036854775808) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:122: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._copyDone final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:552)
+    hb: T-1:0
+  T0:123: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._copyDone final read=AtomicInteger#14 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:552)
+    rf: T-1:0
+    hb: T-1:0
+  T0:124: Read^req Volatile AtomicInteger#14.value fetchAndAdd(1, Post) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:552)
+    hb: T-1:0
+  T0:125: Read^rsp Volatile AtomicInteger#14.value read=1 fetchAndAdd(1, Post) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:552)
+    rf: T0:96
+    hb: T-1:0
+  T0:126: Write Volatile AtomicInteger#14.value write=2 fetchAndAdd(1, Post) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:552)
+    hb: T-1:0
+  T0:127: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0
+  T0:128: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T-1:0
+    hb: T-1:0
+  T0:129: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:130: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:131: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:132: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:133: Read^req Plain long[]#4[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:134: Read^rsp Plain long[]#4[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:91
+    hb: T-1:0
+  T0:135: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:136: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:137: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    hb: T-1:0
+  T0:138: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#15 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    rf: T-1:0
+    hb: T-1:0
+  T0:139: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    hb: T-1:0
+  T0:140: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    rf: T0:42
+    hb: T-1:0
+  T0:141: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:142: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:143: Read^req Plain long[]#16[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:144: Read^rsp Plain long[]#16[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:121
+    hb: T-1:0
+  T0:145: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0
+  T0:146: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T-1:0
+    hb: T-1:0
+  T0:147: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:148: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:149: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:150: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:151: Read^req Plain long[]#4[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:152: Read^rsp Plain long[]#4[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:91
+    hb: T-1:0
+  T0:153: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:154: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:155: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    hb: T-1:0
+  T0:156: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#15 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    rf: T-1:0
+    hb: T-1:0
+  T0:157: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    hb: T-1:0
+  T0:158: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    rf: T0:42
+    hb: T-1:0
+  T0:159: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:160: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:161: Read^req Plain long[]#16[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:162: Read^rsp Plain long[]#16[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:121
+    hb: T-1:0
+  T0:163: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0
+  T0:164: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T-1:0
+    hb: T-1:0
+  T0:165: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:166: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:167: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:168: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:169: Read^req Plain long[]#4[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:170: Read^rsp Plain long[]#4[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:91
+    hb: T-1:0
+  T0:171: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:172: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:173: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    hb: T-1:0
+  T0:174: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#15 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    rf: T-1:0
+    hb: T-1:0
+  T0:175: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    hb: T-1:0
+  T0:176: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    rf: T0:42
+    hb: T-1:0
+  T0:177: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:178: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:179: Read^req Plain long[]#16[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:180: Read^rsp Plain long[]#16[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:121
+    hb: T-1:0
+  T0:181: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0
+  T0:182: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T-1:0
+    hb: T-1:0
+  T0:183: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:184: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:185: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:186: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:187: Read^req Plain long[]#4[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:188: Read^rsp Plain long[]#4[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:91
+    hb: T-1:0
+  T0:189: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:190: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:191: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    hb: T-1:0
+  T0:192: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#15 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    rf: T-1:0
+    hb: T-1:0
+  T0:193: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    hb: T-1:0
+  T0:194: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    rf: T0:42
+    hb: T-1:0
+  T0:195: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:196: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:197: Read^req Plain long[]#16[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:198: Read^rsp Plain long[]#16[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:121
+    hb: T-1:0
+  T0:199: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0
+  T0:200: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T-1:0
+    hb: T-1:0
+  T0:201: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:202: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:203: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:204: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:205: Read^req Plain long[]#4[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:206: Read^rsp Plain long[]#4[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:91
+    hb: T-1:0
+  T0:207: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:208: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:209: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    hb: T-1:0
+  T0:210: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#15 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    rf: T-1:0
+    hb: T-1:0
+  T0:211: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    hb: T-1:0
+  T0:212: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    rf: T0:42
+    hb: T-1:0
+  T0:213: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:214: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:215: Read^req Plain long[]#16[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:216: Read^rsp Plain long[]#16[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:121
+    hb: T-1:0
+  T0:217: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0
+  T0:218: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T-1:0
+    hb: T-1:0
+  T0:219: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:220: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:221: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:222: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:223: Read^req Plain long[]#4[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:224: Read^rsp Plain long[]#4[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:91
+    hb: T-1:0
+  T0:225: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:226: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:227: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    hb: T-1:0
+  T0:228: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#15 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    rf: T-1:0
+    hb: T-1:0
+  T0:229: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    hb: T-1:0
+  T0:230: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    rf: T0:42
+    hb: T-1:0
+  T0:231: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:232: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:233: Read^req Plain long[]#16[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:234: Read^rsp Plain long[]#16[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:121
+    hb: T-1:0
+  T0:235: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0
+  T0:236: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T-1:0
+    hb: T-1:0
+  T0:237: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:238: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:239: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:240: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:241: Read^req Plain long[]#4[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:242: Read^rsp Plain long[]#4[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:91
+    hb: T-1:0
+  T0:243: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0
+  T0:244: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0
+  T0:245: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    hb: T-1:0
+  T0:246: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#15 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    rf: T-1:0
+    hb: T-1:0
+  T0:247: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    hb: T-1:0
+  T0:248: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    rf: T0:42
+    hb: T-1:0
+  T0:249: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:250: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0
+  T0:251: Read^req Plain long[]#16[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0
+  T0:252: Read^rsp Plain long[]#16[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:121
+    hb: T-1:0
+  T0:253: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._copyDone final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    hb: T-1:0
+  T0:254: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._copyDone final read=AtomicInteger#14 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    rf: T-1:0
+    hb: T-1:0
+  T0:255: Read^req Volatile AtomicInteger#14.value at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    hb: T-1:0
+  T0:256: Read^rsp Volatile AtomicInteger#14.value read=2 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    rf: T0:126
+    hb: T-1:0
+  T0:257: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._sum_bits_length final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    hb: T-1:0
+  T0:258: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._sum_bits_length final read=2 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    rf: T-1:0
+    hb: T-1:0
+  T0:259: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._non_blocking_set_int final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:518)
+    hb: T-1:0
+  T0:260: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._non_blocking_set_int final read=NonBlockingSetInt#2 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:518)
+    rf: T-1:0
+    hb: T-1:0
+  T0:261: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:518)
+    hb: T-1:0
+  T0:262: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:518)
+    rf: T0:59
+    hb: T-1:0
+  T0:263: Read^req Plain NonBlockingSetInt._unsafe final at org/cliffc/high_scale_lib/NonBlockingSetInt.CAS_nbsi(NonBlockingSetInt.java:53)
+    hb: T-1:0
+  T0:264: Read^rsp Plain NonBlockingSetInt._unsafe final read=Unsafe#12 at org/cliffc/high_scale_lib/NonBlockingSetInt.CAS_nbsi(NonBlockingSetInt.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:265: Read^req Plain NonBlockingSetInt._nbsi_offset final at org/cliffc/high_scale_lib/NonBlockingSetInt.CAS_nbsi(NonBlockingSetInt.java:53)
+    hb: T-1:0
+  T0:266: Read^rsp Plain NonBlockingSetInt._nbsi_offset final read=12 at org/cliffc/high_scale_lib/NonBlockingSetInt.CAS_nbsi(NonBlockingSetInt.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:267: Read^req Volatile NonBlockingSetInt#2._nbsi compareAndSet(NBSI#3, NBSI#6) at org/cliffc/high_scale_lib/NonBlockingSetInt.CAS_nbsi(NonBlockingSetInt.java:53)
+    hb: T-1:0
+  T0:268: Read^rsp Volatile NonBlockingSetInt#2._nbsi read=NBSI#3 compareAndSet(NBSI#3, NBSI#6) at org/cliffc/high_scale_lib/NonBlockingSetInt.CAS_nbsi(NonBlockingSetInt.java:53)
+    rf: T-1:0
+    hb: T-1:0
+  T0:269: Write Volatile NonBlockingSetInt#2._nbsi write=NBSI#6 compareAndSet(NBSI#3, NBSI#6) at org/cliffc/high_scale_lib/NonBlockingSetInt.CAS_nbsi(NonBlockingSetInt.java:53)
+    hb: T-1:0
+  T0:270: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:523)
+    hb: T-1:0
+  T0:271: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:523)
+    rf: T0:59
+    hb: T-1:0
+  T0:272: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:355)
+    hb: T-1:0
+  T0:273: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:355)
+    rf: T0:27
+    hb: T-1:0
+  T0:274: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    hb: T-1:0
+  T0:275: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    rf: T0:27
+    hb: T-1:0
+  T0:276: Read^req Plain long[]#9[1] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    hb: T-1:0
+  T0:277: Read^rsp Plain long[]#9[1] read=0 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    rf: T0:26
+    hb: T-1:0
+  T0:278: Read^req Plain NonBlockingSetInt._unsafe final at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    hb: T-1:0
+  T0:279: Read^rsp Plain NonBlockingSetInt._unsafe final read=Unsafe#12 at org/cliffc/high_scale_lib/NonBlockingSetInt.access$600(NonBlockingSetInt.java:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:280: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:281: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T0:27
+    hb: T-1:0
+  T0:282: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:283: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T0:27
+    hb: T-1:0
+  T0:284: Read^req Plain NonBlockingSetInt$NBSI.$assertionsDisabled final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:262)
+    hb: T-1:0
+  T0:285: Read^rsp Plain NonBlockingSetInt$NBSI.$assertionsDisabled final read=true at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:262)
+    rf: T-1:0
+    hb: T-1:0
+  T0:286: Read^req Plain NonBlockingSetInt$NBSI._Lbase final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    hb: T-1:0
+  T0:287: Read^rsp Plain NonBlockingSetInt$NBSI._Lbase final read=16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    rf: T-1:0
+    hb: T-1:0
+  T0:288: Read^req Plain NonBlockingSetInt$NBSI._Lscale final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    hb: T-1:0
+  T0:289: Read^rsp Plain NonBlockingSetInt$NBSI._Lscale final read=8 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.rawIndex(NonBlockingSetInt.java:263)
+    rf: T-1:0
+    hb: T-1:0
+  T0:290: Read^req Volatile long[]#9[1] compareAndSet(0, 68719476736) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:291: Read^rsp Volatile long[]#9[1] read=0 compareAndSet(0, 68719476736) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    rf: T0:26
+    hb: T-1:0
+  T0:292: Write Volatile long[]#9[1] write=68719476736 compareAndSet(0, 68719476736) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.CAS(NonBlockingSetInt.java:266)
+    hb: T-1:0
+  T0:293: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._size final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:376)
+    hb: T-1:0
+  T0:294: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._size final read=Counter#5 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:376)
+    rf: T0:21
+    hb: T-1:0
+  T0:295: Read^req Volatile Counter#5.ConcurrentAutoTable._cat at org/cliffc/high_scale_lib/ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)
+    hb: T-1:0
+  T0:296: Read^rsp Volatile Counter#5.ConcurrentAutoTable._cat read=CAT#17 at org/cliffc/high_scale_lib/ConcurrentAutoTable.add_if_mask(ConcurrentAutoTable.java:94)
+    rf: T-1:0
+    hb: T-1:0
+  T0:297: Read^req Plain CAT#17.ConcurrentAutoTable$CAT._t at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:151)
+    hb: T-1:0
+  T0:298: Read^rsp Plain CAT#17.ConcurrentAutoTable$CAT._t read=long[]#18 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:151)
+    rf: T-1:0
+    hb: T-1:0
+  T0:299: Read^req Plain long[]#18[0] at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:154)
+    hb: T-1:0
+  T0:300: Read^rsp Plain long[]#18[0] read=0 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:154)
+    rf: T-1:0
+    hb: T-1:0
+  T0:301: Read^req Plain ConcurrentAutoTable$CAT._unsafe final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0
+  T0:302: Read^rsp Plain ConcurrentAutoTable$CAT._unsafe final read=Unsafe#12 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    rf: T-1:0
+    hb: T-1:0
+  T0:303: Read^req Plain ConcurrentAutoTable$CAT.$assertionsDisabled final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:121)
+    hb: T-1:0
+  T0:304: Read^rsp Plain ConcurrentAutoTable$CAT.$assertionsDisabled final read=true at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:121)
+    rf: T-1:0
+    hb: T-1:0
+  T0:305: Read^req Plain ConcurrentAutoTable$CAT._Lbase final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    hb: T-1:0
+  T0:306: Read^rsp Plain ConcurrentAutoTable$CAT._Lbase final read=16 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:307: Read^req Plain ConcurrentAutoTable$CAT._Lscale final at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    hb: T-1:0
+  T0:308: Read^rsp Plain ConcurrentAutoTable$CAT._Lscale final read=8 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.rawIndex(ConcurrentAutoTable.java:122)
+    rf: T-1:0
+    hb: T-1:0
+  T0:309: Read^req Volatile long[]#18[0] compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0
+  T0:310: Read^rsp Volatile long[]#18[0] read=0 compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    rf: T-1:0
+    hb: T-1:0
+  T0:311: Write Volatile long[]#18[0] write=1 compareAndSet(0, 1) at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.CAS(ConcurrentAutoTable.java:125)
+    hb: T-1:0
+  T0:312: Read^req Volatile CAT#17.ConcurrentAutoTable$CAT._sum_cache at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:156)
+    hb: T-1:0
+  T0:313: Read^rsp Volatile CAT#17.ConcurrentAutoTable$CAT._sum_cache read=-9223372036854775808 at org/cliffc/high_scale_lib/ConcurrentAutoTable$CAT.add_if_mask(ConcurrentAutoTable.java:156)
+    rf: T-1:0
+    hb: T-1:0
+  T0:314: Actor End add(2)
+    hb: T-1:0
+  T0:315: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start add(1)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain NonBlockingSetIntTest#1.set final at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain NonBlockingSetIntTest#1.set final read=NonBlockingSetInt#2 at NonBlockingSetIntTest.add(NonBlockingSetIntTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.add(NonBlockingSetInt.java:110)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain NonBlockingSetInt#2._nbsi read=NBSI#3 at org/cliffc/high_scale_lib/NonBlockingSetInt.add(NonBlockingSetInt.java:110)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:355)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._bits final read=long[]#4 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:355)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:363)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#15 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:363)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Read^req Plain long[]#16[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Plain long[]#16[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.add(NonBlockingSetInt.java:370)
+    rf: T0:121
+    hb: T-1:0, T0:3
+  T1:15: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:59
+    hb: T-1:0, T0:3
+  T1:17: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#15 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:540)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._nbsi64 final read=NBSI#10 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:541)
+    rf: T0:42
+    hb: T-1:0, T0:3
+  T1:21: Read^req Plain NBSI#15.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Plain NBSI#15.NonBlockingSetInt$NBSI._bits final read=long[]#16 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Read^req Plain long[]#16[0] at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    hb: T-1:0, T0:3
+  T1:24: Read^rsp Plain long[]#16[0] read=-9223372036854775808 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:547)
+    rf: T0:121
+    hb: T-1:0, T0:3
+  T1:25: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._non_blocking_set_int final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:501)
+    hb: T-1:0, T0:3
+  T1:26: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._non_blocking_set_int final read=NonBlockingSetInt#2 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:501)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:27: Read^req Plain NonBlockingSetInt#2._nbsi at org/cliffc/high_scale_lib/NonBlockingSetInt.access$300(NonBlockingSetInt.java:38)
+    hb: T-1:0, T0:3
+  T1:28: Read^rsp Plain NonBlockingSetInt#2._nbsi read=NBSI#6 at org/cliffc/high_scale_lib/NonBlockingSetInt.access$300(NonBlockingSetInt.java:38)
+    rf: T0:269
+    hb: T-1:0, T0:3
+  T1:29: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._copyIdx final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:505)
+    hb: T-1:0, T0:3
+  T1:30: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._copyIdx final read=AtomicInteger#7 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:505)
+    rf: T0:23
+    hb: T-1:0, T0:3
+  T1:31: Read^req Volatile AtomicInteger#7.value fetchAndAdd(512, Pre) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:505)
+    hb: T-1:0, T0:3
+  T1:32: Read^rsp Volatile AtomicInteger#7.value read=0 fetchAndAdd(512, Pre) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:505)
+    rf: T0:22
+    hb: T-1:0, T0:3
+  T1:33: Write Volatile AtomicInteger#7.value write=512 fetchAndAdd(512, Pre) at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:505)
+    hb: T-1:0, T0:3
+  T1:34: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0, T0:3
+  T1:35: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T0:27
+    hb: T-1:0, T0:3
+  T1:36: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:37: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:38: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:39: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:40: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0, T0:3
+  T1:41: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T0:27
+    hb: T-1:0, T0:3
+  T1:42: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:43: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:44: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:45: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:46: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0, T0:3
+  T1:47: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T0:27
+    hb: T-1:0, T0:3
+  T1:48: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:49: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:50: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:51: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:52: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0, T0:3
+  T1:53: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T0:27
+    hb: T-1:0, T0:3
+  T1:54: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:55: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:56: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:57: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:58: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0, T0:3
+  T1:59: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T0:27
+    hb: T-1:0, T0:3
+  T1:60: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:61: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:62: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:63: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:64: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0, T0:3
+  T1:65: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T0:27
+    hb: T-1:0, T0:3
+  T1:66: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:67: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:68: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:69: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:70: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0, T0:3
+  T1:71: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T0:27
+    hb: T-1:0, T0:3
+  T1:72: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:73: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:74: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:75: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:76: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._bits final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    hb: T-1:0, T0:3
+  T1:77: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._bits final read=long[]#9 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:508)
+    rf: T0:27
+    hb: T-1:0, T0:3
+  T1:78: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:79: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:80: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    hb: T-1:0, T0:3
+  T1:81: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy_impl(NonBlockingSetInt.java:536)
+    rf: T0:19
+    hb: T-1:0, T0:3
+  T1:82: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._copyDone final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    hb: T-1:0, T0:3
+  T1:83: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._copyDone final read=AtomicInteger#8 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    rf: T0:25
+    hb: T-1:0, T0:3
+  T1:84: Read^req Volatile AtomicInteger#8.value at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    hb: T-1:0, T0:3
+  T1:85: Read^rsp Volatile AtomicInteger#8.value read=0 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    rf: T0:24
+    hb: T-1:0, T0:3
+  T1:86: Read^req Plain NBSI#6.NonBlockingSetInt$NBSI._sum_bits_length final at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    hb: T-1:0, T0:3
+  T1:87: Read^rsp Plain NBSI#6.NonBlockingSetInt$NBSI._sum_bits_length final read=3 at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:515)
+    rf: T0:51
+    hb: T-1:0, T0:3
+  T1:88: Read^req Plain NBSI#3.NonBlockingSetInt$NBSI._new at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:523)
+    hb: T-1:0, T0:3
+  T1:89: Read^rsp Plain NBSI#3.NonBlockingSetInt$NBSI._new read=null at org/cliffc/high_scale_lib/NonBlockingSetInt$NBSI.help_copy(NonBlockingSetInt.java:523)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:90: Actor End add(1)
+    hb: T-1:0, T0:3
+  T1:91: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#13.value: T-1:0 -> T0:68
+  AtomicInteger#14.value: T-1:0 -> T0:96 -> T0:126
+  AtomicInteger#7.value: T0:22 -> T1:33
+  AtomicInteger#8.value: T0:24
+  CAT#17.ConcurrentAutoTable$CAT._sum_cache: T-1:0
+  CAT#17.ConcurrentAutoTable$CAT._t: T-1:0
+  ConcurrentAutoTable$CAT.$assertionsDisabled: T-1:0
+  ConcurrentAutoTable$CAT._Lbase: T-1:0
+  ConcurrentAutoTable$CAT._Lscale: T-1:0
+  ConcurrentAutoTable$CAT._unsafe: T-1:0
+  Counter#5.ConcurrentAutoTable._cat: T-1:0
+  NBSI#10.NonBlockingSetInt$NBSI._bits: T0:28
+  NBSI#10.NonBlockingSetInt$NBSI._copyDone: T0:28
+  NBSI#10.NonBlockingSetInt$NBSI._copyIdx: T0:28
+  NBSI#10.NonBlockingSetInt$NBSI._nbsi64: T0:28
+  NBSI#10.NonBlockingSetInt$NBSI._non_blocking_set_int: T0:28
+  NBSI#10.NonBlockingSetInt$NBSI._size: T0:28
+  NBSI#10.NonBlockingSetInt$NBSI._sum_bits_length: T0:28
+  NBSI#15.NonBlockingSetInt$NBSI._bits: T-1:0
+  NBSI#3.NonBlockingSetInt$NBSI._bits: T-1:0
+  NBSI#3.NonBlockingSetInt$NBSI._copyDone: T-1:0
+  NBSI#3.NonBlockingSetInt$NBSI._copyIdx: T-1:0
+  NBSI#3.NonBlockingSetInt$NBSI._nbsi64: T-1:0
+  NBSI#3.NonBlockingSetInt$NBSI._new: T-1:0 -> T0:59
+  NBSI#3.NonBlockingSetInt$NBSI._non_blocking_set_int: T-1:0
+  NBSI#3.NonBlockingSetInt$NBSI._size: T-1:0
+  NBSI#3.NonBlockingSetInt$NBSI._sum_bits_length: T-1:0
+  NBSI#6.NonBlockingSetInt$NBSI._bits: T0:19
+  NBSI#6.NonBlockingSetInt$NBSI._copyDone: T0:19
+  NBSI#6.NonBlockingSetInt$NBSI._copyIdx: T0:19
+  NBSI#6.NonBlockingSetInt$NBSI._nbsi64: T0:19
+  NBSI#6.NonBlockingSetInt$NBSI._new: T0:19
+  NBSI#6.NonBlockingSetInt$NBSI._non_blocking_set_int: T0:19
+  NBSI#6.NonBlockingSetInt$NBSI._size: T0:19
+  NBSI#6.NonBlockingSetInt$NBSI._sum_bits_length: T0:19
+  NonBlockingSetInt#2._nbsi: T-1:0 -> T0:269
+  NonBlockingSetInt$NBSI.$assertionsDisabled: T-1:0
+  NonBlockingSetInt$NBSI._Lbase: T-1:0
+  NonBlockingSetInt$NBSI._Lscale: T-1:0
+  NonBlockingSetInt$NBSI._new_offset: T-1:0
+  NonBlockingSetInt._nbsi_offset: T-1:0
+  NonBlockingSetInt._unsafe: T-1:0
+  NonBlockingSetIntTest#1.set: T0:2
+  long[]#16[0]: T-1:0 -> T0:121
+  long[]#18[0]: T-1:0 -> T0:311
+  long[]#4[0]: T-1:0 -> T0:91
+  long[]#9[1]: T0:26 -> T0:292
+Additional coherence edges involving plain writes:
+  NBSI#10.NonBlockingSetInt$NBSI._bits: T0:28 -> T0:34
+  NBSI#10.NonBlockingSetInt$NBSI._copyDone: T0:28 -> T0:32
+  NBSI#10.NonBlockingSetInt$NBSI._copyIdx: T0:28 -> T0:31
+  NBSI#10.NonBlockingSetInt$NBSI._nbsi64: T0:28 -> T0:35
+  NBSI#10.NonBlockingSetInt$NBSI._non_blocking_set_int: T0:28 -> T0:29
+  NBSI#10.NonBlockingSetInt$NBSI._size: T0:28 -> T0:30
+  NBSI#10.NonBlockingSetInt$NBSI._sum_bits_length: T0:28 -> T0:40
+  NBSI#6.NonBlockingSetInt$NBSI._bits: T0:19 -> T0:27
+  NBSI#6.NonBlockingSetInt$NBSI._copyDone: T0:19 -> T0:25
+  NBSI#6.NonBlockingSetInt$NBSI._copyIdx: T0:19 -> T0:23
+  NBSI#6.NonBlockingSetInt$NBSI._nbsi64: T0:19 -> T0:42
+  NBSI#6.NonBlockingSetInt$NBSI._non_blocking_set_int: T0:19 -> T0:20
+  NBSI#6.NonBlockingSetInt$NBSI._size: T0:19 -> T0:21
+  NBSI#6.NonBlockingSetInt$NBSI._sum_bits_length: T0:19 -> T0:51
+
+---- FAILURE: jmm(NonBlockingSetIntTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at NonBlockingSetIntTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=NonBlockingSetIntTest method=jmm status=FAIL millis=21992

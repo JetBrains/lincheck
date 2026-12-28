@@ -1,0 +1,414 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  | offer(5) |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    | offer(5) |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 2 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 3 =
+| --------- |
+| Thread 1  |
+| --------- |
+| drainTo() |
+| poll()    |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| poll()    |
+| --------- |
+
+
+= Scenario 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+
+
+= Scenario 5 =
+| --------- |
+| Thread 1  |
+| --------- |
+| drainTo() |
+| poll()    |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| drainTo() |
+| --------- |
+
+
+= Scenario 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| offer(6)  |          |
+| -------------------- |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| drainTo() |
+| poll()    |
+| offer(5)  |
+| poll()    |
+| offer(6)  |
+| --------- |
+
+
+= Scenario 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 9 =
+| --------- |
+| Thread 1  |
+| --------- |
+| drainTo() |
+| poll()    |
+| offer(5)  |
+| poll()    |
+| --------- |
+
+
+= Scenario 10 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| -------------------- |
+
+
+= Scenario 11 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| poll()    |          |
+| -------------------- |
+| poll()    | offer(5) |
+| -------------------- |
+
+
+= Scenario 12 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| poll()    |          |
+| -------------------- |
+
+
+= Scenario 13 =
+| --------- |
+| Thread 1  |
+| --------- |
+| drainTo() |
+| offer(5)  |
+| poll()    |
+| --------- |
+
+
+= Scenario 14 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| offer(5)  | offer(5) |
+| -------------------- |
+
+
+= Scenario 15 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| drainTo() |          |
+| -------------------- |
+| poll()    | offer(5) |
+| -------------------- |
+
+
+= Scenario 16 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 17 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| poll()   |
+| -------- |
+
+
+= Scenario 18 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| ------------------- |
+
+
+= Scenario 19 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| poll()   | offer(5) |
+| ------------------- |
+
+
+= Scenario 20 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| -------- |
+
+
+= Scenario 21 =
+| -------- |
+| Thread 1 |
+| -------- |
+| poll()   |
+| -------- |
+
+
+= Scenario 22 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| -------- |
+
+
+= Scenario 23 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| -------- |
+
+
+= Scenario 24 =
+| -------- |
+| Thread 1 |
+| -------- |
+| poll()   |
+| -------- |
+
+
+= Scenario 25 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| -------- |
+
+
+= Scenario 26 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) |          |
+| ------------------- |
+| poll()   | offer(5) |
+| ------------------- |
+
+
+= Scenario 27 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| -------- |
+| offer(5) |
+| poll()   |
+| -------- |
+
+
+= Scenario 28 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(5) | offer(5) |
+| ------------------- |
+| poll()   |          |
+| ------------------- |
+
+
+= Scenario 29 =
+| -------- |
+| Thread 1 |
+| -------- |
+| offer(5) |
+| poll()   |
+| -------- |
+| offer(5) |
+| -------- |
+
+---- FAILURE: classic(ConcurrentBlockingRingBufferTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| offer(5): true | offer(5): true |
+| poll(): null   |                |
+| ------------------------------- |
+
+The following interleaving leads to the error:
+| ----------------------------------------------------- |
+|    Thread 1    |               Thread 2               |
+| ----------------------------------------------------- |
+|                | offer(5): true                       |
+|                |   doOffer(5): true                   |
+|                |     q.offer(5): true                 |
+|                |       size.getAndUpdate(Lambda#1): 0 |
+|                |       wi.getAndUpdate(Lambda#2): 0   |
+|                |       switch                         |
+| offer(5): true |                                      |
+| poll(): null   |                                      |
+|                |       array[0].set(5)                |
+|                |   result: true                       |
+| ----------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                     Thread 1                                                      |                                                     Thread 2                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                   | offer(5): true                                                                                                    |
+|                                                                                                                   |   doOffer(5): true at ConcurrentBlockingRingBufferTest.offer(RingBufferQueuesTest.kt:50)                          |
+|                                                                                                                   |     q.offer(5): true at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                  |
+|                                                                                                                   |       size.getAndUpdate(Lambda#1): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117) |
+|                                                                                                                   |       wi.getAndUpdate(Lambda#2): 0 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)   |
+|                                                                                                                   |       switch                                                                                                      |
+| offer(5): true                                                                                                    |                                                                                                                   |
+|   doOffer(5): true at ConcurrentBlockingRingBufferTest.offer(RingBufferQueuesTest.kt:50)                          |                                                                                                                   |
+|     q.offer(5): true at BundlerQueueTestBase.doOffer(RingBufferQueuesTest.kt:23)                                  |                                                                                                                   |
+|       size.getAndUpdate(Lambda#1): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:117) |                                                                                                                   |
+|       wi.getAndUpdate(Lambda#2): 1 at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:119)   |                                                                                                                   |
+|       array[1].set(5) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)                |                                                                                                                   |
+|   result: true                                                                                                    |                                                                                                                   |
+| poll(): null                                                                                                      |                                                                                                                   |
+|   doPoll(): null at ConcurrentBlockingRingBufferTest.poll(RingBufferQueuesTest.kt:51)                             |                                                                                                                   |
+|     q.poll(): null at BundlerQueueTestBase.doPoll(RingBufferQueuesTest.kt:24)                                     |                                                                                                                   |
+|       ri ➜ 0 at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)                          |                                                                                                                   |
+|       array[0].get(): null at ConcurrentBlockingRingBuffer.poll(ConcurrentBlockingRingBuffer.java:148)            |                                                                                                                   |
+|   result: null                                                                                                    |                                                                                                                   |
+|                                                                                                                   |       array[0].set(5) at ConcurrentBlockingRingBuffer.offer(ConcurrentBlockingRingBuffer.java:120)                |
+|                                                                                                                   |   result: true                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at BundlerQueueTestBase.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ConcurrentBlockingRingBufferTest method=classic status=FAIL millis=21805

@@ -1,0 +1,20 @@
+Java CachedSupplier
+
+{
+r = 0; s = 1;
+0:R=r; 0:S=s;
+1:R=r; 1:S=s;
+}
+
+Thread0 {
+  R.set(42);
+  S.setVolatile(0);
+}
+
+Thread1 {
+  int s = S.getVolatile();
+  int r = R.get();
+}
+
+exists
+(1:s=0 /\ 1:r=0)

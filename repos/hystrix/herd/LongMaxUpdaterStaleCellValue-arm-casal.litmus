@@ -1,0 +1,18 @@
+AArch64 LongMaxUpdaterStaleCellValue-arm-casal
+"Striped64.retryUpdate attaching a cell (Striped64.java:230-242): STLR Cell.value; LDAR busy; CASAL busy; LDAR cells; LDR slot; STR slot; STLR busy. LongMaxUpdater.update (LongMaxUpdater.java:72-78): LDAR cells; LDR slot; LDAR Cell.value through the loaded reference."
+{
+value=0; slot=0; busy=0; cells=1;
+0:X1=value; 0:X2=slot; 0:X3=busy; 0:X5=cells; 0:X6=value; 0:X9=0; 0:X10=1;
+1:X2=slot; 1:X5=cells;
+}
+ P0                  | P1               ;
+ MOV W7,#7           | LDAR W9,[X5]     ;
+ STLR W7,[X1]        | LDR X4,[X2]      ;
+ LDAR W8,[X3]        | CBZ X4,Lend      ;
+ CASAL W9,W10,[X3]   | LDAR W5,[X4]     ;
+ LDAR W11,[X5]       | Lend:            ;
+ LDR X12,[X2]        |                  ;
+ STR X6,[X2]         |                  ;
+ MOV W13,#0          |                  ;
+ STLR W13,[X3]       |                  ;
+exists (1:X4=value /\ 1:X5=0)

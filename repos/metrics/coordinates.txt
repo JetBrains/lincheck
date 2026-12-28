@@ -1,0 +1,1 @@
+io.dropwizard.metrics:metrics-core:4.2.40

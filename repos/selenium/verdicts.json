@@ -1,0 +1,70 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "a command that races with the end of its session gets 500 'unknown error' (an internal NullPointerException) instead of 404 'invalid session id'; it fails either way, and no session state, event or resource is lost",
+      "title": "SessionSlot.execute throws NullPointerException instead of NoSuchSessionException when the session stops while a command is being forwarded, so the Grid answers 500 unknown error instead of 404 invalid session id",
+      "structure": "org.openqa.selenium.grid.node.local.SessionSlot",
+      "summary": "execute() reads the volatile currentSession twice: in the null check (SessionSlot.java:178) and in currentSession.execute(req) (182). A concurrent stop() stores null in between (166), so line 182 dereferences null. LocalNode forwards commands through slot.execute on request threads (LocalNode.java:852) while the session cache's removal listener stops sessions on timeout, DELETE or shutdown (259, 386); the Node's ErrorFilter turns the NPE into HTTP 500 'unknown error' (ErrorCodec.java:59-60) instead of 404 'invalid session id' (76), and the Router proxies it unchanged.",
+      "evidence": "classic re-run: FAIL in 19.1 s, start(): started; execute(): NullPointerException || stop(): stopped; post execute(): NoSuchSessionException; trace: T1 reads currentSession -> FakeSession#1 at 178, T2 runs stop through currentSession = null and release(), T1 reads null at 182 (verify-logs/FindingSessionSlotExecuteStopTest.classic.log). Real threads, no Lincheck: 1000 NullPointerExceptions at SessionSlot.java:182 in 108,225 start/stop rounds, 3.8 s (verify-logs/VerifySessionSlotRealThreadsTest.realThreads.log).",
+      "contract": "W3C WebDriver (https://www.w3.org/TR/webdriver2/, processing model): \"If session is no longer in the list of active sessions, then send an error with error code invalid session id and return.\"; error table: \"invalid session id | 404 | Occurs if the given session id is not in the list of active sessions\". SessionSlot's own outcome for a slot without a session: throw new NoSuchSessionException(\"No session currently running: \" + req.getUri()) (SessionSlot.java:178-179); field comment \"volatile ensures memory visibility across threads when session is set after reservation\" (SessionSlot.java:70).",
+      "upstream": "not found (issue/PR searches on SessionSlot NullPointerException, SessionSlot.execute, currentSession, 'No session currently running'); #16939 made the field volatile without touching execute; #18318 (merged 2026-11-19, in 4.55.0) fixed the sibling isAvailable()/getSession() race in LocalNode.getStatus only; SessionSlot.java on trunk is identical to 4.55.0",
+      "repro": [
+        {
+          "class": "FindingSessionSlotExecuteStopTest",
+          "method": "classic",
+          "expect": "FAIL"
+        },
+        {
+          "class": "VerifySessionSlotRealThreadsTest",
+          "method": "realThreads",
+          "expect": "FAIL"
+        }
+      ],
+      "tests": [
+        "FindingSessionSlotExecuteStopTest.kt",
+        "VerifySessionSlotRealThreadsTest.kt",
+        "SessionSlotTest.kt",
+        "SeleniumFakes.kt"
+      ],
+      "logs": [
+        "FindingSessionSlotExecuteStopTest.classic.log",
+        "verify-logs/FindingSessionSlotExecuteStopTest.classic.log",
+        "verify-logs/VerifySessionSlotRealThreadsTest.realThreads.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL (no trace: wall-clock replay divergence, tool gap G3)",
+        "jmm": "FAIL (no trace, G3)"
+      },
+      "notes": "Severity lowered from the implied high: judged by the effect on Grid clients, the command fails in every order; only the error code and exception class are wrong (generic WebDriverException with an NPE message instead of NoSuchSessionException). RetryRequest does not retry it (it retries a 500 only with an empty body, RetryRequest.java:60-62 at tag selenium-4.55.0). Explanation step 5 corrected (T2 is still building the SessionClosedEvent when T1 reads null) and the story updated; --check-story: 0 problems. SessionSlotTest.kt and SeleniumFakes.kt hold the shared base class and fakes. LocalNode.getSession (818, 822) reads slot.getSession() twice: same family, not tested."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "A byte-array view VarHandle (MethodHandles.byteArrayViewVarHandle, e.g. VarHandleByteArrayAsShorts$ArrayHandle) crashes every checker, even on a single-threaded get: Lincheck classifies the class as a VarHandle (AtomicMethods.kt:648-667, 734-744) but getVarHandleAccessInfo has no branch for it and throws 'Unsupported VarHandle type' (AtomicMethods.kt:457), from processMethodEffectOnStaticSnapshot (ManagedStrategy.kt:1708), so classic crashes too",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapByteArrayViewVarHandleMinTest.kt",
+      "log": "out/verify-logs/ToolGapByteArrayViewVarHandleMinTest.{jmm,sc,classic}.log (all FAIL with the crash); agent: out/logs/ToolGapByteArrayViewVarHandleTest.*.log",
+      "notes": "Agent's G1, confirmed and reduced to one get in one thread. Closest catalogue entries: L18 (value-type mismatch through Unsafe, ClassCastException) and GUIDE.md section 5 ('byte[] accessed as wider types' unmodelled); neither covers a crash of every checker. Hits all Netty 4.2 heap-buffer writes (VarHandleByteBufferAccess.setShortBE <- HeapByteBufUtil.setShort, e.g. CloseWebSocketFrame.<init>); workaround -Dio.netty.varHandle.enabled=false. Not reported upstream."
+    },
+    {
+      "title": "classic reports 'The execution has hung' when a lock holder runs six or more loops of 10+ iterations while another thread waits: every 10th iteration of any loop forces a switch (LoopDetector.kt:259-269), the waiter's AbstractQueuedSynchronizer.acquire loop iterates because classic makes every park wake spuriously (ModelCheckingStrategy.kt:73, 753-758), and its count survives the switches until loopBound 50; unlessRunningAlone (ManagedStrategy.kt:2524-2528) does not apply because the holder can run",
+      "defect": "L32",
+      "genuine": true,
+      "test": "tests/ToolGapLockedLoopHangTest.kt",
+      "log": "out/verify-logs/ToolGapLockedLoopHangTest.classic.log (FAIL, hang), .classicNoAwait.log (FAIL, hang), .classicSwitch100.log (FAIL, hang), .classicBound1000.log (PASS)",
+      "notes": "Agent's G2, confirmed and reduced to a ReentrantLock + 16-slot IntArray summed 8 times (no HashMap, no fair lock). The open remainder of L32: the integration fix lifts the bound only for loops running alone; here a waiting loop accumulates iterations while the holder progresses. Not the mall await-loop heuristic (tests/ToolGapAwaitLoopTest.kt: onAwaitLoopPath, a false negative): with awaitLoopsAnalysisEnabled = false the hang stays. loopIterationsBeforeThreadSwitch = 100 makes it worse (the waiter's spurious-wake-up loop reaches 50 in one burst with no holder loop at all); loopBound = 1000 removes it. GUIDE-RUN3 section 6 wording ('the same heuristic as the mall item') should be corrected. Not reported upstream."
+    }
+  ]
+}

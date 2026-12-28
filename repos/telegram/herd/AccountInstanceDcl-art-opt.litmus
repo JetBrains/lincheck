@@ -1,0 +1,13 @@
+AArch64 AccountInstanceDcl-art-opt
+"AccountInstance.getInstance as ART's optimizing compiler (JIT or AOT) compiles it on arm64 (verifier). new-instance is followed by an HConstructorFence (instruction_builder.cc BuildConstructorFenceForAllocation), emitted as DMB ISHST (code_generator_arm64.cc VisitConstructorFence, kStoreStore). The constructor AccountInstance(int) only stores currentAccount (AccountInstance.java:26); ART adds a fence at the end of a constructor, or after a pattern-inlined one (inliner.cc kInlineOpConstructor), only when the class has a final instance field (dex_compilation_unit.cc RequiresConstructorBarrier), and AccountInstance has none. So the plain store of currentAccount and the plain aastore that publishes the object (line 18) follow the one barrier with nothing between them. Reader: volatile load of the static Instance (LDAR), plain load of the slot (line 13), then currentAccount through the loaded address (line 106)."
+{
+acc=0; dummy=7; slot=dummy; arr=1;
+0:X1=slot; 0:X2=acc;
+1:X1=slot; 1:X6=arr;
+0:X5=1;
+}
+ P0             | P1            ;
+ DMB ISHST      | LDAR X7,[X6]  ;
+ STR W5,[X2]    | LDR X3,[X1]   ;
+ STR X2,[X1]    | LDR W4,[X3]   ;
+exists (1:X3=acc /\ 1:X4=0)

@@ -1,0 +1,12 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------------- |
+|    Thread 1     |    Thread 2     |
+| --------------------------------- |
+| stampAndCount() | stampAndCount() |
+| --------------------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+HUNT_RESULT class=ToolGapIgnoredSectionClockTest method=sc status=PASS millis=8419

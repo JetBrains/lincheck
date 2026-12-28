@@ -1,0 +1,162 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------------ |
+|  Thread 1   |     Thread 2     |
+| ------------------------------ |
+| add(1)      |                  |
+| advance50() |                  |
+| ------------------------------ |
+| add(1)      | duplicateCount() |
+| ------------------------------ |
+| count()     |                  |
+| ------------------------------ |
+
+---- FAILURE: classic(FindingDecayCounterDuplicateTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| -------------------------------------------------- |
+|          Thread 1          |       Thread 2        |
+| -------------------------------------------------- |
+| add(1): void               |                       |
+| advance50(): void          |                       |
+| -------------------------------------------------- |
+| add(1): void               | duplicateCount(): 1.0 |
+| -------------------------------------------------- |
+| count(): 1.434598208507078 |                       |
+| -------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------- |
+|          Thread 1          |                                        Thread 2                                        |
+| ------------------------------------------------------------------------------------------------------------------- |
+| add(1)                     |                                                                                        |
+| advance50()                |                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------- |
+|                            | duplicateCount(): 1.0                                                                  |
+|                            |   counter.duplicate(): DecayCounter#2                                                  |
+|                            |     count ➜ 1.0                                                                        |
+|                            |     switch                                                                             |
+| add(1)                     |                                                                                        |
+|                            |     landmarkInSeconds ➜ 50                                                             |
+|                            |     DecayCounter.<init>(1.0, 0.016666666666666666, ManualTicker#1, 50): DecayCounter#2 |
+|                            |   DecayCounter#2.getCount(): 1.0                                                       |
+|                            |   result: 1.0                                                                          |
+| ------------------------------------------------------------------------------------------------------------------- |
+| count(): 1.434598208507078 |                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                 Thread 1                                                                 |                                                                Thread 2                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(1)                                                                                                                                   |                                                                                                                                        |
+|   counter.add(1) at FindingDecayCounterDuplicateTest.add(FindingDecayCounterDuplicateTest.kt:17)                                         |                                                                                                                                        |
+|     MONITORENTER at DecayCounter.add(DecayCounter.java:0)                                                                                |                                                                                                                                        |
+|     getTickInSeconds(): 0 at DecayCounter.add(DecayCounter.java:61)                                                                      |                                                                                                                                        |
+|       ticker.read(): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                           |                                                                                                                                        |
+|         nanos.get(): 0 at ManualTicker.read(Support.kt:10)                                                                               |                                                                                                                                        |
+|       NANOSECONDS.toSeconds(0): 0 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                |                                                                                                                                        |
+|     landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)                                                                      |                                                                                                                                        |
+|     count ➜ 0.0 at DecayCounter.add(DecayCounter.java:66)                                                                                |                                                                                                                                        |
+|     landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:66)                                                                      |                                                                                                                                        |
+|     ExponentialDecay.weight(0.016666666666666666, 0, 0): 1.0 at DecayCounter.add(DecayCounter.java:66)                                   |                                                                                                                                        |
+|       Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)                                                            |                                                                                                                                        |
+|     count = 1.0 at DecayCounter.add(DecayCounter.java:66)                                                                                |                                                                                                                                        |
+|     MONITOREXIT at DecayCounter.add(DecayCounter.java:67)                                                                                |                                                                                                                                        |
+|   result: void                                                                                                                           |                                                                                                                                        |
+| advance50()                                                                                                                              |                                                                                                                                        |
+|   ticker.advanceSeconds(50) at FindingDecayCounterDuplicateTest.advance50(FindingDecayCounterDuplicateTest.kt:19)                        |                                                                                                                                        |
+|     nanos.addAndGet(50000000000): 50000000000 at ManualTicker.advanceSeconds(Support.kt:12)                                              |                                                                                                                                        |
+|   result: void                                                                                                                           |                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                          | duplicateCount(): 1.0                                                                                                                  |
+|                                                                                                                                          |   counter.duplicate(): DecayCounter#2 at FindingDecayCounterDuplicateTest.duplicateCount(FindingDecayCounterDuplicateTest.kt:21)       |
+|                                                                                                                                          |     count ➜ 1.0 at DecayCounter.duplicate(DecayCounter.java:56)                                                                        |
+|                                                                                                                                          |     switch                                                                                                                             |
+| add(1)                                                                                                                                   |                                                                                                                                        |
+|   counter.add(1) at FindingDecayCounterDuplicateTest.add(FindingDecayCounterDuplicateTest.kt:17)                                         |                                                                                                                                        |
+|     MONITORENTER at DecayCounter.add(DecayCounter.java:0)                                                                                |                                                                                                                                        |
+|     getTickInSeconds(): 50 at DecayCounter.add(DecayCounter.java:61)                                                                     |                                                                                                                                        |
+|       ticker.read(): 50000000000 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                 |                                                                                                                                        |
+|         nanos.get(): 50000000000 at ManualTicker.read(Support.kt:10)                                                                     |                                                                                                                                        |
+|       NANOSECONDS.toSeconds(50000000000): 50 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                     |                                                                                                                                        |
+|     landmarkInSeconds ➜ 0 at DecayCounter.add(DecayCounter.java:63)                                                                      |                                                                                                                                        |
+|     rescaleToNewLandmark(50) at DecayCounter.add(DecayCounter.java:64)                                                                   |                                                                                                                                        |
+|       count ➜ 1.0 at DecayCounter.rescaleToNewLandmark(DecayCounter.java:92)                                                             |                                                                                                                                        |
+|       landmarkInSeconds ➜ 0 at DecayCounter.rescaleToNewLandmark(DecayCounter.java:92)                                                   |                                                                                                                                        |
+|       ExponentialDecay.weight(0.016666666666666666, 50, 0): 2.300975890892825 at DecayCounter.rescaleToNewLandmark(DecayCounter.java:92) |                                                                                                                                        |
+|         Math.exp(0.8333333333333334): 2.300975890892825 at ExponentialDecay.weight(ExponentialDecay.java:53)                             |                                                                                                                                        |
+|       count = 0.4345982085070782 at DecayCounter.rescaleToNewLandmark(DecayCounter.java:92)                                              |                                                                                                                                        |
+|       landmarkInSeconds = 50 at DecayCounter.rescaleToNewLandmark(DecayCounter.java:93)                                                  |                                                                                                                                        |
+|     count ➜ 0.4345982085070782 at DecayCounter.add(DecayCounter.java:66)                                                                 |                                                                                                                                        |
+|     landmarkInSeconds ➜ 50 at DecayCounter.add(DecayCounter.java:66)                                                                     |                                                                                                                                        |
+|     ExponentialDecay.weight(0.016666666666666666, 50, 50): 1.0 at DecayCounter.add(DecayCounter.java:66)                                 |                                                                                                                                        |
+|       Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)                                                            |                                                                                                                                        |
+|     count = 1.434598208507078 at DecayCounter.add(DecayCounter.java:66)                                                                  |                                                                                                                                        |
+|     MONITOREXIT at DecayCounter.add(DecayCounter.java:67)                                                                                |                                                                                                                                        |
+|   result: void                                                                                                                           |                                                                                                                                        |
+|                                                                                                                                          |     landmarkInSeconds ➜ 50 at DecayCounter.duplicate(DecayCounter.java:56)                                                             |
+|                                                                                                                                          |     DecayCounter.<init>(1.0, 0.016666666666666666, ManualTicker#1, 50): DecayCounter#2 at DecayCounter.duplicate(DecayCounter.java:56) |
+|                                                                                                                                          |       Object.<init>(): DecayCounter#2 at DecayCounter.<init>(DecayCounter.java:47)                                                     |
+|                                                                                                                                          |   DecayCounter#2.getCount(): 1.0 at FindingDecayCounterDuplicateTest.duplicateCount(FindingDecayCounterDuplicateTest.kt:21)            |
+|                                                                                                                                          |     MONITORENTER at DecayCounter.getCount(DecayCounter.java:0)                                                                         |
+|                                                                                                                                          |     getTickInSeconds(): 50 at DecayCounter.getCount(DecayCounter.java:118)                                                             |
+|                                                                                                                                          |       ticker.read(): 50000000000 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                               |
+|                                                                                                                                          |         nanos.get(): 50000000000 at ManualTicker.read(Support.kt:10)                                                                   |
+|                                                                                                                                          |       NANOSECONDS.toSeconds(50000000000): 50 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                   |
+|                                                                                                                                          |     ExponentialDecay.weight(0.016666666666666666, 50, 50): 1.0 at DecayCounter.getCount(DecayCounter.java:119)                         |
+|                                                                                                                                          |       Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)                                                          |
+|                                                                                                                                          |     MONITOREXIT at DecayCounter.getCount(DecayCounter.java:119)                                                                        |
+|                                                                                                                                          |   result: 1.0                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| count(): 1.434598208507078                                                                                                               |                                                                                                                                        |
+|   counter.getCount(): 1.434598208507078 at FindingDecayCounterDuplicateTest.count(FindingDecayCounterDuplicateTest.kt:20)                |                                                                                                                                        |
+|     MONITORENTER at DecayCounter.getCount(DecayCounter.java:0)                                                                           |                                                                                                                                        |
+|     getTickInSeconds(): 50 at DecayCounter.getCount(DecayCounter.java:118)                                                               |                                                                                                                                        |
+|       ticker.read(): 50000000000 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                                 |                                                                                                                                        |
+|         nanos.get(): 50000000000 at ManualTicker.read(Support.kt:10)                                                                     |                                                                                                                                        |
+|       NANOSECONDS.toSeconds(50000000000): 50 at DecayCounter.getTickInSeconds(DecayCounter.java:132)                                     |                                                                                                                                        |
+|     count ➜ 1.434598208507078 at DecayCounter.getCount(DecayCounter.java:119)                                                            |                                                                                                                                        |
+|     landmarkInSeconds ➜ 50 at DecayCounter.getCount(DecayCounter.java:119)                                                               |                                                                                                                                        |
+|     ExponentialDecay.weight(0.016666666666666666, 50, 50): 1.0 at DecayCounter.getCount(DecayCounter.java:119)                           |                                                                                                                                        |
+|       Math.exp(0.0): 1.0 at ExponentialDecay.weight(ExponentialDecay.java:53)                                                            |                                                                                                                                        |
+|     MONITOREXIT at DecayCounter.getCount(DecayCounter.java:119)                                                                          |                                                                                                                                        |
+|   result: 1.434598208507078                                                                                                              |                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at FindingDecayCounterDuplicateTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDecayCounterDuplicateTest method=classic status=FAIL millis=12110

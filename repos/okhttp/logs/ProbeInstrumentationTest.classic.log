@@ -1,0 +1,847 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+PROBE A own-flag classic: FAIL
+= Invalid execution results =
+| ------------------------------------ |
+|      Thread 1       |    Thread 2    |
+| ------------------------------------ |
+| cancel(): void      | cancel(): void |
+| ------------------------------------ |
+| canceledEvents(): 2 |                |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------- |
+|      Thread 1       |            Thread 2             |
+| ----------------------------------------------------- |
+|                     | cancel()                        |
+|                     |   flag.cancel()                 |
+|                     |     canceled ➜ false            |
+|                     |     switch                      |
+| cancel()            |                                 |
+|                     |     canceled = true             |
+|                     |     events.incrementAndGet(): 2 |
+|                     |   result: void                  |
+| ----------------------------------------------------- |
+| canceledEvents(): 2 |                                 |
+| ----------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                Thread 1                                                |                                        Thread 2                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                                                        | cancel()                                                                                |
+|                                                                                                        |   flag.cancel() at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)              |
+|                                                                                                        |     canceled ➜ false at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)            |
+|                                                                                                        |     switch                                                                              |
+| cancel()                                                                                               |                                                                                         |
+|   flag.cancel() at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)                             |                                                                                         |
+|     canceled ➜ false at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)                           |                                                                                         |
+|     canceled = true at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:26)                            |                                                                                         |
+|     events.incrementAndGet(): 1 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)                |                                                                                         |
+|   result: void                                                                                         |                                                                                         |
+|                                                                                                        |     canceled = true at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:26)             |
+|                                                                                                        |     events.incrementAndGet(): 2 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27) |
+|                                                                                                        |   result: void                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| canceledEvents(): 2                                                                                    |                                                                                         |
+|   flag.getEvents(): AtomicInteger#1 at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34) |                                                                                         |
+|   AtomicInteger#1.get(): 2 at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34)          |                                                                                         |
+|   result: 2                                                                                            |                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to retransform classes in batch of size 137, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:81)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:91)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskRunner
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:81)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:91)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskQueue
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:81)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:91)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 10 invocations (fewest in one scenario: 10); exploration exhausted in 1 of 1 scenarios =
+PROBE B realcall-direct classic: PASS
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to retransform classes in batch of size 137, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:81)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:92)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.connection.RealConnectionPool
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:81)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:92)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskQueue
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:81)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:92)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+
+= No failure found: 1 scenario, 10 invocations (fewest in one scenario: 10); exploration exhausted in 1 of 1 scenarios =
+PROBE C realcall-local-client classic: PASS
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+PROBE D okio-buffer classic: FAIL
+= Invalid execution results =
+| ------------------------------------------------------- |
+|      Thread 1       |             Thread 2              |
+| ------------------------------------------------------- |
+| cancel(): void      | cancel(): NullPointerException #1 |
+| ------------------------------------------------------- |
+| canceledEvents(): 1 |                                   |
+| ------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------- |
+|                 Thread 1                 |             Thread 2              |
+| ---------------------------------------------------------------------------- |
+| cancel()                                 |                                   |
+|   buffer.writeByte(1): Buffer#1          |                                   |
+|     commonWriteByte()                    |                                   |
+|       writableSegment$okio(1): Segment#2 |                                   |
+|         commonWritableSegment()          |                                   |
+|           head ➜ null                    |                                   |
+|           SegmentPool.take(): Segment#2  |                                   |
+|           head = Segment#2               |                                   |
+|           switch                         |                                   |
+|                                          | cancel(): NullPointerException #1 |
+|           result$iv.prev = Segment#2     |                                   |
+|           result$iv.next = Segment#2     |                                   |
+|       tail$iv.limit ➜ 0                  |                                   |
+|       tail$iv.limit = 1                  |                                   |
+|       ByteArray#1[0] = 1                 |                                   |
+|       size(): 0                          |                                   |
+|       setSize$okio(1)                    |                                   |
+|   result: void                           |                                   |
+| ---------------------------------------------------------------------------- |
+| canceledEvents(): 1                      |                                   |
+| ---------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: null
+	at okio.Buffer.writableSegment$okio(Buffer.kt:1518)
+	at okio.Buffer.writeByte(Buffer.kt:1396)
+	at ProbeBufferCase.cancel(ProbeInstrumentationTest.kt:58)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                 Thread 1                                                  |                                                  Thread 2                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cancel()                                                                                                  |                                                                                                             |
+|   buffer.writeByte(1): Buffer#1 at ProbeBufferCase.cancel(ProbeInstrumentationTest.kt:58)                 |                                                                                                             |
+|     commonWriteByte() at Buffer.<unknown method>(Buffer.kt:512)                                           |                                                                                                             |
+|       writableSegment$okio(1): Segment#2 at -Buffer.<unknown method>(Buffer.kt:1106)                      |                                                                                                             |
+|         commonWritableSegment() at Buffer.<unknown method>(Buffer.kt:532)                                 |                                                                                                             |
+|           head ➜ null at -Buffer.<unknown method>(Buffer.kt:557)                                          |                                                                                                             |
+|           SegmentPool.take(): Segment#2 at -Buffer.<unknown method>(Buffer.kt:558)                        |                                                                                                             |
+|             INSTANCE.firstRef(): AtomicReference#1 at SegmentPool.take(SegmentPool.kt:79)                 |                                                                                                             |
+|               Thread.currentThread(): Thread#1 at SegmentPool.firstRef(SegmentPool.kt:126)                |                                                                                                             |
+|               Thread#1.getId(): 24 at SegmentPool.firstRef(SegmentPool.kt:126)                            |                                                                                                             |
+|               Array<AtomicReference>#1[0] ➜ AtomicReference#1 at SegmentPool.firstRef(SegmentPool.kt:127) |                                                                                                             |
+|             AtomicReference#1.getAndSet(Segment#1): null at SegmentPool.take(SegmentPool.kt:81)           |                                                                                                             |
+|             AtomicReference#1.set(null) at SegmentPool.take(SegmentPool.kt:89)                            |                                                                                                             |
+|             Segment.<init>(): Segment#2 at SegmentPool.take(SegmentPool.kt:90)                            |                                                                                                             |
+|               Object.<init>(): Segment#2 at Segment.<unknown method>(Segment.kt:61)                       |                                                                                                             |
+|           head = Segment#2 at -Buffer.<unknown method>(Buffer.kt:559)                                     |                                                                                                             |
+|           switch                                                                                          |                                                                                                             |
+|                                                                                                           | cancel(): NullPointerException #1                                                                           |
+|                                                                                                           |   buffer.writeByte(1): threw NullPointerException at ProbeBufferCase.cancel(ProbeInstrumentationTest.kt:58) |
+|                                                                                                           |     commonWriteByte(): threw NullPointerException at Buffer.<unknown method>(Buffer.kt:512)                 |
+|                                                                                                           |       writableSegment$okio(1): threw NullPointerException at -Buffer.<unknown method>(Buffer.kt:1106)       |
+|                                                                                                           |         commonWritableSegment(): threw NullPointerException at Buffer.<unknown method>(Buffer.kt:532)       |
+|                                                                                                           |           head ➜ Segment#2 at -Buffer.<unknown method>(Buffer.kt:557)                                       |
+|                                                                                                           |           head ➜ Segment#2 at -Buffer.<unknown method>(Buffer.kt:565)                                       |
+|                                                                                                           |           head.prev ➜ null at -Buffer.<unknown method>(Buffer.kt:565)                                       |
+|                                                                                                           |   result: NullPointerException #1                                                                           |
+|           result$iv.prev = Segment#2 at -Buffer.<unknown method>(Buffer.kt:560)                           |                                                                                                             |
+|           result$iv.next = Segment#2 at -Buffer.<unknown method>(Buffer.kt:561)                           |                                                                                                             |
+|       tail$iv.limit ➜ 0 at -Buffer.<unknown method>(Buffer.kt:1107)                                       |                                                                                                             |
+|       tail$iv.limit = 1 at -Buffer.<unknown method>(Buffer.kt:1107)                                       |                                                                                                             |
+|       ByteArray#1[0] = 1 at -Buffer.<unknown method>(Buffer.kt:1107)                                      |                                                                                                             |
+|       size(): 0 at -Buffer.<unknown method>(Buffer.kt:1108)                                               |                                                                                                             |
+|         size ➜ 0 at Buffer.<unknown method>(Buffer.kt:83)                                                 |                                                                                                             |
+|       setSize$okio(1) at -Buffer.<unknown method>(Buffer.kt:1108)                                         |                                                                                                             |
+|         size = 1 at Buffer.<unknown method>(Buffer.kt:84)                                                 |                                                                                                             |
+|   result: void                                                                                            |                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| canceledEvents(): 1                                                                                       |                                                                                                             |
+|   buffer.size(): 1 at ProbeBufferCase.canceledEvents(ProbeInstrumentationTest.kt:60)                      |                                                                                                             |
+|     size ➜ 1 at Buffer.<unknown method>(Buffer.kt:83)                                                     |                                                                                                             |
+|   result: 1                                                                                               |                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+PROBE A own-flag SC: FAIL
+= Invalid execution results =
+| ------------------------------------ |
+|      Thread 1       |    Thread 2    |
+| ------------------------------------ |
+| cancel(): void      | cancel(): void |
+| ------------------------------------ |
+| canceledEvents(): 2 |                |
+| ------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------- |
+|            Thread 1             |            Thread 2             |
+| ----------------------------------------------------------------- |
+| cancel()                        |                                 |
+|   switch                        |                                 |
+|                                 | cancel()                        |
+|                                 |   switch                        |
+|   flag ➜ OwnCancelFlag#1        |                                 |
+|   flag.cancel()                 |                                 |
+|     switch                      |                                 |
+|                                 |   switch                        |
+|     canceled ➜ false            |                                 |
+|     switch                      |                                 |
+|                                 |   flag ➜ OwnCancelFlag#1        |
+|                                 |   flag.cancel()                 |
+|                                 |     canceled ➜ false            |
+|                                 |     switch                      |
+|     canceled = true             |                                 |
+|     events ➜ AtomicInteger#1    |                                 |
+|     events.incrementAndGet(): 1 |                                 |
+|   result: void                  |                                 |
+|                                 |     canceled = true             |
+|                                 |     events ➜ AtomicInteger#1    |
+|                                 |     events.incrementAndGet(): 2 |
+|                                 |   result: void                  |
+| ----------------------------------------------------------------- |
+| canceledEvents(): 2             |                                 |
+| ----------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                Thread 1                                                |                                        Thread 2                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| cancel()                                                                                               |                                                                                         |
+|   switch                                                                                               |                                                                                         |
+|                                                                                                        | cancel()                                                                                |
+|                                                                                                        |   switch                                                                                |
+|   flag ➜ OwnCancelFlag#1 at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)                    |                                                                                         |
+|   flag.cancel() at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)                             |                                                                                         |
+|     switch                                                                                             |                                                                                         |
+|                                                                                                        |   switch                                                                                |
+|     canceled ➜ false at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)                           |                                                                                         |
+|     switch                                                                                             |                                                                                         |
+|                                                                                                        |   flag ➜ OwnCancelFlag#1 at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)     |
+|                                                                                                        |   flag.cancel() at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)              |
+|                                                                                                        |     canceled ➜ false at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)            |
+|                                                                                                        |     switch                                                                              |
+|     canceled = true at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:26)                            |                                                                                         |
+|     events ➜ AtomicInteger#1 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)                   |                                                                                         |
+|     events.incrementAndGet(): 1 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)                |                                                                                         |
+|   result: void                                                                                         |                                                                                         |
+|                                                                                                        |     canceled = true at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:26)             |
+|                                                                                                        |     events ➜ AtomicInteger#1 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)    |
+|                                                                                                        |     events.incrementAndGet(): 2 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27) |
+|                                                                                                        |   result: void                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| canceledEvents(): 2                                                                                    |                                                                                         |
+|   flag ➜ OwnCancelFlag#1 at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34)            |                                                                                         |
+|   flag.getEvents(): AtomicInteger#1 at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34) |                                                                                         |
+|     events ➜ AtomicInteger#1 at OwnCancelFlag.getEvents(ProbeInstrumentationTest.kt:23)                |                                                                                         |
+|   AtomicInteger#1.get(): 2 at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34)          |                                                                                         |
+|   result: 2                                                                                            |                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ProbeOwnFlagCase#1
+    hb: T-1:0
+  T0:3: Alloc OwnCancelFlag#2
+    hb: T-1:0
+  T0:4: Alloc AtomicInteger#3
+    hb: T-1:0
+  T0:5: ThreadFork [1]
+    hb: T-1:0
+  T0:6: Actor Start cancel()
+    hb: T-1:0
+  T0:7: Read^req Plain (as Volatile) ProbeOwnFlagCase#1.flag final at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)
+    hb: T-1:0
+  T0:8: Read^rsp Plain (as Volatile) ProbeOwnFlagCase#1.flag final read=OwnCancelFlag#2 at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)
+    rf: T0:2
+    hb: T-1:0
+  T0:9: Read^req Volatile OwnCancelFlag#2.canceled at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile OwnCancelFlag#2.canceled read=false at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)
+    rf: T0:3
+    hb: T-1:0
+  T0:11: Write Volatile OwnCancelFlag#2.canceled write=true at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:26)
+    hb: T-1:0
+  T0:12: Read^req Plain (as Volatile) OwnCancelFlag#2.events final at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)
+    hb: T-1:0
+  T0:13: Read^rsp Plain (as Volatile) OwnCancelFlag#2.events final read=AtomicInteger#3 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)
+    rf: T0:3
+    hb: T-1:0
+  T0:14: Read^req Volatile AtomicInteger#3.value fetchAndAdd(1, Post) at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile AtomicInteger#3.value read=0 fetchAndAdd(1, Post) at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)
+    rf: T0:4
+    hb: T-1:0
+  T0:16: Write Volatile AtomicInteger#3.value write=1 fetchAndAdd(1, Post) at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)
+    hb: T-1:0
+  T0:17: Actor End cancel()
+    hb: T-1:0
+  T0:18: ThreadFinish [0]
+    hb: T-1:0
+  T0:19: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:20: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:21: Actor Start canceledEvents()
+    hb: T-1:0, T1:14
+  T0:22: Read^req Plain (as Volatile) ProbeOwnFlagCase#1.flag final at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34)
+    hb: T-1:0, T1:14
+  T0:23: Read^rsp Plain (as Volatile) ProbeOwnFlagCase#1.flag final read=OwnCancelFlag#2 at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34)
+    rf: T0:2
+    hb: T-1:0, T1:14
+  T0:24: Read^req Plain (as Volatile) OwnCancelFlag#2.events final at OwnCancelFlag.getEvents(ProbeInstrumentationTest.kt:23)
+    hb: T-1:0, T1:14
+  T0:25: Read^rsp Plain (as Volatile) OwnCancelFlag#2.events final read=AtomicInteger#3 at OwnCancelFlag.getEvents(ProbeInstrumentationTest.kt:23)
+    rf: T0:3
+    hb: T-1:0, T1:14
+  T0:26: Read^req Volatile AtomicInteger#3.value at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34)
+    hb: T-1:0, T1:14
+  T0:27: Read^rsp Volatile AtomicInteger#3.value read=2 at ProbeOwnFlagCase.canceledEvents(ProbeInstrumentationTest.kt:34)
+    rf: T1:12
+    hb: T-1:0, T1:14
+  T0:28: Actor End canceledEvents()
+    hb: T-1:0, T1:14
+  T0:29: ThreadFinish [0]
+    hb: T-1:0, T1:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:5
+    hb: T-1:0, T0:5
+  T1:2: Actor Start cancel()
+    hb: T-1:0, T0:5
+  T1:3: Read^req Plain (as Volatile) ProbeOwnFlagCase#1.flag final at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)
+    hb: T-1:0, T0:5
+  T1:4: Read^rsp Plain (as Volatile) ProbeOwnFlagCase#1.flag final read=OwnCancelFlag#2 at ProbeOwnFlagCase.cancel(ProbeInstrumentationTest.kt:33)
+    rf: T0:2
+    hb: T-1:0, T0:5
+  T1:5: Read^req Volatile OwnCancelFlag#2.canceled at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)
+    hb: T-1:0, T0:5
+  T1:6: Read^rsp Volatile OwnCancelFlag#2.canceled read=false at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:25)
+    rf: T0:3
+    hb: T-1:0, T0:5
+  T1:7: Write Volatile OwnCancelFlag#2.canceled write=true at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:26)
+    hb: T-1:0, T0:5
+  T1:8: Read^req Plain (as Volatile) OwnCancelFlag#2.events final at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)
+    hb: T-1:0, T0:5
+  T1:9: Read^rsp Plain (as Volatile) OwnCancelFlag#2.events final read=AtomicInteger#3 at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)
+    rf: T0:3
+    hb: T-1:0, T0:5
+  T1:10: Read^req Volatile AtomicInteger#3.value fetchAndAdd(1, Post) at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)
+    hb: T-1:0, T0:5
+  T1:11: Read^rsp Volatile AtomicInteger#3.value read=1 fetchAndAdd(1, Post) at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)
+    rf: T0:16
+    hb: T-1:0, T0:16
+  T1:12: Write Volatile AtomicInteger#3.value write=2 fetchAndAdd(1, Post) at OwnCancelFlag.cancel(ProbeInstrumentationTest.kt:27)
+    hb: T-1:0, T0:16
+  T1:13: Actor End cancel()
+    hb: T-1:0, T0:16
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:16
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#3.value: T0:4 -> T0:16 -> T1:12
+  OwnCancelFlag#2.canceled: T0:3 -> T0:11 -> T1:7
+  OwnCancelFlag#2.events: T0:3
+  ProbeOwnFlagCase#1.flag: T0:2
+
+[WARN] Failed to retransform classes in batch of size 137, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:81)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:95)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskRunner
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:81)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:95)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskQueue
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:272)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:257)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:55)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:27)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.LincheckSettingsKt.createVerifier(LincheckSettings.kt:1003)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:58)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at ProbeInstrumentationTest.probe(ProbeInstrumentationTest.kt:81)
+		at ProbeInstrumentationTest.classic(ProbeInstrumentationTest.kt:95)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+
+= Scenario 1 / 1 =
+| --------------------------- |
+|     Thread 1     | Thread 2 |
+| --------------------------- |
+| cancel()         | cancel() |
+| --------------------------- |
+| canceledEvents() |          |
+| --------------------------- |
+
+
+= No failure found: 1 scenario, 2 invocations (fewest in one scenario: 2); exploration exhausted in 1 of 1 scenarios =
+PROBE B realcall-direct SC: PASS
+PROBE SUMMARY
+PROBE A own-flag classic: FAIL
+PROBE B realcall-direct classic: PASS
+PROBE C realcall-local-client classic: PASS
+PROBE D okio-buffer classic: FAIL
+PROBE A own-flag SC: FAIL
+PROBE B realcall-direct SC: PASS
+HUNT_RESULT class=ProbeInstrumentationTest method=classic status=PASS millis=130990

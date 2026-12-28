@@ -1,0 +1,18 @@
+AArch64 GitHubDclTwoMonitors
+"GitHubClient.ensureRateLimitsLoaded: StateFlowImpl.updateState (monitor enter = CASAL, volatile store of _state = STLR, monitor exit = STLR, second monitor), then the plain store of rateLimitsLoaded; reader: plain load of the flag, the Mutex of lockFor (CASAL), volatile load of _state in holdBackSeconds"
+{
+m=0; s=0; f=0; k=0;
+0:X1=m; 0:X2=s; 0:X3=f;
+1:X1=k; 1:X2=s; 1:X3=f;
+0:X5=0; 0:X6=1; 0:X7=0; 0:X8=1; 0:X9=0;
+1:X5=0; 1:X6=1;
+}
+ P0                 | P1               ;
+ CASAL W5,W6,[X1]   | LDR W4,[X3]      ;
+ MOV W10,#1         | CASAL W5,W6,[X1] ;
+ STLR W10,[X2]      | LDAR W7,[X2]     ;
+ STLR W9,[X1]       |                  ;
+ CASAL W7,W8,[X1]   |                  ;
+ STLR W9,[X1]       |                  ;
+ STR W10,[X3]       |                  ;
+exists (0:X5=0 /\ 0:X7=0 /\ 1:X4=1 /\ 1:X5=0 /\ 1:X7=0)

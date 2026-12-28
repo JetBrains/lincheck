@@ -1,0 +1,34 @@
+{
+  "finding": "F1",
+  "caption": "No AccountInstance exists yet for account 1; two threads call AccountInstance.getInstance(1).getCurrentAccount() at the same time.",
+  "threads": [
+    {"id": "T1", "name": "creator"},
+    {"id": "T2", "name": "reader"}
+  ],
+  "state": [
+    {"key": "slot", "label": "Instance[1] in memory", "kind": "value"},
+    {"key": "acc", "label": "currentAccount in memory", "kind": "value"},
+    {"key": "inflight", "label": "T1 stores in flight", "kind": "pending"}
+  ],
+  "initial": {"slot": "null", "acc": "-", "inflight": []},
+  "steps": [
+    {"thread": "T1", "op": "getInstance(1)", "action": "reads the slot without the lock", "src": "AccountInstance.java:13",
+     "reads": "Instance[1] → null"},
+    {"thread": "T1", "op": "getInstance(1)", "action": "takes the class monitor and reads the slot again", "src": "AccountInstance.java:15-16",
+     "reads": "Instance[1] → null"},
+    {"thread": "T1", "op": "getInstance(1)", "action": "allocates a new AccountInstance; its field starts as 0", "src": "AccountInstance.java:18",
+     "set": {"acc": 0}},
+    {"thread": "T1", "op": "getInstance(1)", "action": "the constructor writes currentAccount = 1 with a plain store, which is not yet visible to other cores",
+     "src": "AccountInstance.java:26", "set": {"inflight": ["currentAccount = 1"]}},
+    {"thread": "T1", "op": "getInstance(1)", "action": "stores the object into the slot with a plain array store; this store becomes visible first",
+     "src": "AccountInstance.java:18", "set": {"slot": "AccountInstance#1"}},
+    {"thread": "T1", "op": "getCurrentAccount()", "action": "leaves the monitor and reads its own write", "src": "AccountInstance.java:20, 106",
+     "result": "1"},
+    {"thread": "T2", "op": "getInstance(1)", "action": "reads the slot without the lock, finds the object and skips the lock", "src": "AccountInstance.java:13",
+     "reads": "Instance[1] → AccountInstance#1"},
+    {"thread": "T2", "op": "getCurrentAccount()", "action": "reads the field of the published object: the default value", "src": "AccountInstance.java:106",
+     "reads": "currentAccount → 0", "mark": "bad", "result": "0"},
+    {"thread": "T1", "op": "", "action": "the store currentAccount = 1 reaches memory, too late for T2", "set": {"acc": 1, "inflight": []}}
+  ],
+  "outcome": "Thread 2 got the instance thread 1 created for account 1, but it reports account 0. Both threads ask for account 1, so in any sequential order both read 1."
+}

@@ -1,0 +1,51 @@
+HUNT_INFO Dispatchers.Default CPU workers blocked per round: 8
+HUNT_VERIFY Store round 0: b sent at 42 ms: after b=a after c=ac
+HUNT_VERIFY Store round 1: b sent at 28 ms: after b=a after c=ac
+HUNT_VERIFY Store round 2: b sent at 26 ms: after b=a after c=ac
+HUNT_VERIFY Store round 3: b sent at 21 ms: after b=a after c=ac
+HUNT_VERIFY Store round 4: b sent at 25 ms: after b=a after c=ac
+HUNT_VERIFY Store round 5: b sent at 27 ms: after b=a after c=ac
+HUNT_VERIFY Store round 6: b sent at 28 ms: after b=a after c=ac
+HUNT_VERIFY Store round 7: b sent at 23 ms: after b=a after c=ac
+HUNT_VERIFY Store round 8: b sent at 22 ms: after b=a after c=ac
+HUNT_VERIFY Store round 9: b sent at 21 ms: after b=a after c=ac
+HUNT_VERIFY Store: 10 of 10 dispatches of "b" never executed
+HUNT_VERIFY FixedStore round 0: b sent at 25 ms: after b=ab after c=abc
+HUNT_VERIFY FixedStore round 1: b sent at 21 ms: after b=ab after c=abc
+HUNT_VERIFY FixedStore round 2: b sent at 26 ms: after b=ab after c=abc
+HUNT_VERIFY FixedStore round 3: b sent at 26 ms: after b=ab after c=abc
+HUNT_VERIFY FixedStore round 4: b sent at 28 ms: after b=ab after c=abc
+HUNT_VERIFY FixedStore round 5: b sent at 21 ms: after b=ab after c=abc
+HUNT_VERIFY FixedStore round 6: b sent at 20 ms: after b=ab after c=abc
+HUNT_VERIFY FixedStore round 7: b sent at 23 ms: after b=ab after c=abc
+HUNT_VERIFY FixedStore round 8: b sent at 22 ms: after b=ab after c=abc
+HUNT_VERIFY FixedStore round 9: b sent at 21 ms: after b=ab after c=abc
+HUNT_VERIFY FixedStore: 0 of 10 dispatches of "b" never executed
+---- FAILURE: realThreads(VerifyStoreBlockedPoolTest)
+java.lang.IllegalStateException: lost actions: Store 10 of 10, FixedStore 0 of 10
+	at VerifyStoreBlockedPoolTest.realThreads(VerifyStoreBlockedPoolTest.kt:73)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=VerifyStoreBlockedPoolTest method=realThreads status=FAIL millis=13424

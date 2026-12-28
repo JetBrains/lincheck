@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "A RunnableFutureTask whose doWork() returns 42, not started; a worker thread runs it while a second thread cancels it with cancel(false) and looks at it.",
+  "threads": [
+    {"id": "T1", "name": "worker"},
+    {"id": "T2", "name": "canceler"}
+  ],
+  "state": [
+    {"key": "workThread", "label": "workThread", "kind": "value"},
+    {"key": "started", "label": "started", "kind": "value"},
+    {"key": "canceled", "label": "canceled", "kind": "value"},
+    {"key": "finished", "label": "finished", "kind": "value"},
+    {"key": "result", "label": "result", "kind": "value"}
+  ],
+  "initial": {"workThread": "null", "started": "closed", "canceled": "false", "finished": "closed", "result": "null"},
+  "steps": [
+    {"thread": "T1", "op": "run()", "action": "under cancelLock sees canceled == false and records itself as the work thread",
+     "src": "RunnableFutureTask.java:122-127", "reads": "canceled → false", "set": {"workThread": "T1"}},
+    {"thread": "T1", "op": "run()", "action": "opens started and enters doWork(), which is still running",
+     "src": "RunnableFutureTask.java:128-130", "set": {"started": "open"}},
+    {"thread": "T2", "op": "cancel(false)", "action": "neither canceled nor finished is set, so it sets canceled; a work thread is running and no interrupt was asked, so it opens nothing",
+     "src": "RunnableFutureTask.java:89-104", "reads": "workThread → T1", "set": {"canceled": "true"}, "result": "true"},
+    {"thread": "T2", "op": "isCancelled()", "action": "reads canceled",
+     "src": "RunnableFutureTask.java:115", "reads": "canceled → true", "result": "true"},
+    {"thread": "T2", "op": "isDone()", "action": "reads finished, which is still closed: a cancelled task that is not done",
+     "src": "RunnableFutureTask.java:110", "reads": "finished → closed", "result": "false", "mark": "bad"},
+    {"thread": "T2", "op": "get(0, ms)", "action": "finished is closed, so the wait times out instead of throwing CancellationException",
+     "src": "RunnableFutureTask.java:81-82", "result": "TimeoutException", "mark": "bad"},
+    {"thread": "T1", "op": "run()", "action": "doWork() returns 42; only now does the finally block open finished and clear the work thread",
+     "src": "RunnableFutureTask.java:130, 135-137", "set": {"result": "42", "finished": "open", "workThread": "null"}, "result": "void"},
+    {"thread": "after", "op": "get(0, ms)", "action": "finished is open and canceled is set, so get throws CancellationException",
+     "src": "RunnableFutureTask.java:81, 172-173", "result": "CancellationException"}
+  ],
+  "outcome": "cancel() and isCancelled() returned true, yet isDone() returned false and get(0, ms) timed out. No sequential order explains it: a cancel before run() opens finished at once, and a cancel after run() returns false."
+}

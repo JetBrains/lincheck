@@ -1,0 +1,26 @@
+{
+  "finding": "F2",
+  "caption": "A fresh RealCall of a cleartext client with one EventListener that counts canceled events; threads T1 and T2 both call cancel().",
+  "threads": [
+    {"id": "T1", "name": "cancel()"},
+    {"id": "T2", "name": "cancel()"}
+  ],
+  "state": [
+    {"key": "canceled", "label": "RealCall.canceled (volatile)", "kind": "value"},
+    {"key": "passed", "label": "threads past the check at line 169", "kind": "text"},
+    {"key": "events", "label": "canceled events received", "kind": "value"}
+  ],
+  "initial": {"canceled": false, "passed": "-", "events": 0},
+  "steps": [
+    {"thread": "init", "op": "setUp()", "action": "builds the client, the request and the call, and adds the counting listener", "src": "RealCall.kt:133-138"},
+    {"thread": "T2", "op": "cancel()", "action": "checks the flag: not canceled yet, so it goes on; then it is paused", "src": "RealCall.kt:169", "reads": "canceled → false", "set": {"passed": "T2"}},
+    {"thread": "T1", "op": "cancel()", "action": "checks the flag: still not canceled, so it goes on", "src": "RealCall.kt:169", "reads": "canceled → false", "set": {"passed": "T2, T1"}},
+    {"thread": "T1", "op": "cancel()", "action": "sets the flag; there is no exchange and no plan to cancel", "src": "RealCall.kt:171-175", "set": {"canceled": true}},
+    {"thread": "T1", "op": "cancel()", "action": "reports the cancel to the event listener", "src": "RealCall.kt:177", "set": {"events": 1}},
+    {"thread": "T2", "op": "cancel()", "action": "resumes after its check and sets the flag again", "src": "RealCall.kt:171", "set": {"canceled": true}},
+    {"thread": "T2", "op": "cancel()", "action": "reports the cancel to the event listener a second time", "src": "RealCall.kt:177", "set": {"events": 2}, "mark": "bad"},
+    {"thread": "after", "op": "isCanceled()", "action": "reads the flag", "src": "RealCall.kt:180", "result": "true"},
+    {"thread": "after", "op": "canceledEvents()", "action": "reads the listener's counter", "src": "test", "result": "2"}
+  ],
+  "outcome": "The listener received two canceled events for one call; EventListener.canceled promises at most one, even if cancel() is invoked multiple times. Both threads read canceled = false at line 169 before either wrote true at line 171."
+}

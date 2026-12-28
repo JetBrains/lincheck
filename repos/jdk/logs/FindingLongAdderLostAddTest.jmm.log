@@ -1,0 +1,341 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+= Invalid execution results =
+| --------------------------------- |
+|   Thread 1   |      Thread 2      |
+| --------------------------------- |
+| add(1): void | add(4): void       |
+| add(2): void | add(8): void [1,1] |
+| --------------------------------- |
+| sum(): 7     |                    |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingLongAdderLostAddTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start add(1)
+    hb: T-1:0
+  T0:5: Read^req Plain FindingLongAdderLostAddTest#1.adder final at FindingLongAdderLostAddTest.add(FindingLongAdderLostAddTest.kt:14)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingLongAdderLostAddTest#1.adder final read=LongAdder#2 at FindingLongAdderLostAddTest.add(FindingLongAdderLostAddTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile LongAdder#2.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile LongAdder#2.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile LongAdder#2.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile LongAdder#2.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:12: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#3 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Release LongAdder#2.Striped64.base compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:14: Read^rsp Release LongAdder#2.Striped64.base read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Release LongAdder#2.Striped64.base write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:16: Actor End add(1)
+    hb: T-1:0
+  T0:17: Actor Start add(2)
+    hb: T-1:0
+  T0:18: Read^req Plain FindingLongAdderLostAddTest#1.adder final at FindingLongAdderLostAddTest.add(FindingLongAdderLostAddTest.kt:14)
+    hb: T-1:0
+  T0:19: Read^rsp Plain FindingLongAdderLostAddTest#1.adder final read=LongAdder#2 at FindingLongAdderLostAddTest.add(FindingLongAdderLostAddTest.kt:14)
+    rf: T0:2
+    hb: T-1:0
+  T0:20: Read^req Volatile LongAdder#2.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile LongAdder#2.Striped64.cells read=Cell[]#4 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T1:30
+    hb: T-1:0, T1:30
+  T0:22: Read^req Plain Cell[]#4[0] at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    hb: T-1:0, T1:30
+  T0:23: Read^rsp Plain Cell[]#4[0] read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    rf: T1:26
+    hb: T-1:0, T1:30
+  T0:24: Read^req Volatile LongAdder#2.Striped64.cells at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:238)
+    hb: T-1:0, T1:30
+  T0:25: Read^rsp Volatile LongAdder#2.Striped64.cells read=Cell[]#4 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:238)
+    rf: T1:30
+    hb: T-1:0, T1:30
+  T0:26: Read^req Plain Cell[]#4[0] at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:239)
+    hb: T-1:0, T1:30
+  T0:27: Read^rsp Plain Cell[]#4[0] read=null at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:239)
+    rf: T1:26
+    hb: T-1:0, T1:30
+  T0:28: Read^req Volatile LongAdder#2.Striped64.cellsBusy at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:240)
+    hb: T-1:0, T1:30
+  T0:29: Read^rsp Volatile LongAdder#2.Striped64.cellsBusy read=0 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:240)
+    rf: T1:31
+    hb: T-1:0, T1:31
+  T0:30: Alloc Cell#5
+    hb: T-1:0, T1:31
+  T0:31: Write Volatile Cell#5.Striped64$Cell.value write=2 at java/util/concurrent/atomic/Striped64$Cell.<init>(Striped64.java:126)
+    hb: T-1:0, T1:31
+  T0:32: Read^req Volatile LongAdder#2.Striped64.cellsBusy at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:242)
+    hb: T-1:0, T1:31
+  T0:33: Read^rsp Volatile LongAdder#2.Striped64.cellsBusy read=0 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:242)
+    rf: T1:31
+    hb: T-1:0, T1:31
+  T0:34: Read^req Plain Striped64.CELLSBUSY final at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T1:31
+  T0:35: Read^rsp Plain Striped64.CELLSBUSY final read=FieldInstanceReadWrite#6 at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    rf: T-1:0
+    hb: T-1:0, T1:31
+  T0:36: Read^req Volatile LongAdder#2.Striped64.cellsBusy compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T1:31
+  T0:37: Read^rsp Volatile LongAdder#2.Striped64.cellsBusy read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    rf: T1:31
+    hb: T-1:0, T1:31
+  T0:38: Write Volatile LongAdder#2.Striped64.cellsBusy write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T1:31
+  T0:39: Read^req Volatile LongAdder#2.Striped64.cells at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:245)
+    hb: T-1:0, T1:31
+  T0:40: Read^rsp Volatile LongAdder#2.Striped64.cells read=Cell[]#4 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:245)
+    rf: T1:30
+    hb: T-1:0, T1:31
+  T0:41: Read^req Plain Cell[]#4[0] at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:245)
+    hb: T-1:0, T1:31
+  T0:42: Read^rsp Plain Cell[]#4[0] read=null at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:245)
+    rf: T1:26
+    hb: T-1:0, T1:31
+  T0:43: Write Plain Cell[]#4[0] write=Cell#5 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:248)
+    hb: T-1:0, T1:31
+  T0:44: Write Volatile LongAdder#2.Striped64.cellsBusy write=0 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:252)
+    hb: T-1:0, T1:31
+  T0:45: Actor End add(2)
+    hb: T-1:0, T1:31
+  T0:46: ThreadFinish [0]
+    hb: T-1:0, T1:31
+  T0:47: ThreadJoin^req [1]
+    hb: T-1:0, T1:31
+  T0:48: ThreadJoin^rsp []
+    senders: T1:48
+    hb: T-1:0, T1:48
+  T0:49: Actor Start sum()
+    hb: T-1:0, T1:48
+  T0:50: Read^req Plain FindingLongAdderLostAddTest#1.adder final at FindingLongAdderLostAddTest.sum(FindingLongAdderLostAddTest.kt:15)
+    hb: T-1:0, T1:48
+  T0:51: Read^rsp Plain FindingLongAdderLostAddTest#1.adder final read=LongAdder#2 at FindingLongAdderLostAddTest.sum(FindingLongAdderLostAddTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T1:48
+  T0:52: Read^req Volatile LongAdder#2.Striped64.cells at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    hb: T-1:0, T1:48
+  T0:53: Read^rsp Volatile LongAdder#2.Striped64.cells read=Cell[]#4 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:121)
+    rf: T1:30
+    hb: T-1:0, T1:48
+  T0:54: Read^req Volatile LongAdder#2.Striped64.base at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    hb: T-1:0, T1:48
+  T0:55: Read^rsp Volatile LongAdder#2.Striped64.base read=1 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:122)
+    rf: T0:15
+    hb: T-1:0, T1:48
+  T0:56: Read^req Plain Cell[]#4[0] at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:124)
+    hb: T-1:0, T1:48
+  T0:57: Read^rsp Plain Cell[]#4[0] read=Cell#5 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:124)
+    rf: T0:43
+    hb: T-1:0, T1:48
+  T0:58: Read^req Volatile Cell#5.Striped64$Cell.value at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:126)
+    hb: T-1:0, T1:48
+  T0:59: Read^rsp Volatile Cell#5.Striped64$Cell.value read=2 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:126)
+    rf: T0:31
+    hb: T-1:0, T1:48
+  T0:60: Read^req Plain Cell[]#4[1] at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:124)
+    hb: T-1:0, T1:48
+  T0:61: Read^rsp Plain Cell[]#4[1] read=Cell#7 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:124)
+    rf: T1:29
+    hb: T-1:0, T1:48
+  T0:62: Read^req Volatile Cell#7.Striped64$Cell.value at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:126)
+    hb: T-1:0, T1:48
+  T0:63: Read^rsp Volatile Cell#7.Striped64$Cell.value read=4 at java/util/concurrent/atomic/LongAdder.sum(LongAdder.java:126)
+    rf: T1:28
+    hb: T-1:0, T1:48
+  T0:64: Actor End sum()
+    hb: T-1:0, T1:48
+  T0:65: ThreadFinish [0]
+    hb: T-1:0, T1:48
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start add(4)
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingLongAdderLostAddTest#1.adder final at FindingLongAdderLostAddTest.add(FindingLongAdderLostAddTest.kt:14)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingLongAdderLostAddTest#1.adder final read=LongAdder#2 at FindingLongAdderLostAddTest.add(FindingLongAdderLostAddTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile LongAdder#2.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile LongAdder#2.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile LongAdder#2.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile LongAdder#2.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain Striped64.BASE final read=FieldInstanceReadWrite#3 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:11: Read^req Release LongAdder#2.Striped64.base compareAndSet(0, 4) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Release LongAdder#2.Striped64.base read=1 compareAndSet(0, 4) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T0:15
+    hb: T-1:0, T0:3
+  T1:13: Read^req Volatile LongAdder#2.Striped64.cells at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:238)
+    hb: T-1:0, T0:3
+  T1:14: Read^rsp Volatile LongAdder#2.Striped64.cells read=null at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:238)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:15: Read^req Volatile LongAdder#2.Striped64.cellsBusy at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:280)
+    hb: T-1:0, T0:3
+  T1:16: Read^rsp Volatile LongAdder#2.Striped64.cellsBusy read=0 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:280)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:17: Read^req Volatile LongAdder#2.Striped64.cells at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:280)
+    hb: T-1:0, T0:3
+  T1:18: Read^rsp Volatile LongAdder#2.Striped64.cells read=null at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:280)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:19: Read^req Plain Striped64.CELLSBUSY final at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T0:3
+  T1:20: Read^rsp Plain Striped64.CELLSBUSY final read=FieldInstanceReadWrite#6 at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:21: Read^req Volatile LongAdder#2.Striped64.cellsBusy compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T0:3
+  T1:22: Read^rsp Volatile LongAdder#2.Striped64.cellsBusy read=0 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:23: Write Volatile LongAdder#2.Striped64.cellsBusy write=1 compareAndSet(0, 1) at java/util/concurrent/atomic/Striped64.casCellsBusy(Striped64.java:192)
+    hb: T-1:0, T0:3
+  T1:24: Read^req Volatile LongAdder#2.Striped64.cells at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:282)
+    hb: T-1:0, T0:3
+  T1:25: Read^rsp Volatile LongAdder#2.Striped64.cells read=null at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:282)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:26: Alloc Cell[]#4
+    hb: T-1:0, T0:3
+  T1:27: Alloc Cell#7
+    hb: T-1:0, T0:3
+  T1:28: Write Volatile Cell#7.Striped64$Cell.value write=4 at java/util/concurrent/atomic/Striped64$Cell.<init>(Striped64.java:126)
+    hb: T-1:0, T0:3
+  T1:29: Write Plain Cell[]#4[1] write=Cell#7 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:284)
+    hb: T-1:0, T0:3
+  T1:30: Write Volatile LongAdder#2.Striped64.cells write=Cell[]#4 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:285)
+    hb: T-1:0, T0:3
+  T1:31: Write Volatile LongAdder#2.Striped64.cellsBusy write=0 at java/util/concurrent/atomic/Striped64.longAccumulate(Striped64.java:289)
+    hb: T-1:0, T0:3
+  T1:32: Actor End add(4)
+    hb: T-1:0, T0:3
+  T1:33: Actor Start add(8)
+    hb: T-1:0, T0:3
+  T1:34: Read^req Plain FindingLongAdderLostAddTest#1.adder final at FindingLongAdderLostAddTest.add(FindingLongAdderLostAddTest.kt:14)
+    hb: T-1:0, T0:3
+  T1:35: Read^rsp Plain FindingLongAdderLostAddTest#1.adder final read=LongAdder#2 at FindingLongAdderLostAddTest.add(FindingLongAdderLostAddTest.kt:14)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:36: Read^req Volatile LongAdder#2.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0, T0:3
+  T1:37: Read^rsp Volatile LongAdder#2.Striped64.cells read=Cell[]#4 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T1:30
+    hb: T-1:0, T0:3
+  T1:38: Read^req Plain Cell[]#4[0] at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    hb: T-1:0, T0:3
+  T1:39: Read^rsp Plain Cell[]#4[0] read=Cell#5 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    rf: T0:43
+    hb: T-1:0, T0:3
+  T1:40: Read^req Volatile Cell#5.Striped64$Cell.value at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    hb: T-1:0, T0:3
+  T1:41: Read^rsp Volatile Cell#5.Striped64$Cell.value read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:90)
+    rf: T0:30
+    hb: T-1:0, T0:3
+  T1:42: Read^req Plain Striped64$Cell.VALUE final at java/util/concurrent/atomic/Striped64$Cell.cas(Striped64.java:128)
+    hb: T-1:0, T0:3
+  T1:43: Read^rsp Plain Striped64$Cell.VALUE final read=FieldInstanceReadWrite#8 at java/util/concurrent/atomic/Striped64$Cell.cas(Striped64.java:128)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:44: Read^req Release Cell#5.Striped64$Cell.value compareAndSet(0, 8) at java/util/concurrent/atomic/Striped64$Cell.cas(Striped64.java:128)
+    hb: T-1:0, T0:3
+  T1:45: Read^rsp Release Cell#5.Striped64$Cell.value read=0 compareAndSet(0, 8) at java/util/concurrent/atomic/Striped64$Cell.cas(Striped64.java:128)
+    rf: T0:30
+    hb: T-1:0, T0:3
+  T1:46: Write Release Cell#5.Striped64$Cell.value write=8 compareAndSet(0, 8) at java/util/concurrent/atomic/Striped64$Cell.cas(Striped64.java:128)
+    hb: T-1:0, T0:3
+  T1:47: Actor End add(8)
+    hb: T-1:0, T0:3
+  T1:48: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  Cell#5.Striped64$Cell.value: T0:30 -> T1:46 -> T0:31
+  Cell#7.Striped64$Cell.value: T1:27 -> T1:28
+  Cell[]#4[0]: T1:26
+  Cell[]#4[1]: T1:26
+  FindingLongAdderLostAddTest#1.adder: T0:2
+  LongAdder#2.Striped64.base: T-1:0 -> T0:15
+  LongAdder#2.Striped64.cells: T-1:0 -> T1:30
+  LongAdder#2.Striped64.cellsBusy: T-1:0 -> T1:23 -> T1:31 -> T0:38 -> T0:44
+  Striped64$Cell.VALUE: T-1:0
+  Striped64.BASE: T-1:0
+  Striped64.CELLSBUSY: T-1:0
+Additional coherence edges involving plain writes:
+  Cell[]#4[0]: T1:26 -> T0:43
+  Cell[]#4[1]: T1:26 -> T1:29
+
+---- FAILURE: jmm(FindingLongAdderLostAddTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingLongAdderLostAddTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingLongAdderLostAddTest method=jmm status=FAIL millis=2920

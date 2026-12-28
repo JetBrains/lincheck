@@ -1,0 +1,21 @@
+Java SubscriberLostWakeupVolatileCas
+
+{
+p = 2; w = 1;
+0:P=p; 0:W=w;
+1:P=p; 1:W=w;
+}
+
+Thread0 {
+  P.setRelease(0);
+  int a = W.getAndAdd(-1);
+  int c = P.getVolatile();
+}
+
+Thread1 {
+  int x = W.compareAndExchange(0, 1);
+  int r = P.getVolatile();
+}
+
+exists
+(0:a=1 /\ 0:c=0 /\ 1:x=0 /\ 1:r=2)

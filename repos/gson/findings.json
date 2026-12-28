@@ -1,0 +1,206 @@
+{
+ "slug": "gson",
+ "repo": "google/gson",
+ "source": "maven",
+ "commit": null,
+ "commit_note": "2.15.0 sources jar tested; the concurrency code was compared with the pinned commit b222bd63834fe33649c621ecf25b8b1d1f9b0640 (raw.githubusercontent.com): identical except Javadoc, two toJson StringBuilder lines and TreeTypeAdapter.read exception unwrapping. The release tag's commit was not looked up (GitHub API rate-limited).",
+ "artifacts": [
+  "com.google.code.gson:gson:2.15.0"
+ ],
+ "artifacts_note": "error_prone_annotations 2.50.0 came in as a dependency; nothing of it was tested.",
+ "jdk": 17,
+ "run_note": "All runs with HUNT_JVM_ARGS=-Dsun.reflect.inflationThreshold=2147483647. Each test class gives the three checkers the same custom scenarios with a smaller execution budget for sc/jmm; the experimental checker needs about 2.5 s per execution of the smallest getAdapter scenario (G2), so sc/jmm timed out and were not run on the reflective classes. Classic passes are not exhaustive and are weakened by the forced switch every 10 loop iterations (G3). 18 of 18 hunt-* calls used.",
+ "inventory": [
+  {
+   "fqn": "com.google.gson.Gson (getAdapter, typeTokenCache, threadLocalAdapterResults)",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap cache + ThreadLocal<HashMap> of in-progress requests; putAll only for the initial request",
+   "tested": "tests/GsonGetAdapterCycleTest.kt, tests/GsonGetAdapterSelfRefTest.kt, tests/GsonReflectiveCycleTest.kt"
+  },
+  {
+   "fqn": "com.google.gson.Gson.FutureTypeAdapter",
+   "kind": "lazy init",
+   "mechanism": "plain delegate field set once by the creating thread (Gson.java:372), published to other threads only through typeTokenCache",
+   "tested": "tests/GsonGetAdapterCycleTest.kt, tests/GsonGetAdapterSelfRefTest.kt, tests/GsonReflectiveCycleTest.kt (every recursive adapter in them holds one)"
+  },
+  {
+   "fqn": "com.google.gson.internal.bind.ReflectiveTypeAdapterFactory (+ BoundField, FieldReflectionAdapter)",
+   "kind": "other",
+   "mechanism": "stateless factory; per-field knownAccessible plain boolean, a benign race (lines 229-234)",
+   "tested": "tests/GsonReflectiveCycleTest.kt (the knownAccessible path needs a BLOCK_INACCESSIBLE ReflectionAccessFilter: not exercised)"
+  },
+  {
+   "fqn": "com.google.gson.internal.ConstructorConstructor",
+   "kind": "other",
+   "mechanism": "stateless; immutable instanceCreators map, per-call lambdas around Constructor.newInstance",
+   "tested": "through tests/GsonReflectiveCycleTest.kt (nodeFromTree) and tests/JsonAdapterFactoryMapTest.kt"
+  },
+  {
+   "fqn": "com.google.gson.internal.bind.JsonAdapterAnnotationTypeAdapterFactory",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap.putIfAbsent from two paths (lines 99-103, 121, 204-206); reference comparison with the winner (lines 174-209)",
+   "tested": "tests/JsonAdapterFactoryMapTest.kt (no result: tool gap G1)"
+  },
+  {
+   "fqn": "com.google.gson.internal.bind.TreeTypeAdapter",
+   "kind": "lazy init",
+   "mechanism": "racy lazy volatile delegate, last assignment sticks (lines 56-60, 112-119)",
+   "tested": "tests/TreeTypeAdapterLazyDelegateTest.kt"
+  },
+  {
+   "fqn": "com.google.gson.internal.Excluder (anonymous adapter of create)",
+   "kind": "lazy init",
+   "mechanism": "racy lazy volatile delegate (lines 126, 146-153)",
+   "tested": "no: same code as TreeTypeAdapter.delegate()"
+  },
+  {
+   "fqn": "com.google.gson.internal.bind.TypeAdapterRuntimeTypeWrapper",
+   "kind": "other",
+   "mechanism": "stateless; calls getAdapter for the runtime type on every write",
+   "tested": "through tests/GsonReflectiveCycleTest.kt"
+  },
+  {
+   "fqn": "com.google.gson.GsonBuilder static defaults (DEFAULT_CONSTRUCTOR_CONSTRUCTOR, DEFAULT_JSON_ADAPTER_ANNOTATION_TYPE_ADAPTER_FACTORY, DEFAULT_TYPE_ADAPTER_FACTORIES)",
+   "kind": "registry",
+   "mechanism": "static final factory list shared by every new Gson(), including one annotation-factory ConcurrentHashMap for all of them (GsonBuilder.java:110-127, Gson.java:268-272)",
+   "tested": "no: static state survives between executions (addendum B3); the map code is the one of JsonAdapterAnnotationTypeAdapterFactory"
+  },
+  {
+   "fqn": "com.google.gson.internal.bind.DefaultDateTypeAdapter",
+   "kind": "other",
+   "mechanism": "synchronized (dateFormats) around DateFormat format/parse (lines 148-149, 167-168)",
+   "tested": "no: one monitor; java.text under the checker writes the real clock (GUIDE-RUN3 section 6)"
+  },
+  {
+   "fqn": "com.google.gson.internal.sql.SqlDateTypeAdapter, SqlTimeTypeAdapter",
+   "kind": "other",
+   "mechanism": "synchronized (this) around a DateFormat",
+   "tested": "no: one monitor; same java.text issue"
+  },
+  {
+   "fqn": "com.google.gson.JsonStreamParser",
+   "kind": "other",
+   "mechanism": "synchronized (lock) in hasNext only; next unsynchronized",
+   "tested": "no: documented as needing external synchronization (JsonStreamParser.java:33-35)"
+  },
+  {
+   "fqn": "com.google.gson.internal.JsonReaderInternalAccess",
+   "kind": "lazy init",
+   "mechanism": "public static volatile INSTANCE set by JsonReader's static initializer",
+   "tested": "no: static singleton"
+  },
+  {
+   "fqn": "com.google.gson.internal.reflect.ReflectionHelper, internal.ReflectionAccessFilterHelper, internal.UnsafeAllocator",
+   "kind": "lazy init",
+   "mechanism": "static final helpers chosen in static initializers",
+   "tested": "no: static, immutable after class initialization"
+  },
+  {
+   "fqn": "com.google.gson.internal.LinkedTreeMap (behind JsonObject)",
+   "kind": "map",
+   "mechanism": "lazily cached entrySet/keySet in plain fields (lines 438-439)",
+   "tested": "no: no thread-safety promise for the JSON tree"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.google.gson.Gson",
+   "test": "tests/GsonGetAdapterCycleTest.kt",
+   "operations": "getAdapter + toJson(Object, Type, JsonWriter) of FNode/FA/FB through a recursive user factory: custom a || b, post a; node || node, post node (classic 300, sc/jmm 30 per scenario)",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "com.google.gson.Gson",
+   "test": "tests/GsonGetAdapterSelfRefTest.kt",
+   "operations": "custom node || node (classic 300, sc/jmm 50)",
+   "classic": "PASS",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "com.google.gson.Gson",
+   "test": "tests/ProbeTest.kt",
+   "operations": "diagnostic: node || node with the real JsonWriter, 20 executions per checker",
+   "classic": "PASS",
+   "sc": "PASS",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "com.google.gson.internal.bind.ReflectiveTypeAdapterFactory",
+   "test": "tests/GsonReflectiveCycleTest.kt",
+   "operations": "via Gson.getAdapter and ConstructorConstructor: custom RNode toJson || fromJson(tree), post toJson; RLeft || RRight, post RLeft (classic 200, sc/jmm 4)",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "NO-FINDING"
+  },
+  {
+   "fqn": "com.google.gson.internal.bind.JsonAdapterAnnotationTypeAdapterFactory",
+   "test": "tests/JsonAdapterFactoryMapTest.kt",
+   "operations": "custom toJson || foreignDelegate, post fromJson(tree); toJson || fromJson(tree), post foreignDelegate (classic 200, sc/jmm 10)",
+   "classic": "FAIL",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "com.google.gson.internal.bind.JsonAdapterAnnotationTypeAdapterFactory",
+   "test": "tests/DiagJsonAdapterSeqTest.kt",
+   "operations": "diagnostic: the same actors in one thread, both orders, plain JVM and classic",
+   "classic": "FAIL",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "com.google.gson.internal.bind.TreeTypeAdapter",
+   "test": "tests/TreeTypeAdapterLazyDelegateTest.kt",
+   "operations": "custom toJson || (toJson, fromJson(tree)), post toJson (classic 300, sc/jmm 25)",
+   "classic": "PASS",
+   "sc": "not run",
+   "jmm": "not run",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "JsonAdapterFactoryMapTest classic 'Invalid execution results': gson ignores Tagged's class-level @JsonAdapter in some executions under the checker, never on the plain JVM",
+   "structure": "com.google.gson.internal.bind.JsonAdapterAnnotationTypeAdapterFactory",
+   "class": "LINCHECK-FALSE-POSITIVE",
+   "test": "tests/DiagJsonAdapterSeqTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "not run",
+    "jmm": "not run"
+   },
+   "explanation": "In one thread (no race possible) the plain JVM gives foreignDelegate/toJson/fromJson = 4125/2125/3125 in both orders. Under the classic checker, foreignDelegate first gives 4017/2017/JsonSyntaxException, the unwrapped reflective adapter as if Tagged had no @JsonAdapter. With toJson first, the correct results are reported invalid, so the LTS sequential specification took the unwrapped path. The two-thread JsonAdapterFactoryMapTest failed the same way, with correct actual results. Mechanism not isolated: an annotation-only reproducer (tests/ToolGapClassAnnotationTest.kt) passed.",
+   "contract": "none violated: the plain JVM gives the documented behaviour (JsonAdapter on a class selects its TypeAdapterFactory)",
+   "herd": "not run",
+   "upstream": "not checked (no gson defect)",
+   "confidence": "high that it is the checker (single thread, plain JVM differs); mechanism unknown"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: results that the plain JVM never produces for a single-threaded sequence that uses a class-level @JsonAdapter (annotation ignored in some executions or in the LTS sequential specification); annotation-only reproducer did not reproduce; possibly static-state restore (L20, partly fixed) or annotationData invalidation by lazy retransformation",
+   "effect": "false failure",
+   "test": "tests/DiagJsonAdapterSeqTest.kt (not reproduced by tests/ToolGapClassAnnotationTest.kt)"
+  },
+  {
+   "title": "G2: the experimental checker needs about 2.5 s per execution of a first Gson.getAdapter (a few hundred accesses, no locks); the time goes into SequentialConsistencyChecker/CoherenceOrder.checkSequentialConsistency/ExecutionOrder.compute; 30-50 executions do not finish in 170-180 s (related to L26)",
+   "effect": "timeout",
+   "test": "tests/ProbeTest.kt"
+  },
+  {
+   "title": "G3: the classic checker forces a thread switch every 10 iterations of the 41-44-iteration factory loop of getAdapter/getDelegateAdapter (known open part of L24 b), so a whole first request of one thread while the other waits before a cache read is not explored; not re-run with a raised loopIterationsBeforeThreadSwitch (budget)",
+   "effect": "missed interleavings (classic passes weaker)",
+   "test": "n/a (seen in out/logs/JsonAdapterFactoryMapTest.classic.log)"
+  }
+ ]
+}

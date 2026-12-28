@@ -1,0 +1,696 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/coroutines/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0, bufferedChannel.segmentSize=null
+HUNT_WARMUP trySend=sent isEmpty=false tryReceive=1 tryReceive=null close=true trySend=closed isClosedForSend=true isClosedForReceive=true cancel=kotlin.Unit tryReceive=closed
+HUNT_INFO start-up block on real threads: sent=0 received=-1 coroutine=0 failures=0
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_INFO checker start-up: 1 execution in 3914 ms, failure=false
+
+= Iteration 1 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| trySend(1)   | tryReceive() |
+| trySend(2)   | tryReceive() |
+| --------------------------- |
+| tryReceive() |              |
+| tryReceive() |              |
+| --------------------------- |
+
+
+= Iteration 2 / 8 =
+| ---------------------------------------- |
+|   Thread 1   |  Thread 2  |   Thread 3   |
+| ---------------------------------------- |
+| trySend(1)   | trySend(2) | tryReceive() |
+|              |            | tryReceive() |
+| ---------------------------------------- |
+| tryReceive() |            |              |
+| tryReceive() |            |              |
+| ---------------------------------------- |
+
+
+= Iteration 3 / 8 =
+| ----------------------------------- |
+|       Thread 1       |   Thread 2   |
+| ----------------------------------- |
+| trySend(1)           |              |
+| ----------------------------------- |
+| trySend(2)           | tryReceive() |
+| close()              | tryReceive() |
+|                      | tryReceive() |
+| ----------------------------------- |
+| isClosedForReceive() |              |
+| ----------------------------------- |
+
+
+= Iteration 4 / 8 =
+| ------------------------------------------------ |
+|       Thread 1       |   Thread 2   |  Thread 3  |
+| ------------------------------------------------ |
+| trySend(1)           |              |            |
+| trySend(2)           |              |            |
+| ------------------------------------------------ |
+| cancel()             | tryReceive() | trySend(3) |
+|                      | isEmpty()    |            |
+| ------------------------------------------------ |
+| tryReceive()         |              |            |
+| isClosedForReceive() |              |            |
+| ------------------------------------------------ |
+
+
+= Iteration 5 / 8 =
+| --------------------------------- |
+|  Thread 1  |       Thread 2       |
+| --------------------------------- |
+| trySend(2) |                      |
+| --------------------------------- |
+| isEmpty()  | isClosedForReceive() |
+| isEmpty()  | isEmpty()            |
+| --------------------------------- |
+| close()    |                      |
+| --------------------------------- |
+
+
+= Iteration 6 / 8 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| close()              |                      |
+| ------------------------------------------- |
+| isClosedForReceive() | isClosedForReceive() |
+| isEmpty()            | trySend(2)           |
+| ------------------------------------------- |
+| close()              |                      |
+| ------------------------------------------- |
+
+
+= Iteration 7 / 8 =
+| ------------------------------- |
+|       Thread 1       | Thread 2 |
+| ------------------------------- |
+| isClosedForReceive() |          |
+| ------------------------------- |
+| tryReceive()         | cancel() |
+| trySend(2)           | close()  |
+| ------------------------------- |
+| trySend(3)           |          |
+| ------------------------------- |
+
+
+= Iteration 8 / 8 =
+| ---------------------------------------- |
+|     Thread 1      |       Thread 2       |
+| ---------------------------------------- |
+| tryReceive()      |                      |
+| ---------------------------------------- |
+| trySend(2)        | close()              |
+| isClosedForSend() | isClosedForReceive() |
+| ---------------------------------------- |
+| isClosedForSend() |                      |
+| ---------------------------------------- |
+
+HUNT_LINCHECK unlimited channel: passed with at most 5 executions per scenario in 7531 ms
+
+= Iteration 1 / 8 =
+| --------------------------- |
+|   Thread 1   |   Thread 2   |
+| --------------------------- |
+| trySend(1)   | tryReceive() |
+| trySend(2)   | tryReceive() |
+| --------------------------- |
+| tryReceive() |              |
+| tryReceive() |              |
+| --------------------------- |
+
+
+= Iteration 2 / 8 =
+| ---------------------------------------- |
+|   Thread 1   |  Thread 2  |   Thread 3   |
+| ---------------------------------------- |
+| trySend(1)   | trySend(2) | tryReceive() |
+|              |            | tryReceive() |
+| ---------------------------------------- |
+| tryReceive() |            |              |
+| tryReceive() |            |              |
+| ---------------------------------------- |
+
+
+= Iteration 3 / 8 =
+| ----------------------------------- |
+|       Thread 1       |   Thread 2   |
+| ----------------------------------- |
+| trySend(1)           |              |
+| ----------------------------------- |
+| trySend(2)           | tryReceive() |
+| close()              | tryReceive() |
+|                      | tryReceive() |
+| ----------------------------------- |
+| isClosedForReceive() |              |
+| ----------------------------------- |
+
+
+= Iteration 4 / 8 =
+| ------------------------------------------------ |
+|       Thread 1       |   Thread 2   |  Thread 3  |
+| ------------------------------------------------ |
+| trySend(1)           |              |            |
+| trySend(2)           |              |            |
+| ------------------------------------------------ |
+| cancel()             | tryReceive() | trySend(3) |
+|                      | isEmpty()    |            |
+| ------------------------------------------------ |
+| tryReceive()         |              |            |
+| isClosedForReceive() |              |            |
+| ------------------------------------------------ |
+
+
+= Iteration 5 / 8 =
+| --------------------------------- |
+|  Thread 1  |       Thread 2       |
+| --------------------------------- |
+| trySend(2) |                      |
+| --------------------------------- |
+| isEmpty()  | isClosedForReceive() |
+| isEmpty()  | isEmpty()            |
+| --------------------------------- |
+| close()    |                      |
+| --------------------------------- |
+
+
+= Iteration 6 / 8 =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| close()              |                      |
+| ------------------------------------------- |
+| isClosedForReceive() | isClosedForReceive() |
+| isEmpty()            | trySend(2)           |
+| ------------------------------------------- |
+| close()              |                      |
+| ------------------------------------------- |
+
+
+= Iteration 7 / 8 =
+| ------------------------------- |
+|       Thread 1       | Thread 2 |
+| ------------------------------- |
+| isClosedForReceive() |          |
+| ------------------------------- |
+| tryReceive()         | cancel() |
+| trySend(2)           | close()  |
+| ------------------------------- |
+| trySend(3)           |          |
+| ------------------------------- |
+
+
+= Iteration 8 / 8 =
+| ---------------------------------------- |
+|     Thread 1      |       Thread 2       |
+| ---------------------------------------- |
+| tryReceive()      |                      |
+| ---------------------------------------- |
+| trySend(2)        | close()              |
+| isClosedForSend() | isClosedForReceive() |
+| ---------------------------------------- |
+| isClosedForSend() |                      |
+| ---------------------------------------- |
+
+HUNT_LINCHECK unlimited channel: passed with at most 15 executions per scenario in 16146 ms
+HUNT_LINCHECK unlimited channel => at most 15 executions per scenario, stopped by the time budget
+HUNT_PART ChannelTest.JMM / linearizability of the non-suspending operations of an unlimited channel: PASS in 23681 ms
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] warm-up on real threads: sent=1 received=7 coroutine=1 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] at most 5 executions: exhausted=false completed=5 in 510 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 350.20
+#Events per event struct (avg) = 363.80
+#Events in exec graph    (max) = 355
+#Events in event struct  (max) = 373
+#Events ratio (struct / graph) = 1.039
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] at most 15 executions: exhausted=false completed=14 in 600 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=14}
+  stats=#Total invocations   = 15         
+    #consistent      = 14    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 5
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 347.27
+#Events per event struct (avg) = 373.73
+#Events in exec graph    (max) = 361
+#Events in event struct  (max) = 401
+#Events ratio (struct / graph) = 1.076
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] at most 60 executions: exhausted=false completed=54 in 1120 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=54}
+  stats=#Total invocations   = 60         
+    #consistent      = 54    
+    #inconsistent    = 6
+    #blocked         = 0
+#Discarded early     = 17
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 4
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 354.50
+#Events per event struct (avg) = 393.87
+#Events in exec graph    (max) = 389
+#Events in event struct  (max) = 438
+#Events ratio (struct / graph) = 1.111
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] at most 240 executions: exhausted=false completed=214 in 3870 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=214}
+  stats=#Total invocations   = 240         
+    #consistent      = 214    
+    #inconsistent    = 26
+    #blocked         = 0
+#Discarded early     = 70
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 16
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 10
+    #coher.  phase   = 10
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 486.69
+#Events per event struct (avg) = 612.25
+#Events in exec graph    (max) = 660
+#Events in event struct  (max) = 887
+#Events ratio (struct / graph) = 1.258
+HUNT_LITMUS rendezvous hasNext()/next() vs trySend [JMM] => not exhausted: stopped at the cap of 240 executions
+HUNT_PART ChannelTest.JMM / litmus: hasNext()/next() vs trySend: PASS in 6118 ms
+HUNT_LITMUS cancelled send() vs tryReceive [JMM] warm-up on real threads: got=7 undelivered=0 coroutine=1 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS cancelled send() vs tryReceive [JMM] at most 5 executions: exhausted=false completed=5 in 2409 ms
+  outcomes={got=-1 undelivered=1 coroutine=2 failures=0=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 3
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1029.40
+#Events per event struct (avg) = 1207.00
+#Events in exec graph    (max) = 1047
+#Events in event struct  (max) = 1466
+#Events ratio (struct / graph) = 1.173
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS cancelled send() vs tryReceive [JMM] at most 15 executions: exhausted=false completed=15 in 4320 ms
+  outcomes={got=-1 undelivered=1 coroutine=2 failures=0=15}
+  stats=#Total invocations   = 15         
+    #consistent      = 15    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 4
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1138.93
+#Events per event struct (avg) = 1504.73
+#Events in exec graph    (max) = 1258
+#Events in event struct  (max) = 1720
+#Events ratio (struct / graph) = 1.321
+HUNT_LITMUS cancelled send() vs tryReceive [JMM] => not exhausted: stopped by the time budget
+HUNT_PART ChannelTest.JMM / litmus: cancelled send() vs tryReceive with onUndeliveredElement: PASS in 6750 ms
+HUNT_LITMUS suspended hasNext(): trySend vs close [JMM] warm-up on real threads: sent=1 received=7 coroutine=1 closed=1 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS suspended hasNext(): trySend vs close [JMM] at most 5 executions: exhausted=false completed=5 in 2027 ms
+  outcomes={sent=1 received=7 coroutine=1 closed=1 failures=0=2, sent=2 received=-2 coroutine=1 closed=1 failures=0=3}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 3
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1547.20
+#Events per event struct (avg) = 1672.00
+#Events in exec graph    (max) = 1850
+#Events in event struct  (max) = 2220
+#Events ratio (struct / graph) = 1.081
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS suspended hasNext(): trySend vs close [JMM] at most 15 executions: exhausted=false completed=13 in 4952 ms
+  outcomes={sent=1 received=7 coroutine=1 closed=1 failures=0=2, sent=2 received=-2 coroutine=1 closed=1 failures=0=11}
+  stats=#Total invocations   = 15         
+    #consistent      = 13    
+    #inconsistent    = 2
+    #blocked         = 0
+#Discarded early     = 7
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 1
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1695.40
+#Events per event struct (avg) = 2022.53
+#Events in exec graph    (max) = 1860
+#Events in event struct  (max) = 2460
+#Events ratio (struct / graph) = 1.193
+HUNT_LITMUS suspended hasNext(): trySend vs close [JMM] => not exhausted: stopped by the time budget
+HUNT_PART ChannelTest.JMM / litmus: suspended hasNext(), trySend vs close: PASS in 6991 ms
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] warm-up on real threads: got=-1 coroutine=0 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] at most 5 executions: exhausted=false completed=5 in 450 ms
+  outcomes={got=7 coroutine=1 failures=0=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 341.80
+#Events per event struct (avg) = 354.40
+#Events in exec graph    (max) = 345
+#Events in event struct  (max) = 366
+#Events ratio (struct / graph) = 1.037
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] at most 15 executions: exhausted=false completed=14 in 578 ms
+  outcomes={got=7 coroutine=1 failures=0=14}
+  stats=#Total invocations   = 15         
+    #consistent      = 14    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 5
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 338.80
+#Events per event struct (avg) = 364.27
+#Events in exec graph    (max) = 353
+#Events in event struct  (max) = 394
+#Events ratio (struct / graph) = 1.075
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] at most 60 executions: exhausted=false completed=54 in 1274 ms
+  outcomes={got=7 coroutine=1 failures=0=54}
+  stats=#Total invocations   = 60         
+    #consistent      = 54    
+    #inconsistent    = 6
+    #blocked         = 0
+#Discarded early     = 17
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 4
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 337.93
+#Events per event struct (avg) = 371.10
+#Events in exec graph    (max) = 369
+#Events in event struct  (max) = 405
+#Events ratio (struct / graph) = 1.098
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] at most 240 executions: exhausted=false completed=213 in 4593 ms
+  outcomes={got=7 coroutine=1 failures=0=213}
+  stats=#Total invocations   = 240         
+    #consistent      = 213    
+    #inconsistent    = 27
+    #blocked         = 0
+#Discarded early     = 68
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 18
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 9
+    #coher.  phase   = 9
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 450.33
+#Events per event struct (avg) = 535.82
+#Events in exec graph    (max) = 664
+#Events in event struct  (max) = 821
+#Events ratio (struct / graph) = 1.190
+HUNT_LITMUS rendezvous send() vs tryReceive [JMM] => not exhausted: stopped at the cap of 240 executions
+HUNT_PART ChannelTest.JMM / litmus: send() vs tryReceive: PASS in 6906 ms
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] warm-up on real threads: sent=1 received=7 coroutine=1 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] at most 5 executions: exhausted=false completed=5 in 436 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 319.20
+#Events per event struct (avg) = 331.80
+#Events in exec graph    (max) = 324
+#Events in event struct  (max) = 341
+#Events ratio (struct / graph) = 1.039
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] at most 15 executions: exhausted=false completed=14 in 812 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=14}
+  stats=#Total invocations   = 15         
+    #consistent      = 14    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 5
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 317.00
+#Events per event struct (avg) = 342.47
+#Events in exec graph    (max) = 330
+#Events in event struct  (max) = 369
+#Events ratio (struct / graph) = 1.080
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] at most 60 executions: exhausted=false completed=54 in 1776 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=54}
+  stats=#Total invocations   = 60         
+    #consistent      = 54    
+    #inconsistent    = 6
+    #blocked         = 0
+#Discarded early     = 19
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 4
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 336.28
+#Events per event struct (avg) = 376.62
+#Events in exec graph    (max) = 423
+#Events in event struct  (max) = 499
+#Events ratio (struct / graph) = 1.120
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] at most 240 executions: exhausted=false completed=210 in 6387 ms
+  outcomes={sent=1 received=7 coroutine=1 failures=0=210}
+  stats=#Total invocations   = 240         
+    #consistent      = 210    
+    #inconsistent    = 30
+    #blocked         = 0
+#Discarded early     = 72
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 18
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 12
+    #coher.  phase   = 12
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 483.90
+#Events per event struct (avg) = 620.78
+#Events in exec graph    (max) = 690
+#Events in event struct  (max) = 966
+#Events ratio (struct / graph) = 1.283
+HUNT_LITMUS rendezvous receive() vs trySend [JMM] => not exhausted: stopped at the cap of 240 executions
+HUNT_PART ChannelTest.JMM / litmus: receive() vs trySend: PASS in 9416 ms
+HUNT_RESULT class=ChannelTest method=jmm status=PASS millis=64015

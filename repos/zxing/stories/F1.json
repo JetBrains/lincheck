@@ -1,0 +1,31 @@
+{
+  "finding": "F1",
+  "caption": "DoSTracker with a limit of 1 access per period; client a has made one access; a request thread accesses again while the timer thread ends the period.",
+  "threads": [
+    {"id": "T1", "name": "request thread"},
+    {"id": "T2", "name": "timer thread"}
+  ],
+  "state": [
+    {"key": "map", "label": "numRecentAccesses", "kind": "text"},
+    {"key": "held", "label": "T1's counter (local)", "kind": "text"},
+    {"key": "lock", "label": "lock of the map", "kind": "value"}
+  ],
+  "initial": {"map": "{}", "held": "-", "lock": "free"},
+  "steps": [
+    {"thread": "init", "op": "isBanned(\"a\")", "action": "no counter for a: puts a new counter with value 1",
+     "src": "DoSTracker.java:66-69", "set": {"map": "{a → C(1)}"}, "result": "false"},
+    {"thread": "T1", "op": "isBanned(\"a\")", "action": "takes the lock and gets the counter of a",
+     "src": "DoSTracker.java:65-66", "reads": "counter C, value 1", "set": {"held": "C(1)", "lock": "T1"}},
+    {"thread": "T1", "op": "isBanned(\"a\")", "action": "leaves the lock before it increments the counter",
+     "src": "DoSTracker.java:71", "set": {"lock": "free"}},
+    {"thread": "T2", "op": "tick()", "action": "takes the lock and reads the counter of a",
+     "src": "DoSTracker.java:94-100", "reads": "C → 1", "set": {"lock": "T2"}},
+    {"thread": "T2", "op": "tick()", "action": "1 is not above the limit 1: removes a from the map and leaves the lock",
+     "src": "DoSTracker.java:102-103, 112", "set": {"map": "{}", "lock": "free"}},
+    {"thread": "T1", "op": "isBanned(\"a\")", "action": "increments the counter it holds, which is no longer in the map; 2 is above the limit",
+     "src": "DoSTracker.java:72", "set": {"held": "C(2), not in the map"}, "mark": "bad", "result": "true"},
+    {"thread": "after", "op": "isBanned(\"a\")", "action": "no counter for a: puts a new counter with value 1, so the access is allowed",
+     "src": "DoSTracker.java:66-69", "set": {"map": "{a → C'(1)}", "held": "-"}, "result": "false"}
+  ],
+  "outcome": "The access in the race was banned, and the next access was allowed. In every sequential order the next access is banned: either the banned access left a counter of 1 behind, or the task forgot a before the access and the access started a new counter."
+}

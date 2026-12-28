@@ -1,0 +1,24 @@
+Java SequenceGetGoesBackwards
+
+{
+s = 0;
+0:S=s;
+1:S=s;
+}
+
+Thread0 {
+  releaseFence();
+  S.set(1);
+  releaseFence();
+  S.set(2);
+}
+
+Thread1 {
+  int r1 = S.get();
+  acquireFence();
+  int r2 = S.get();
+  acquireFence();
+}
+
+exists
+(1:r1=2 /\ 1:r2=1)

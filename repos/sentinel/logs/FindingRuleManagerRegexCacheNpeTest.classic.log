@@ -1,0 +1,186 @@
+Sentinel Logger SPI loaded for <sentinelRecordLogger>: NoopSentinelLogger
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Iteration finished: 10 invocations run
+---- FAILURE: classic(FindingRuleManagerRegexCacheNpeTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| ---------------------------------------------------------------------- |
+|                   Thread 1                    |        Thread 2        |
+| ---------------------------------------------------------------------- |
+| ruleCount(): UnsupportedOperationException #1 | removeAllRules(): void |
+| ---------------------------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| --------------------------------------------------------------------------------------------------------------------- |
+|                                              Thread 1                                              |     Thread 2     |
+| --------------------------------------------------------------------------------------------------------------------- |
+| ruleCount(): UnsupportedOperationException #1                                                      |                  |
+|   manager.getRules("res"): threw UnsupportedOperationException                                     |                  |
+|     simpleRules ➜ HashMap#1                                                                        |                  |
+|     Collections.emptyList(): EmptyList#1                                                           |                  |
+|     simpleRules.getOrDefault("res", EmptyList#1): EmptyList#1                                      |                  |
+|     ArrayList.<init>(EmptyList#1): ArrayList#1                                                     |                  |
+|     regexRules ➜ HashMap#2                                                                         |                  |
+|     regexRules.isEmpty(): false                                                                    |                  |
+|     SentinelConfig.shouldSkipRegexIfSimpleRuleMatched(): false                                     |                  |
+|       SentinelConfig.getConfig("csp.sentinel.rule.regex.skip.if.simple.matched"): "false"          |                  |
+|         AssertUtil.notNull("csp.sentinel.rule.regex.skip.if.simple.matched", "key cannot be null") |                  |
+|         props.get("csp.sentinel.rule.regex.skip.if.simple.matched"): "false"                       |                  |
+|           spread(-844255289): 1303208554                                                           |                  |
+|           table ➜ Array<Node>#1                                                                    |                  |
+|           switch                                                                                   |                  |
+|                                                                                                    | removeAllRules() |
+|           tabAt(Array<Node>#1, 106): Node#1                                                        |                  |
+|           e.val ➜ "false"                                                                          |                  |
+|     regexCacheRules ➜ EmptyMap#1                                                                   |                  |
+|     regexCacheRules.containsKey("res"): false                                                      |                  |
+|     MONITORENTER                                                                                   |                  |
+|     regexCacheRules ➜ EmptyMap#1                                                                   |                  |
+|     regexCacheRules.containsKey("res"): false                                                      |                  |
+|     matcherFromRegexRules("res"): ArrayList#2                                                      |                  |
+|     regexCacheRules ➜ EmptyMap#1                                                                   |                  |
+|     regexCacheRules.put("res", ArrayList#2): threw UnsupportedOperationException                   |                  |
+|     MONITOREXIT                                                                                    |                  |
+|   result: UnsupportedOperationException #1                                                         |                  |
+| --------------------------------------------------------------------------------------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.UnsupportedOperationException: null
+	at java.base/java.util.AbstractMap.put(AbstractMap.java:209)
+	at com.alibaba.csp.sentinel.slots.block.RuleManager.getRules(RuleManager.java:103)
+	at FindingRuleManagerRegexCacheNpeTest.ruleCount(RuleManagerTests.kt:206)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                Thread 1                                                                                 |                                                      Thread 2                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ruleCount(): UnsupportedOperationException #1                                                                                                                           |                                                                                                                    |
+|   manager.getRules("res"): threw UnsupportedOperationException at FindingRuleManagerRegexCacheNpeTest.ruleCount(RuleManagerTests.kt:206)                                |                                                                                                                    |
+|     simpleRules ➜ HashMap#1 at RuleManager.getRules(RuleManager.java:89)                                                                                                |                                                                                                                    |
+|     Collections.emptyList(): EmptyList#1 at RuleManager.getRules(RuleManager.java:89)                                                                                   |                                                                                                                    |
+|     simpleRules.getOrDefault("res", EmptyList#1): EmptyList#1 at RuleManager.getRules(RuleManager.java:89)                                                              |                                                                                                                    |
+|       getNode("res"): null at HashMap.getOrDefault(HashMap.java:1139)                                                                                                   |                                                                                                                    |
+|         table ➜ null at HashMap.getNode(HashMap.java:567)                                                                                                               |                                                                                                                    |
+|     ArrayList.<init>(EmptyList#1): ArrayList#1 at RuleManager.getRules(RuleManager.java:89)                                                                             |                                                                                                                    |
+|       AbstractList.<init>(): ArrayList#1 at ArrayList.<init>(ArrayList.java:180)                                                                                        |                                                                                                                    |
+|         AbstractCollection.<init>(): ArrayList#1 at AbstractList.<init>(AbstractList.java:78)                                                                           |                                                                                                                    |
+|           Object.<init>(): ArrayList#1 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                         |                                                                                                                    |
+|       c.toArray(): Array<Object>#1 at ArrayList.<init>(ArrayList.java:181)                                                                                              |                                                                                                                    |
+|     regexRules ➜ HashMap#2 at RuleManager.getRules(RuleManager.java:90)                                                                                                 |                                                                                                                    |
+|     regexRules.isEmpty(): false at RuleManager.getRules(RuleManager.java:90)                                                                                            |                                                                                                                    |
+|       size ➜ 1 at HashMap.isEmpty(HashMap.java:534)                                                                                                                     |                                                                                                                    |
+|     SentinelConfig.shouldSkipRegexIfSimpleRuleMatched(): false at RuleManager.getRules(RuleManager.java:90)                                                             |                                                                                                                    |
+|       SentinelConfig.getConfig("csp.sentinel.rule.regex.skip.if.simple.matched"): "false" at SentinelConfig.shouldSkipRegexIfSimpleRuleMatched(SentinelConfig.java:352) |                                                                                                                    |
+|         AssertUtil.notNull("csp.sentinel.rule.regex.skip.if.simple.matched", "key cannot be null") at SentinelConfig.getConfig(SentinelConfig.java:128)                 |                                                                                                                    |
+|         props.get("csp.sentinel.rule.regex.skip.if.simple.matched"): "false" at SentinelConfig.getConfig(SentinelConfig.java:129)                                       |                                                                                                                    |
+|           spread(-844255289): 1303208554 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                                                           |                                                                                                                    |
+|           table ➜ Array<Node>#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                                                    |                                                                                                                    |
+|           switch                                                                                                                                                        |                                                                                                                    |
+|                                                                                                                                                                         | removeAllRules()                                                                                                   |
+|                                                                                                                                                                         |   manager.updateRules(HashMap#3) at FindingRuleManagerRegexCacheNpeTest.removeAllRules(RuleManagerTests.kt:202)    |
+|                                                                                                                                                                         |     originalRules = HashMap#3 at RuleManager.updateRules(RuleManager.java:56)                                      |
+|                                                                                                                                                                         |     HashMap.<init>(): HashMap#4 at RuleManager.updateRules(RuleManager.java:57)                                    |
+|                                                                                                                                                                         |       AbstractMap.<init>(): HashMap#4 at HashMap.<init>(HashMap.java:469)                                          |
+|                                                                                                                                                                         |         Object.<init>(): HashMap#4 at AbstractMap.<init>(AbstractMap.java:73)                                      |
+|                                                                                                                                                                         |     HashMap.<init>(): HashMap#5 at RuleManager.updateRules(RuleManager.java:58)                                    |
+|                                                                                                                                                                         |       AbstractMap.<init>(): HashMap#5 at HashMap.<init>(HashMap.java:469)                                          |
+|                                                                                                                                                                         |         Object.<init>(): HashMap#5 at AbstractMap.<init>(AbstractMap.java:73)                                      |
+|                                                                                                                                                                         |     rulesMap.entrySet(): EntrySet#1 at RuleManager.updateRules(RuleManager.java:59)                                |
+|                                                                                                                                                                         |       entrySet ➜ null at HashMap.entrySet(HashMap.java:1091)                                                       |
+|                                                                                                                                                                         |       HashMap.EntrySet.<init>(HashMap#3): EntrySet#1 at HashMap.entrySet(HashMap.java:1091)                        |
+|                                                                                                                                                                         |         AbstractSet.<init>(): EntrySet#1 at HashMap.EntrySet.<init>(HashMap.java:1094)                             |
+|                                                                                                                                                                         |           AbstractCollection.<init>(): EntrySet#1 at AbstractSet.<init>(AbstractSet.java:63)                       |
+|                                                                                                                                                                         |             Object.<init>(): EntrySet#1 at AbstractCollection.<init>(AbstractCollection.java:68)                   |
+|                                                                                                                                                                         |       entrySet = EntrySet#1 at HashMap.entrySet(HashMap.java:1091)                                                 |
+|                                                                                                                                                                         |     EntrySet#1.iterator(): EntryIterator#1 at RuleManager.updateRules(RuleManager.java:59)                         |
+|                                                                                                                                                                         |       HashMap.EntryIterator.<init>(HashMap#3): EntryIterator#1 at HashMap.EntrySet.iterator(HashMap.java:1098)     |
+|                                                                                                                                                                         |         HashMap$HashIterator.<init>(HashMap#3): EntryIterator#1 at HashMap.EntryIterator.<init>(HashMap.java:1628) |
+|                                                                                                                                                                         |           Object.<init>(): EntryIterator#1 at HashMap.HashIterator.<init>(HashMap.java:1579)                       |
+|                                                                                                                                                                         |           modCount ➜ 0 at HashMap.HashIterator.<init>(HashMap.java:1580)                                           |
+|                                                                                                                                                                         |           table ➜ null at HashMap.HashIterator.<init>(HashMap.java:1581)                                           |
+|                                                                                                                                                                         |     loop(1 iterations) at RuleManager.updateRules(RuleManager.java:59)                                             |
+|                                                                                                                                                                         |       <iteration 1> at RuleManager.updateRules(RuleManager.java:59)                                                |
+|                                                                                                                                                                         |         EntryIterator#1.hasNext(): false at RuleManager.updateRules(RuleManager.java:59)                           |
+|                                                                                                                                                                         |     setRules(HashMap#4, HashMap#5) at RuleManager.updateRules(RuleManager.java:80)                                 |
+|                                                                                                                                                                         |       MONITORENTER at RuleManager.setRules(RuleManager.java:0)                                                     |
+|                                                                                                                                                                         |       regexRules = HashMap#4 at RuleManager.setRules(RuleManager.java:174)                                         |
+|                                                                                                                                                                         |       simpleRules = HashMap#5 at RuleManager.setRules(RuleManager.java:175)                                        |
+|                                                                                                                                                                         |       regexRules.isEmpty(): true at RuleManager.setRules(RuleManager.java:176)                                     |
+|                                                                                                                                                                         |         size ➜ 0 at HashMap.isEmpty(HashMap.java:534)                                                              |
+|                                                                                                                                                                         |       Collections.emptyMap(): EmptyMap#1 at RuleManager.setRules(RuleManager.java:177)                             |
+|                                                                                                                                                                         |       regexCacheRules = EmptyMap#1 at RuleManager.setRules(RuleManager.java:177)                                   |
+|                                                                                                                                                                         |       MONITOREXIT at RuleManager.setRules(RuleManager.java:178)                                                    |
+|                                                                                                                                                                         |   result: void                                                                                                     |
+|           tabAt(Array<Node>#1, 106): Node#1 at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                                                        |                                                                                                                    |
+|             tab[106].getReferenceAcquire(): Node#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                                               |                                                                                                                    |
+|           e.val ➜ "false" at ConcurrentHashMap.get(ConcurrentHashMap.java:941)                                                                                          |                                                                                                                    |
+|     regexCacheRules ➜ EmptyMap#1 at RuleManager.getRules(RuleManager.java:93)                                                                                           |                                                                                                                    |
+|     regexCacheRules.containsKey("res"): false at RuleManager.getRules(RuleManager.java:93)                                                                              |                                                                                                                    |
+|     MONITORENTER at RuleManager.getRules(RuleManager.java:97)                                                                                                           |                                                                                                                    |
+|     regexCacheRules ➜ EmptyMap#1 at RuleManager.getRules(RuleManager.java:98)                                                                                           |                                                                                                                    |
+|     regexCacheRules.containsKey("res"): false at RuleManager.getRules(RuleManager.java:98)                                                                              |                                                                                                                    |
+|     matcherFromRegexRules("res"): ArrayList#2 at RuleManager.getRules(RuleManager.java:102)                                                                             |                                                                                                                    |
+|       ArrayList.<init>(): ArrayList#2 at RuleManager.matcherFromRegexRules(RuleManager.java:164)                                                                        |                                                                                                                    |
+|         AbstractList.<init>(): ArrayList#2 at ArrayList.<init>(ArrayList.java:168)                                                                                      |                                                                                                                    |
+|           AbstractCollection.<init>(): ArrayList#2 at AbstractList.<init>(AbstractList.java:78)                                                                         |                                                                                                                    |
+|             Object.<init>(): ArrayList#2 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                       |                                                                                                                    |
+|       regexRules ➜ HashMap#4 at RuleManager.matcherFromRegexRules(RuleManager.java:165)                                                                                 |                                                                                                                    |
+|       regexRules.entrySet(): EntrySet#2 at RuleManager.matcherFromRegexRules(RuleManager.java:165)                                                                      |                                                                                                                    |
+|         entrySet ➜ null at HashMap.entrySet(HashMap.java:1091)                                                                                                          |                                                                                                                    |
+|         HashMap.EntrySet.<init>(HashMap#4): EntrySet#2 at HashMap.entrySet(HashMap.java:1091)                                                                           |                                                                                                                    |
+|           AbstractSet.<init>(): EntrySet#2 at HashMap.EntrySet.<init>(HashMap.java:1094)                                                                                |                                                                                                                    |
+|             AbstractCollection.<init>(): EntrySet#2 at AbstractSet.<init>(AbstractSet.java:63)                                                                          |                                                                                                                    |
+|               Object.<init>(): EntrySet#2 at AbstractCollection.<init>(AbstractCollection.java:68)                                                                      |                                                                                                                    |
+|         entrySet = EntrySet#2 at HashMap.entrySet(HashMap.java:1091)                                                                                                    |                                                                                                                    |
+|       EntrySet#2.iterator(): EntryIterator#2 at RuleManager.matcherFromRegexRules(RuleManager.java:165)                                                                 |                                                                                                                    |
+|         HashMap.EntryIterator.<init>(HashMap#4): EntryIterator#2 at HashMap.EntrySet.iterator(HashMap.java:1098)                                                        |                                                                                                                    |
+|           HashMap$HashIterator.<init>(HashMap#4): EntryIterator#2 at HashMap.EntryIterator.<init>(HashMap.java:1628)                                                    |                                                                                                                    |
+|             Object.<init>(): EntryIterator#2 at HashMap.HashIterator.<init>(HashMap.java:1579)                                                                          |                                                                                                                    |
+|             modCount ➜ 0 at HashMap.HashIterator.<init>(HashMap.java:1580)                                                                                              |                                                                                                                    |
+|             table ➜ null at HashMap.HashIterator.<init>(HashMap.java:1581)                                                                                              |                                                                                                                    |
+|       loop(1 iterations) at RuleManager.matcherFromRegexRules(RuleManager.java:165)                                                                                     |                                                                                                                    |
+|         <iteration 1> at RuleManager.matcherFromRegexRules(RuleManager.java:165)                                                                                        |                                                                                                                    |
+|           EntryIterator#2.hasNext(): false at RuleManager.matcherFromRegexRules(RuleManager.java:165)                                                                   |                                                                                                                    |
+|     regexCacheRules ➜ EmptyMap#1 at RuleManager.getRules(RuleManager.java:103)                                                                                          |                                                                                                                    |
+|     regexCacheRules.put("res", ArrayList#2): threw UnsupportedOperationException at RuleManager.getRules(RuleManager.java:103)                                          |                                                                                                                    |
+|       UnsupportedOperationException.<init>(): UnsupportedOperationException#1 at AbstractMap.put(AbstractMap.java:209)                                                  |                                                                                                                    |
+|     MONITOREXIT at RuleManager.getRules(RuleManager.java:106)                                                                                                           |                                                                                                                    |
+|   result: UnsupportedOperationException #1                                                                                                                              |                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check$lambda$4(LinChecker.kt:55)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:73)
+	at org.jetbrains.kotlinx.lincheck.LinChecker.check(LinChecker.kt:54)
+	at org.jetbrains.kotlinx.lincheck.LinChecker$Companion.check(LinChecker.kt:192)
+	at org.jetbrains.lincheck.datastructures.Options.check(Options.kt:179)
+	at FindingRuleManagerRegexCacheNpeTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingRuleManagerRegexCacheNpeTest method=classic status=FAIL millis=3188

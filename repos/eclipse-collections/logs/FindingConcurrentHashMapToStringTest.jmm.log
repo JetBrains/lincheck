@@ -1,0 +1,849 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Unable to transform org/eclipse/collections/api/RichIterable, proceeding without instrumentation
+	org.objectweb.asm.MethodTooLargeException: Method too large: org/eclipse/collections/api/RichIterable.$deserializeLambda$ (Ljava/lang/invoke/SerializedLambda;)Ljava/lang/Object;
+		at org.objectweb.asm.MethodWriter.computeMethodInfoSize(MethodWriter.java:2088)
+		at org.objectweb.asm.ClassWriter.toByteArray(ClassWriter.java:506)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.doTransform(LincheckClassFileTransformer.kt:167)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$3$lambda$1(LincheckClassFileTransformer.kt:134)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform$lambda$3$lambda$2(LincheckClassFileTransformer.kt:133)
+		at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708)
+		at org.jetbrains.lincheck.jvm.agent.LincheckClassFileTransformer.transform(LincheckClassFileTransformer.kt:133)
+		at java.instrument/java.lang.instrument.ClassFileTransformer.transform(ClassFileTransformer.java:244)
+		at java.instrument/sun.instrument.TransformerManager.transform(TransformerManager.java:188)
+		at java.instrument/sun.instrument.InstrumentationImpl.transform(InstrumentationImpl.java:541)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:473)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:756)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialStateInstance(LTS.kt:271)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.createInitialState(LTS.kt:256)
+		at org.jetbrains.lincheck.datastructures.verifier.LTS.<init>(LTS.kt:54)
+		at org.jetbrains.lincheck.datastructures.verifier.LinearizabilityVerifier.<init>(LinearizabilityVerifier.kt:28)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance0(Native Method)
+		at java.base/jdk.internal.reflect.NativeConstructorAccessorImpl.newInstance(NativeConstructorAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingConstructorAccessorImpl.newInstance(DelegatingConstructorAccessorImpl.java:45)
+		at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:500)
+		at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:481)
+		at org.jetbrains.lincheck.datastructures.OptionsKt.createVerifier(Options.kt:245)
+		at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl(LinChecker.kt:83)
+		at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck(LinChecker.kt:71)
+		at org.jetbrains.kotlinx.lincheck.LinChecker.checkImpl$lincheck$default(LinChecker.kt:66)
+		at org.jetbrains.kotlinx.lincheck.LinCheckerKt.checkImpl(LinChecker.kt:312)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:42)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:127)
+		at FindingConcurrentHashMapToStringTest.jmm(FindingConcurrentHashMapToStringTest.kt:42)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+= Invalid execution results =
+| ------------------------------------------------------- |
+|                 Thread 1                 |   Thread 2   |
+| ------------------------------------------------------- |
+| put(1, 1): null                          |              |
+| ------------------------------------------------------- |
+| mapToString(): NoSuchElementException #1 | remove(1): 1 |
+| ------------------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+Exception stack traces:
+#1: java.util.NoSuchElementException: null
+	at org.eclipse.collections.impl.map.mutable.ConcurrentHashMap$HashIterator.nextEntry(Unknown Source)
+	at org.eclipse.collections.impl.map.mutable.ConcurrentHashMap$EntryIterator.next(Unknown Source)
+	at org.eclipse.collections.impl.map.mutable.ConcurrentHashMap$EntryIterator.next(Unknown Source)
+	at org.eclipse.collections.impl.map.mutable.ConcurrentHashMap.toString(Unknown Source)
+	at FindingConcurrentHashMapToStringTest.mapToString(Unknown Source)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingConcurrentHashMapToStringTest#1
+    hb: T-1:0
+  T0:3: Actor Start put(1, 1)
+    hb: T-1:0
+  T0:4: Read^req Plain FindingConcurrentHashMapToStringTest#1.map final at FindingConcurrentHashMapToStringTest.put(FindingConcurrentHashMapToStringTest.kt:17)
+    hb: T-1:0
+  T0:5: Read^rsp Plain FindingConcurrentHashMapToStringTest#1.map final read=ConcurrentHashMap#2 at FindingConcurrentHashMapToStringTest.put(FindingConcurrentHashMapToStringTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile ConcurrentHashMap#2.table at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.put(ConcurrentHashMap.java:792)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile ConcurrentHashMap#2.table read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.put(ConcurrentHashMap.java:792)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile AtomicReferenceArray#3[1] at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.put(ConcurrentHashMap.java:795)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile AtomicReferenceArray#3[1] read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.put(ConcurrentHashMap.java:795)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Alloc Entry#4
+    hb: T-1:0
+  T0:11: Write Plain Entry#4.ConcurrentHashMap$Entry.key final write=Integer#5(1) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$Entry.<init>(ConcurrentHashMap.java:1818)
+    hb: T-1:0
+  T0:12: Write Plain Entry#4.ConcurrentHashMap$Entry.value final write=Integer#5(1) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$Entry.<init>(ConcurrentHashMap.java:1819)
+    hb: T-1:0
+  T0:13: Write Plain Entry#4.ConcurrentHashMap$Entry.next final write=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$Entry.<init>(ConcurrentHashMap.java:1820)
+    hb: T-1:0
+  T0:14: Freeze Entry#4.ConcurrentHashMap$Entry.key, Entry#4.ConcurrentHashMap$Entry.next, Entry#4.ConcurrentHashMap$Entry.value
+    hb: T-1:0
+  T0:15: Read^req Plain ConcurrentHashMap#2.partitionedSize at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.addToSize(ConcurrentHashMap.java:592)
+    hb: T-1:0
+  T0:16: Read^rsp Plain ConcurrentHashMap#2.partitionedSize read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.addToSize(ConcurrentHashMap.java:592)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile ConcurrentHashMap#2.size at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile ConcurrentHashMap#2.size read=0 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain ConcurrentHashMap.SIZE_UPDATER final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)
+    hb: T-1:0
+  T0:20: Read^rsp Plain ConcurrentHashMap.SIZE_UPDATER final read=AtomicIntegerFieldUpdaterImpl#6 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Read^req Volatile ConcurrentHashMap#2.size compareAndSet(0, 1) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile ConcurrentHashMap#2.size read=0 compareAndSet(0, 1) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Write Volatile ConcurrentHashMap#2.size write=1 compareAndSet(0, 1) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)
+    hb: T-1:0
+  T0:24: Read^req Volatile AtomicReferenceArray#3[1] compareAndSet(null, Entry#4) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.put(ConcurrentHashMap.java:800)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile AtomicReferenceArray#3[1] read=null compareAndSet(null, Entry#4) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.put(ConcurrentHashMap.java:800)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Write Volatile AtomicReferenceArray#3[1] write=Entry#4 compareAndSet(null, Entry#4) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.put(ConcurrentHashMap.java:800)
+    hb: T-1:0
+  T0:27: Actor End put(1, 1)
+    hb: T-1:0
+  T0:28: ThreadFinish [0]
+    hb: T-1:0
+  T0:29: ThreadFork [1]
+    hb: T-1:0
+  T0:30: Actor Start mapToString()
+    hb: T-1:0
+  T0:31: Read^req Plain FindingConcurrentHashMapToStringTest#1.map final at FindingConcurrentHashMapToStringTest.mapToString(FindingConcurrentHashMapToStringTest.kt:19)
+    hb: T-1:0
+  T0:32: Read^rsp Plain FindingConcurrentHashMapToStringTest#1.map final read=ConcurrentHashMap#2 at FindingConcurrentHashMapToStringTest.mapToString(FindingConcurrentHashMapToStringTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:33: Read^req Volatile ConcurrentHashMap#2.size at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.size(ConcurrentHashMap.java:637)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile ConcurrentHashMap#2.size read=1 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.size(ConcurrentHashMap.java:637)
+    rf: T0:23
+    hb: T-1:0
+  T0:35: Read^req Plain ConcurrentHashMap#2.partitionedSize at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.size(ConcurrentHashMap.java:638)
+    hb: T-1:0
+  T0:36: Read^rsp Plain ConcurrentHashMap#2.partitionedSize read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.size(ConcurrentHashMap.java:638)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Alloc EntrySet#7
+    hb: T-1:0
+  T0:38: Freeze EntrySet#7.ConcurrentHashMap$EntrySet.this$0
+    hb: T-1:0
+  T0:39: Read^req Plain EntrySet#7.ConcurrentHashMap$EntrySet.this$0 final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$EntrySet.iterator(ConcurrentHashMap.java:1722)
+    hb: T-1:0
+  T0:40: Read^rsp Plain EntrySet#7.ConcurrentHashMap$EntrySet.this$0 final read=ConcurrentHashMap#2 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$EntrySet.iterator(ConcurrentHashMap.java:1722)
+    rf: T0:37
+    hb: T-1:0
+  T0:41: Alloc EntryIterator#8
+    hb: T-1:0
+  T0:42: Read^req Volatile ConcurrentHashMap#2.table at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.<init>(ConcurrentHashMap.java:1480)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile ConcurrentHashMap#2.table read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.<init>(ConcurrentHashMap.java:1480)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Alloc IteratorState#9
+    hb: T-1:0
+  T0:45: Write Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable write=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$IteratorState.<init>(ConcurrentHashMap.java:1458)
+    hb: T-1:0
+  T0:46: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$IteratorState.<init>(ConcurrentHashMap.java:1459)
+    hb: T-1:0
+  T0:47: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$IteratorState.<init>(ConcurrentHashMap.java:1459)
+    rf: T0:45
+    hb: T-1:0
+  T0:48: Write Plain IteratorState#9.ConcurrentHashMap$IteratorState.end write=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$IteratorState.<init>(ConcurrentHashMap.java:1459)
+    hb: T-1:0
+  T0:49: Write Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState write=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.<init>(ConcurrentHashMap.java:1480)
+    hb: T-1:0
+  T0:50: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0
+  T0:51: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=0 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:41
+    hb: T-1:0
+  T0:52: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0
+  T0:53: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:49
+    hb: T-1:0
+  T0:54: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.end at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0
+  T0:55: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.end read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:48
+    hb: T-1:0
+  T0:56: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0
+  T0:57: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:49
+    hb: T-1:0
+  T0:58: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0
+  T0:59: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:45
+    hb: T-1:0
+  T0:60: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0
+  T0:61: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=0 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:41
+    hb: T-1:0
+  T0:62: Read^req Volatile AtomicReferenceArray#3[0] at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0
+  T0:63: Read^rsp Volatile AtomicReferenceArray#3[0] read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T-1:0
+    hb: T-1:0
+  T0:64: Read^req Plain ConcurrentHashMap.RESIZED final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0
+  T0:65: Read^rsp Plain ConcurrentHashMap.RESIZED final read=Object#10 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0
+  T0:66: Read^req Plain ConcurrentHashMap.RESIZING final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0
+  T0:67: Read^rsp Plain ConcurrentHashMap.RESIZING final read=Object#11 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0
+  T0:68: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0
+  T0:69: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=0 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    rf: T0:41
+    hb: T-1:0
+  T0:70: Write Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index write=1 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0
+  T0:71: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0
+  T0:72: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=1 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:70
+    hb: T-1:0
+  T0:73: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0
+  T0:74: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:49
+    hb: T-1:0
+  T0:75: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.end at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0
+  T0:76: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.end read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:48
+    hb: T-1:0
+  T0:77: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0
+  T0:78: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:49
+    hb: T-1:0
+  T0:79: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0
+  T0:80: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:45
+    hb: T-1:0
+  T0:81: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0
+  T0:82: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=1 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:70
+    hb: T-1:0
+  T0:83: Read^req Volatile AtomicReferenceArray#3[1] at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0
+  T0:84: Read^rsp Volatile AtomicReferenceArray#3[1] read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T1:19
+    hb: T-1:0, T1:19
+  T0:85: Read^req Plain ConcurrentHashMap.RESIZED final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:86: Read^rsp Plain ConcurrentHashMap.RESIZED final read=Object#10 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:87: Read^req Plain ConcurrentHashMap.RESIZING final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:88: Read^rsp Plain ConcurrentHashMap.RESIZING final read=Object#11 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:89: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:90: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=1 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    rf: T0:70
+    hb: T-1:0, T1:19
+  T0:91: Write Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index write=2 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:92: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:93: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=2 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:91
+    hb: T-1:0, T1:19
+  T0:94: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:95: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:96: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.end at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:97: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.end read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:48
+    hb: T-1:0, T1:19
+  T0:98: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:99: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:100: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:101: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:45
+    hb: T-1:0, T1:19
+  T0:102: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:103: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=2 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:91
+    hb: T-1:0, T1:19
+  T0:104: Read^req Volatile AtomicReferenceArray#3[2] at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:105: Read^rsp Volatile AtomicReferenceArray#3[2] read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:106: Read^req Plain ConcurrentHashMap.RESIZED final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:107: Read^rsp Plain ConcurrentHashMap.RESIZED final read=Object#10 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:108: Read^req Plain ConcurrentHashMap.RESIZING final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:109: Read^rsp Plain ConcurrentHashMap.RESIZING final read=Object#11 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:110: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:111: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=2 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    rf: T0:91
+    hb: T-1:0, T1:19
+  T0:112: Write Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index write=3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:113: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:114: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:112
+    hb: T-1:0, T1:19
+  T0:115: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:116: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:117: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.end at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:118: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.end read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:48
+    hb: T-1:0, T1:19
+  T0:119: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:120: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:121: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:122: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:45
+    hb: T-1:0, T1:19
+  T0:123: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:124: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:112
+    hb: T-1:0, T1:19
+  T0:125: Read^req Volatile AtomicReferenceArray#3[3] at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:126: Read^rsp Volatile AtomicReferenceArray#3[3] read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:127: Read^req Plain ConcurrentHashMap.RESIZED final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:128: Read^rsp Plain ConcurrentHashMap.RESIZED final read=Object#10 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:129: Read^req Plain ConcurrentHashMap.RESIZING final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:130: Read^rsp Plain ConcurrentHashMap.RESIZING final read=Object#11 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:131: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:132: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    rf: T0:112
+    hb: T-1:0, T1:19
+  T0:133: Write Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index write=4 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:134: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:135: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=4 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:133
+    hb: T-1:0, T1:19
+  T0:136: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:137: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:138: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.end at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:139: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.end read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:48
+    hb: T-1:0, T1:19
+  T0:140: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:141: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:142: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:143: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:45
+    hb: T-1:0, T1:19
+  T0:144: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:145: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=4 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:133
+    hb: T-1:0, T1:19
+  T0:146: Read^req Volatile AtomicReferenceArray#3[4] at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:147: Read^rsp Volatile AtomicReferenceArray#3[4] read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:148: Read^req Plain ConcurrentHashMap.RESIZED final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:149: Read^rsp Plain ConcurrentHashMap.RESIZED final read=Object#10 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:150: Read^req Plain ConcurrentHashMap.RESIZING final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:151: Read^rsp Plain ConcurrentHashMap.RESIZING final read=Object#11 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:152: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:153: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=4 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    rf: T0:133
+    hb: T-1:0, T1:19
+  T0:154: Write Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index write=5 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:155: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:156: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=5 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:154
+    hb: T-1:0, T1:19
+  T0:157: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:158: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:159: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.end at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:160: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.end read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:48
+    hb: T-1:0, T1:19
+  T0:161: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:162: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:163: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:164: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:45
+    hb: T-1:0, T1:19
+  T0:165: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:166: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=5 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:154
+    hb: T-1:0, T1:19
+  T0:167: Read^req Volatile AtomicReferenceArray#3[5] at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:168: Read^rsp Volatile AtomicReferenceArray#3[5] read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:169: Read^req Plain ConcurrentHashMap.RESIZED final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:170: Read^rsp Plain ConcurrentHashMap.RESIZED final read=Object#10 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:171: Read^req Plain ConcurrentHashMap.RESIZING final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:172: Read^rsp Plain ConcurrentHashMap.RESIZING final read=Object#11 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:173: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:174: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=5 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    rf: T0:154
+    hb: T-1:0, T1:19
+  T0:175: Write Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index write=6 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:176: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:177: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=6 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:175
+    hb: T-1:0, T1:19
+  T0:178: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:179: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:180: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.end at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:181: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.end read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:48
+    hb: T-1:0, T1:19
+  T0:182: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:183: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:184: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:185: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:45
+    hb: T-1:0, T1:19
+  T0:186: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:187: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=6 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:175
+    hb: T-1:0, T1:19
+  T0:188: Read^req Volatile AtomicReferenceArray#3[6] at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:189: Read^rsp Volatile AtomicReferenceArray#3[6] read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:190: Read^req Plain ConcurrentHashMap.RESIZED final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:191: Read^rsp Plain ConcurrentHashMap.RESIZED final read=Object#10 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:192: Read^req Plain ConcurrentHashMap.RESIZING final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:193: Read^rsp Plain ConcurrentHashMap.RESIZING final read=Object#11 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:194: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:195: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=6 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    rf: T0:175
+    hb: T-1:0, T1:19
+  T0:196: Write Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index write=7 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:197: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:198: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=7 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:196
+    hb: T-1:0, T1:19
+  T0:199: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:200: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:201: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.end at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:202: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.end read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:48
+    hb: T-1:0, T1:19
+  T0:203: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:204: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:205: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:206: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.currentTable read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:45
+    hb: T-1:0, T1:19
+  T0:207: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:208: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=7 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T0:196
+    hb: T-1:0, T1:19
+  T0:209: Read^req Volatile AtomicReferenceArray#3[7] at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    hb: T-1:0, T1:19
+  T0:210: Read^rsp Volatile AtomicReferenceArray#3[7] read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1488)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:211: Read^req Plain ConcurrentHashMap.RESIZED final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:212: Read^rsp Plain ConcurrentHashMap.RESIZED final read=Object#10 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:213: Read^req Plain ConcurrentHashMap.RESIZING final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    hb: T-1:0, T1:19
+  T0:214: Read^rsp Plain ConcurrentHashMap.RESIZING final read=Object#11 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1489)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:215: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:216: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=7 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    rf: T0:196
+    hb: T-1:0, T1:19
+  T0:217: Write Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index write=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1523)
+    hb: T-1:0, T1:19
+  T0:218: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:219: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:217
+    hb: T-1:0, T1:19
+  T0:220: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:221: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:222: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.end at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    hb: T-1:0, T1:19
+  T0:223: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.end read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1486)
+    rf: T0:48
+    hb: T-1:0, T1:19
+  T0:224: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.next at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1526)
+    hb: T-1:0, T1:19
+  T0:225: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.next read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1526)
+    rf: T0:41
+    hb: T-1:0, T1:19
+  T0:226: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1526)
+    hb: T-1:0, T1:19
+  T0:227: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.index read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1526)
+    rf: T0:217
+    hb: T-1:0, T1:19
+  T0:228: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1526)
+    hb: T-1:0, T1:19
+  T0:229: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.currentState read=IteratorState#9 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1526)
+    rf: T0:49
+    hb: T-1:0, T1:19
+  T0:230: Read^req Plain IteratorState#9.ConcurrentHashMap$IteratorState.end at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1526)
+    hb: T-1:0, T1:19
+  T0:231: Read^rsp Plain IteratorState#9.ConcurrentHashMap$IteratorState.end read=8 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1526)
+    rf: T0:48
+    hb: T-1:0, T1:19
+  T0:232: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.todo at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1526)
+    hb: T-1:0, T1:19
+  T0:233: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.todo read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.findNext(ConcurrentHashMap.java:1526)
+    rf: T0:41
+    hb: T-1:0, T1:19
+  T0:234: Freeze EntryIterator#8.ConcurrentHashMap$HashIterator.this$0
+    hb: T-1:0, T1:19
+  T0:235: Freeze EntryIterator#8.ConcurrentHashMap$EntryIterator.this$0
+    hb: T-1:0, T1:19
+  T0:236: Alloc StringBuilder#12
+    hb: T-1:0, T1:19
+  T0:237: Read^req Plain EntryIterator#8.ConcurrentHashMap$HashIterator.next at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.nextEntry(ConcurrentHashMap.java:1542)
+    hb: T-1:0, T1:19
+  T0:238: Read^rsp Plain EntryIterator#8.ConcurrentHashMap$HashIterator.next read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$HashIterator.nextEntry(ConcurrentHashMap.java:1542)
+    rf: T0:41
+    hb: T-1:0, T1:19
+  T0:239: Alloc NoSuchElementException#13
+    hb: T-1:0, T1:19
+  T0:240: Write Plain NoSuchElementException#13.Throwable.cause write=NoSuchElementException#13 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:19
+  T0:241: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:19
+  T0:242: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:243: Write Plain NoSuchElementException#13.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:19
+  T0:244: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:19
+  T0:245: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#15 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:246: Write Plain NoSuchElementException#13.Throwable.suppressedExceptions write=EmptyList#15 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:19
+  T0:247: Lock^req NoSuchElementException#13
+    hb: T-1:0, T1:19
+  T0:248: Lock^rsp NoSuchElementException#13
+    senders: T0:239
+    hb: T-1:0, T1:19
+  T0:249: Read^req Plain NoSuchElementException#13.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:19
+  T0:250: Read^rsp Plain NoSuchElementException#13.Throwable.stackTrace read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:243
+    hb: T-1:0, T1:19
+  T0:251: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:19
+  T0:252: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:19
+  T0:253: Write Plain NoSuchElementException#13.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:19
+  T0:254: Unlock NoSuchElementException#13
+    hb: T-1:0, T1:19
+  T0:255: Actor End mapToString()
+    hb: T-1:0, T1:19
+  T0:256: ThreadFinish [0]
+    hb: T-1:0, T1:19
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:29
+    hb: T-1:0, T0:29
+  T1:2: Actor Start remove(1)
+    hb: T-1:0, T0:29
+  T1:3: Read^req Plain FindingConcurrentHashMapToStringTest#1.map final at FindingConcurrentHashMapToStringTest.remove(FindingConcurrentHashMapToStringTest.kt:18)
+    hb: T-1:0, T0:29
+  T1:4: Read^rsp Plain FindingConcurrentHashMapToStringTest#1.map final read=ConcurrentHashMap#2 at FindingConcurrentHashMapToStringTest.remove(FindingConcurrentHashMapToStringTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:29
+  T1:5: Read^req Volatile ConcurrentHashMap#2.table at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1115)
+    hb: T-1:0, T0:29
+  T1:6: Read^rsp Volatile ConcurrentHashMap#2.table read=AtomicReferenceArray#3 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1115)
+    rf: T-1:0
+    hb: T-1:0, T0:29
+  T1:7: Read^req Volatile AtomicReferenceArray#3[1] at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1118)
+    hb: T-1:0, T0:29
+  T1:8: Read^rsp Volatile AtomicReferenceArray#3[1] read=Entry#4 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1118)
+    rf: T0:26
+    hb: T-1:0, T0:29
+  T1:9: Read^req Plain ConcurrentHashMap.RESIZED final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1119)
+    hb: T-1:0, T0:29
+  T1:10: Read^rsp Plain ConcurrentHashMap.RESIZED final read=Object#10 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1119)
+    rf: T-1:0
+    hb: T-1:0, T0:29
+  T1:11: Read^req Plain ConcurrentHashMap.RESIZING final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1119)
+    hb: T-1:0, T0:29
+  T1:12: Read^rsp Plain ConcurrentHashMap.RESIZING final read=Object#11 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1119)
+    rf: T-1:0
+    hb: T-1:0, T0:29
+  T1:13: Read^req Plain Entry#4.ConcurrentHashMap$Entry.key final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$Entry.getKey(ConcurrentHashMap.java:1826)
+    hb: T-1:0, T0:29
+  T1:14: Read^rsp Plain Entry#4.ConcurrentHashMap$Entry.key final read=Integer#5(1) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$Entry.getKey(ConcurrentHashMap.java:1826)
+    rf: T0:11
+    hb: T-1:0, T0:29
+  T1:15: Read^req Plain Entry#4.ConcurrentHashMap$Entry.next final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$Entry.getNext(ConcurrentHashMap.java:1843)
+    hb: T-1:0, T0:29
+  T1:16: Read^rsp Plain Entry#4.ConcurrentHashMap$Entry.next final read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$Entry.getNext(ConcurrentHashMap.java:1843)
+    rf: T0:13
+    hb: T-1:0, T0:29
+  T1:17: Read^req Volatile AtomicReferenceArray#3[1] compareAndSet(Entry#4, null) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1130)
+    hb: T-1:0, T0:29
+  T1:18: Read^rsp Volatile AtomicReferenceArray#3[1] read=Entry#4 compareAndSet(Entry#4, null) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1130)
+    rf: T0:26
+    hb: T-1:0, T0:29
+  T1:19: Write Volatile AtomicReferenceArray#3[1] write=null compareAndSet(Entry#4, null) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.remove(ConcurrentHashMap.java:1130)
+    hb: T-1:0, T0:29
+  T1:20: Read^req Plain ConcurrentHashMap#2.partitionedSize at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.addToSize(ConcurrentHashMap.java:592)
+    hb: T-1:0, T0:29
+  T1:21: Read^rsp Plain ConcurrentHashMap#2.partitionedSize read=null at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.addToSize(ConcurrentHashMap.java:592)
+    rf: T-1:0
+    hb: T-1:0, T0:29
+  T1:22: Read^req Volatile ConcurrentHashMap#2.size at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626)
+    hb: T-1:0, T0:29
+  T1:23: Read^rsp Volatile ConcurrentHashMap#2.size read=1 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:626)
+    rf: T0:23
+    hb: T-1:0, T0:29
+  T1:24: Read^req Plain ConcurrentHashMap.SIZE_UPDATER final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)
+    hb: T-1:0, T0:29
+  T1:25: Read^rsp Plain ConcurrentHashMap.SIZE_UPDATER final read=AtomicIntegerFieldUpdaterImpl#6 at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)
+    rf: T-1:0
+    hb: T-1:0, T0:29
+  T1:26: Read^req Volatile ConcurrentHashMap#2.size compareAndSet(1, 0) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)
+    hb: T-1:0, T0:29
+  T1:27: Read^rsp Volatile ConcurrentHashMap#2.size read=1 compareAndSet(1, 0) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)
+    rf: T0:23
+    hb: T-1:0, T0:29
+  T1:28: Write Volatile ConcurrentHashMap#2.size write=0 compareAndSet(1, 0) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap.incrementLocalSize(ConcurrentHashMap.java:627)
+    hb: T-1:0, T0:29
+  T1:29: Read^req Plain Entry#4.ConcurrentHashMap$Entry.value final at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$Entry.getValue(ConcurrentHashMap.java:1832)
+    hb: T-1:0, T0:29
+  T1:30: Read^rsp Plain Entry#4.ConcurrentHashMap$Entry.value final read=Integer#5(1) at org/eclipse/collections/impl/map/mutable/ConcurrentHashMap$Entry.getValue(ConcurrentHashMap.java:1832)
+    rf: T0:12
+    hb: T-1:0, T0:29
+  T1:31: Actor End remove(1)
+    hb: T-1:0, T0:29
+  T1:32: ThreadFinish [1]
+    hb: T-1:0, T0:29
+Coherence (adjacent atomic writes, including initialization):
+  AtomicReferenceArray#3[0]: T-1:0
+  AtomicReferenceArray#3[1]: T-1:0 -> T0:26 -> T1:19
+  ConcurrentHashMap#2.partitionedSize: T-1:0
+  ConcurrentHashMap#2.size: T-1:0 -> T0:23 -> T1:28
+  ConcurrentHashMap#2.table: T-1:0
+  ConcurrentHashMap.RESIZED: T-1:0
+  ConcurrentHashMap.RESIZING: T-1:0
+  ConcurrentHashMap.SIZE_UPDATER: T-1:0
+  Entry#4.ConcurrentHashMap$Entry.key: T0:10
+  Entry#4.ConcurrentHashMap$Entry.next: T0:10
+  Entry#4.ConcurrentHashMap$Entry.value: T0:10
+  EntryIterator#8.ConcurrentHashMap$HashIterator.currentState: T0:41
+  EntryIterator#8.ConcurrentHashMap$HashIterator.index: T0:41
+  EntrySet#7.ConcurrentHashMap$EntrySet.this$0: T0:37
+  FindingConcurrentHashMapToStringTest#1.map: T0:2
+  IteratorState#9.ConcurrentHashMap$IteratorState.currentTable: T0:44
+  IteratorState#9.ConcurrentHashMap$IteratorState.end: T0:44
+Additional coherence edges involving plain writes:
+  Entry#4.ConcurrentHashMap$Entry.key: T0:10 -> T0:11
+  Entry#4.ConcurrentHashMap$Entry.next: T0:10 -> T0:13
+  Entry#4.ConcurrentHashMap$Entry.value: T0:10 -> T0:12
+  EntryIterator#8.ConcurrentHashMap$HashIterator.currentState: T0:41 -> T0:49
+  EntryIterator#8.ConcurrentHashMap$HashIterator.index: T0:41 -> T0:70, T0:41 -> T0:91, T0:41 -> T0:112, T0:41 -> T0:133, T0:41 -> T0:154, T0:41 -> T0:175, T0:41 -> T0:196, T0:41 -> T0:217, T0:70 -> T0:91, T0:70 -> T0:112, T0:70 -> T0:133, T0:70 -> T0:154, T0:70 -> T0:175, T0:70 -> T0:196, T0:70 -> T0:217, T0:91 -> T0:112, T0:91 -> T0:133, T0:91 -> T0:154, T0:91 -> T0:175, T0:91 -> T0:196, T0:91 -> T0:217, T0:112 -> T0:133, T0:112 -> T0:154, T0:112 -> T0:175, T0:112 -> T0:196, T0:112 -> T0:217, T0:133 -> T0:154, T0:133 -> T0:175, T0:133 -> T0:196, T0:133 -> T0:217, T0:154 -> T0:175, T0:154 -> T0:196, T0:154 -> T0:217, T0:175 -> T0:196, T0:175 -> T0:217, T0:196 -> T0:217
+  IteratorState#9.ConcurrentHashMap$IteratorState.currentTable: T0:44 -> T0:45
+  IteratorState#9.ConcurrentHashMap$IteratorState.end: T0:44 -> T0:48
+  NoSuchElementException#13.Throwable.cause: T0:239 -> T0:240
+  NoSuchElementException#13.Throwable.stackTrace: T0:239 -> T0:243, T0:239 -> T0:253, T0:243 -> T0:253
+  NoSuchElementException#13.Throwable.suppressedExceptions: T0:239 -> T0:246
+
+---- FAILURE: jmm(FindingConcurrentHashMapToStringTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:129)
+	at FindingConcurrentHashMapToStringTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingConcurrentHashMapToStringTest method=jmm status=FAIL millis=6281

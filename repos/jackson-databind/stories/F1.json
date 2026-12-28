@@ -1,0 +1,40 @@
+{
+  "finding": "F1",
+  "caption": "An empty LRUMap(4, 100) (PrivateMaxEntriesMap underneath) that never reaches its limit; two threads each put one key, then Thread 1 calls clear() and get(2).",
+  "threads": [
+    {"id": "T1", "name": "put(2, 1), then clear and get"},
+    {"id": "T2", "name": "put(3, 2)"}
+  ],
+  "state": [
+    {"key": "data", "label": "data (hash table)", "kind": "text"},
+    {"key": "deque", "label": "eviction deque", "kind": "text"},
+    {"key": "wbuf", "label": "writeBuffer", "kind": "text"},
+    {"key": "status", "label": "drainStatus", "kind": "value"},
+    {"key": "lock", "label": "evictionLock", "kind": "value"}
+  ],
+  "initial": {"data": "{}", "deque": "[]", "wbuf": "[]", "status": "IDLE", "lock": "free"},
+  "steps": [
+    {"thread": "T2", "op": "put(3, 2)", "action": "stores node 3 in the hash table, queues its AddTask and marks a drain as required",
+     "src": "PrivateMaxEntriesMap.java:655, 368-369", "set": {"data": "{3=2}", "wbuf": "[AddTask(3)]", "status": "REQUIRED"}},
+    {"thread": "T2", "op": "put(3, 2)", "action": "tryLock succeeds; drains the write buffer: runs AddTask(3), which links node 3 into the deque; the next poll() returns null",
+     "src": "PrivateMaxEntriesMap.java:378-381, 441-445, 519", "reads": "writeBuffer.poll() → AddTask(3), then null",
+     "set": {"lock": "T2", "status": "PROCESSING", "deque": "[3]", "wbuf": "[]"}},
+    {"thread": "T2", "op": "put(3, 2)", "action": "sets the status back to IDLE and starts unlock(); it still holds the lock",
+     "src": "PrivateMaxEntriesMap.java:383-384", "set": {"status": "IDLE"}},
+    {"thread": "T1", "op": "put(2, 1)", "action": "stores node 2 in the hash table, queues its AddTask and marks a drain as required",
+     "src": "PrivateMaxEntriesMap.java:655, 368-369", "set": {"data": "{3=2, 2=1}", "wbuf": "[AddTask(2)]", "status": "REQUIRED"}},
+    {"thread": "T1", "op": "put(2, 1)", "action": "tryLock fails because T2 still holds the lock; put returns and leaves its task in the buffer",
+     "src": "PrivateMaxEntriesMap.java:378", "reads": "lock state → held by T2", "result": "null"},
+    {"thread": "T2", "op": "put(3, 2)", "action": "finishes unlock()", "src": "PrivateMaxEntriesMap.java:384",
+     "set": {"lock": "free"}, "result": "null"},
+    {"thread": "after", "op": "clear()", "action": "takes the lock; polls node 3 from the deque and removes key 3 from the hash table; the deque is empty, so the loop ends",
+     "src": "PrivateMaxEntriesMap.java:575, 579-581", "set": {"lock": "T1", "deque": "[]", "data": "{2=1}"}},
+    {"thread": "after", "op": "clear()", "action": "runs the pending AddTask(2): node 2 is linked into the deque, but nothing removes it from the hash table; releases the lock",
+     "src": "PrivateMaxEntriesMap.java:591-592, 519, 595", "mark": "bad",
+     "set": {"deque": "[2]", "wbuf": "[]", "lock": "free"}, "result": "void"},
+    {"thread": "after", "op": "get(2)", "action": "finds node 2 in the hash table and returns its value; the status is still REQUIRED, so this read also runs a drain, which only moves node 2 to the back of the deque",
+     "src": "PrivateMaxEntriesMap.java:618, 622-623, 356-358", "reads": "data.get(2) → node 2", "mark": "bad",
+     "set": {"status": "IDLE"}, "result": "1"}
+  ],
+  "outcome": "Both put calls returned before clear() started, so clear() had to remove keys 2 and 3 and get(2) had to return null. It returned 1: the entry whose AddTask was still in the write buffer survived clear()."
+}

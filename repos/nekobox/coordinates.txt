@@ -1,0 +1,2 @@
+github:MatsuriDayo/NekoBoxForAndroid@5768494d8ae3c74a057bb6d46c0f8dc071b0d821
+org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.3 (from the Lincheck classpath of the kit; the app pins kotlinx-coroutines-android 1.6.4, app/build.gradle.kts:45)

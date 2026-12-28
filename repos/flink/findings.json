@@ -1,0 +1,253 @@
+{
+  "slug": "flink",
+  "repo": "apache/flink",
+  "source": "maven",
+  "commit": "ae887b4ee203565e859a7008a23dd4b86a6bbcfc",
+  "artifacts": [
+    "org.apache.flink:flink-runtime:2.3.1",
+    "org.apache.flink:flink-streaming-java:2.3.1",
+    "org.apache.flink:flink-core:2.3.1"
+  ],
+  "jdk": 17,
+  "note": "commit = release-2.3.1 tag commit; the brief's pinned commit ca85e88b (master) already contains the rewrite that removes F1 (33dab9959a). In 2.x the streaming runtime classes tested here are in flink-runtime.",
+  "inventory": [
+    {
+      "fqn": "org.apache.flink.streaming.runtime.tasks.mailbox.TaskMailboxImpl",
+      "kind": "queue",
+      "mechanism": "ReentrantLock + Condition around queue; mailbox-thread-only ArrayDeque batch without a lock; volatile hasNewMail/hasNewUrgentMail",
+      "tested": "tests/FindingMailboxPutUrgentDuringBatchGrowTest.kt"
+    },
+    {
+      "fqn": "org.apache.flink.streaming.runtime.tasks.mailbox.MailboxProcessor",
+      "kind": "state machine",
+      "mechanism": "mailbox-thread fields; other threads act only through urgent control mails (sendControlMail)",
+      "tested": "no: its cross-thread entry points (resume, reportThrowable) are urgent puts, covered by F1"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.buffer.LocalBufferPool",
+      "kind": "pool",
+      "mechanism": "synchronized (availableMemorySegments); AvailabilityHelper; futures completed outside the monitor; thenRun on the global pool's future",
+      "tested": "tests/LocalBufferPoolTest.kt, tests/LocalBufferPoolBlockingLitmusTest.kt"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.buffer.NetworkBufferPool",
+      "kind": "pool",
+      "mechanism": "synchronized (availableMemorySegments) + factoryLock; AvailabilityHelper completed outside the monitor",
+      "tested": "as the global pool of tests/LocalBufferPoolTest.kt"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.AvailabilityProvider.AvailabilityHelper",
+      "kind": "future",
+      "mechanism": "plain CompletableFuture field swapped by the owner under its lock, read without it",
+      "tested": "through tests/LocalBufferPoolTest.kt"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.state.heap.CopyOnWriteStateMap",
+      "kind": "map",
+      "mechanism": "copy-on-write by entry/state versions; snapshotVersions TreeSet under its monitor; plain highestRequiredSnapshotVersion",
+      "tested": "tests/CopyOnWriteStateMapSnapshotTest.kt"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.state.heap.CopyOnWriteStateMapSnapshot",
+      "kind": "other",
+      "mechanism": "reads the copied table on the snapshot thread",
+      "tested": "through tests/CopyOnWriteStateMapSnapshotTest.kt"
+    },
+    {
+      "fqn": "org.apache.flink.streaming.runtime.tasks.ProcessingTimeServiceImpl",
+      "kind": "state machine",
+      "mechanism": "volatile quiesced + AtomicInteger numRunningTimers + CompletableFuture",
+      "tested": "tests/ProcessingTimeQuiesceTest.kt, tests/ProcessingTimeQuiesceLitmusTest.kt"
+    },
+    {
+      "fqn": "org.apache.flink.streaming.runtime.tasks.SystemProcessingTimeService",
+      "kind": "scheduler",
+      "mechanism": "ScheduledThreadPoolExecutor with one thread + CAS on AtomicInteger status",
+      "tested": "no: a JDK scheduled executor (timed waits, L34); status CAS read"
+    },
+    {
+      "fqn": "org.apache.flink.core.fs.CloseableRegistry (org.apache.flink.util.AbstractAutoCloseableRegistry)",
+      "kind": "registry",
+      "mechanism": "every operation under one synchronized (lock)",
+      "tested": "no: one monitor around a map, nothing relaxed"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.partition.PipelinedSubpartition",
+      "kind": "buffer",
+      "mechanism": "synchronized (buffers) + volatile isReleased + PrioritizedDeque",
+      "tested": "no: needs a result partition, buffer builders and a Netty-side view"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.partition.consumer.BufferManager",
+      "kind": "pool",
+      "mechanism": "synchronized (bufferQueue) + wait/notifyAll + ArrayDeque",
+      "tested": "no: needs a RemoteInputChannel and an input gate"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.partition.consumer.RemoteInputChannel",
+      "kind": "buffer",
+      "mechanism": "synchronized (receivedBuffers) + AtomicInteger/AtomicBoolean + volatile client",
+      "tested": "no: Netty partition request client and credit protocol"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.partition.consumer.LocalInputChannel",
+      "kind": "buffer",
+      "mechanism": "synchronized (requestLock) + volatile view and flags",
+      "tested": "no: needs a partition manager and a subpartition view"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.partition.consumer.SingleInputGate",
+      "kind": "queue",
+      "mechanism": "synchronized (requestLock), synchronized (inputChannelsWithData) + notifyAll; availability futures",
+      "tested": "no: needs the whole network stack"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.partition.UnionResultSubpartitionView",
+      "kind": "other",
+      "mechanism": "synchronized (lock)",
+      "tested": "no: needs subpartition views"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.checkpoint.channel.ChannelStateWriteRequestExecutorImpl",
+      "kind": "work queue",
+      "mechanism": "synchronized (lock) + wait/notifyAll + ArrayDeque; registerLock",
+      "tested": "no: runs its own thread and writes checkpoint files"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.partition.SortMergeResultPartitionReadScheduler",
+      "kind": "scheduler",
+      "mechanism": "synchronized (lock) + futures + ArrayDeque",
+      "tested": "no: file IO through an IO executor"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.partition.hybrid.tiered.tier.disk.DiskIOScheduler",
+      "kind": "scheduler",
+      "mechanism": "synchronized (lock) + ArrayDeque",
+      "tested": "no: file IO through an executor"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.highavailability.nonha.embedded.EmbeddedLeaderService",
+      "kind": "state machine",
+      "mechanism": "synchronized (lock) + notifyAll + futures + volatile flags",
+      "tested": "no: leader election of the MiniCluster, executor-driven; out of budget"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.checkpoint.DefaultCheckpointStatsTracker",
+      "kind": "cache",
+      "mechanism": "ReentrantLock + volatile snapshot/dirty flag",
+      "tested": "no: statistics"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.checkpoint.filemerging.FileMergingSnapshotManagerBase",
+      "kind": "registry",
+      "mechanism": "synchronized (lock), synchronized (notifyLock), ConcurrentHashMap, AtomicLong",
+      "tested": "no: needs a checkpoint file system"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.metrics.MetricRegistryImpl",
+      "kind": "registry",
+      "mechanism": "synchronized (lock) + futures",
+      "tested": "no: reporters, executors and scheduled tasks"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.taskmanager.Task",
+      "kind": "state machine",
+      "mechanism": "CAS on executionState (AtomicReferenceFieldUpdater) + volatile fields",
+      "tested": "no: needs a TaskManager environment (network, memory, invokable)"
+    },
+    {
+      "fqn": "org.apache.flink.util.concurrent.FutureUtils (ResultConjunctFuture, WaitingConjunctFuture)",
+      "kind": "future",
+      "mechanism": "AtomicInteger completion counter + CompletableFuture",
+      "tested": "no: one incrementAndGet per input, correct by reading"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.checkpoint.CheckpointCoordinator",
+      "kind": "state machine",
+      "mechanism": "synchronized (lock) + timers + futures",
+      "tested": "no: needs an execution graph, timers and checkpoint storage"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "org.apache.flink.streaming.runtime.tasks.mailbox.TaskMailboxImpl",
+      "test": "tests/FindingMailboxPutUrgentDuringBatchGrowTest.kt",
+      "operations": "init 16 x put(normal), createBatch(); put(urgent) on another thread || put(urgent) on the mailbox thread; size()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.buffer.LocalBufferPool",
+      "test": "tests/LocalBufferPoolTest.kt",
+      "operations": "request(t)/recycle(t)/available/resize(n)/otherTakes/otherReturns over a real NetworkBufferPool",
+      "classic": "PASS",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.io.network.buffer.LocalBufferPool",
+      "test": "tests/LocalBufferPoolBlockingLitmusTest.kt",
+      "operations": "requestMemorySegmentBlocking || recycle; request + requestMemorySegmentBlocking || global-pool return",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.flink.runtime.state.heap.CopyOnWriteStateMap",
+      "test": "tests/CopyOnWriteStateMapSnapshotTest.kt",
+      "operations": "put/append/remove/snapshot (task thread) || read + releaseSnapshot (snapshot thread)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.flink.streaming.runtime.tasks.ProcessingTimeServiceImpl",
+      "test": "tests/ProcessingTimeQuiesceTest.kt",
+      "operations": "two timers fired in turn on one timer thread || quiesce()",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.apache.flink.streaming.runtime.tasks.ProcessingTimeServiceImpl",
+      "test": "tests/ProcessingTimeQuiesceLitmusTest.kt",
+      "operations": "1 or 2 timers each fired on its own thread || quiesce() (two timer threads: not a shape Flink uses)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "WRONG-TEST"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "An urgent TaskMailbox.put from another thread throws ArrayIndexOutOfBoundsException while the mailbox thread grows the batch",
+      "structure": "org.apache.flink.streaming.runtime.tasks.mailbox.TaskMailboxImpl",
+      "class": "BUG-SC",
+      "test": "tests/FindingMailboxPutUrgentDuringBatchGrowTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "putFirst reads batch.peek() (TaskMailboxImpl.java:318) before its isMailboxThread() check (line 319); batch is a plain ArrayDeque (line 71) that the mailbox thread changes without the lock (addFirst, line 326; createBatch -> addLast, line 272). ArrayDeque.peekFirst reads the plain fields elements and then head (JDK 17 ArrayDeque.java:418), while grow publishes a 36-slot copy (line 149) and then moves head from 16 to 35 (lines 151-158): the other thread indexes the old 17-slot array at 35 and put() throws ArrayIndexOutOfBoundsException; its mail is lost. On the resume path (StreamTask.java:705-707, MailboxProcessor.java:517-527) the exception reaches FatalExitExceptionHandler and the TaskManager process exits.",
+      "contract": "\"Write operations ({@link #put(Mail)} can be executed by any thread.\" (TaskMailbox.java:36); \"Mails can be added from any thread.\" (TaskMailbox.java:176); @ThreadSafe (TaskMailboxImpl.java:47)",
+      "herd": "not run (interleaving)",
+      "upstream": "not reported (JIRA searched); introduced in 2.1 by FLINK-35051 (f612013421); removed on master by 33dab9959a (FLINK-41442 rewrite, in the pinned commit ca85e88b); release-2.3 and release-2.2 branches unchanged from 2.3.1",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "TG1: classic with default loop settings cannot replay its interleavings: 3276 '[WARN] Cannot reproduce the interleaving: cannot walk along the given interleaving path in the interleaving tree' and TIMEOUT at 120 s on a program with bounded loops of 16-20 iterations (puts, the mailbox move loop, ArrayDeque.grow's clearing loop); with loopBound = 300 and loopIterationsBeforeThreadSwitch = 100 the same test fails in 31 s without warnings. Same symptom as shizuku TG1; points at the forced switch every 10th loop iteration (L24 (b), shizuku ToolGapLoopSwitchTest). Not reduced.",
+      "effect": "hang (classic timeout)",
+      "test": "tests/FindingMailboxPutUrgentDuringBatchGrowTest.kt (first run: out/logs/first-run/)"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "finding": "F1",
+  "caption": "An AACPManager on a live connection whose status list holds EAR_DETECTION_CONFIG = 01; the reader coroutine handles a report of listening mode 3 while the main thread sets listening mode 4.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "AACP reader coroutine"
+    },
+    {
+      "id": "T2",
+      "name": "main thread"
+    }
+  ],
+  "state": [
+    {
+      "key": "list",
+      "label": "controlCommandStatusList",
+      "kind": "array"
+    },
+    {
+      "key": "mod",
+      "label": "list modification count",
+      "kind": "value"
+    },
+    {
+      "key": "it2",
+      "label": "T2's find iterator (expected count, position)",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "list": [
+      "EAR_DETECTION_CONFIG=01"
+    ],
+    "mod": 1,
+    "it2": "none"
+  },
+  "steps": [
+    {
+      "thread": "T2",
+      "op": "send(4)",
+      "action": "setValue -> sendControlCommand -> setControlCommandStatusValue: find starts an iterator over the status list and sees one element",
+      "src": "AACPManager.kt:211, 217, 311",
+      "set": {
+        "it2": "expects count 1, before element 0"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "receive(3)",
+      "action": "receivePacket -> setControlCommandStatusValue: its own find finds no LISTENING_MODE entry, so nothing is removed",
+      "src": "AACPManager.kt:217-220, 431",
+      "reads": "list -> [EAR_DETECTION_CONFIG=01]"
+    },
+    {
+      "thread": "T1",
+      "op": "receive(3)",
+      "action": "appends the new entry; the list's modification count goes up",
+      "src": "AACPManager.kt:224",
+      "set": {
+        "list": [
+          "EAR_DETECTION_CONFIG=01",
+          "LISTENING_MODE=03"
+        ],
+        "mod": 2
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T2",
+      "op": "send(4)",
+      "action": "the iterator checks the list modification count at its first step",
+      "src": "AACPManager.kt:211",
+      "reads": "count -> 2, expected 1"
+    },
+    {
+      "thread": "T2",
+      "op": "send(4)",
+      "action": "ConcurrentModificationException leaves find, setControlCommandStatusValue and sendControlCommand; outside sendPacket's try, nothing catches it",
+      "src": "AACPManager.kt:311, ControlCommandRepository.kt:39",
+      "set": {
+        "it2": "threw"
+      },
+      "result": "ConcurrentModificationException",
+      "mark": "bad"
+    },
+    {
+      "thread": "after",
+      "op": "mode()",
+      "action": "ControlCommandRepository.getValue finds the first LISTENING_MODE entry",
+      "src": "ControlCommandRepository.kt:30-32",
+      "reads": "list -> LISTENING_MODE=03",
+      "result": "3"
+    }
+  ],
+  "outcome": "setValue(4) threw ConcurrentModificationException, so mode 4 was neither stored nor sent. Run one after the other, both calls finish in either order; on the main thread the exception crashes the app."
+}

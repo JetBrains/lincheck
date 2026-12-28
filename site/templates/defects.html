@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Lincheck defects{% endblock %}
+{% block content %}
+<section class="toolbar static">
+  <div class="row">
+    <input type="search" class="table-filter" data-table="defects" placeholder="Search defects" aria-label="Search defects">
+    <div class="chips" data-table="defects" data-col="status">
+      <button data-v="open">open</button><button data-v="partly fixed">partly fixed</button><button data-v="fixed">fixed</button>
+    </div>
+    <div class="chips" data-table="defects" data-col="kind">
+      <button data-v="tool">tool</button><button data-v="model">model</button><button data-v="false-negative">false negative</button>
+    </div>
+    <span class="count" data-count="defects"></span>
+  </div>
+</section>
+<div class="card table-card">
+<table class="grid" id="defects">
+  <thead><tr><th>Id</th><th>Defect</th><th>Kind</th><th>Status</th><th>Fix</th><th class="num" title="Bugs and rejected reports that met it">Met in</th></tr></thead>
+  <tbody>
+  {% for i in issues %}
+  {% set a = affected.get(i.id, [0, 0]) %}
+  <tr id="{{ i.id }}" data-status="{{ i.status }}" data-kind="{{ i.kind }}">
+    <td class="mono">{{ i.id }}</td>
+    <td>{{ i.title | code }}{% if i.seen_in %}<div class="muted small">{{ i.seen_in | code }}</div>{% endif %}</td>
+    <td><span class="pill plain">{{ i.kind }}</span></td>
+    <td><span class="status st-{{ i.status | replace(' ', '-') }}">{{ i.status }}</span></td>
+    <td class="small">{% for url in i.fix or [] %}<a href="{{ url }}">{{ url.rstrip('/').rsplit('/', 1)[-1][:8] if '/commit/' in url else '#' ~ url.rstrip('/').rsplit('/', 1)[-1] }}</a>{% if not loop.last %} {% endif %}{% endfor %}</td>
+    <td class="num small">{% if a[0] %}{{ a[0] }} bug{{ "s" if a[0] > 1 }}{% endif %}{% if a[0] and a[1] %}, {% endif %}{% if a[1] %}{{ a[1] }} rejected{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
+{% block scripts %}<script src="static/tables.js"></script>{% endblock %}

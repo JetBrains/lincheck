@@ -1,0 +1,36 @@
+{
+  "finding": "F3",
+  "caption": "A TaskContextImpl with completion listeners C0 and C1 (C1 runs first and throws) and failure listener F; the task thread completes the task while another thread of the task adds completion listener C2.",
+  "threads": [
+    {"id": "T1", "name": "task thread"},
+    {"id": "T2", "name": "other task thread"}
+  ],
+  "state": [
+    {"key": "completed", "label": "completed", "kind": "value"},
+    {"key": "slot", "label": "listenerInvocationThread", "kind": "value"},
+    {"key": "cstack", "label": "completion listeners (top last)", "kind": "array"},
+    {"key": "fstack", "label": "failure listeners", "kind": "array"},
+    {"key": "ran", "label": "listeners run", "kind": "text"}
+  ],
+  "initial": {"completed": false, "slot": "None", "cstack": [], "fstack": [], "ran": "-"},
+  "steps": [
+    {"thread": "init", "op": "add listeners", "action": "pushes C0, C1 and F",
+     "src": "TaskContextImpl.scala:125-140, 160-166", "set": {"cstack": ["C0", "C1"], "fstack": ["F"]}},
+    {"thread": "T1", "op": "markTaskCompleted", "action": "no pre-completion listeners: sets completed in one synchronized block, then calls invokeListeners, which claims the slot only in a second one",
+     "src": "TaskContextImpl.scala:221-226, 237", "set": {"completed": true}},
+    {"thread": "T2", "op": "addTaskCompletionListener(C2)", "action": "pushes C2 and reads completed",
+     "src": "TaskContextImpl.scala:126-135", "reads": "completed → true", "set": {"cstack": ["C0", "C1", "C2"]}},
+    {"thread": "T2", "op": "addTaskCompletionListener(C2)", "action": "the slot is free, so T2 claims it and becomes the thread that runs the task's completion listeners",
+     "src": "TaskContextImpl.scala:136-138, 349-358", "mark": "bad", "set": {"slot": "T2"}},
+    {"thread": "T2", "op": "addTaskCompletionListener(C2)", "action": "runs C2, then C1, which throws; frees the slot, runs F through markTaskFailed, takes the slot back",
+     "src": "TaskContextImpl.scala:374-377, 414-424", "set": {"cstack": ["C0"], "fstack": [], "ran": "C2, C1 (threw), F"}},
+    {"thread": "T2", "op": "addTaskCompletionListener(C2)", "action": "runs C0, frees the slot and throws the collected exception of C1",
+     "src": "TaskContextImpl.scala:365, 430-435", "set": {"cstack": [], "slot": "None", "ran": "C2, C1 (threw), F, C0"},
+     "result": "TaskCompletionListenerException (C1 failed)"},
+    {"thread": "T1", "op": "markTaskCompleted", "action": "claims the slot, finds the completion stack empty and frees the slot",
+     "src": "TaskContextImpl.scala:349-366"},
+    {"thread": "T1", "op": "markTaskCompleted", "action": "returns normally: the task thread never sees C1's failure, so runTaskWithListeners reports success",
+     "src": "TaskContext.scala:257-260", "mark": "bad", "result": "void"}
+  ],
+  "outcome": "C1's exception was thrown to the thread that added C2, and the task thread's markTaskCompleted returned normally. In every order of the two calls the task thread runs C1 and throws, and adding C2 does not throw: 'Exceptions thrown by the listener will result in failure of the task' (TaskContext.scala:128)."
+}

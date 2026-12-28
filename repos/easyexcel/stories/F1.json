@@ -1,0 +1,104 @@
+{
+ "finding": "F1",
+ "caption": "EasyExcel 4.0.3: the process-wide default read converter map holds IntegerStringConverter under (Integer, STRING); two threads each open an xlsx reader that registers its own converter for that key.",
+ "threads": [
+  {
+   "id": "T1",
+   "name": "reader A"
+  },
+  {
+   "id": "T2",
+   "name": "reader B"
+  }
+ ],
+ "state": [
+  {
+   "key": "entry",
+   "label": "shared map: (Integer, STRING) →",
+   "kind": "value"
+  },
+  {
+   "key": "mapA",
+   "label": "reader A's converterMap",
+   "kind": "value"
+  },
+  {
+   "key": "mapB",
+   "label": "reader B's converterMap",
+   "kind": "value"
+  }
+ ],
+ "initial": {
+  "entry": "IntegerStringConverter",
+  "mapA": "—",
+  "mapB": "—"
+ },
+ "steps": [
+  {
+   "thread": "init",
+   "op": "reset()",
+   "action": "the map holds the library's converter for text cells to Integer",
+   "src": "DefaultConverterLoader.java:104"
+  },
+  {
+   "thread": "T2",
+   "op": "readB()",
+   "action": "reader B's workbook holder takes the default map itself, not a copy",
+   "src": "AbstractReadHolder.java:98",
+   "set": {
+    "mapB": "the shared map"
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "readB()",
+   "action": "puts converter B under (Integer, STRING), replacing IntegerStringConverter",
+   "src": "AbstractReadHolder.java:105",
+   "set": {
+    "entry": "converter B"
+   }
+  },
+  {
+   "thread": "T2",
+   "op": "readB()",
+   "action": "starts to look up its converter for (Integer, STRING) in its holder's map; a real read does this lookup in the sheet holder's copy of the map",
+   "src": "ConverterUtils.java:173"
+  },
+  {
+   "thread": "T1",
+   "op": "readA()",
+   "action": "reader A's workbook holder takes the same map",
+   "src": "AbstractReadHolder.java:98",
+   "set": {
+    "mapA": "the shared map"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "readA()",
+   "action": "puts converter A under the same key, replacing converter B",
+   "src": "AbstractReadHolder.java:105",
+   "set": {
+    "entry": "converter A"
+   }
+  },
+  {
+   "thread": "T1",
+   "op": "readA()",
+   "action": "looks up its converter and finds its own",
+   "src": "ConverterUtils.java:173",
+   "reads": "(Integer, STRING) → converter A",
+   "result": "A"
+  },
+  {
+   "thread": "T2",
+   "op": "readB()",
+   "action": "its lookup finds reader A's converter: reader B would convert its Integer cells with A's converter",
+   "src": "ConverterUtils.java:173",
+   "reads": "(Integer, STRING) → converter A",
+   "result": "A",
+   "mark": "bad"
+  }
+ ],
+ "outcome": "Reader B, which registered converter B, ends up with reader A's converter. In any sequential order each reader's lookup directly follows its own put, so each would find its own converter; the readers interfere because both holders write into the one static map."
+}

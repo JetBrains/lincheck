@@ -1,0 +1,681 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+NETTY_ENV hasUnsafe=true javaVersion=17 mpscChunked(16)=io.netty.util.internal.shaded.org.jctools.queues.MpscChunkedArrayQueue mpscUnbounded=io.netty.util.internal.shaded.org.jctools.queues.MpscUnboundedArrayQueue spsc=io.netty.util.internal.shaded.org.jctools.queues.SpscLinkedQueue
+WARMUP clearVsAdd=first=[] second=[m]
+== clearVsAdd under JMM
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+exhausted=true completed=8
+values={first=[] second=[m]=1, first=[null] second=[m]=2, first=[m] second=[]=1, first=[m] second=[m]=1, first=[m] second=[null]=1, first=[null] second=[]=1, first=[null] second=[null]=1}
+exceptions={}
+
+#Total invocations   = 8         
+    #consistent      = 8    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 3
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 135.75
+#Events per event struct (avg) = 173.88
+#Events in exec graph    (max) = 167
+#Events in event struct  (max) = 199
+#Events ratio (struct / graph) = 1.281
+[WARN] Failed to get object field offset for field arg$1
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at FindingMessageQueueClearTest$verify$$inlined$litmusByCategory$2.invoke(VertxSupport.kt:79)
+	at FindingMessageQueueClearTest$verify$$inlined$litmusByCategory$2.invoke(VertxSupport.kt:77)
+	at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:44)
+	at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:101)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+== clearVsAdd under JMM: first execution with a rejected outcome of category 1
+exhausted=false completed=1
+values={}
+exceptions={java.lang.NullPointerException=1}
+failure:
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at FindingMessageQueueClearTest$verify$$inlined$litmusByCategory$2.invoke(VertxSupport.kt:79)
+	at FindingMessageQueueClearTest$verify$$inlined$litmusByCategory$2.invoke(VertxSupport.kt:77)
+	at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:44)
+	at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:101)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingMessageQueueClearTestKt$$Lambda$205#1
+    hb: T-1:0
+  T0:3: Read^req Plain PlatformDependent$Mpsc.USE_MPSC_CHUNKED_ARRAY_QUEUE final at io/netty/util/internal/PlatformDependent$Mpsc.newChunkedMpscQueue(PlatformDependent.java:1291)
+    hb: T-1:0
+  T0:4: Read^rsp Plain PlatformDependent$Mpsc.USE_MPSC_CHUNKED_ARRAY_QUEUE final read=true at io/netty/util/internal/PlatformDependent$Mpsc.newChunkedMpscQueue(PlatformDependent.java:1291)
+    rf: T-1:0
+    hb: T-1:0
+  T0:5: Alloc MpscChunkedArrayQueue#2
+    hb: T-1:0
+  T0:6: Alloc Object[]#3
+    hb: T-1:0
+  T0:7: Write Plain MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerBuffer write=Object[]#3 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:198)
+    hb: T-1:0
+  T0:8: Write Plain MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerMask write=30 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:199)
+    hb: T-1:0
+  T0:9: Write Plain MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueConsumerFields.consumerBuffer write=Object[]#3 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:200)
+    hb: T-1:0
+  T0:10: Write Plain MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueConsumerFields.consumerMask write=30 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:201)
+    hb: T-1:0
+  T0:11: Read^req Plain UnsafeAccess.UNSAFE final at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)
+    hb: T-1:0
+  T0:12: Read^rsp Plain UnsafeAccess.UNSAFE final read=Unsafe#4 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain BaseMpscLinkedArrayQueueColdProducerFields.P_LIMIT_OFFSET final at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)
+    hb: T-1:0
+  T0:14: Read^rsp Plain BaseMpscLinkedArrayQueueColdProducerFields.P_LIMIT_OFFSET final read=424 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Release MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerLimit write=30 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)
+    hb: T-1:0
+  T0:16: Write Plain MpscChunkedArrayQueue#2.MpscChunkedArrayQueueColdProducerFields.maxQueueCapacity final write=2147483648 at io/netty/util/internal/shaded/org/jctools/queues/MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:34)
+    hb: T-1:0
+  T0:17: Freeze MpscChunkedArrayQueue#2.MpscChunkedArrayQueueColdProducerFields.maxQueueCapacity
+    hb: T-1:0
+  T0:18: Alloc MpSc#5
+    hb: T-1:0
+  T0:19: Write Plain MpSc#5.MessagePassingQueue.queue final write=MpscChunkedArrayQueue#2 at io/vertx/core/streams/impl/MessagePassingQueue.<init>(MessagePassingQueue.java:154)
+    hb: T-1:0
+  T0:20: Write Plain MpSc#5.MessagePassingQueue.consumer final write=FindingMessageQueueClearTestKt$$Lambda$205#1 at io/vertx/core/streams/impl/MessagePassingQueue.<init>(MessagePassingQueue.java:155)
+    hb: T-1:0
+  T0:21: Write Plain MpSc#5.MessagePassingQueue.lowWaterMark final write=8 at io/vertx/core/streams/impl/MessagePassingQueue.<init>(MessagePassingQueue.java:156)
+    hb: T-1:0
+  T0:22: Write Plain MpSc#5.MessagePassingQueue.highWaterMark final write=16 at io/vertx/core/streams/impl/MessagePassingQueue.<init>(MessagePassingQueue.java:157)
+    hb: T-1:0
+  T0:23: Freeze MpSc#5.MessagePassingQueue.consumer, MpSc#5.MessagePassingQueue.highWaterMark, MpSc#5.MessagePassingQueue.lowWaterMark, MpSc#5.MessagePassingQueue.queue
+    hb: T-1:0
+  T0:24: Alloc FindingMessageQueueClearTestKt$$Lambda$206#6
+    hb: T-1:0
+  T0:25: Alloc #7
+    hb: T-1:0
+  T0:26: Freeze #7.Thread.blockerLock, #7.Thread.stackSize, #7.Thread.tid
+    hb: T-1:0
+  T0:27: Freeze #7.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:28: ThreadFork [1]
+    hb: T-1:0
+  T0:29: Write Plain MpSc#5.MessagePassingQueue.numberOfUnwritableTimes write=0 at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:323)
+    hb: T-1:0
+  T0:30: Alloc ArrayList#8
+    hb: T-1:0
+  T0:31: Write Plain ArrayList#8.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:32: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:33: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Write Plain ArrayList#8.elementData write=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:35: Read^req Plain MpSc#5.MessagePassingQueue.overflow at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:325)
+    hb: T-1:0
+  T0:36: Read^rsp Plain MpSc#5.MessagePassingQueue.overflow read=null at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:325)
+    rf: T0:18
+    hb: T-1:0
+  T0:37: Read^req Plain MessagePassingQueue$MpSc.WIP_UPDATER final at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipGet(MessagePassingQueue.java:482)
+    hb: T-1:0
+  T0:38: Read^rsp Plain MessagePassingQueue$MpSc.WIP_UPDATER final read=CASUpdater#10 at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipGet(MessagePassingQueue.java:482)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile MpSc#5.MessagePassingQueue$MpSc.wip at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipGet(MessagePassingQueue.java:482)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile MpSc#5.MessagePassingQueue$MpSc.wip read=0 at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipGet(MessagePassingQueue.java:482)
+    rf: T0:18
+    hb: T-1:0
+  T0:41: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:42: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:43: Write Plain MpSc#5.MessagePassingQueue.numberOfUnwritableTimes write=0 at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:323)
+    hb: T-1:0, T1:14
+  T0:44: Alloc ArrayList#11
+    hb: T-1:0, T1:14
+  T0:45: Write Plain ArrayList#11.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:14
+  T0:46: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:14
+  T0:47: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T1:14
+  T0:48: Write Plain ArrayList#11.elementData write=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:14
+  T0:49: Read^req Plain MpSc#5.MessagePassingQueue.overflow at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:325)
+    hb: T-1:0, T1:14
+  T0:50: Read^rsp Plain MpSc#5.MessagePassingQueue.overflow read=String#12("m") at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:325)
+    rf: T1:9
+    hb: T-1:0, T1:14
+  T0:51: Read^req Plain MpSc#5.MessagePassingQueue.overflow at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:326)
+    hb: T-1:0, T1:14
+  T0:52: Read^rsp Plain MpSc#5.MessagePassingQueue.overflow read=String#12("m") at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:326)
+    rf: T1:9
+    hb: T-1:0, T1:14
+  T0:53: Read^req Plain ArrayList#11.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:14
+  T0:54: Read^rsp Plain ArrayList#11.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:45
+    hb: T-1:0, T1:14
+  T0:55: Write Plain ArrayList#11.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:14
+  T0:56: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:14
+  T0:57: Read^rsp Plain ArrayList#11.elementData read=Object[]#9 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:48
+    hb: T-1:0, T1:14
+  T0:58: Read^req Plain ArrayList#11.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:14
+  T0:59: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:44
+    hb: T-1:0, T1:14
+  T0:60: Read^req Plain ArrayList#11.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T1:14
+  T0:61: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:44
+    hb: T-1:0, T1:14
+  T0:62: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T1:14
+  T0:63: Read^rsp Plain ArrayList#11.elementData read=Object[]#9 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:48
+    hb: T-1:0, T1:14
+  T0:64: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:14
+  T0:65: Read^rsp Plain ArrayList#11.elementData read=Object[]#9 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:48
+    hb: T-1:0, T1:14
+  T0:66: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:14
+  T0:67: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T1:14
+  T0:68: Alloc Object[]#13
+    hb: T-1:0, T1:14
+  T0:69: Write Plain ArrayList#11.elementData write=Object[]#13 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T1:14
+  T0:70: Write Plain Object[]#13[0] write=String#12("m") at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:14
+  T0:71: Write Plain ArrayList#11.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:14
+  T0:72: Write Plain MpSc#5.MessagePassingQueue.overflow write=null at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:327)
+    hb: T-1:0, T1:14
+  T0:73: Read^req Plain MessagePassingQueue$MpSc.WIP_UPDATER final at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipDecrementAndGet(MessagePassingQueue.java:477)
+    hb: T-1:0, T1:14
+  T0:74: Read^rsp Plain MessagePassingQueue$MpSc.WIP_UPDATER final read=CASUpdater#10 at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipDecrementAndGet(MessagePassingQueue.java:477)
+    rf: T-1:0
+    hb: T-1:0, T1:14
+  T0:75: Read^req Volatile MpSc#5.MessagePassingQueue$MpSc.wip fetchAndAdd(-1, Post) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipDecrementAndGet(MessagePassingQueue.java:477)
+    hb: T-1:0, T1:14
+  T0:76: Read^rsp Volatile MpSc#5.MessagePassingQueue$MpSc.wip read=1 fetchAndAdd(-1, Post) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipDecrementAndGet(MessagePassingQueue.java:477)
+    rf: T1:8
+    hb: T-1:0, T1:14
+  T0:77: Write Volatile MpSc#5.MessagePassingQueue$MpSc.wip write=0 fetchAndAdd(-1, Post) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipDecrementAndGet(MessagePassingQueue.java:477)
+    hb: T-1:0, T1:14
+  T0:78: Read^req Plain ArrayList#8.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:14
+  T0:79: Read^rsp Plain ArrayList#8.size read=0 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:30
+    hb: T-1:0, T1:14
+  T0:80: Alloc String#14("[]")
+    hb: T-1:0, T1:14
+  T0:81: Read^req Plain ArrayList#11.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:14
+  T0:82: Read^rsp Plain ArrayList#11.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:71
+    hb: T-1:0, T1:14
+  T0:83: Read^req Plain ArrayList#11.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0, T1:14
+  T0:84: Read^rsp Plain ArrayList#11.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:71
+    hb: T-1:0, T1:14
+  T0:85: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:14
+  T0:86: Read^rsp Plain ArrayList#11.elementData read=Object[]#13 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:69
+    hb: T-1:0, T1:14
+  T0:87: Read^req Plain Object[]#13[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:14
+  T0:88: Read^rsp Plain Object[]#13[0] read=String#12("m") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:70
+    hb: T-1:0, T1:14
+  T0:89: Alloc String#15("[m")
+    hb: T-1:0, T1:14
+  T0:90: Alloc String#16("[m]")
+    hb: T-1:0, T1:14
+  T0:91: Alloc String#17("first=[] second=[m]")
+    hb: T-1:0, T1:14
+  T0:92: ThreadFinish [0]
+    hb: T-1:0, T1:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:28
+    hb: T-1:0, T0:28
+  T1:2: Read^req Plain #7.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:28
+  T1:3: Read^rsp Plain #7.ThreadsKt$thread$thread$1.$block final read=FindingMessageQueueClearTestKt$$Lambda$206#6 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:25
+    hb: T-1:0, T0:28
+  T1:4: Read^req Plain MessagePassingQueue$MpSc.WIP_UPDATER final at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipCompareAndSet(MessagePassingQueue.java:467)
+    hb: T-1:0, T0:28
+  T1:5: Read^rsp Plain MessagePassingQueue$MpSc.WIP_UPDATER final read=CASUpdater#10 at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipCompareAndSet(MessagePassingQueue.java:467)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T1:6: Read^req Volatile MpSc#5.MessagePassingQueue$MpSc.wip compareAndSet(0, 1) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipCompareAndSet(MessagePassingQueue.java:467)
+    hb: T-1:0, T0:28
+  T1:7: Read^rsp Volatile MpSc#5.MessagePassingQueue$MpSc.wip read=0 compareAndSet(0, 1) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipCompareAndSet(MessagePassingQueue.java:467)
+    rf: T0:18
+    hb: T-1:0, T0:28
+  T1:8: Write Volatile MpSc#5.MessagePassingQueue$MpSc.wip write=1 compareAndSet(0, 1) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipCompareAndSet(MessagePassingQueue.java:467)
+    hb: T-1:0, T0:28
+  T1:9: Write Plain MpSc#5.MessagePassingQueue.overflow write=String#12("m") at io/vertx/core/streams/impl/MessagePassingQueue.add(MessagePassingQueue.java:194)
+    hb: T-1:0, T0:28
+  T1:10: Read^req Plain MpSc#5.MessagePassingQueue.highWaterMark final at io/vertx/core/streams/impl/MessagePassingQueue.add(MessagePassingQueue.java:203)
+    hb: T-1:0, T0:28
+  T1:11: Read^rsp Plain MpSc#5.MessagePassingQueue.highWaterMark final read=16 at io/vertx/core/streams/impl/MessagePassingQueue.add(MessagePassingQueue.java:203)
+    rf: T0:22
+    hb: T-1:0, T0:28
+  T1:12: Read^req Plain Unit.INSTANCE final at FindingMessageQueueClearTestKt.clearVsAdd$lambda$1(FindingMessageQueueClearTest.kt:33)
+    hb: T-1:0, T0:28
+  T1:13: Read^rsp Plain Unit.INSTANCE final read=Unit#18 at FindingMessageQueueClearTestKt.clearVsAdd$lambda$1(FindingMessageQueueClearTest.kt:33)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:28
+Coherence (adjacent atomic writes, including initialization):
+  MpSc#5.MessagePassingQueue$MpSc.wip: T0:18 -> T1:8 -> T0:77
+  MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerLimit: T0:5 -> T0:15
+Additional coherence edges involving plain writes:
+  ArrayList#11.AbstractList.modCount: T0:44 -> T0:45, T0:44 -> T0:55, T0:45 -> T0:55
+  ArrayList#11.elementData: T0:44 -> T0:48, T0:44 -> T0:69, T0:48 -> T0:69
+  ArrayList#11.size: T0:44 -> T0:71
+  ArrayList#8.AbstractList.modCount: T0:30 -> T0:31
+  ArrayList#8.elementData: T0:30 -> T0:34
+  MpSc#5.MessagePassingQueue.consumer: T0:18 -> T0:20
+  MpSc#5.MessagePassingQueue.highWaterMark: T0:18 -> T0:22
+  MpSc#5.MessagePassingQueue.lowWaterMark: T0:18 -> T0:21
+  MpSc#5.MessagePassingQueue.numberOfUnwritableTimes: T0:18 -> T0:29, T0:18 -> T0:43, T0:29 -> T0:43
+  MpSc#5.MessagePassingQueue.overflow: T0:18 -> T0:72, T0:18 -> T1:9, T1:9 -> T0:72
+  MpSc#5.MessagePassingQueue.queue: T0:18 -> T0:19
+  MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerBuffer: T0:5 -> T0:7
+  MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerMask: T0:5 -> T0:8
+  MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueConsumerFields.consumerBuffer: T0:5 -> T0:9
+  MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueConsumerFields.consumerMask: T0:5 -> T0:10
+  MpscChunkedArrayQueue#2.MpscChunkedArrayQueueColdProducerFields.maxQueueCapacity: T0:5 -> T0:16
+  Object[]#13[0]: T0:68 -> T0:70
+
+
+[WARN] Failed to get object field offset for field arg$1
+[ERROR] java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at FindingMessageQueueClearTest$verify$$inlined$litmusByCategory$2.invoke(VertxSupport.kt:79)
+	at FindingMessageQueueClearTest$verify$$inlined$litmusByCategory$2.invoke(VertxSupport.kt:77)
+	at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:44)
+	at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:101)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+== clearVsAdd under JMM: first execution with a rejected outcome of category 2
+exhausted=false completed=1
+values={}
+exceptions={java.lang.NullPointerException=1}
+failure:
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.NullPointerException
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.MemoryLocationKt.getFieldAccessMemoryLocation(MemoryLocation.kt:61)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1323)
+	at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:706)
+	at FindingMessageQueueClearTest$verify$$inlined$litmusByCategory$2.invoke(VertxSupport.kt:79)
+	at FindingMessageQueueClearTest$verify$$inlined$litmusByCategory$2.invoke(VertxSupport.kt:77)
+	at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$FunctionLambdaBlock.invoke(LambdaRunner.kt:44)
+	at org.jetbrains.kotlinx.lincheck.runner.LambdaRunner$LambdaWrapper.run(LambdaRunner.kt:101)
+	at org.jetbrains.kotlinx.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:188)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingMessageQueueClearTestKt$$Lambda$214#1
+    hb: T-1:0
+  T0:3: Read^req Plain PlatformDependent$Mpsc.USE_MPSC_CHUNKED_ARRAY_QUEUE final at io/netty/util/internal/PlatformDependent$Mpsc.newChunkedMpscQueue(PlatformDependent.java:1291)
+    hb: T-1:0
+  T0:4: Read^rsp Plain PlatformDependent$Mpsc.USE_MPSC_CHUNKED_ARRAY_QUEUE final read=true at io/netty/util/internal/PlatformDependent$Mpsc.newChunkedMpscQueue(PlatformDependent.java:1291)
+    rf: T-1:0
+    hb: T-1:0
+  T0:5: Alloc MpscChunkedArrayQueue#2
+    hb: T-1:0
+  T0:6: Alloc Object[]#3
+    hb: T-1:0
+  T0:7: Write Plain MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerBuffer write=Object[]#3 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:198)
+    hb: T-1:0
+  T0:8: Write Plain MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerMask write=30 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:199)
+    hb: T-1:0
+  T0:9: Write Plain MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueConsumerFields.consumerBuffer write=Object[]#3 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:200)
+    hb: T-1:0
+  T0:10: Write Plain MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueConsumerFields.consumerMask write=30 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueue.<init>(BaseMpscLinkedArrayQueue.java:201)
+    hb: T-1:0
+  T0:11: Read^req Plain UnsafeAccess.UNSAFE final at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)
+    hb: T-1:0
+  T0:12: Read^rsp Plain UnsafeAccess.UNSAFE final read=Unsafe#4 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain BaseMpscLinkedArrayQueueColdProducerFields.P_LIMIT_OFFSET final at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)
+    hb: T-1:0
+  T0:14: Read^rsp Plain BaseMpscLinkedArrayQueueColdProducerFields.P_LIMIT_OFFSET final read=424 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Write Release MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerLimit write=30 at io/netty/util/internal/shaded/org/jctools/queues/BaseMpscLinkedArrayQueueColdProducerFields.soProducerLimit(BaseMpscLinkedArrayQueue.java:163)
+    hb: T-1:0
+  T0:16: Write Plain MpscChunkedArrayQueue#2.MpscChunkedArrayQueueColdProducerFields.maxQueueCapacity final write=2147483648 at io/netty/util/internal/shaded/org/jctools/queues/MpscChunkedArrayQueueColdProducerFields.<init>(MpscChunkedArrayQueue.java:34)
+    hb: T-1:0
+  T0:17: Freeze MpscChunkedArrayQueue#2.MpscChunkedArrayQueueColdProducerFields.maxQueueCapacity
+    hb: T-1:0
+  T0:18: Alloc MpSc#5
+    hb: T-1:0
+  T0:19: Write Plain MpSc#5.MessagePassingQueue.queue final write=MpscChunkedArrayQueue#2 at io/vertx/core/streams/impl/MessagePassingQueue.<init>(MessagePassingQueue.java:154)
+    hb: T-1:0
+  T0:20: Write Plain MpSc#5.MessagePassingQueue.consumer final write=FindingMessageQueueClearTestKt$$Lambda$214#1 at io/vertx/core/streams/impl/MessagePassingQueue.<init>(MessagePassingQueue.java:155)
+    hb: T-1:0
+  T0:21: Write Plain MpSc#5.MessagePassingQueue.lowWaterMark final write=8 at io/vertx/core/streams/impl/MessagePassingQueue.<init>(MessagePassingQueue.java:156)
+    hb: T-1:0
+  T0:22: Write Plain MpSc#5.MessagePassingQueue.highWaterMark final write=16 at io/vertx/core/streams/impl/MessagePassingQueue.<init>(MessagePassingQueue.java:157)
+    hb: T-1:0
+  T0:23: Freeze MpSc#5.MessagePassingQueue.consumer, MpSc#5.MessagePassingQueue.highWaterMark, MpSc#5.MessagePassingQueue.lowWaterMark, MpSc#5.MessagePassingQueue.queue
+    hb: T-1:0
+  T0:24: Alloc FindingMessageQueueClearTestKt$$Lambda$215#6
+    hb: T-1:0
+  T0:25: Alloc #7
+    hb: T-1:0
+  T0:26: Freeze #7.Thread.blockerLock, #7.Thread.stackSize, #7.Thread.tid
+    hb: T-1:0
+  T0:27: Freeze #7.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:28: ThreadFork [1]
+    hb: T-1:0
+  T0:29: Write Plain MpSc#5.MessagePassingQueue.numberOfUnwritableTimes write=0 at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:323)
+    hb: T-1:0
+  T0:30: Alloc ArrayList#8
+    hb: T-1:0
+  T0:31: Write Plain ArrayList#8.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:32: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:33: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Write Plain ArrayList#8.elementData write=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:35: Read^req Plain MpSc#5.MessagePassingQueue.overflow at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:325)
+    hb: T-1:0
+  T0:36: Read^rsp Plain MpSc#5.MessagePassingQueue.overflow read=null at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:325)
+    rf: T0:18
+    hb: T-1:0
+  T0:37: Read^req Plain MessagePassingQueue$MpSc.WIP_UPDATER final at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipGet(MessagePassingQueue.java:482)
+    hb: T-1:0
+  T0:38: Read^rsp Plain MessagePassingQueue$MpSc.WIP_UPDATER final read=CASUpdater#10 at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipGet(MessagePassingQueue.java:482)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile MpSc#5.MessagePassingQueue$MpSc.wip at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipGet(MessagePassingQueue.java:482)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile MpSc#5.MessagePassingQueue$MpSc.wip read=0 at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipGet(MessagePassingQueue.java:482)
+    rf: T0:18
+    hb: T-1:0
+  T0:41: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:42: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:43: Write Plain MpSc#5.MessagePassingQueue.numberOfUnwritableTimes write=0 at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:323)
+    hb: T-1:0, T1:14
+  T0:44: Alloc ArrayList#11
+    hb: T-1:0, T1:14
+  T0:45: Write Plain ArrayList#11.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:14
+  T0:46: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:14
+  T0:47: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T1:14
+  T0:48: Write Plain ArrayList#11.elementData write=Object[]#9 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:14
+  T0:49: Read^req Plain MpSc#5.MessagePassingQueue.overflow at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:325)
+    hb: T-1:0, T1:14
+  T0:50: Read^rsp Plain MpSc#5.MessagePassingQueue.overflow read=String#12("m") at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:325)
+    rf: T1:9
+    hb: T-1:0, T1:14
+  T0:51: Read^req Plain MpSc#5.MessagePassingQueue.overflow at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:326)
+    hb: T-1:0, T1:14
+  T0:52: Read^rsp Plain MpSc#5.MessagePassingQueue.overflow read=String#12("m") at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:326)
+    rf: T1:9
+    hb: T-1:0, T1:14
+  T0:53: Read^req Plain ArrayList#11.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:14
+  T0:54: Read^rsp Plain ArrayList#11.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:45
+    hb: T-1:0, T1:14
+  T0:55: Write Plain ArrayList#11.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:14
+  T0:56: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:14
+  T0:57: Read^rsp Plain ArrayList#11.elementData read=Object[]#9 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:48
+    hb: T-1:0, T1:14
+  T0:58: Read^req Plain ArrayList#11.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:14
+  T0:59: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:44
+    hb: T-1:0, T1:14
+  T0:60: Read^req Plain ArrayList#11.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T1:14
+  T0:61: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:44
+    hb: T-1:0, T1:14
+  T0:62: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T1:14
+  T0:63: Read^rsp Plain ArrayList#11.elementData read=Object[]#9 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:48
+    hb: T-1:0, T1:14
+  T0:64: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:14
+  T0:65: Read^rsp Plain ArrayList#11.elementData read=Object[]#9 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:48
+    hb: T-1:0, T1:14
+  T0:66: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:14
+  T0:67: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#9 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T1:14
+  T0:68: Alloc Object[]#13
+    hb: T-1:0, T1:14
+  T0:69: Write Plain ArrayList#11.elementData write=Object[]#13 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T1:14
+  T0:70: Write Plain Object[]#13[0] write=String#12("m") at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:14
+  T0:71: Write Plain ArrayList#11.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:14
+  T0:72: Write Plain MpSc#5.MessagePassingQueue.overflow write=null at io/vertx/core/streams/impl/MessagePassingQueue.clear(MessagePassingQueue.java:327)
+    hb: T-1:0, T1:14
+  T0:73: Read^req Plain MessagePassingQueue$MpSc.WIP_UPDATER final at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipDecrementAndGet(MessagePassingQueue.java:477)
+    hb: T-1:0, T1:14
+  T0:74: Read^rsp Plain MessagePassingQueue$MpSc.WIP_UPDATER final read=CASUpdater#10 at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipDecrementAndGet(MessagePassingQueue.java:477)
+    rf: T-1:0
+    hb: T-1:0, T1:14
+  T0:75: Read^req Volatile MpSc#5.MessagePassingQueue$MpSc.wip fetchAndAdd(-1, Post) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipDecrementAndGet(MessagePassingQueue.java:477)
+    hb: T-1:0, T1:14
+  T0:76: Read^rsp Volatile MpSc#5.MessagePassingQueue$MpSc.wip read=1 fetchAndAdd(-1, Post) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipDecrementAndGet(MessagePassingQueue.java:477)
+    rf: T1:8
+    hb: T-1:0, T1:14
+  T0:77: Write Volatile MpSc#5.MessagePassingQueue$MpSc.wip write=0 fetchAndAdd(-1, Post) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipDecrementAndGet(MessagePassingQueue.java:477)
+    hb: T-1:0, T1:14
+  T0:78: Read^req Plain ArrayList#8.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:14
+  T0:79: Read^rsp Plain ArrayList#8.size read=0 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:30
+    hb: T-1:0, T1:14
+  T0:80: Alloc String#14("[]")
+    hb: T-1:0, T1:14
+  T0:81: Read^req Plain ArrayList#11.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T1:14
+  T0:82: Read^rsp Plain ArrayList#11.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:71
+    hb: T-1:0, T1:14
+  T0:83: Read^req Plain ArrayList#11.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0, T1:14
+  T0:84: Read^rsp Plain ArrayList#11.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:71
+    hb: T-1:0, T1:14
+  T0:85: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:14
+  T0:86: Read^rsp Plain ArrayList#11.elementData read=Object[]#13 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:69
+    hb: T-1:0, T1:14
+  T0:87: Read^req Plain Object[]#13[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0, T1:14
+  T0:88: Read^rsp Plain Object[]#13[0] read=String#12("m") at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:70
+    hb: T-1:0, T1:14
+  T0:89: Alloc String#15("[m")
+    hb: T-1:0, T1:14
+  T0:90: Alloc String#16("[m]")
+    hb: T-1:0, T1:14
+  T0:91: Alloc String#17("first=[] second=[m]")
+    hb: T-1:0, T1:14
+  T0:92: ThreadFinish [0]
+    hb: T-1:0, T1:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:28
+    hb: T-1:0, T0:28
+  T1:2: Read^req Plain #7.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:28
+  T1:3: Read^rsp Plain #7.ThreadsKt$thread$thread$1.$block final read=FindingMessageQueueClearTestKt$$Lambda$215#6 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:25
+    hb: T-1:0, T0:28
+  T1:4: Read^req Plain MessagePassingQueue$MpSc.WIP_UPDATER final at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipCompareAndSet(MessagePassingQueue.java:467)
+    hb: T-1:0, T0:28
+  T1:5: Read^rsp Plain MessagePassingQueue$MpSc.WIP_UPDATER final read=CASUpdater#10 at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipCompareAndSet(MessagePassingQueue.java:467)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T1:6: Read^req Volatile MpSc#5.MessagePassingQueue$MpSc.wip compareAndSet(0, 1) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipCompareAndSet(MessagePassingQueue.java:467)
+    hb: T-1:0, T0:28
+  T1:7: Read^rsp Volatile MpSc#5.MessagePassingQueue$MpSc.wip read=0 compareAndSet(0, 1) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipCompareAndSet(MessagePassingQueue.java:467)
+    rf: T0:18
+    hb: T-1:0, T0:28
+  T1:8: Write Volatile MpSc#5.MessagePassingQueue$MpSc.wip write=1 compareAndSet(0, 1) at io/vertx/core/streams/impl/MessagePassingQueue$MpSc.wipCompareAndSet(MessagePassingQueue.java:467)
+    hb: T-1:0, T0:28
+  T1:9: Write Plain MpSc#5.MessagePassingQueue.overflow write=String#12("m") at io/vertx/core/streams/impl/MessagePassingQueue.add(MessagePassingQueue.java:194)
+    hb: T-1:0, T0:28
+  T1:10: Read^req Plain MpSc#5.MessagePassingQueue.highWaterMark final at io/vertx/core/streams/impl/MessagePassingQueue.add(MessagePassingQueue.java:203)
+    hb: T-1:0, T0:28
+  T1:11: Read^rsp Plain MpSc#5.MessagePassingQueue.highWaterMark final read=16 at io/vertx/core/streams/impl/MessagePassingQueue.add(MessagePassingQueue.java:203)
+    rf: T0:22
+    hb: T-1:0, T0:28
+  T1:12: Read^req Plain Unit.INSTANCE final at FindingMessageQueueClearTestKt.clearVsAdd$lambda$1(FindingMessageQueueClearTest.kt:33)
+    hb: T-1:0, T0:28
+  T1:13: Read^rsp Plain Unit.INSTANCE final read=Unit#18 at FindingMessageQueueClearTestKt.clearVsAdd$lambda$1(FindingMessageQueueClearTest.kt:33)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:28
+Coherence (adjacent atomic writes, including initialization):
+  MpSc#5.MessagePassingQueue$MpSc.wip: T0:18 -> T1:8 -> T0:77
+  MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerLimit: T0:5 -> T0:15
+Additional coherence edges involving plain writes:
+  ArrayList#11.AbstractList.modCount: T0:44 -> T0:45, T0:44 -> T0:55, T0:45 -> T0:55
+  ArrayList#11.elementData: T0:44 -> T0:48, T0:44 -> T0:69, T0:48 -> T0:69
+  ArrayList#11.size: T0:44 -> T0:71
+  ArrayList#8.AbstractList.modCount: T0:30 -> T0:31
+  ArrayList#8.elementData: T0:30 -> T0:34
+  MpSc#5.MessagePassingQueue.consumer: T0:18 -> T0:20
+  MpSc#5.MessagePassingQueue.highWaterMark: T0:18 -> T0:22
+  MpSc#5.MessagePassingQueue.lowWaterMark: T0:18 -> T0:21
+  MpSc#5.MessagePassingQueue.numberOfUnwritableTimes: T0:18 -> T0:29, T0:18 -> T0:43, T0:29 -> T0:43
+  MpSc#5.MessagePassingQueue.overflow: T0:18 -> T0:72, T0:18 -> T1:9, T1:9 -> T0:72
+  MpSc#5.MessagePassingQueue.queue: T0:18 -> T0:19
+  MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerBuffer: T0:5 -> T0:7
+  MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueColdProducerFields.producerMask: T0:5 -> T0:8
+  MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueConsumerFields.consumerBuffer: T0:5 -> T0:9
+  MpscChunkedArrayQueue#2.BaseMpscLinkedArrayQueueConsumerFields.consumerMask: T0:5 -> T0:10
+  MpscChunkedArrayQueue#2.MpscChunkedArrayQueueColdProducerFields.maxQueueCapacity: T0:5 -> T0:16
+  Object[]#13[0]: T0:68 -> T0:70
+
+
+PROBLEM: clearVsAdd under JMM: outcomes not allowed: [first=[null] second=[m], first=[m] second=[m], first=[m] second=[null], first=[null] second=[], first=[null] second=[null]]
+HUNT_PART clearVsAdd JMM outcomes={first=[] second=[m]=1, first=[null] second=[m]=2, first=[m] second=[]=1, first=[m] second=[m]=1, first=[m] second=[null]=1, first=[null] second=[]=1, first=[null] second=[null]=1} exhausted=true
+---- FAILURE: jmm(FindingMessageQueueClearTest)
+java.lang.IllegalStateException: clearVsAdd under JMM: outcomes not allowed: [first=[null] second=[m], first=[m] second=[m], first=[m] second=[null], first=[null] second=[], first=[null] second=[null]]
+	at Problems.failIfAny(VertxSupport.kt:16)
+	at FindingMessageQueueClearTest.verify(Unknown Source)
+	at FindingMessageQueueClearTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingMessageQueueClearTest method=jmm status=FAIL millis=4496

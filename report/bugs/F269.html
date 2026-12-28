@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F269 Anuken/Mindustry · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=mindustry">Anuken/Mindustry</a>
+  <span class="pager">
+    <a href="F182.html" id="prev" title="Previous (F182) — key ←">←&nbsp;F182</a>
+    <a href="F253.html" id="next" title="Next (F253) — key →">F253&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F269</span>Two streams started at the same time on two threads can get the same stream id (static non-atomic StreamBegin.lastid++); reachable on Steam-hosted games</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=lost-update">Lost update</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/Anuken/Mindustry">Anuken/Mindustry</a> <span class="muted">★ 30,112 · Java · top 100 #70</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">github:Anuken/Mindustry@19a0f40d44514f4802a8b79770456e7e32e34da0, com.github.Anuken.Mindustry:core:19a0f40d44 (jitpack.io build of that commit)</dd>
+      <dt>Class</dt>
+      <dd class="mono small">mindustry.net.Packets$StreamBegin</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingStreamBeginDuplicateIdTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingStreamBeginDuplicateIdTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingStreamBeginDuplicateIdTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingStreamBeginDuplicateIdTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingStreamBeginDuplicateIdTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingStreamBeginDuplicateIdTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/mindustry/logs/mindustry.net.FindingStreamBeginDuplicateIdTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Concurrent test failed</div><div class='lc-text'>java.lang.IllegalStateException: two concurrent streams got the same id</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): &quot;same id&quot;</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.IntRef.&lt;init&gt;(): IntRef#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.IntRef.&lt;init&gt;(): IntRef#2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  Packets.StreamBegin.&lt;init&gt;(): StreamBegin#1</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packet.&lt;init&gt;(): StreamBegin#1</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid ➜ 2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    switch</td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  Packets.StreamBegin.&lt;init&gt;(): StreamBegin#2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  a = 2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid = 3</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  b = 2</td></tr><tr><td class='t0'>  Thread#2.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  a.element ➜ 2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element ➜ 2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(&quot;same id&quot;): threw IllegalStateException</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): &quot;same id&quot; at FindingStreamBeginDuplicateIdTest.&lt;unknown method&gt;(FindingStreamBeginDuplicateIdTest.kt:52)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.IntRef.&lt;init&gt;(): IntRef#1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:23)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.IntRef.&lt;init&gt;(): IntRef#2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:24)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    ThreadsKt$thread$thread$1.&lt;init&gt;(Lambda#1): Thread#1 at ThreadsKt.&lt;unknown method&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      Thread.&lt;init&gt;(): Thread#1 at ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#1.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:26)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    ThreadsKt$thread$thread$1.&lt;init&gt;(Lambda#2): Thread#2 at ThreadsKt.&lt;unknown method&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      Thread.&lt;init&gt;(): Thread#2 at ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#2.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:27)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  Packets.StreamBegin.&lt;init&gt;(): StreamBegin#1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packet.&lt;init&gt;(): StreamBegin#1 at Packets.StreamBegin.&lt;init&gt;(Packets.java:91)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>      Object.&lt;init&gt;(): StreamBegin#1 at Packet.&lt;init&gt;(Packet.java:7)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    switch</td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  Packets.StreamBegin.&lt;init&gt;(): StreamBegin#2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packet.&lt;init&gt;(): StreamBegin#2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:91)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      Object.&lt;init&gt;(): StreamBegin#2 at Packet.&lt;init&gt;(Packet.java:7)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  a = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  b = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0'>  Thread#2.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  a.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(&quot;same id&quot;): threw IllegalStateException at FindingStreamBeginDuplicateIdTest.&lt;unknown method&gt;(FindingStreamBeginDuplicateIdTest.kt:52)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  IllegalStateException.&lt;init&gt;(&quot;two concurrent streams got the same id&quot;): IllegalStateException#1 at FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(FindingStreamBeginDuplicateIdTest.kt:33)</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/mindustry/verify-logs/mindustry.net.FindingStreamBeginDuplicateIdTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Concurrent test failed</div><div class='lc-text'>java.lang.IllegalStateException: two concurrent streams got the same id</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): &quot;same id&quot;</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.IntRef.&lt;init&gt;(): IntRef#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.IntRef.&lt;init&gt;(): IntRef#2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  Packets.StreamBegin.&lt;init&gt;(): StreamBegin#1</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packet.&lt;init&gt;(): StreamBegin#1</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid ➜ 2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    switch</td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  Packets.StreamBegin.&lt;init&gt;(): StreamBegin#2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  a = 2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid = 3</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  b = 2</td></tr><tr><td class='t0'>  Thread#2.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  a.element ➜ 2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element ➜ 2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(&quot;same id&quot;): threw IllegalStateException</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): &quot;same id&quot; at FindingStreamBeginDuplicateIdTest.&lt;unknown method&gt;(FindingStreamBeginDuplicateIdTest.kt:52)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.IntRef.&lt;init&gt;(): IntRef#1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:23)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Ref.IntRef.&lt;init&gt;(): IntRef#2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:24)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    ThreadsKt$thread$thread$1.&lt;init&gt;(Lambda#1): Thread#1 at ThreadsKt.&lt;unknown method&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      Thread.&lt;init&gt;(): Thread#1 at ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#1.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:26)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    ThreadsKt$thread$thread$1.&lt;init&gt;(Lambda#2): Thread#2 at ThreadsKt.&lt;unknown method&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      Thread.&lt;init&gt;(): Thread#2 at ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#2.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:27)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  Packets.StreamBegin.&lt;init&gt;(): StreamBegin#1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packet.&lt;init&gt;(): StreamBegin#1 at Packets.StreamBegin.&lt;init&gt;(Packets.java:91)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>      Object.&lt;init&gt;(): StreamBegin#1 at Packet.&lt;init&gt;(Packet.java:7)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    switch</td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  Packets.StreamBegin.&lt;init&gt;(): StreamBegin#2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packet.&lt;init&gt;(): StreamBegin#2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:91)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      Object.&lt;init&gt;(): StreamBegin#2 at Packet.&lt;init&gt;(Packet.java:7)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  a = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  b = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0'>  Thread#2.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  a.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(&quot;same id&quot;): threw IllegalStateException at FindingStreamBeginDuplicateIdTest.&lt;unknown method&gt;(FindingStreamBeginDuplicateIdTest.kt:52)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  IllegalStateException.&lt;init&gt;(&quot;two concurrent streams got the same id&quot;): IllegalStateException#1 at FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(FindingStreamBeginDuplicateIdTest.kt:33)</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/mindustry/logs/mindustry.net.FindingStreamBeginDuplicateIdTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Concurrent test failed</div><div class='lc-text'>java.lang.IllegalStateException: two concurrent streams got the same id</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): &quot;same id&quot;</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  a.element = -1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element = -2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td><td class='t2 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  Thread#1.$block ➜ Lambda#1</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  $block.invoke()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#2.start()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid ➜ 2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  Thread#2.$block ➜ Lambda#2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  $block.invoke()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid ➜ 2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    switch</td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid = 3</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    id = 2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    StreamBegin#1.id ➜ 2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    a = 2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Unit.INSTANCE ➜ Unit</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#2.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 2 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid = 3</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    id = 2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    StreamBegin#2.id ➜ 2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    b = 2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Unit.INSTANCE ➜ Unit</td></tr><tr><td class='t0'>  a.element ➜ 2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element ➜ 2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(&quot;same id&quot;): threw IllegalStateException</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): &quot;same id&quot; at FindingStreamBeginDuplicateIdTest.&lt;unknown method&gt;(FindingStreamBeginDuplicateIdTest.kt:45)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  a.element = -1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:23)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element = -2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:24)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#1.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:26)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td><td class='t2 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  Thread#1.$block ➜ Lambda#1 at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#2.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:27)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  Thread#2.$block ➜ Lambda#2 at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    switch</td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    id = 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    StreamBegin#1.id ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    a = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Unit.INSTANCE ➜ Unit at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#2.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 2 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    id = 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    StreamBegin#2.id ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    b = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Unit.INSTANCE ➜ Unit at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0'>  a.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(&quot;same id&quot;): threw IllegalStateException at FindingStreamBeginDuplicateIdTest.&lt;unknown method&gt;(FindingStreamBeginDuplicateIdTest.kt:45)</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc IntRef#1
+    hb: T-1:0
+  T0:3: Write Plain (as Volatile) IntRef#1.Ref$IntRef.element write=-1 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:23)
+    hb: T-1:0
+  T0:4: Alloc IntRef#2
+    hb: T-1:0
+  T0:5: Write Plain (as Volatile) IntRef#2.Ref$IntRef.element write=-2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:24)
+    hb: T-1:0
+  T0:6: Alloc FindingStreamBeginDuplicateIdTestKt$$Lambda#3
+    hb: T-1:0
+  T0:7: Alloc #4
+    hb: T-1:0
+  T0:8: Write Plain (as Volatile) #4.ThreadsKt$thread$thread$1.$block final write=FindingStreamBeginDuplicateIdTestKt$$Lambda#3 at kotlin/concurrent/ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:0)
+    hb: T-1:0
+  T0:9: ThreadFork [1]
+    hb: T-1:0
+  T0:10: Alloc FindingStreamBeginDuplicateIdTestKt$$Lambda#5
+    hb: T-1:0
+  T0:11: Alloc #6
+    hb: T-1:0
+  T0:12: Write Plain (as Volatile) #6.ThreadsKt$thread$thread$1.$block final write=FindingStreamBeginDuplicateIdTestKt$$Lambda#5 at kotlin/concurrent/ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:0)
+    hb: T-1:0
+  T0:13: ThreadFork [2]
+    hb: T-1:0
+  T0:14: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:15: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:16: ThreadJoin^req [2]
+    hb: T-1:0, T1:14
+  T0:17: ThreadJoin^rsp []
+    senders: T2:14
+    hb: T-1:0, T1:14, T2:14
+  T0:18: Read^req Plain (as Volatile) IntRef#1.Ref$IntRef.element at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    hb: T-1:0, T1:14, T2:14
+  T0:19: Read^rsp Plain (as Volatile) IntRef#1.Ref$IntRef.element read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    rf: T1:11
+    hb: T-1:0, T1:14, T2:14
+  T0:20: Read^req Plain (as Volatile) IntRef#2.Ref$IntRef.element at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    hb: T-1:0, T1:14, T2:14
+  T0:21: Read^rsp Plain (as Volatile) IntRef#2.Ref$IntRef.element read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    rf: T2:11
+    hb: T-1:0, T1:14, T2:14
+  T0:22: Alloc String#7(&quot;two concurrent streams got the same id&quot;)
+    hb: T-1:0, T1:14, T2:14
+  T0:23: Alloc IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:24: Write Plain (as Volatile) IllegalStateException#8.Throwable.cause write=IllegalStateException#8 at java/lang/Throwable.&lt;init&gt;(Throwable.java:198)
+    hb: T-1:0, T1:14, T2:14
+  T0:25: Read^req Plain (as Volatile) Throwable.UNASSIGNED_STACK final at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:14, T2:14
+  T0:26: Read^rsp Plain (as Volatile) Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#9 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:27: Write Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace write=StackTraceElement[]#9 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:14, T2:14
+  T0:28: Read^req Plain (as Volatile) Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:14, T2:14
+  T0:29: Read^rsp Plain (as Volatile) Throwable.SUPPRESSED_SENTINEL final read=EmptyList#10 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:30: Write Plain (as Volatile) IllegalStateException#8.Throwable.suppressedExceptions write=EmptyList#10 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:14, T2:14
+  T0:31: Lock^req IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:32: Lock^rsp IllegalStateException#8
+    senders: T0:23
+    hb: T-1:0, T1:14, T2:14
+  T0:33: Read^req Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:14, T2:14
+  T0:34: Read^rsp Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace read=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:27
+    hb: T-1:0, T1:14, T2:14
+  T0:35: Read^req Plain (as Volatile) Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:14, T2:14
+  T0:36: Read^rsp Plain (as Volatile) Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:37: Write Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace write=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:14, T2:14
+  T0:38: Unlock IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:39: Write Plain (as Volatile) IllegalStateException#8.Throwable.detailMessage write=String#7(&quot;two concurrent streams got the same id&quot;) at java/lang/Throwable.&lt;init&gt;(Throwable.java:272)
+    hb: T-1:0, T1:14, T2:14
+  T0:40: ThreadFinish [0]
+    hb: T-1:0, T1:14, T2:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:9
+    hb: T-1:0, T0:9
+  T1:2: Read^req Plain (as Volatile) #4.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:9
+  T1:3: Read^rsp Plain (as Volatile) #4.ThreadsKt$thread$thread$1.$block final read=FindingStreamBeginDuplicateIdTestKt$$Lambda#3 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:8
+    hb: T-1:0, T0:9
+  T1:4: Alloc StreamBegin#11
+    hb: T-1:0, T0:9
+  T1:5: Read^req Plain (as Volatile) Packets$StreamBegin.lastid at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:9
+  T1:6: Read^rsp Plain (as Volatile) Packets$StreamBegin.lastid read=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:9
+  T1:7: Write Plain (as Volatile) Packets$StreamBegin.lastid write=3 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:9
+  T1:8: Write Plain (as Volatile) StreamBegin#11.Packets$StreamBegin.id write=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:9
+  T1:9: Read^req Plain (as Volatile) StreamBegin#11.Packets$StreamBegin.id at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:9
+  T1:10: Read^rsp Plain (as Volatile) StreamBegin#11.Packets$StreamBegin.id read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    rf: T1:8
+    hb: T-1:0, T0:9
+  T1:11: Write Plain (as Volatile) IntRef#1.Ref$IntRef.element write=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:9
+  T1:12: Read^req Plain (as Volatile) Unit.INSTANCE final at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:9
+  T1:13: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#12 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    rf: T-1:0
+    hb: T-1:0, T0:9
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:9
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:13
+    hb: T-1:0, T0:13
+  T2:2: Read^req Plain (as Volatile) #6.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:13
+  T2:3: Read^rsp Plain (as Volatile) #6.ThreadsKt$thread$thread$1.$block final read=FindingStreamBeginDuplicateIdTestKt$$Lambda#5 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:12
+    hb: T-1:0, T0:13
+  T2:4: Alloc StreamBegin#13
+    hb: T-1:0, T0:13
+  T2:5: Read^req Plain (as Volatile) Packets$StreamBegin.lastid at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:13
+  T2:6: Read^rsp Plain (as Volatile) Packets$StreamBegin.lastid read=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T2:7: Write Plain (as Volatile) Packets$StreamBegin.lastid write=3 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:13
+  T2:8: Write Plain (as Volatile) StreamBegin#13.Packets$StreamBegin.id write=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:13
+  T2:9: Read^req Plain (as Volatile) StreamBegin#13.Packets$StreamBegin.id at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:13
+  T2:10: Read^rsp Plain (as Volatile) StreamBegin#13.Packets$StreamBegin.id read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    rf: T2:8
+    hb: T-1:0, T0:13
+  T2:11: Write Plain (as Volatile) IntRef#2.Ref$IntRef.element write=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:13
+  T2:12: Read^req Plain (as Volatile) Unit.INSTANCE final at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:13
+  T2:13: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#12 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T2:14: ThreadFinish [2]
+    hb: T-1:0, T0:13
+Coherence (adjacent atomic writes, including initialization):
+  #4.ThreadsKt$thread$thread$1.$block: T0:7 -&gt; T0:8
+  #6.ThreadsKt$thread$thread$1.$block: T0:11 -&gt; T0:12
+  IllegalStateException#8.Throwable.cause: T0:23 -&gt; T0:24
+  IllegalStateException#8.Throwable.detailMessage: T0:23 -&gt; T0:39
+  IllegalStateException#8.Throwable.stackTrace: T0:23 -&gt; T0:27 -&gt; T0:37
+  IllegalStateException#8.Throwable.suppressedExceptions: T0:23 -&gt; T0:30
+  IntRef#1.Ref$IntRef.element: T0:2 -&gt; T0:3 -&gt; T1:11
+  IntRef#2.Ref$IntRef.element: T0:4 -&gt; T0:5 -&gt; T2:11
+  Packets$StreamBegin.lastid: T-1:0 -&gt; T1:7 -&gt; T2:7
+  StreamBegin#11.Packets$StreamBegin.id: T1:4 -&gt; T1:8
+  StreamBegin#13.Packets$StreamBegin.id: T2:4 -&gt; T2:8
+  Unit.INSTANCE: T-1:0
+
+
+java.lang.IllegalStateException: outcomes outside the specification under SC: [distinct ids, same id]</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/mindustry/verify-logs/mindustry.net.FindingStreamBeginDuplicateIdTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Concurrent test failed</div><div class='lc-text'>java.lang.IllegalStateException: two concurrent streams got the same id</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): &quot;same id&quot;</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  a.element = -1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element = -2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td><td class='t2 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  Thread#1.$block ➜ Lambda#1</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  $block.invoke()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#2.start()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid ➜ 2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  Thread#2.$block ➜ Lambda#2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  $block.invoke()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid ➜ 2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    switch</td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid = 3</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    id = 2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    StreamBegin#1.id ➜ 2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    a = 2</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Unit.INSTANCE ➜ Unit</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#2.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 2 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid = 3</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    id = 2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    StreamBegin#2.id ➜ 2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    b = 2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Unit.INSTANCE ➜ Unit</td></tr><tr><td class='t0'>  a.element ➜ 2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element ➜ 2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(&quot;same id&quot;): threw IllegalStateException</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): &quot;same id&quot; at FindingStreamBeginDuplicateIdTest.&lt;unknown method&gt;(FindingStreamBeginDuplicateIdTest.kt:45)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  a.element = -1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:23)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element = -2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:24)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#1.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:26)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td><td class='t2 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  Thread#1.$block ➜ Lambda#1 at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#2.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:27)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  Thread#2.$block ➜ Lambda#2 at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    switch</td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    id = 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    StreamBegin#1.id ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    a = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Unit.INSTANCE ➜ Unit at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#2.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 2 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    id = 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    StreamBegin#2.id ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    b = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Unit.INSTANCE ➜ Unit at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0'>  a.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(&quot;same id&quot;): threw IllegalStateException at FindingStreamBeginDuplicateIdTest.&lt;unknown method&gt;(FindingStreamBeginDuplicateIdTest.kt:45)</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc IntRef#1
+    hb: T-1:0
+  T0:3: Write Plain (as Volatile) IntRef#1.Ref$IntRef.element write=-1 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:23)
+    hb: T-1:0
+  T0:4: Alloc IntRef#2
+    hb: T-1:0
+  T0:5: Write Plain (as Volatile) IntRef#2.Ref$IntRef.element write=-2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:24)
+    hb: T-1:0
+  T0:6: Alloc FindingStreamBeginDuplicateIdTestKt$$Lambda#3
+    hb: T-1:0
+  T0:7: Alloc #4
+    hb: T-1:0
+  T0:8: Write Plain (as Volatile) #4.ThreadsKt$thread$thread$1.$block final write=FindingStreamBeginDuplicateIdTestKt$$Lambda#3 at kotlin/concurrent/ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:0)
+    hb: T-1:0
+  T0:9: ThreadFork [1]
+    hb: T-1:0
+  T0:10: Alloc FindingStreamBeginDuplicateIdTestKt$$Lambda#5
+    hb: T-1:0
+  T0:11: Alloc #6
+    hb: T-1:0
+  T0:12: Write Plain (as Volatile) #6.ThreadsKt$thread$thread$1.$block final write=FindingStreamBeginDuplicateIdTestKt$$Lambda#5 at kotlin/concurrent/ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:0)
+    hb: T-1:0
+  T0:13: ThreadFork [2]
+    hb: T-1:0
+  T0:14: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:15: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:16: ThreadJoin^req [2]
+    hb: T-1:0, T1:14
+  T0:17: ThreadJoin^rsp []
+    senders: T2:14
+    hb: T-1:0, T1:14, T2:14
+  T0:18: Read^req Plain (as Volatile) IntRef#1.Ref$IntRef.element at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    hb: T-1:0, T1:14, T2:14
+  T0:19: Read^rsp Plain (as Volatile) IntRef#1.Ref$IntRef.element read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    rf: T1:11
+    hb: T-1:0, T1:14, T2:14
+  T0:20: Read^req Plain (as Volatile) IntRef#2.Ref$IntRef.element at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    hb: T-1:0, T1:14, T2:14
+  T0:21: Read^rsp Plain (as Volatile) IntRef#2.Ref$IntRef.element read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    rf: T2:11
+    hb: T-1:0, T1:14, T2:14
+  T0:22: Alloc String#7(&quot;two concurrent streams got the same id&quot;)
+    hb: T-1:0, T1:14, T2:14
+  T0:23: Alloc IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:24: Write Plain (as Volatile) IllegalStateException#8.Throwable.cause write=IllegalStateException#8 at java/lang/Throwable.&lt;init&gt;(Throwable.java:198)
+    hb: T-1:0, T1:14, T2:14
+  T0:25: Read^req Plain (as Volatile) Throwable.UNASSIGNED_STACK final at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:14, T2:14
+  T0:26: Read^rsp Plain (as Volatile) Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#9 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:27: Write Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace write=StackTraceElement[]#9 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:14, T2:14
+  T0:28: Read^req Plain (as Volatile) Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:14, T2:14
+  T0:29: Read^rsp Plain (as Volatile) Throwable.SUPPRESSED_SENTINEL final read=EmptyList#10 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:30: Write Plain (as Volatile) IllegalStateException#8.Throwable.suppressedExceptions write=EmptyList#10 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:14, T2:14
+  T0:31: Lock^req IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:32: Lock^rsp IllegalStateException#8
+    senders: T0:23
+    hb: T-1:0, T1:14, T2:14
+  T0:33: Read^req Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:14, T2:14
+  T0:34: Read^rsp Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace read=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:27
+    hb: T-1:0, T1:14, T2:14
+  T0:35: Read^req Plain (as Volatile) Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:14, T2:14
+  T0:36: Read^rsp Plain (as Volatile) Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:37: Write Plain (as Volatile) IllegalStateException#8.Throwable.stackTrace write=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:14, T2:14
+  T0:38: Unlock IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:39: Write Plain (as Volatile) IllegalStateException#8.Throwable.detailMessage write=String#7(&quot;two concurrent streams got the same id&quot;) at java/lang/Throwable.&lt;init&gt;(Throwable.java:272)
+    hb: T-1:0, T1:14, T2:14
+  T0:40: ThreadFinish [0]
+    hb: T-1:0, T1:14, T2:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:9
+    hb: T-1:0, T0:9
+  T1:2: Read^req Plain (as Volatile) #4.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:9
+  T1:3: Read^rsp Plain (as Volatile) #4.ThreadsKt$thread$thread$1.$block final read=FindingStreamBeginDuplicateIdTestKt$$Lambda#3 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:8
+    hb: T-1:0, T0:9
+  T1:4: Alloc StreamBegin#11
+    hb: T-1:0, T0:9
+  T1:5: Read^req Plain (as Volatile) Packets$StreamBegin.lastid at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:9
+  T1:6: Read^rsp Plain (as Volatile) Packets$StreamBegin.lastid read=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:9
+  T1:7: Write Plain (as Volatile) Packets$StreamBegin.lastid write=3 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:9
+  T1:8: Write Plain (as Volatile) StreamBegin#11.Packets$StreamBegin.id write=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:9
+  T1:9: Read^req Plain (as Volatile) StreamBegin#11.Packets$StreamBegin.id at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:9
+  T1:10: Read^rsp Plain (as Volatile) StreamBegin#11.Packets$StreamBegin.id read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    rf: T1:8
+    hb: T-1:0, T0:9
+  T1:11: Write Plain (as Volatile) IntRef#1.Ref$IntRef.element write=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:9
+  T1:12: Read^req Plain (as Volatile) Unit.INSTANCE final at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:9
+  T1:13: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#12 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    rf: T-1:0
+    hb: T-1:0, T0:9
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:9
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:13
+    hb: T-1:0, T0:13
+  T2:2: Read^req Plain (as Volatile) #6.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:13
+  T2:3: Read^rsp Plain (as Volatile) #6.ThreadsKt$thread$thread$1.$block final read=FindingStreamBeginDuplicateIdTestKt$$Lambda#5 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:12
+    hb: T-1:0, T0:13
+  T2:4: Alloc StreamBegin#13
+    hb: T-1:0, T0:13
+  T2:5: Read^req Plain (as Volatile) Packets$StreamBegin.lastid at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:13
+  T2:6: Read^rsp Plain (as Volatile) Packets$StreamBegin.lastid read=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T2:7: Write Plain (as Volatile) Packets$StreamBegin.lastid write=3 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:13
+  T2:8: Write Plain (as Volatile) StreamBegin#13.Packets$StreamBegin.id write=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:13
+  T2:9: Read^req Plain (as Volatile) StreamBegin#13.Packets$StreamBegin.id at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:13
+  T2:10: Read^rsp Plain (as Volatile) StreamBegin#13.Packets$StreamBegin.id read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    rf: T2:8
+    hb: T-1:0, T0:13
+  T2:11: Write Plain (as Volatile) IntRef#2.Ref$IntRef.element write=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:13
+  T2:12: Read^req Plain (as Volatile) Unit.INSTANCE final at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:13
+  T2:13: Read^rsp Plain (as Volatile) Unit.INSTANCE final read=Unit#12 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    rf: T-1:0
+    hb: T-1:0, T0:13
+  T2:14: ThreadFinish [2]
+    hb: T-1:0, T0:13
+Coherence (adjacent atomic writes, including initialization):
+  #4.ThreadsKt$thread$thread$1.$block: T0:7 -&gt; T0:8
+  #6.ThreadsKt$thread$thread$1.$block: T0:11 -&gt; T0:12
+  IllegalStateException#8.Throwable.cause: T0:23 -&gt; T0:24
+  IllegalStateException#8.Throwable.detailMessage: T0:23 -&gt; T0:39
+  IllegalStateException#8.Throwable.stackTrace: T0:23 -&gt; T0:27 -&gt; T0:37
+  IllegalStateException#8.Throwable.suppressedExceptions: T0:23 -&gt; T0:30
+  IntRef#1.Ref$IntRef.element: T0:2 -&gt; T0:3 -&gt; T1:11
+  IntRef#2.Ref$IntRef.element: T0:4 -&gt; T0:5 -&gt; T2:11
+  Packets$StreamBegin.lastid: T-1:0 -&gt; T1:7 -&gt; T2:7
+  StreamBegin#11.Packets$StreamBegin.id: T1:4 -&gt; T1:8
+  StreamBegin#13.Packets$StreamBegin.id: T2:4 -&gt; T2:8
+  Unit.INSTANCE: T-1:0
+
+
+java.lang.IllegalStateException: outcomes outside the specification under SC: [distinct ids, same id]</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/mindustry/logs/mindustry.net.FindingStreamBeginDuplicateIdTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Concurrent test failed</div><div class='lc-text'>java.lang.IllegalStateException: two concurrent streams got the same id</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): &quot;same id&quot;</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  a.element = -1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element = -2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  Thread#1.$block ➜ Lambda#1</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  $block.invoke()</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#2.join()</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 2 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  Thread#2.$block ➜ Lambda#2</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  $block.invoke()</td></tr><tr><td class='t0'>  a.element ➜ 2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element ➜ 2</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(&quot;same id&quot;): threw IllegalStateException</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Main Thread</th><th class='t1'>Thread 1</th><th class='t2'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(): &quot;same id&quot; at FindingStreamBeginDuplicateIdTest.&lt;unknown method&gt;(FindingStreamBeginDuplicateIdTest.kt:45)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  a.element = -1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:23)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element = -2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:24)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#1): Thread#1 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#1.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  thread(block = Lambda#2): Thread#2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:26)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    Thread#2.start() at ThreadsKt.&lt;unknown method&gt;(Thread.kt:42)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#1.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:27)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 1 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>run()</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  Thread#1.$block ➜ Lambda#1 at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    id = 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    StreamBegin#1.id ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    a = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    Unit.INSTANCE ➜ Unit at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)</td><td class='t2 e'></td></tr><tr><td class='t0'>  Thread#2.join() at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:28)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>    switch (reason: waiting for Thread 2 to finish)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>run()</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  Thread#2.$block ➜ Lambda#2 at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>  $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid ➜ 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Packets$StreamBegin.lastid = 3 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    id = 2 at Packets.StreamBegin.&lt;init&gt;(Packets.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    StreamBegin#2.id ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    b = 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0 e'></td><td class='t1 e'></td><td class='t2'>    Unit.INSTANCE ➜ Unit at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)</td></tr><tr><td class='t0'>  a.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>  b.element ➜ 2 at FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)</td><td class='t1 e'></td><td class='t2 e'></td></tr><tr><td class='t0'>FindingStreamBeginDuplicateIdTestKt.requireDistinctIds(&quot;same id&quot;): threw IllegalStateException at FindingStreamBeginDuplicateIdTest.&lt;unknown method&gt;(FindingStreamBeginDuplicateIdTest.kt:45)</td><td class='t1 e'></td><td class='t2 e'></td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc IntRef#1
+    hb: T-1:0
+  T0:3: Write Plain IntRef#1.Ref$IntRef.element write=-1 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:23)
+    hb: T-1:0
+  T0:4: Alloc IntRef#2
+    hb: T-1:0
+  T0:5: Write Plain IntRef#2.Ref$IntRef.element write=-2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:24)
+    hb: T-1:0
+  T0:6: Alloc FindingStreamBeginDuplicateIdTestKt$$Lambda#3
+    hb: T-1:0
+  T0:7: Alloc #4
+    hb: T-1:0
+  T0:8: Write Plain #4.ThreadsKt$thread$thread$1.$block final write=FindingStreamBeginDuplicateIdTestKt$$Lambda#3 at kotlin/concurrent/ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:0)
+    hb: T-1:0
+  T0:9: Freeze #4.Thread.blockerLock, #4.Thread.stackSize, #4.Thread.tid
+    hb: T-1:0
+  T0:10: Freeze #4.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:11: ThreadFork [1]
+    hb: T-1:0
+  T0:12: Alloc FindingStreamBeginDuplicateIdTestKt$$Lambda#5
+    hb: T-1:0
+  T0:13: Alloc #6
+    hb: T-1:0
+  T0:14: Write Plain #6.ThreadsKt$thread$thread$1.$block final write=FindingStreamBeginDuplicateIdTestKt$$Lambda#5 at kotlin/concurrent/ThreadsKt$thread$thread$1.&lt;init&gt;(Thread.kt:0)
+    hb: T-1:0
+  T0:15: Freeze #6.Thread.blockerLock, #6.Thread.stackSize, #6.Thread.tid
+    hb: T-1:0
+  T0:16: Freeze #6.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:17: ThreadFork [2]
+    hb: T-1:0
+  T0:18: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:19: ThreadJoin^rsp []
+    senders: T1:14
+    hb: T-1:0, T1:14
+  T0:20: ThreadJoin^req [2]
+    hb: T-1:0, T1:14
+  T0:21: ThreadJoin^rsp []
+    senders: T2:14
+    hb: T-1:0, T1:14, T2:14
+  T0:22: Read^req Plain IntRef#1.Ref$IntRef.element at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    hb: T-1:0, T1:14, T2:14
+  T0:23: Read^rsp Plain IntRef#1.Ref$IntRef.element read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    rf: T1:11
+    hb: T-1:0, T1:14, T2:14
+  T0:24: Read^req Plain IntRef#2.Ref$IntRef.element at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    hb: T-1:0, T1:14, T2:14
+  T0:25: Read^rsp Plain IntRef#2.Ref$IntRef.element read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins(FindingStreamBeginDuplicateIdTest.kt:29)
+    rf: T2:11
+    hb: T-1:0, T1:14, T2:14
+  T0:26: Alloc String#7(&quot;two concurrent streams got the same id&quot;)
+    hb: T-1:0, T1:14, T2:14
+  T0:27: Alloc IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:28: Write Plain IllegalStateException#8.Throwable.cause write=IllegalStateException#8 at java/lang/Throwable.&lt;init&gt;(Throwable.java:198)
+    hb: T-1:0, T1:14, T2:14
+  T0:29: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:14, T2:14
+  T0:30: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#9 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:31: Write Plain IllegalStateException#8.Throwable.stackTrace write=StackTraceElement[]#9 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:14, T2:14
+  T0:32: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:14, T2:14
+  T0:33: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#10 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:34: Write Plain IllegalStateException#8.Throwable.suppressedExceptions write=EmptyList#10 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:14, T2:14
+  T0:35: Lock^req IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:36: Lock^rsp IllegalStateException#8
+    senders: T0:27
+    hb: T-1:0, T1:14, T2:14
+  T0:37: Read^req Plain IllegalStateException#8.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:14, T2:14
+  T0:38: Read^rsp Plain IllegalStateException#8.Throwable.stackTrace read=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:31
+    hb: T-1:0, T1:14, T2:14
+  T0:39: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:14, T2:14
+  T0:40: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:14, T2:14
+  T0:41: Write Plain IllegalStateException#8.Throwable.stackTrace write=StackTraceElement[]#9 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:14, T2:14
+  T0:42: Unlock IllegalStateException#8
+    hb: T-1:0, T1:14, T2:14
+  T0:43: Write Plain IllegalStateException#8.Throwable.detailMessage write=String#7(&quot;two concurrent streams got the same id&quot;) at java/lang/Throwable.&lt;init&gt;(Throwable.java:272)
+    hb: T-1:0, T1:14, T2:14
+  T0:44: ThreadFinish [0]
+    hb: T-1:0, T1:14, T2:14
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:11
+    hb: T-1:0, T0:11
+  T1:2: Read^req Plain #4.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:11
+  T1:3: Read^rsp Plain #4.ThreadsKt$thread$thread$1.$block final read=FindingStreamBeginDuplicateIdTestKt$$Lambda#3 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:8
+    hb: T-1:0, T0:11
+  T1:4: Alloc StreamBegin#11
+    hb: T-1:0, T0:11
+  T1:5: Read^req Plain Packets$StreamBegin.lastid at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:11
+  T1:6: Read^rsp Plain Packets$StreamBegin.lastid read=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:7: Write Plain Packets$StreamBegin.lastid write=3 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:11
+  T1:8: Write Plain StreamBegin#11.Packets$StreamBegin.id write=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:11
+  T1:9: Read^req Plain StreamBegin#11.Packets$StreamBegin.id at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:11
+  T1:10: Read^rsp Plain StreamBegin#11.Packets$StreamBegin.id read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    rf: T1:8
+    hb: T-1:0, T0:11
+  T1:11: Write Plain IntRef#1.Ref$IntRef.element write=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:11
+  T1:12: Read^req Plain Unit.INSTANCE final at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    hb: T-1:0, T0:11
+  T1:13: Read^rsp Plain Unit.INSTANCE final read=Unit#12 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$0(FindingStreamBeginDuplicateIdTest.kt:25)
+    rf: T-1:0
+    hb: T-1:0, T0:11
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:11
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:17
+    hb: T-1:0, T0:17
+  T2:2: Read^req Plain #6.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:17
+  T2:3: Read^rsp Plain #6.ThreadsKt$thread$thread$1.$block final read=FindingStreamBeginDuplicateIdTestKt$$Lambda#5 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:14
+    hb: T-1:0, T0:17
+  T2:4: Alloc StreamBegin#13
+    hb: T-1:0, T0:17
+  T2:5: Read^req Plain Packets$StreamBegin.lastid at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:17
+  T2:6: Read^rsp Plain Packets$StreamBegin.lastid read=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T2:7: Write Plain Packets$StreamBegin.lastid write=3 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:17
+  T2:8: Write Plain StreamBegin#13.Packets$StreamBegin.id write=2 at mindustry/net/Packets$StreamBegin.&lt;init&gt;(Packets.java:94)
+    hb: T-1:0, T0:17
+  T2:9: Read^req Plain StreamBegin#13.Packets$StreamBegin.id at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:17
+  T2:10: Read^rsp Plain StreamBegin#13.Packets$StreamBegin.id read=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    rf: T2:8
+    hb: T-1:0, T0:17
+  T2:11: Write Plain IntRef#2.Ref$IntRef.element write=2 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:17
+  T2:12: Read^req Plain Unit.INSTANCE final at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    hb: T-1:0, T0:17
+  T2:13: Read^rsp Plain Unit.INSTANCE final read=Unit#12 at mindustry/net/FindingStreamBeginDuplicateIdTestKt.twoStreamBegins$lambda$1(FindingStreamBeginDuplicateIdTest.kt:26)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T2:14: ThreadFinish [2]
+    hb: T-1:0, T0:17
+Coherence (adjacent atomic writes, including initialization):
+  #4.ThreadsKt$thread$thread$1.$block: T0:7
+  #6.ThreadsKt$thread$thread$1.$block: T0:13
+  IntRef#1.Ref$IntRef.element: T0:2
+  IntRef#2.Ref$IntRef.element: T0:4
+  Packets$StreamBegin.lastid: T-1:0
+  StreamBegin#11.Packets$StreamBegin.id: T1:4
+  Unit.INSTANCE: T-1:0
+Additional coherence edges involving plain writes:
+  #4.ThreadsKt$thread$thread$1.$block: T0:7 -&gt; T0:8
+  #6.ThreadsKt$thread$thread$1.$block: T0:13 -&gt; T0:14
+  IllegalStateException#8.Throwable.cause: T0:27 -&gt; T0:28
+  IllegalStateException#8.Throwable.detailMessage: T0:27 -&gt; T0:43
+  IllegalStateException#8.Throwable.stackTrace: T0:27 -&gt; T0:31, T0:27 -&gt; T0:41, T0:31 -&gt; T0:41
+  IllegalStateException#8.Throwable.suppressedExceptions: T0:27 -&gt; T0:34
+  IntRef#1.Ref$IntRef.element: T0:2 -&gt; T0:3, T0:2 -&gt; T1:11, T0:3 -&gt; T1:11
+  IntRef#2.Ref$IntRef.element: T0:4 -&gt; T0:5, T0:4 -&gt; T2:11, T0:5 -&gt; T2:11
+  Packets$StreamBegin.lastid: T-1:0 -&gt; T1:7, T-1:0 -&gt; T2:7
+  StreamBegin#11.Packets$StreamBegin.id: T1:4 -&gt; T1:8
+  StreamBegin#13.Packets$StreamBegin.id: T2:4 -&gt; T2:8
+
+
+java.lang.IllegalStateException: outcomes outside the specification under JMM: [distinct ids, same id]</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/mindustry/tests/FindingStreamBeginDuplicateIdTest.kt</span><a class="raw" href="../../repos/mindustry/tests/FindingStreamBeginDuplicateIdTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Mindustry @19a0f40d — two streams started at the same time can get the same stream id.</span>
+<span class="c1">// The id of a stream comes from a static, non-atomic counter: `private static int lastid; public int id = lastid++;`</span>
+<span class="c1">// (Packets.java:92-94), run by the constructor of every StreamBegin. NetConnection.sendStream(Streamable) creates</span>
+<span class="c1">// the StreamBegin on the calling thread and tags every chunk with its id (NetConnection.java:108-125). The server</span>
+<span class="c1">// calls it from several threads: the asset streams from mainExecutor tasks (NetServer.java:540-544, 983-990, through</span>
+<span class="c1">// sendStreamAsync), the world and texture streams from the main thread (NetServer.java:547-550, 560-573).</span>
+<span class="c1">// SteamConnection (desktop/src/mindustry/desktop/steam/SNet.java:563) keeps this default sendStream; of its send it</span>
+<span class="c1">// says "Can be called on any thread". The client files chunks by that id (Net.java:292-302), so two streams with one</span>
+<span class="c1">// id to the same client are mixed up.</span>
+<span class="c1">// The program creates the two StreamBegin objects directly (the first statement of sendStream, NetConnection.java:111):</span>
+<span class="c1">// running sendStream itself under the checkers is blocked by tool gap G1 (Net.getPacketId looks the packet class up</span>
+<span class="c1">// in a map filled before the run; see ToolGapClassKeyHashTest.kt and out/logs/first-run/).</span>
+<span class="c1">// Litmus form: explore() collects every outcome; the classic method runs the same program under the classic checker.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">mindustry.net</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">kotlin.concurrent.thread</span>
+
+<span class="cm">/** Two threads start a stream each (new StreamBegin(), as sendStream does); are the two ids the same? */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">twoStreamBegins</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">1</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="m">2</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Packets</span><span class="p">.</span><span class="na">StreamBegin</span><span class="p">().</span><span class="na">id</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">t2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Packets</span><span class="p">.</span><span class="na">StreamBegin</span><span class="p">().</span><span class="na">id</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">t1</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="n">t2</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="s">"same id"</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s">"distinct ids"</span>
+<span class="p">}</span>
+
+<span class="kd">fun</span><span class="w"> </span><span class="nf">requireDistinctIds</span><span class="p">(</span><span class="n">o</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">o</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">"distinct ids"</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">"two concurrent streams got the </span><span class="si">$</span><span class="n">o</span><span class="s">"</span><span class="p">)</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">o</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingStreamBeginDuplicateIdTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">exploreAll</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">all</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">invocations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">twoStreamBegins</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"== outcomes under </span><span class="si">$</span><span class="n">model</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">all</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">all</span><span class="p">.</span><span class="na">stats</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">all</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">.</span><span class="na">any</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">"distinct ids"</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"== first execution with a duplicate id under </span><span class="si">$</span><span class="n">model</span><span class="s">"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">invocations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3000</span><span class="p">,</span><span class="w"> </span><span class="n">stopOnException</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">requireDistinctIds</span><span class="p">(</span><span class="n">twoStreamBegins</span><span class="p">())</span><span class="w"> </span><span class="p">})</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">all</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">all</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">all</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">.</span><span class="na">all</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"distinct ids"</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="s">"outcomes outside the specification under </span><span class="si">$</span><span class="n">model</span><span class="s">: </span><span class="si">${</span><span class="n">all</span><span class="p">.</span><span class="na">distinctValues</span><span class="si">}</span><span class="s">"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="m">3000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">requireDistinctIds</span><span class="p">(</span><span class="n">twoStreamBegins</span><span class="p">())</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">exploreAll</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">exploreAll</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// Warm-up outside the checkers (loads every class); its outcome is not checked.</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">twoStreamBegins</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F269</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== close under SC
+exhausted=true completed=24
+values={C,C=8, 1,C=16}
+exceptions={}
+
+#Total invocations   = 44         
+    #consistent      = 24    
+    #inconsistent    = 20
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 20
+    #coher.  phase   = 20
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 297.36
+#Events per event struct (avg) = 402.36
+#Events in exec graph    (max) = 380
+#Events in event struct  (max) = 559
+#Events ratio (struct / graph) = 1.353
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== finish under SC
+exhausted=true completed=29
+values={1,-1=29}
+exceptions={}
+
+#Total invocations   = 45         
+    #consistent      = 29    
+    #inconsistent    = 16
+    #blocked         = 0
+#Discarded early     = 2
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 16
+    #coher.  phase   = 16
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 293.60
+#Events per event struct (avg) = 343.67
+#Events in exec graph    (max) = 330
+#Events in event struct  (max) = 414
+#Events ratio (struct / graph) = 1.171
+HUNT_RESULT class=mindustry.net.IncrementalStreamTest method=sc status=PASS millis=35811

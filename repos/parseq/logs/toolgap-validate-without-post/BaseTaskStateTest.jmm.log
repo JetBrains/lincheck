@@ -1,0 +1,1287 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| ---------------------------- |
+|   Thread 1    |   Thread 2   |
+| ---------------------------- |
+| contextRun()  | cancel()     |
+| cancel()      | contextRun() |
+| ---------------------------- |
+| getPriority() |              |
+| ---------------------------- |
+
+
+= Scenario 2 / 10 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| setPriority(2) | contextRun()  |
+| getPriority()  | getPriority() |
+| ------------------------------ |
+
+= Validation function consistentFinalState has failed =
+| ------------------------------------------------------------------ |
+|                   Thread 1                    |      Thread 2      |
+| ------------------------------------------------------------------ |
+| setPriority(2): true                          | contextRun(): void |
+| getPriority(): 2                              | getPriority(): 2   |
+| ------------------------------------------------------------------ |
+| consistentFinalState(): IllegalStateException |                    |
+| ------------------------------------------------------------------ |
+
+
+#1: java.lang.IllegalStateException: run task not done with its value
+	at BaseTaskStateTest.consistentFinalState(BaseTaskStateTest.kt:90)
+	at org.jetbrains.lincheck.runner.TestThreadExecution6.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------- |
+|                     Thread 1                     |     Thread 2     |
+| ------------------------------------------------------------------- |
+| setPriority(2): true                             |                  |
+| getPriority(): 2                                 |                  |
+|                                                  | contextRun()     |
+|                                                  | getPriority(): 2 |
+| ------------------------------------------------------------------- |
+| consistentFinalState(): IllegalStateException #1 |                  |
+| ------------------------------------------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                              Thread 1                                              |                                                                          Thread 2                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| setPriority(2): true                                                                               |                                                                                                                                                            |
+|   task ➜ CountingTask#1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:80)             |                                                                                                                                                            |
+|   task.setPriority(2): true at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:80)         |                                                                                                                                                            |
+|     loop(1 iterations) at BaseTask.setPriority(BaseTask.java:164)                                  |                                                                                                                                                            |
+|       <iteration 1> at BaseTask.setPriority(BaseTask.java:164)                                     |                                                                                                                                                            |
+|         _stateRef ➜ AtomicReference#1 at BaseTask.setPriority(BaseTask.java:164)                   |                                                                                                                                                            |
+|         _stateRef.get(): State$1 at BaseTask.setPriority(BaseTask.java:164)                        |                                                                                                                                                            |
+|         state.getType(): INIT at BaseTask.setPriority(BaseTask.java:165)                           |                                                                                                                                                            |
+|           _type ➜ INIT at BaseTask.State.getType(BaseTask.java:481)                                |                                                                                                                                                            |
+|         BaseTask$StateType.INIT ➜ INIT at BaseTask.setPriority(BaseTask.java:165)                  |                                                                                                                                                            |
+|         state.getType(): INIT at BaseTask.setPriority(BaseTask.java:169)                           |                                                                                                                                                            |
+|           _type ➜ INIT at BaseTask.State.getType(BaseTask.java:481)                                |                                                                                                                                                            |
+|         _type = INIT at BaseTask.State.<init>(BaseTask.java:476)                                   |                                                                                                                                                            |
+|         _priority = 2 at BaseTask.State.<init>(BaseTask.java:477)                                  |                                                                                                                                                            |
+|         _stateRef ➜ AtomicReference#1 at BaseTask.setPriority(BaseTask.java:170)                   |                                                                                                                                                            |
+|         _stateRef.compareAndSet(State$1, State#9): true at BaseTask.setPriority(BaseTask.java:170) |                                                                                                                                                            |
+|   result: true                                                                                     |                                                                                                                                                            |
+| getPriority(): 2                                                                                   |                                                                                                                                                            |
+|   task ➜ CountingTask#1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:81)             |                                                                                                                                                            |
+|   task.getPriority(): 2 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:81)             |                                                                                                                                                            |
+|     _stateRef ➜ AtomicReference#1 at BaseTask.getPriority(BaseTask.java:152)                       |                                                                                                                                                            |
+|     _stateRef.get(): State#9 at BaseTask.getPriority(BaseTask.java:152)                            |                                                                                                                                                            |
+|     State#9.getPriority(): 2 at BaseTask.getPriority(BaseTask.java:152)                            |                                                                                                                                                            |
+|       _priority ➜ 2 at BaseTask.State.getPriority(BaseTask.java:485)                               |                                                                                                                                                            |
+|   result: 2                                                                                        |                                                                                                                                                            |
+|                                                                                                    | contextRun()                                                                                                                                               |
+|                                                                                                    |   contextRuns ➜ AtomicInteger#1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:69)                                                             |
+|                                                                                                    |   AtomicInteger#1.incrementAndGet(): 1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:69)                                                      |
+|                                                                                                    |   task ➜ CountingTask#1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:70)                                                                     |
+|                                                                                                    |   context ➜ TestContext#1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:70)                                                                   |
+|                                                                                                    |   noPredecessors ➜ EmptyList#1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:70)                                                              |
+|                                                                                                    |   task.contextRun(TestContext#1, null, EmptyList#1) at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:70)                                         |
+|                                                                                                    |     context.getTaskLogger(): TaskLogger#1 at BaseTask.contextRun(BaseTask.java:182)                                                                        |
+|                                                                                                    |       logger ➜ TaskLogger#1 at TestContext.getTaskLogger(BaseTaskStateTest.kt:48)                                                                          |
+|                                                                                                    |     context.getTraceBuilder(): TraceBuilder#1 at BaseTask.contextRun(BaseTask.java:183)                                                                    |
+|                                                                                                    |       trace ➜ TraceBuilder#1 at TestContext.getTraceBuilder(BaseTaskStateTest.kt:47)                                                                       |
+|                                                                                                    |     transitionRun(TraceBuilder#1): true at BaseTask.contextRun(BaseTask.java:184)                                                                          |
+|                                                                                                    |       loop(1 iterations) at BaseTask.transitionRun(BaseTask.java:408)                                                                                      |
+|                                                                                                    |         <iteration 1> at BaseTask.transitionRun(BaseTask.java:408)                                                                                         |
+|                                                                                                    |           _stateRef ➜ AtomicReference#1 at BaseTask.transitionRun(BaseTask.java:408)                                                                       |
+|                                                                                                    |           _stateRef.get(): State#9 at BaseTask.transitionRun(BaseTask.java:408)                                                                            |
+|                                                                                                    |           state.getType(): INIT at BaseTask.transitionRun(BaseTask.java:409)                                                                               |
+|                                                                                                    |             _type ➜ INIT at BaseTask.State.getType(BaseTask.java:481)                                                                                      |
+|                                                                                                    |           BaseTask$StateType.INIT ➜ INIT at BaseTask.transitionRun(BaseTask.java:409)                                                                      |
+|                                                                                                    |           state.transitionRun(): State#10 at BaseTask.transitionRun(BaseTask.java:412)                                                                     |
+|                                                                                                    |             BaseTask$StateType.RUN ➜ RUN at BaseTask.State.transitionRun(BaseTask.java:489)                                                                |
+|                                                                                                    |             _priority ➜ 2 at BaseTask.State.transitionRun(BaseTask.java:489)                                                                               |
+|                                                                                                    |             _type = RUN at BaseTask.State.<init>(BaseTask.java:476)                                                                                        |
+|                                                                                                    |             _priority = 2 at BaseTask.State.<init>(BaseTask.java:477)                                                                                      |
+|                                                                                                    |           _stateRef ➜ AtomicReference#1 at BaseTask.transitionRun(BaseTask.java:413)                                                                       |
+|                                                                                                    |           _stateRef.compareAndSet(State#9, State#10): true at BaseTask.transitionRun(BaseTask.java:413)                                                    |
+|                                                                                                    |       _traceBuilder = TraceBuilder#1 at BaseTask.transitionRun(BaseTask.java:414)                                                                          |
+|                                                                                                    |       _shallowTraceBuilder ➜ ShallowTraceBuilder#1 at BaseTask.transitionRun(BaseTask.java:415)                                                            |
+|                                                                                                    |       traceBuilder.addShallowTrace(ShallowTraceBuilder#1) at BaseTask.transitionRun(BaseTask.java:415)                                                     |
+|                                                                                                    |         MONITORENTER at TraceBuilder.addShallowTrace(TraceBuilder.java:0)                                                                                  |
+|                                                                                                    |         _traceBuilders ➜ ArrayList#1 at TraceBuilder.addShallowTrace(TraceBuilder.java:60)                                                                 |
+|                                                                                                    |         _traceBuilders.size(): 0 at TraceBuilder.addShallowTrace(TraceBuilder.java:60)                                                                     |
+|                                                                                                    |           size ➜ 0 at ArrayList.size(ArrayList.java:253)                                                                                                   |
+|                                                                                                    |         _maxTraceBuildersPerTrace ➜ 1024 at TraceBuilder.addShallowTrace(TraceBuilder.java:60)                                                             |
+|                                                                                                    |         _traceBuilders ➜ ArrayList#1 at TraceBuilder.addShallowTrace(TraceBuilder.java:61)                                                                 |
+|                                                                                                    |         _traceBuilders.add(ShallowTraceBuilder#1): true at TraceBuilder.addShallowTrace(TraceBuilder.java:61) [recursive call x 2 times]                   |
+|                                                                                                    |           modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                                                |
+|                                                                                                    |           modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                                                |
+|                                                                                                    |           elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                                               |
+|                                                                                                    |           size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                                    |
+|                                                                                                    |           Array<Object>#1[0] = ShallowTraceBuilder#1 at ArrayList.add(ArrayList.java:455)                                                                  |
+|                                                                                                    |           size = 1 at ArrayList.add(ArrayList.java:456)                                                                                                    |
+|                                                                                                    |         MONITOREXIT at TraceBuilder.addShallowTrace(TraceBuilder.java:63)                                                                                  |
+|                                                                                                    |     markTaskStarted() at BaseTask.contextRun(BaseTask.java:185)                                                                                            |
+|                                                                                                    |       _shallowTraceBuilder ➜ ShallowTraceBuilder#1 at BaseTask.markTaskStarted(BaseTask.java:420)                                                          |
+|                                                                                                    |       System.nanoTime(): 1337 at BaseTask.markTaskStarted(BaseTask.java:420)                                                                               |
+|                                                                                                    |       _shallowTraceBuilder.setStartNanos(1337): ShallowTraceBuilder#1 at BaseTask.markTaskStarted(BaseTask.java:420)                                       |
+|                                                                                                    |         _startNanos = 1337 at ShallowTraceBuilder.setStartNanos(ShallowTraceBuilder.java:119)                                                              |
+|                                                                                                    |     predecessors.iterator(): EmptyIterator#1 at BaseTask.contextRun(BaseTask.java:192)                                                                     |
+|                                                                                                    |       Collections.emptyIterator(): EmptyIterator#1 at Collections.EmptyList.iterator(Collections.java:4565)                                                |
+|                                                                                                    |         Collections$EmptyIterator.EMPTY_ITERATOR ➜ EmptyIterator#1 at Collections.emptyIterator(Collections.java:4303)                                     |
+|                                                                                                    |     loop(1 iterations) at BaseTask.contextRun(BaseTask.java:192)                                                                                           |
+|                                                                                                    |       <iteration 1> at BaseTask.contextRun(BaseTask.java:192)                                                                                              |
+|                                                                                                    |         EmptyIterator#1.hasNext(): false at BaseTask.contextRun(BaseTask.java:192)                                                                         |
+|                                                                                                    |     taskLogger.logTaskStart(CountingTask#1) at BaseTask.contextRun(BaseTask.java:197)                                                                      |
+|                                                                                                    |       _planLogger ➜ NOPLogger#1 at TaskLogger.logTaskStart(TaskLogger.java:76)                                                                             |
+|                                                                                                    |       _rootLogger ➜ NOPLogger#1 at TaskLogger.logTaskStart(TaskLogger.java:78)                                                                             |
+|                                                                                                    |       _allLogger ➜ NOPLogger#1 at TaskLogger.logTaskStart(TaskLogger.java:80)                                                                              |
+|                                                                                                    |     _context = TestContext#1 at BaseTask.WrappedContext.<init>(BaseTask.java:573)                                                                          |
+|                                                                                                    |     doContextRun(WrappedContext#3): ResolvedValue#3 at BaseTask.contextRun(BaseTask.java:200)                                                              |
+|                                                                                                    |       run(WrappedContext#3): ResolvedValue#3 at BaseTask.doContextRun(BaseTask.java:232)                                                                   |
+|                                                                                                    |         runs ➜ AtomicInteger#2 at CountingTask.run(BaseTaskStateTest.kt:38)                                                                                |
+|                                                                                                    |         runs.incrementAndGet(): 1 at CountingTask.run(BaseTaskStateTest.kt:38)                                                                             |
+|                                                                                                    |         Promises.value(7): ResolvedValue#3 at CountingTask.run(BaseTaskStateTest.kt:39)                                                                    |
+|                                                                                                    |           _value = 7 at ResolvedValue.<init>(ResolvedValue.java:16)                                                                                        |
+|                                                                                                    |     transitionPending() at BaseTask.contextRun(BaseTask.java:202)                                                                                          |
+|                                                                                                    |       loop(1 iterations) at BaseTask.transitionPending(BaseTask.java:427)                                                                                  |
+|                                                                                                    |         <iteration 1> at BaseTask.transitionPending(BaseTask.java:427)                                                                                     |
+|                                                                                                    |           _stateRef ➜ AtomicReference#1 at BaseTask.transitionPending(BaseTask.java:427)                                                                   |
+|                                                                                                    |           _stateRef.get(): State#10 at BaseTask.transitionPending(BaseTask.java:427)                                                                       |
+|                                                                                                    |           state.getType(): RUN at BaseTask.transitionPending(BaseTask.java:428)                                                                            |
+|                                                                                                    |             _type ➜ RUN at BaseTask.State.getType(BaseTask.java:481)                                                                                       |
+|                                                                                                    |           BaseTask$StateType.RUN ➜ RUN at BaseTask.transitionPending(BaseTask.java:428)                                                                    |
+|                                                                                                    |           state.transitionPending(): State#11 at BaseTask.transitionPending(BaseTask.java:431)                                                             |
+|                                                                                                    |             BaseTask$StateType.PENDING ➜ PENDING at BaseTask.State.transitionPending(BaseTask.java:493)                                                    |
+|                                                                                                    |             _priority ➜ 2 at BaseTask.State.transitionPending(BaseTask.java:493)                                                                           |
+|                                                                                                    |             _type = PENDING at BaseTask.State.<init>(BaseTask.java:476)                                                                                    |
+|                                                                                                    |             _priority = 2 at BaseTask.State.<init>(BaseTask.java:477)                                                                                      |
+|                                                                                                    |           _stateRef ➜ AtomicReference#1 at BaseTask.transitionPending(BaseTask.java:432)                                                                   |
+|                                                                                                    |           _stateRef.compareAndSet(State#10, State#11): true at BaseTask.transitionPending(BaseTask.java:432)                                               |
+|                                                                                                    |       markTaskPending() at BaseTask.transitionPending(BaseTask.java:433)                                                                                   |
+|                                                                                                    |         _shallowTraceBuilder ➜ ShallowTraceBuilder#1 at BaseTask.markTaskPending(BaseTask.java:437)                                                        |
+|                                                                                                    |         System.nanoTime(): 1337 at BaseTask.markTaskPending(BaseTask.java:437)                                                                             |
+|                                                                                                    |         _shallowTraceBuilder.setPendingNanos(1337): ShallowTraceBuilder#1 at BaseTask.markTaskPending(BaseTask.java:437)                                   |
+|                                                                                                    |           _pendingNanos = 1337 at ShallowTraceBuilder.setPendingNanos(ShallowTraceBuilder.java:124)                                                        |
+|                                                                                                    |     promise.addListener(Lambda#7) at BaseTask.contextRun(BaseTask.java:205)                                                                                |
+|                                                                                                    |       listener.onResolved(ResolvedValue#3) at ResolvedValue.addListener(ResolvedValue.java:46)                                                             |
+|                                                                                                    |         resolvedPromise.isFailed(): false at BaseTask.lambda$contextRun$0(BaseTask.java:206)                                                               |
+|                                                                                                    |         resolvedPromise.get(): 7 at BaseTask.lambda$contextRun$0(BaseTask.java:209)                                                                        |
+|                                                                                                    |           _value ➜ 7 at ResolvedValue.get(ResolvedValue.java:21)                                                                                           |
+|                                                                                                    |         done(7, TaskLogger#1) at BaseTask.lambda$contextRun$0(BaseTask.java:209)                                                                           |
+|                                                                                                    |           transitionDone(): true at BaseTask.done(BaseTask.java:320)                                                                                       |
+|                                                                                                    |             loop(1 iterations) at BaseTask.transitionDone(BaseTask.java:458)                                                                               |
+|                                                                                                    |               <iteration 1> at BaseTask.transitionDone(BaseTask.java:458)                                                                                  |
+|                                                                                                    |                 _stateRef ➜ AtomicReference#1 at BaseTask.transitionDone(BaseTask.java:458)                                                                |
+|                                                                                                    |                 _stateRef.get(): State#11 at BaseTask.transitionDone(BaseTask.java:458)                                                                    |
+|                                                                                                    |                 state.getType(): PENDING at BaseTask.transitionDone(BaseTask.java:459)                                                                     |
+|                                                                                                    |                   _type ➜ PENDING at BaseTask.State.getType(BaseTask.java:481)                                                                             |
+|                                                                                                    |                 BaseTask$StateType.DONE ➜ DONE at BaseTask.transitionDone(BaseTask.java:459)                                                               |
+|                                                                                                    |                 state.transitionDone(): State#12 at BaseTask.transitionDone(BaseTask.java:462)                                                             |
+|                                                                                                    |                   BaseTask$StateType.DONE ➜ DONE at BaseTask.State.transitionDone(BaseTask.java:497)                                                       |
+|                                                                                                    |                   _priority ➜ 2 at BaseTask.State.transitionDone(BaseTask.java:497)                                                                        |
+|                                                                                                    |                   _type = DONE at BaseTask.State.<init>(BaseTask.java:476)                                                                                 |
+|                                                                                                    |                   _priority = 2 at BaseTask.State.<init>(BaseTask.java:477)                                                                                |
+|                                                                                                    |                 _stateRef ➜ AtomicReference#1 at BaseTask.transitionDone(BaseTask.java:463)                                                                |
+|                                                                                                    |                 _stateRef.compareAndSet(State#11, State#12): true at BaseTask.transitionDone(BaseTask.java:463)                                            |
+|                                                                                                    |           traceDone(7) at BaseTask.done(BaseTask.java:321)                                                                                                 |
+|                                                                                                    |             _shallowTraceBuilder ➜ ShallowTraceBuilder#1 at BaseTask.traceDone(BaseTask.java:308)                                                          |
+|                                                                                                    |             ResultType.SUCCESS ➜ SUCCESS at BaseTask.traceDone(BaseTask.java:308)                                                                          |
+|                                                                                                    |             _shallowTraceBuilder.setResultType(SUCCESS): ShallowTraceBuilder#1 at BaseTask.traceDone(BaseTask.java:308)                                    |
+|                                                                                                    |               ArgumentUtil.requireNotNull(SUCCESS, "resultType") at ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:101)                        |
+|                                                                                                    |               ResultType.UNFINISHED ➜ UNFINISHED at ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:102)                                        |
+|                                                                                                    |               System.nanoTime(): 1337 at ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:103)                                                   |
+|                                                                                                    |               _startNanos ➜ 1337 at ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:104)                                                        |
+|                                                                                                    |               _pendingNanos ➜ 1337 at ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:107)                                                      |
+|                                                                                                    |               _endNanos ➜ null at ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:110)                                                          |
+|                                                                                                    |               _endNanos = 1337 at ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:111)                                                          |
+|                                                                                                    |               _resultType = SUCCESS at ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:114)                                                     |
+|                                                                                                    |             _traceValueProvider ➜ null at BaseTask.traceDone(BaseTask.java:309)                                                                            |
+|                                                                                                    |           getSettableDelegate(): SettablePromiseImpl#1 at BaseTask.done(BaseTask.java:322)                                                                 |
+|                                                                                                    |             getDelegate(): SettablePromiseImpl#1 at BaseTask.getSettableDelegate(BaseTask.java:468)                                                        |
+|                                                                                                    |               _delegate ➜ SettablePromiseImpl#1 at DelegatingPromise.getDelegate(DelegatingPromise.java:75)                                                |
+|                                                                                                    |           _delegate.done(7) at BaseTask.done(BaseTask.java:322)                                                                                            |
+|                                                                                                    |             doFinish(7, null) at SettablePromiseImpl.done(SettablePromiseImpl.java:51)                                                                     |
+|                                                                                                    |               finalizeResult(7, null): ArrayList#5 at SettablePromiseImpl.doFinish(SettablePromiseImpl.java:116)                                           |
+|                                                                                                    |                 _lock ➜ Object#1 at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:123)                                                       |
+|                                                                                                    |                 MONITORENTER at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:123)                                                           |
+|                                                                                                    |                 ensureNotDone() at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:124)                                                        |
+|                                                                                                    |                   isDone(): false at SettablePromiseImpl.ensureNotDone(SettablePromiseImpl.java:155)                                                       |
+|                                                                                                    |                     _valueLatch ➜ CountDownLatch#1 at SettablePromiseImpl.isDone(SettablePromiseImpl.java:107)                                             |
+|                                                                                                    |                     _valueLatch.getCount(): 1 at SettablePromiseImpl.isDone(SettablePromiseImpl.java:107)                                                  |
+|                                                                                                    |                       sync ➜ Sync#1 at CountDownLatch.getCount(CountDownLatch.java:301)                                                                    |
+|                                                                                                    |                       sync.getCount(): 1 at CountDownLatch.getCount(CountDownLatch.java:301)                                                               |
+|                                                                                                    |                         getState(): 1 at CountDownLatch.Sync.getCount(CountDownLatch.java:168)                                                             |
+|                                                                                                    |                           state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                            |
+|                                                                                                    |                 _value = 7 at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:125)                                                             |
+|                                                                                                    |                 _error = null at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:126)                                                          |
+|                                                                                                    |                 _valueLatch ➜ CountDownLatch#1 at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:127)                                         |
+|                                                                                                    |                 _valueLatch.countDown() at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:127)                                                |
+|                                                                                                    |                   sync ➜ Sync#1 at CountDownLatch.countDown(CountDownLatch.java:290)                                                                       |
+|                                                                                                    |                   sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)                                                         |
+|                                                                                                    |                     tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1094)                            |
+|                                                                                                    |                       loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                  |
+|                                                                                                    |                         <iteration 1> at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                     |
+|                                                                                                    |                           getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                   |
+|                                                                                                    |                             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                          |
+|                                                                                                    |                           compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)                                  |
+|                                                                                                    |                             AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)  |
+|                                                                                                    |                             AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)    |
+|                                                                                                    |                             state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)       |
+|                                                                                                    |                     head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)                                          |
+|                                                                                                    |                     AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)          |
+|                                                                                                    |                 _listeners ➜ ArrayList#2 at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:128)                                               |
+|                                                                                                    |                 modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                 |
+|                                                                                                    |                 c.toArray(): Array<Object>#6 at ArrayList.<init>(ArrayList.java:181)                                                                       |
+|                                                                                                    |                   elementData ➜ Array<Object>#2 at ArrayList.toArray(ArrayList.java:369)                                                                   |
+|                                                                                                    |                   size ➜ 0 at ArrayList.toArray(ArrayList.java:369)                                                                                        |
+|                                                                                                    |                   Arrays.copyOf(Array<Object>#2, 0): Array<Object>#6 at ArrayList.toArray(ArrayList.java:369)                                              |
+|                                                                                                    |                 size = 0 at ArrayList.<init>(ArrayList.java:182)                                                                                           |
+|                                                                                                    |                 ArrayList.EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.<init>(ArrayList.java:190)                                                      |
+|                                                                                                    |                 elementData = Array<Object>#4 at ArrayList.<init>(ArrayList.java:190)                                                                      |
+|                                                                                                    |                 _listeners ➜ ArrayList#2 at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:129)                                               |
+|                                                                                                    |                 _listeners.clear() at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:129)                                                     |
+|                                                                                                    |                   modCount ➜ 0 at ArrayList.clear(ArrayList.java:650)                                                                                      |
+|                                                                                                    |                   modCount = 1 at ArrayList.clear(ArrayList.java:650)                                                                                      |
+|                                                                                                    |                   elementData ➜ Array<Object>#2 at ArrayList.clear(ArrayList.java:651)                                                                     |
+|                                                                                                    |                   size ➜ 0 at ArrayList.clear(ArrayList.java:652)                                                                                          |
+|                                                                                                    |                   size = 0 at ArrayList.clear(ArrayList.java:652)                                                                                          |
+|                                                                                                    |                   loop(1 iterations) at ArrayList.clear(ArrayList.java:652)                                                                                |
+|                                                                                                    |                     <iteration 1> at ArrayList.clear(ArrayList.java:652)                                                                                   |
+|                                                                                                    |                 MONITOREXIT at SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:130)                                                            |
+|                                                                                                    |               CONTINUATIONS ➜ Continuations#1 at SettablePromiseImpl.doFinish(SettablePromiseImpl.java:117)                                                |
+|                                                                                                    |               CONTINUATIONS.submit(Lambda#8) at SettablePromiseImpl.doFinish(SettablePromiseImpl.java:117)                                                 |
+|                                                                                                    |                 ParSeqGlobalConfiguration.isTrampolineEnabled(): false at Continuations.submit(Continuations.java:43)                                      |
+|                                                                                                    |                   ParSeqGlobalConfiguration._trampolineEnabled ➜ false at ParSeqGlobalConfiguration.isTrampolineEnabled(ParSeqGlobalConfiguration.java:73) |
+|                                                                                                    |                 action.run() at Continuations.submit(Continuations.java:46)                                                                                |
+|                                                                                                    |                   notifyListeners(ArrayList#5) at SettablePromiseImpl.lambda$doFinish$0(SettablePromiseImpl.java:117)                                      |
+|                                                                                                    |                     listeners.size(): 0 at SettablePromiseImpl.notifyListeners(SettablePromiseImpl.java:135)                                               |
+|                                                                                                    |                       size ➜ 0 at ArrayList.size(ArrayList.java:253)                                                                                       |
+|                                                                                                    |                     loop(1 iterations) at SettablePromiseImpl.notifyListeners(SettablePromiseImpl.java:135)                                                |
+|                                                                                                    |                       <iteration 1> at SettablePromiseImpl.notifyListeners(SettablePromiseImpl.java:135)                                                   |
+|                                                                                                    |               CONTINUATIONS ➜ Continuations#1 at SettablePromiseImpl.doFinish(SettablePromiseImpl.java:118)                                                |
+|                                                                                                    |               _awaitLatch ➜ CountDownLatch#2 at SettablePromiseImpl.doFinish(SettablePromiseImpl.java:118)                                                 |
+|                                                                                                    |               _awaitLatch.getClass(): CountDownLatch.class at SettablePromiseImpl.doFinish(SettablePromiseImpl.java:118)                                   |
+|                                                                                                    |               CONTINUATIONS.submit(Lambda#9) at SettablePromiseImpl.doFinish(SettablePromiseImpl.java:118)                                                 |
+|                                                                                                    |                 ParSeqGlobalConfiguration.isTrampolineEnabled(): false at Continuations.submit(Continuations.java:43)                                      |
+|                                                                                                    |                   ParSeqGlobalConfiguration._trampolineEnabled ➜ false at ParSeqGlobalConfiguration.isTrampolineEnabled(ParSeqGlobalConfiguration.java:73) |
+|                                                                                                    |                 action.run() at Continuations.submit(Continuations.java:46)                                                                                |
+|                                                                                                    |                   sync ➜ Sync#2 at CountDownLatch.countDown(CountDownLatch.java:290)                                                                       |
+|                                                                                                    |                   sync.releaseShared(1): true at CountDownLatch.countDown(CountDownLatch.java:290)                                                         |
+|                                                                                                    |                     tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1094)                            |
+|                                                                                                    |                       loop(1 iterations) at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                  |
+|                                                                                                    |                         <iteration 1> at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                     |
+|                                                                                                    |                           getState(): 1 at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:178)                                                   |
+|                                                                                                    |                             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                          |
+|                                                                                                    |                           compareAndSetState(1, 0): true at CountDownLatch.Sync.tryReleaseShared(CountDownLatch.java:182)                                  |
+|                                                                                                    |                             AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)  |
+|                                                                                                    |                             AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)    |
+|                                                                                                    |                             state.compareAndSetInt(1, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)       |
+|                                                                                                    |                     head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)                                          |
+|                                                                                                    |                     AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)          |
+|                                                                                                    |           _traceValueProvider ➜ null at BaseTask.done(BaseTask.java:323)                                                                                   |
+|                                                                                                    |           taskLogger.logTaskEnd(CountingTask#1, null) at BaseTask.done(BaseTask.java:323)                                                                  |
+|                                                                                                    |             _planLogger ➜ NOPLogger#1 at TaskLogger.logTaskEnd(TaskLogger.java:86)                                                                         |
+|                                                                                                    |             _planLogger ➜ NOPLogger#1 at TaskLogger.logTaskEnd(TaskLogger.java:89)                                                                         |
+|                                                                                                    |             _rootId ➜ 0 at TaskLogger.logTaskEnd(TaskLogger.java:92)                                                                                       |
+|                                                                                                    |             task.getId(): 39 at TaskLogger.logTaskEnd(TaskLogger.java:92)                                                                                  |
+|                                                                                                    |               _id ➜ 39 at BaseTask.getId(BaseTask.java:147)                                                                                                |
+|                                                                                                    |             _rootId ➜ 0 at TaskLogger.logTaskEnd(TaskLogger.java:95)                                                                                       |
+|                                                                                                    |             task.getId(): 39 at TaskLogger.logTaskEnd(TaskLogger.java:95)                                                                                  |
+|                                                                                                    |               _id ➜ 39 at BaseTask.getId(BaseTask.java:147)                                                                                                |
+|                                                                                                    |             _allLogger ➜ NOPLogger#1 at TaskLogger.logTaskEnd(TaskLogger.java:98)                                                                          |
+|                                                                                                    |             _allLogger ➜ NOPLogger#1 at TaskLogger.logTaskEnd(TaskLogger.java:101)                                                                         |
+|                                                                                                    |   result: void                                                                                                                                             |
+|                                                                                                    | getPriority(): 2                                                                                                                                           |
+|                                                                                                    |   task ➜ CountingTask#1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:81)                                                                     |
+|                                                                                                    |   task.getPriority(): 2 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:81)                                                                     |
+|                                                                                                    |     _stateRef ➜ AtomicReference#1 at BaseTask.getPriority(BaseTask.java:152)                                                                               |
+|                                                                                                    |     _stateRef.get(): State#12 at BaseTask.getPriority(BaseTask.java:152)                                                                                   |
+|                                                                                                    |     State#12.getPriority(): 2 at BaseTask.getPriority(BaseTask.java:152)                                                                                   |
+|                                                                                                    |       _priority ➜ 2 at BaseTask.State.getPriority(BaseTask.java:485)                                                                                       |
+|                                                                                                    |   result: 2                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| consistentFinalState(): IllegalStateException #1                                                   |                                                                                                                                                            |
+|   runs ➜ AtomicInteger#2 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:84)            |                                                                                                                                                            |
+|   AtomicInteger#2.get(): 1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:84)          |                                                                                                                                                            |
+|   cancelled ➜ AtomicInteger#3 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:85)       |                                                                                                                                                            |
+|   AtomicInteger#3.get(): 0 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:85)          |                                                                                                                                                            |
+|   cancelled ➜ AtomicInteger#3 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:86)       |                                                                                                                                                            |
+|   AtomicInteger#3.get(): 0 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:86)          |                                                                                                                                                            |
+|   contextRuns ➜ AtomicInteger#1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:88)     |                                                                                                                                                            |
+|   AtomicInteger#1.get(): 1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:88)          |                                                                                                                                                            |
+|   runs ➜ AtomicInteger#2 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:89)            |                                                                                                                                                            |
+|   AtomicInteger#2.get(): 1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:89)          |                                                                                                                                                            |
+|   task ➜ CountingTask#1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:90)             |                                                                                                                                                            |
+|   task.isDone(): false at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:90)              |                                                                                                                                                            |
+|     _delegate ➜ SettablePromiseImpl#1 at DelegatingPromise.isDone(DelegatingPromise.java:66)       |                                                                                                                                                            |
+|     _delegate.isDone(): false at DelegatingPromise.isDone(DelegatingPromise.java:66)               |                                                                                                                                                            |
+|       _valueLatch ➜ CountDownLatch#1 at SettablePromiseImpl.isDone(SettablePromiseImpl.java:107)   |                                                                                                                                                            |
+|       _valueLatch.getCount(): 1 at SettablePromiseImpl.isDone(SettablePromiseImpl.java:107)        |                                                                                                                                                            |
+|         sync ➜ Sync#1 at CountDownLatch.getCount(CountDownLatch.java:301)                          |                                                                                                                                                            |
+|         sync.getCount(): 1 at CountDownLatch.getCount(CountDownLatch.java:301)                     |                                                                                                                                                            |
+|           getState(): 1 at CountDownLatch.Sync.getCount(CountDownLatch.java:168)                   |                                                                                                                                                            |
+|             state ➜ 1 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)  |                                                                                                                                                            |
+|   result: IllegalStateException #1                                                                 |                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc BaseTaskStateTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start setPriority(2)
+    hb: T-1:0
+  T0:5: Read^req Plain BaseTaskStateTest#1.task final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:80)
+    hb: T-1:0
+  T0:6: Read^rsp Plain BaseTaskStateTest#1.task final read=CountingTask#2 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:80)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain CountingTask#2.BaseTask._stateRef final at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:164)
+    hb: T-1:0
+  T0:8: Read^rsp Plain CountingTask#2.BaseTask._stateRef final read=AtomicReference#3 at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:164)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile AtomicReference#3.value at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:164)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile AtomicReference#3.value read=#4 at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:164)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain #4.BaseTask$State._type final at com/linkedin/parseq/BaseTask$State.getType(BaseTask.java:481)
+    hb: T-1:0
+  T0:12: Read^rsp Plain #4.BaseTask$State._type final read=StateType#5 at com/linkedin/parseq/BaseTask$State.getType(BaseTask.java:481)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain BaseTask$StateType.INIT final at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:165)
+    hb: T-1:0
+  T0:14: Read^rsp Plain BaseTask$StateType.INIT final read=StateType#5 at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:165)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain #4.BaseTask$State._type final at com/linkedin/parseq/BaseTask$State.getType(BaseTask.java:481)
+    hb: T-1:0
+  T0:16: Read^rsp Plain #4.BaseTask$State._type final read=StateType#5 at com/linkedin/parseq/BaseTask$State.getType(BaseTask.java:481)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Alloc State#6
+    hb: T-1:0
+  T0:18: Write Plain State#6.BaseTask$State._type final write=StateType#5 at com/linkedin/parseq/BaseTask$State.<init>(BaseTask.java:476)
+    hb: T-1:0
+  T0:19: Write Plain State#6.BaseTask$State._priority final write=2 at com/linkedin/parseq/BaseTask$State.<init>(BaseTask.java:477)
+    hb: T-1:0
+  T0:20: Freeze State#6.BaseTask$State._priority, State#6.BaseTask$State._type
+    hb: T-1:0
+  T0:21: Read^req Plain CountingTask#2.BaseTask._stateRef final at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:170)
+    hb: T-1:0
+  T0:22: Read^rsp Plain CountingTask#2.BaseTask._stateRef final read=AtomicReference#3 at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile AtomicReference#3.value compareAndSet(#4, State#6) at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:170)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile AtomicReference#3.value read=#4 compareAndSet(#4, State#6) at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:170)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Write Volatile AtomicReference#3.value write=State#6 compareAndSet(#4, State#6) at com/linkedin/parseq/BaseTask.setPriority(BaseTask.java:170)
+    hb: T-1:0
+  T0:26: Actor End setPriority(2)
+    hb: T-1:0
+  T0:27: Actor Start getPriority()
+    hb: T-1:0
+  T0:28: Read^req Plain BaseTaskStateTest#1.task final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:81)
+    hb: T-1:0
+  T0:29: Read^rsp Plain BaseTaskStateTest#1.task final read=CountingTask#2 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:81)
+    rf: T0:2
+    hb: T-1:0
+  T0:30: Read^req Plain CountingTask#2.BaseTask._stateRef final at com/linkedin/parseq/BaseTask.getPriority(BaseTask.java:152)
+    hb: T-1:0
+  T0:31: Read^rsp Plain CountingTask#2.BaseTask._stateRef final read=AtomicReference#3 at com/linkedin/parseq/BaseTask.getPriority(BaseTask.java:152)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Volatile AtomicReference#3.value at com/linkedin/parseq/BaseTask.getPriority(BaseTask.java:152)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile AtomicReference#3.value read=State#6 at com/linkedin/parseq/BaseTask.getPriority(BaseTask.java:152)
+    rf: T0:25
+    hb: T-1:0
+  T0:34: Read^req Plain State#6.BaseTask$State._priority final at com/linkedin/parseq/BaseTask$State.getPriority(BaseTask.java:485)
+    hb: T-1:0
+  T0:35: Read^rsp Plain State#6.BaseTask$State._priority final read=2 at com/linkedin/parseq/BaseTask$State.getPriority(BaseTask.java:485)
+    rf: T0:19
+    hb: T-1:0
+  T0:36: Actor End getPriority()
+    hb: T-1:0
+  T0:37: ThreadFinish [0]
+    hb: T-1:0
+  T0:38: Read^req Plain BaseTaskStateTest#1.runs final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:84)
+    hb: T-1:0
+  T0:39: Read^rsp Plain BaseTaskStateTest#1.runs final read=AtomicInteger#7 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:84)
+    rf: T0:2
+    hb: T-1:0
+  T0:40: Read^req Volatile AtomicInteger#7.value at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:84)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile AtomicInteger#7.value read=1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:84)
+    rf: T1:80
+    hb: T-1:0, T1:80
+  T0:42: Read^req Plain BaseTaskStateTest#1.cancelled final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:85)
+    hb: T-1:0, T1:80
+  T0:43: Read^rsp Plain BaseTaskStateTest#1.cancelled final read=AtomicInteger#8 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:85)
+    rf: T0:2
+    hb: T-1:0, T1:80
+  T0:44: Read^req Volatile AtomicInteger#8.value at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:85)
+    hb: T-1:0, T1:80
+  T0:45: Read^rsp Volatile AtomicInteger#8.value read=0 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:85)
+    rf: T-1:0
+    hb: T-1:0, T1:80
+  T0:46: Read^req Plain BaseTaskStateTest#1.cancelled final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:86)
+    hb: T-1:0, T1:80
+  T0:47: Read^rsp Plain BaseTaskStateTest#1.cancelled final read=AtomicInteger#8 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:86)
+    rf: T0:2
+    hb: T-1:0, T1:80
+  T0:48: Read^req Volatile AtomicInteger#8.value at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:86)
+    hb: T-1:0, T1:80
+  T0:49: Read^rsp Volatile AtomicInteger#8.value read=0 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:86)
+    rf: T-1:0
+    hb: T-1:0, T1:80
+  T0:50: Read^req Plain BaseTaskStateTest#1.contextRuns final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:88)
+    hb: T-1:0, T1:80
+  T0:51: Read^rsp Plain BaseTaskStateTest#1.contextRuns final read=AtomicInteger#9 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:88)
+    rf: T0:2
+    hb: T-1:0, T1:80
+  T0:52: Read^req Volatile AtomicInteger#9.value at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:88)
+    hb: T-1:0, T1:80
+  T0:53: Read^rsp Volatile AtomicInteger#9.value read=1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:88)
+    rf: T1:7
+    hb: T-1:0, T1:80
+  T0:54: Read^req Plain BaseTaskStateTest#1.runs final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:89)
+    hb: T-1:0, T1:80
+  T0:55: Read^rsp Plain BaseTaskStateTest#1.runs final read=AtomicInteger#7 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:89)
+    rf: T0:2
+    hb: T-1:0, T1:80
+  T0:56: Read^req Volatile AtomicInteger#7.value at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:89)
+    hb: T-1:0, T1:80
+  T0:57: Read^rsp Volatile AtomicInteger#7.value read=1 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:89)
+    rf: T1:80
+    hb: T-1:0, T1:80
+  T0:58: Read^req Plain BaseTaskStateTest#1.task final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:90)
+    hb: T-1:0, T1:80
+  T0:59: Read^rsp Plain BaseTaskStateTest#1.task final read=CountingTask#2 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:90)
+    rf: T0:2
+    hb: T-1:0, T1:80
+  T0:60: Read^req Plain CountingTask#2.DelegatingPromise._delegate final at com/linkedin/parseq/promise/DelegatingPromise.isDone(DelegatingPromise.java:66)
+    hb: T-1:0, T1:80
+  T0:61: Read^rsp Plain CountingTask#2.DelegatingPromise._delegate final read=SettablePromiseImpl#10 at com/linkedin/parseq/promise/DelegatingPromise.isDone(DelegatingPromise.java:66)
+    rf: T-1:0
+    hb: T-1:0, T1:80
+  T0:62: Read^req Plain SettablePromiseImpl#10._valueLatch final at com/linkedin/parseq/promise/SettablePromiseImpl.isDone(SettablePromiseImpl.java:107)
+    hb: T-1:0, T1:80
+  T0:63: Read^rsp Plain SettablePromiseImpl#10._valueLatch final read=CountDownLatch#11 at com/linkedin/parseq/promise/SettablePromiseImpl.isDone(SettablePromiseImpl.java:107)
+    rf: T-1:0
+    hb: T-1:0, T1:80
+  T0:64: Read^req Plain CountDownLatch#11.sync final at java/util/concurrent/CountDownLatch.getCount(CountDownLatch.java:301)
+    hb: T-1:0, T1:80
+  T0:65: Read^rsp Plain CountDownLatch#11.sync final read=Sync#12 at java/util/concurrent/CountDownLatch.getCount(CountDownLatch.java:301)
+    rf: T-1:0
+    hb: T-1:0, T1:80
+  T0:66: Read^req Volatile Sync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T1:80
+  T0:67: Read^rsp Volatile Sync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T-1:0
+    hb: T-1:0, T1:80
+  T0:68: Alloc IllegalStateException#13
+    hb: T-1:0, T1:80
+  T0:69: Write Plain IllegalStateException#13.Throwable.cause write=IllegalStateException#13 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:80
+  T0:70: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:80
+  T0:71: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:80
+  T0:72: Write Plain IllegalStateException#13.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:80
+  T0:73: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:80
+  T0:74: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#15 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:80
+  T0:75: Write Plain IllegalStateException#13.Throwable.suppressedExceptions write=EmptyList#15 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:80
+  T0:76: Lock^req IllegalStateException#13
+    hb: T-1:0, T1:80
+  T0:77: Lock^rsp IllegalStateException#13
+    senders: T0:68
+    hb: T-1:0, T1:80
+  T0:78: Read^req Plain IllegalStateException#13.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:80
+  T0:79: Read^rsp Plain IllegalStateException#13.Throwable.stackTrace read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:72
+    hb: T-1:0, T1:80
+  T0:80: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:80
+  T0:81: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:80
+  T0:82: Write Plain IllegalStateException#13.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:80
+  T0:83: Unlock IllegalStateException#13
+    hb: T-1:0, T1:80
+  T0:84: Write Plain IllegalStateException#13.Throwable.detailMessage write=String#16("run task not done with its value") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:80
+  T0:85: ThreadFinish [0]
+    hb: T-1:0, T1:80
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start contextRun()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain BaseTaskStateTest#1.contextRuns final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:69)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain BaseTaskStateTest#1.contextRuns final read=AtomicInteger#9 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:69)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile AtomicInteger#9.value fetchAndAdd(1, Post) at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:69)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile AtomicInteger#9.value read=0 fetchAndAdd(1, Post) at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:69)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Write Volatile AtomicInteger#9.value write=1 fetchAndAdd(1, Post) at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:69)
+    hb: T-1:0, T0:3
+  T1:8: Read^req Plain BaseTaskStateTest#1.task final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:70)
+    hb: T-1:0, T0:3
+  T1:9: Read^rsp Plain BaseTaskStateTest#1.task final read=CountingTask#2 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:70)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:10: Read^req Plain BaseTaskStateTest#1.context final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:70)
+    hb: T-1:0, T0:3
+  T1:11: Read^rsp Plain BaseTaskStateTest#1.context final read=TestContext#17 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:70)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:12: Read^req Plain BaseTaskStateTest#1.noPredecessors final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:70)
+    hb: T-1:0, T0:3
+  T1:13: Read^rsp Plain BaseTaskStateTest#1.noPredecessors final read=EmptyList#15 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:70)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:14: Read^req Plain TestContext#17.logger final at TestContext.getTaskLogger(BaseTaskStateTest.kt:48)
+    hb: T-1:0, T0:3
+  T1:15: Read^rsp Plain TestContext#17.logger final read=TaskLogger#18 at TestContext.getTaskLogger(BaseTaskStateTest.kt:48)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:16: Read^req Plain TestContext#17.trace final at TestContext.getTraceBuilder(BaseTaskStateTest.kt:47)
+    hb: T-1:0, T0:3
+  T1:17: Read^rsp Plain TestContext#17.trace final read=TraceBuilder#19 at TestContext.getTraceBuilder(BaseTaskStateTest.kt:47)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:18: Read^req Plain CountingTask#2.BaseTask._stateRef final at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:408)
+    hb: T-1:0, T0:3
+  T1:19: Read^rsp Plain CountingTask#2.BaseTask._stateRef final read=AtomicReference#3 at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:408)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:20: Read^req Volatile AtomicReference#3.value at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:408)
+    hb: T-1:0, T0:3
+  T1:21: Read^rsp Volatile AtomicReference#3.value read=State#6 at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:408)
+    rf: T0:25
+    hb: T-1:0, T0:25
+  T1:22: Read^req Plain State#6.BaseTask$State._type final at com/linkedin/parseq/BaseTask$State.getType(BaseTask.java:481)
+    hb: T-1:0, T0:25
+  T1:23: Read^rsp Plain State#6.BaseTask$State._type final read=StateType#5 at com/linkedin/parseq/BaseTask$State.getType(BaseTask.java:481)
+    rf: T0:18
+    hb: T-1:0, T0:25
+  T1:24: Read^req Plain BaseTask$StateType.INIT final at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:409)
+    hb: T-1:0, T0:25
+  T1:25: Read^rsp Plain BaseTask$StateType.INIT final read=StateType#5 at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:409)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:26: Read^req Plain BaseTask$StateType.RUN final at com/linkedin/parseq/BaseTask$State.transitionRun(BaseTask.java:489)
+    hb: T-1:0, T0:25
+  T1:27: Read^rsp Plain BaseTask$StateType.RUN final read=StateType#20 at com/linkedin/parseq/BaseTask$State.transitionRun(BaseTask.java:489)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:28: Read^req Plain State#6.BaseTask$State._priority final at com/linkedin/parseq/BaseTask$State.transitionRun(BaseTask.java:489)
+    hb: T-1:0, T0:25
+  T1:29: Read^rsp Plain State#6.BaseTask$State._priority final read=2 at com/linkedin/parseq/BaseTask$State.transitionRun(BaseTask.java:489)
+    rf: T0:19
+    hb: T-1:0, T0:25
+  T1:30: Alloc State#21
+    hb: T-1:0, T0:25
+  T1:31: Write Plain State#21.BaseTask$State._type final write=StateType#20 at com/linkedin/parseq/BaseTask$State.<init>(BaseTask.java:476)
+    hb: T-1:0, T0:25
+  T1:32: Write Plain State#21.BaseTask$State._priority final write=2 at com/linkedin/parseq/BaseTask$State.<init>(BaseTask.java:477)
+    hb: T-1:0, T0:25
+  T1:33: Freeze State#21.BaseTask$State._priority, State#21.BaseTask$State._type
+    hb: T-1:0, T0:25
+  T1:34: Read^req Plain CountingTask#2.BaseTask._stateRef final at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:413)
+    hb: T-1:0, T0:25
+  T1:35: Read^rsp Plain CountingTask#2.BaseTask._stateRef final read=AtomicReference#3 at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:413)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:36: Read^req Volatile AtomicReference#3.value compareAndSet(State#6, State#21) at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:413)
+    hb: T-1:0, T0:25
+  T1:37: Read^rsp Volatile AtomicReference#3.value read=State#6 compareAndSet(State#6, State#21) at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:413)
+    rf: T0:25
+    hb: T-1:0, T0:25
+  T1:38: Write Volatile AtomicReference#3.value write=State#21 compareAndSet(State#6, State#21) at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:413)
+    hb: T-1:0, T0:25
+  T1:39: Write Volatile CountingTask#2.BaseTask._traceBuilder write=TraceBuilder#19 at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:414)
+    hb: T-1:0, T0:25
+  T1:40: Read^req Plain CountingTask#2.BaseTask._shallowTraceBuilder final at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:415)
+    hb: T-1:0, T0:25
+  T1:41: Read^rsp Plain CountingTask#2.BaseTask._shallowTraceBuilder final read=ShallowTraceBuilder#22 at com/linkedin/parseq/BaseTask.transitionRun(BaseTask.java:415)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:42: Lock^req TraceBuilder#19
+    hb: T-1:0, T0:25
+  T1:43: Lock^rsp TraceBuilder#19
+    senders: T-1:0
+    hb: T-1:0, T0:25
+  T1:44: Read^req Plain TraceBuilder#19._traceBuilders final at com/linkedin/parseq/trace/TraceBuilder.addShallowTrace(TraceBuilder.java:60)
+    hb: T-1:0, T0:25
+  T1:45: Read^rsp Plain TraceBuilder#19._traceBuilders final read=ArrayList#23 at com/linkedin/parseq/trace/TraceBuilder.addShallowTrace(TraceBuilder.java:60)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:46: Read^req Plain ArrayList#23.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T0:25
+  T1:47: Read^rsp Plain ArrayList#23.size read=0 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:48: Read^req Plain TraceBuilder#19._maxTraceBuildersPerTrace final at com/linkedin/parseq/trace/TraceBuilder.addShallowTrace(TraceBuilder.java:60)
+    hb: T-1:0, T0:25
+  T1:49: Read^rsp Plain TraceBuilder#19._maxTraceBuildersPerTrace final read=1024 at com/linkedin/parseq/trace/TraceBuilder.addShallowTrace(TraceBuilder.java:60)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:50: Read^req Plain TraceBuilder#19._traceBuilders final at com/linkedin/parseq/trace/TraceBuilder.addShallowTrace(TraceBuilder.java:61)
+    hb: T-1:0, T0:25
+  T1:51: Read^rsp Plain TraceBuilder#19._traceBuilders final read=ArrayList#23 at com/linkedin/parseq/trace/TraceBuilder.addShallowTrace(TraceBuilder.java:61)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:52: Read^req Plain ArrayList#23.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:25
+  T1:53: Read^rsp Plain ArrayList#23.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:54: Write Plain ArrayList#23.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:25
+  T1:55: Read^req Plain ArrayList#23.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:25
+  T1:56: Read^rsp Plain ArrayList#23.elementData read=Object[]#24 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:57: Read^req Plain ArrayList#23.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:25
+  T1:58: Read^rsp Plain ArrayList#23.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:59: Write Plain Object[]#24[0] write=ShallowTraceBuilder#22 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:25
+  T1:60: Write Plain ArrayList#23.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:25
+  T1:61: Unlock TraceBuilder#19
+    hb: T-1:0, T0:25
+  T1:62: Read^req Plain CountingTask#2.BaseTask._shallowTraceBuilder final at com/linkedin/parseq/BaseTask.markTaskStarted(BaseTask.java:420)
+    hb: T-1:0, T0:25
+  T1:63: Read^rsp Plain CountingTask#2.BaseTask._shallowTraceBuilder final read=ShallowTraceBuilder#22 at com/linkedin/parseq/BaseTask.markTaskStarted(BaseTask.java:420)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:64: Write Volatile ShallowTraceBuilder#22._startNanos write=Long#25(1337) at com/linkedin/parseq/trace/ShallowTraceBuilder.setStartNanos(ShallowTraceBuilder.java:119)
+    hb: T-1:0, T0:25
+  T1:65: Read^req Plain Collections$EmptyIterator.EMPTY_ITERATOR final at java/util/Collections.emptyIterator(Collections.java:4303)
+    hb: T-1:0, T0:25
+  T1:66: Read^rsp Plain Collections$EmptyIterator.EMPTY_ITERATOR final read=EmptyIterator#26 at java/util/Collections.emptyIterator(Collections.java:4303)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:67: Read^req Plain TaskLogger#18._planLogger final at com/linkedin/parseq/internal/TaskLogger.logTaskStart(TaskLogger.java:76)
+    hb: T-1:0, T0:25
+  T1:68: Read^rsp Plain TaskLogger#18._planLogger final read=NOPLogger#27 at com/linkedin/parseq/internal/TaskLogger.logTaskStart(TaskLogger.java:76)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:69: Read^req Plain TaskLogger#18._rootLogger final at com/linkedin/parseq/internal/TaskLogger.logTaskStart(TaskLogger.java:78)
+    hb: T-1:0, T0:25
+  T1:70: Read^rsp Plain TaskLogger#18._rootLogger final read=NOPLogger#27 at com/linkedin/parseq/internal/TaskLogger.logTaskStart(TaskLogger.java:78)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:71: Read^req Plain TaskLogger#18._allLogger final at com/linkedin/parseq/internal/TaskLogger.logTaskStart(TaskLogger.java:80)
+    hb: T-1:0, T0:25
+  T1:72: Read^rsp Plain TaskLogger#18._allLogger final read=NOPLogger#27 at com/linkedin/parseq/internal/TaskLogger.logTaskStart(TaskLogger.java:80)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:73: Alloc WrappedContext#28
+    hb: T-1:0, T0:25
+  T1:74: Write Plain WrappedContext#28.BaseTask$WrappedContext._context final write=TestContext#17 at com/linkedin/parseq/BaseTask$WrappedContext.<init>(BaseTask.java:573)
+    hb: T-1:0, T0:25
+  T1:75: Freeze WrappedContext#28.BaseTask$WrappedContext._context, WrappedContext#28.BaseTask$WrappedContext.this$0
+    hb: T-1:0, T0:25
+  T1:76: Read^req Plain CountingTask#2.runs final at CountingTask.run(BaseTaskStateTest.kt:38)
+    hb: T-1:0, T0:25
+  T1:77: Read^rsp Plain CountingTask#2.runs final read=AtomicInteger#7 at CountingTask.run(BaseTaskStateTest.kt:38)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:78: Read^req Volatile AtomicInteger#7.value fetchAndAdd(1, Post) at CountingTask.run(BaseTaskStateTest.kt:38)
+    hb: T-1:0, T0:25
+  T1:79: Read^rsp Volatile AtomicInteger#7.value read=0 fetchAndAdd(1, Post) at CountingTask.run(BaseTaskStateTest.kt:38)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:80: Write Volatile AtomicInteger#7.value write=1 fetchAndAdd(1, Post) at CountingTask.run(BaseTaskStateTest.kt:38)
+    hb: T-1:0, T0:25
+  T1:81: Alloc ResolvedValue#29
+    hb: T-1:0, T0:25
+  T1:82: Write Plain ResolvedValue#29._value final write=Integer#30(7) at com/linkedin/parseq/promise/ResolvedValue.<init>(ResolvedValue.java:16)
+    hb: T-1:0, T0:25
+  T1:83: Freeze ResolvedValue#29._value
+    hb: T-1:0, T0:25
+  T1:84: Read^req Plain CountingTask#2.BaseTask._stateRef final at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:427)
+    hb: T-1:0, T0:25
+  T1:85: Read^rsp Plain CountingTask#2.BaseTask._stateRef final read=AtomicReference#3 at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:427)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:86: Read^req Volatile AtomicReference#3.value at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:427)
+    hb: T-1:0, T0:25
+  T1:87: Read^rsp Volatile AtomicReference#3.value read=State#21 at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:427)
+    rf: T1:38
+    hb: T-1:0, T0:25
+  T1:88: Read^req Plain State#21.BaseTask$State._type final at com/linkedin/parseq/BaseTask$State.getType(BaseTask.java:481)
+    hb: T-1:0, T0:25
+  T1:89: Read^rsp Plain State#21.BaseTask$State._type final read=StateType#20 at com/linkedin/parseq/BaseTask$State.getType(BaseTask.java:481)
+    rf: T1:31
+    hb: T-1:0, T0:25
+  T1:90: Read^req Plain BaseTask$StateType.RUN final at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:428)
+    hb: T-1:0, T0:25
+  T1:91: Read^rsp Plain BaseTask$StateType.RUN final read=StateType#20 at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:428)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:92: Read^req Plain BaseTask$StateType.PENDING final at com/linkedin/parseq/BaseTask$State.transitionPending(BaseTask.java:493)
+    hb: T-1:0, T0:25
+  T1:93: Read^rsp Plain BaseTask$StateType.PENDING final read=StateType#31 at com/linkedin/parseq/BaseTask$State.transitionPending(BaseTask.java:493)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:94: Read^req Plain State#21.BaseTask$State._priority final at com/linkedin/parseq/BaseTask$State.transitionPending(BaseTask.java:493)
+    hb: T-1:0, T0:25
+  T1:95: Read^rsp Plain State#21.BaseTask$State._priority final read=2 at com/linkedin/parseq/BaseTask$State.transitionPending(BaseTask.java:493)
+    rf: T1:32
+    hb: T-1:0, T0:25
+  T1:96: Alloc State#32
+    hb: T-1:0, T0:25
+  T1:97: Write Plain State#32.BaseTask$State._type final write=StateType#31 at com/linkedin/parseq/BaseTask$State.<init>(BaseTask.java:476)
+    hb: T-1:0, T0:25
+  T1:98: Write Plain State#32.BaseTask$State._priority final write=2 at com/linkedin/parseq/BaseTask$State.<init>(BaseTask.java:477)
+    hb: T-1:0, T0:25
+  T1:99: Freeze State#32.BaseTask$State._priority, State#32.BaseTask$State._type
+    hb: T-1:0, T0:25
+  T1:100: Read^req Plain CountingTask#2.BaseTask._stateRef final at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:432)
+    hb: T-1:0, T0:25
+  T1:101: Read^rsp Plain CountingTask#2.BaseTask._stateRef final read=AtomicReference#3 at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:432)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:102: Read^req Volatile AtomicReference#3.value compareAndSet(State#21, State#32) at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:432)
+    hb: T-1:0, T0:25
+  T1:103: Read^rsp Volatile AtomicReference#3.value read=State#21 compareAndSet(State#21, State#32) at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:432)
+    rf: T1:38
+    hb: T-1:0, T0:25
+  T1:104: Write Volatile AtomicReference#3.value write=State#32 compareAndSet(State#21, State#32) at com/linkedin/parseq/BaseTask.transitionPending(BaseTask.java:432)
+    hb: T-1:0, T0:25
+  T1:105: Read^req Plain CountingTask#2.BaseTask._shallowTraceBuilder final at com/linkedin/parseq/BaseTask.markTaskPending(BaseTask.java:437)
+    hb: T-1:0, T0:25
+  T1:106: Read^rsp Plain CountingTask#2.BaseTask._shallowTraceBuilder final read=ShallowTraceBuilder#22 at com/linkedin/parseq/BaseTask.markTaskPending(BaseTask.java:437)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:107: Write Volatile ShallowTraceBuilder#22._pendingNanos write=Long#25(1337) at com/linkedin/parseq/trace/ShallowTraceBuilder.setPendingNanos(ShallowTraceBuilder.java:124)
+    hb: T-1:0, T0:25
+  T1:108: Alloc BaseTask$$Lambda$209#33
+    hb: T-1:0, T0:25
+  T1:109: Read^req Plain ResolvedValue#29._value final at com/linkedin/parseq/promise/ResolvedValue.get(ResolvedValue.java:21)
+    hb: T-1:0, T0:25
+  T1:110: Read^rsp Plain ResolvedValue#29._value final read=Integer#30(7) at com/linkedin/parseq/promise/ResolvedValue.get(ResolvedValue.java:21)
+    rf: T1:82
+    hb: T-1:0, T0:25
+  T1:111: Read^req Plain CountingTask#2.BaseTask._stateRef final at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:458)
+    hb: T-1:0, T0:25
+  T1:112: Read^rsp Plain CountingTask#2.BaseTask._stateRef final read=AtomicReference#3 at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:458)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:113: Read^req Volatile AtomicReference#3.value at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:458)
+    hb: T-1:0, T0:25
+  T1:114: Read^rsp Volatile AtomicReference#3.value read=State#32 at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:458)
+    rf: T1:104
+    hb: T-1:0, T0:25
+  T1:115: Read^req Plain State#32.BaseTask$State._type final at com/linkedin/parseq/BaseTask$State.getType(BaseTask.java:481)
+    hb: T-1:0, T0:25
+  T1:116: Read^rsp Plain State#32.BaseTask$State._type final read=StateType#31 at com/linkedin/parseq/BaseTask$State.getType(BaseTask.java:481)
+    rf: T1:97
+    hb: T-1:0, T0:25
+  T1:117: Read^req Plain BaseTask$StateType.DONE final at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:459)
+    hb: T-1:0, T0:25
+  T1:118: Read^rsp Plain BaseTask$StateType.DONE final read=StateType#34 at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:459)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:119: Read^req Plain BaseTask$StateType.DONE final at com/linkedin/parseq/BaseTask$State.transitionDone(BaseTask.java:497)
+    hb: T-1:0, T0:25
+  T1:120: Read^rsp Plain BaseTask$StateType.DONE final read=StateType#34 at com/linkedin/parseq/BaseTask$State.transitionDone(BaseTask.java:497)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:121: Read^req Plain State#32.BaseTask$State._priority final at com/linkedin/parseq/BaseTask$State.transitionDone(BaseTask.java:497)
+    hb: T-1:0, T0:25
+  T1:122: Read^rsp Plain State#32.BaseTask$State._priority final read=2 at com/linkedin/parseq/BaseTask$State.transitionDone(BaseTask.java:497)
+    rf: T1:98
+    hb: T-1:0, T0:25
+  T1:123: Alloc State#35
+    hb: T-1:0, T0:25
+  T1:124: Write Plain State#35.BaseTask$State._type final write=StateType#34 at com/linkedin/parseq/BaseTask$State.<init>(BaseTask.java:476)
+    hb: T-1:0, T0:25
+  T1:125: Write Plain State#35.BaseTask$State._priority final write=2 at com/linkedin/parseq/BaseTask$State.<init>(BaseTask.java:477)
+    hb: T-1:0, T0:25
+  T1:126: Freeze State#35.BaseTask$State._priority, State#35.BaseTask$State._type
+    hb: T-1:0, T0:25
+  T1:127: Read^req Plain CountingTask#2.BaseTask._stateRef final at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:463)
+    hb: T-1:0, T0:25
+  T1:128: Read^rsp Plain CountingTask#2.BaseTask._stateRef final read=AtomicReference#3 at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:463)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:129: Read^req Volatile AtomicReference#3.value compareAndSet(State#32, State#35) at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:463)
+    hb: T-1:0, T0:25
+  T1:130: Read^rsp Volatile AtomicReference#3.value read=State#32 compareAndSet(State#32, State#35) at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:463)
+    rf: T1:104
+    hb: T-1:0, T0:25
+  T1:131: Write Volatile AtomicReference#3.value write=State#35 compareAndSet(State#32, State#35) at com/linkedin/parseq/BaseTask.transitionDone(BaseTask.java:463)
+    hb: T-1:0, T0:25
+  T1:132: Read^req Plain CountingTask#2.BaseTask._shallowTraceBuilder final at com/linkedin/parseq/BaseTask.traceDone(BaseTask.java:308)
+    hb: T-1:0, T0:25
+  T1:133: Read^rsp Plain CountingTask#2.BaseTask._shallowTraceBuilder final read=ShallowTraceBuilder#22 at com/linkedin/parseq/BaseTask.traceDone(BaseTask.java:308)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:134: Read^req Plain ResultType.SUCCESS final at com/linkedin/parseq/BaseTask.traceDone(BaseTask.java:308)
+    hb: T-1:0, T0:25
+  T1:135: Read^rsp Plain ResultType.SUCCESS final read=ResultType#36 at com/linkedin/parseq/BaseTask.traceDone(BaseTask.java:308)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:136: Read^req Plain ResultType.UNFINISHED final at com/linkedin/parseq/trace/ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:102)
+    hb: T-1:0, T0:25
+  T1:137: Read^rsp Plain ResultType.UNFINISHED final read=ResultType#37 at com/linkedin/parseq/trace/ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:102)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:138: Read^req Volatile ShallowTraceBuilder#22._startNanos at com/linkedin/parseq/trace/ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:104)
+    hb: T-1:0, T0:25
+  T1:139: Read^rsp Volatile ShallowTraceBuilder#22._startNanos read=Long#25(1337) at com/linkedin/parseq/trace/ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:104)
+    rf: T1:64
+    hb: T-1:0, T0:25
+  T1:140: Read^req Volatile ShallowTraceBuilder#22._pendingNanos at com/linkedin/parseq/trace/ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:107)
+    hb: T-1:0, T0:25
+  T1:141: Read^rsp Volatile ShallowTraceBuilder#22._pendingNanos read=Long#25(1337) at com/linkedin/parseq/trace/ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:107)
+    rf: T1:107
+    hb: T-1:0, T0:25
+  T1:142: Read^req Volatile ShallowTraceBuilder#22._endNanos at com/linkedin/parseq/trace/ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:110)
+    hb: T-1:0, T0:25
+  T1:143: Read^rsp Volatile ShallowTraceBuilder#22._endNanos read=null at com/linkedin/parseq/trace/ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:110)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:144: Write Volatile ShallowTraceBuilder#22._endNanos write=Long#25(1337) at com/linkedin/parseq/trace/ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:111)
+    hb: T-1:0, T0:25
+  T1:145: Write Volatile ShallowTraceBuilder#22._resultType write=ResultType#36 at com/linkedin/parseq/trace/ShallowTraceBuilder.setResultType(ShallowTraceBuilder.java:114)
+    hb: T-1:0, T0:25
+  T1:146: Read^req Volatile CountingTask#2.BaseTask._traceValueProvider at com/linkedin/parseq/BaseTask.traceDone(BaseTask.java:309)
+    hb: T-1:0, T0:25
+  T1:147: Read^rsp Volatile CountingTask#2.BaseTask._traceValueProvider read=null at com/linkedin/parseq/BaseTask.traceDone(BaseTask.java:309)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:148: Read^req Plain CountingTask#2.DelegatingPromise._delegate final at com/linkedin/parseq/promise/DelegatingPromise.getDelegate(DelegatingPromise.java:75)
+    hb: T-1:0, T0:25
+  T1:149: Read^rsp Plain CountingTask#2.DelegatingPromise._delegate final read=SettablePromiseImpl#10 at com/linkedin/parseq/promise/DelegatingPromise.getDelegate(DelegatingPromise.java:75)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:150: Read^req Plain SettablePromiseImpl#10._lock final at com/linkedin/parseq/promise/SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:123)
+    hb: T-1:0, T0:25
+  T1:151: Read^rsp Plain SettablePromiseImpl#10._lock final read=Object#38 at com/linkedin/parseq/promise/SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:123)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:152: Lock^req Object#38
+    hb: T-1:0, T0:25
+  T1:153: Lock^rsp Object#38
+    senders: T-1:0
+    hb: T-1:0, T0:25
+  T1:154: Read^req Plain SettablePromiseImpl#10._valueLatch final at com/linkedin/parseq/promise/SettablePromiseImpl.isDone(SettablePromiseImpl.java:107)
+    hb: T-1:0, T0:25
+  T1:155: Read^rsp Plain SettablePromiseImpl#10._valueLatch final read=CountDownLatch#11 at com/linkedin/parseq/promise/SettablePromiseImpl.isDone(SettablePromiseImpl.java:107)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:156: Read^req Plain CountDownLatch#11.sync final at java/util/concurrent/CountDownLatch.getCount(CountDownLatch.java:301)
+    hb: T-1:0, T0:25
+  T1:157: Read^rsp Plain CountDownLatch#11.sync final read=Sync#12 at java/util/concurrent/CountDownLatch.getCount(CountDownLatch.java:301)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:158: Read^req Volatile Sync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:25
+  T1:159: Read^rsp Volatile Sync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:160: Write Volatile SettablePromiseImpl#10._value write=Integer#30(7) at com/linkedin/parseq/promise/SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:125)
+    hb: T-1:0, T0:25
+  T1:161: Write Volatile SettablePromiseImpl#10._error write=null at com/linkedin/parseq/promise/SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:126)
+    hb: T-1:0, T0:25
+  T1:162: Read^req Plain SettablePromiseImpl#10._valueLatch final at com/linkedin/parseq/promise/SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:127)
+    hb: T-1:0, T0:25
+  T1:163: Read^rsp Plain SettablePromiseImpl#10._valueLatch final read=CountDownLatch#11 at com/linkedin/parseq/promise/SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:127)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:164: Read^req Plain CountDownLatch#11.sync final at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    hb: T-1:0, T0:25
+  T1:165: Read^rsp Plain CountDownLatch#11.sync final read=Sync#12 at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:166: Read^req Volatile Sync#12.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:25
+  T1:167: Read^rsp Volatile Sync#12.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:168: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:25
+  T1:169: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#39 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:170: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:25
+  T1:171: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:172: Read^req Volatile Sync#12.AbstractQueuedSynchronizer.state compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:25
+  T1:173: Read^rsp Volatile Sync#12.AbstractQueuedSynchronizer.state read=1 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:174: Write Volatile Sync#12.AbstractQueuedSynchronizer.state write=0 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:25
+  T1:175: Read^req Volatile Sync#12.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    hb: T-1:0, T0:25
+  T1:176: Read^rsp Volatile Sync#12.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:177: Read^req Plain SettablePromiseImpl#10._listeners final at com/linkedin/parseq/promise/SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:128)
+    hb: T-1:0, T0:25
+  T1:178: Read^rsp Plain SettablePromiseImpl#10._listeners final read=ArrayList#40 at com/linkedin/parseq/promise/SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:128)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:179: Alloc ArrayList#41
+    hb: T-1:0, T0:25
+  T1:180: Write Plain ArrayList#41.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:25
+  T1:181: Read^req Plain ArrayList#40.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:25
+  T1:182: Read^rsp Plain ArrayList#40.elementData read=Object[]#42 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:183: Read^req Plain ArrayList#40.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:25
+  T1:184: Read^rsp Plain ArrayList#40.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:185: Alloc Object[]#43
+    hb: T-1:0, T0:25
+  T1:186: Write Plain ArrayList#41.size write=0 at java/util/ArrayList.<init>(ArrayList.java:182)
+    hb: T-1:0, T0:25
+  T1:187: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0, T0:25
+  T1:188: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#44 at java/util/ArrayList.<init>(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:189: Write Plain ArrayList#41.elementData write=Object[]#44 at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0, T0:25
+  T1:190: Read^req Plain SettablePromiseImpl#10._listeners final at com/linkedin/parseq/promise/SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:129)
+    hb: T-1:0, T0:25
+  T1:191: Read^rsp Plain SettablePromiseImpl#10._listeners final read=ArrayList#40 at com/linkedin/parseq/promise/SettablePromiseImpl.finalizeResult(SettablePromiseImpl.java:129)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:192: Read^req Plain ArrayList#40.AbstractList.modCount at java/util/ArrayList.clear(ArrayList.java:650)
+    hb: T-1:0, T0:25
+  T1:193: Read^rsp Plain ArrayList#40.AbstractList.modCount read=0 at java/util/ArrayList.clear(ArrayList.java:650)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:194: Write Plain ArrayList#40.AbstractList.modCount write=1 at java/util/ArrayList.clear(ArrayList.java:650)
+    hb: T-1:0, T0:25
+  T1:195: Read^req Plain ArrayList#40.elementData at java/util/ArrayList.clear(ArrayList.java:651)
+    hb: T-1:0, T0:25
+  T1:196: Read^rsp Plain ArrayList#40.elementData read=Object[]#42 at java/util/ArrayList.clear(ArrayList.java:651)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:197: Read^req Plain ArrayList#40.size at java/util/ArrayList.clear(ArrayList.java:652)
+    hb: T-1:0, T0:25
+  T1:198: Read^rsp Plain ArrayList#40.size read=0 at java/util/ArrayList.clear(ArrayList.java:652)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:199: Write Plain ArrayList#40.size write=0 at java/util/ArrayList.clear(ArrayList.java:652)
+    hb: T-1:0, T0:25
+  T1:200: Unlock Object#38
+    hb: T-1:0, T0:25
+  T1:201: Read^req Plain SettablePromiseImpl.CONTINUATIONS final at com/linkedin/parseq/promise/SettablePromiseImpl.doFinish(SettablePromiseImpl.java:117)
+    hb: T-1:0, T0:25
+  T1:202: Read^rsp Plain SettablePromiseImpl.CONTINUATIONS final read=Continuations#45 at com/linkedin/parseq/promise/SettablePromiseImpl.doFinish(SettablePromiseImpl.java:117)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:203: Alloc SettablePromiseImpl$$Lambda$215#46
+    hb: T-1:0, T0:25
+  T1:204: Read^req Volatile ParSeqGlobalConfiguration._trampolineEnabled at com/linkedin/parseq/ParSeqGlobalConfiguration.isTrampolineEnabled(ParSeqGlobalConfiguration.java:73)
+    hb: T-1:0, T0:25
+  T1:205: Read^rsp Volatile ParSeqGlobalConfiguration._trampolineEnabled read=false at com/linkedin/parseq/ParSeqGlobalConfiguration.isTrampolineEnabled(ParSeqGlobalConfiguration.java:73)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:206: Read^req Plain ArrayList#41.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0, T0:25
+  T1:207: Read^rsp Plain ArrayList#41.size read=0 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T1:186
+    hb: T-1:0, T0:25
+  T1:208: Read^req Plain SettablePromiseImpl.CONTINUATIONS final at com/linkedin/parseq/promise/SettablePromiseImpl.doFinish(SettablePromiseImpl.java:118)
+    hb: T-1:0, T0:25
+  T1:209: Read^rsp Plain SettablePromiseImpl.CONTINUATIONS final read=Continuations#45 at com/linkedin/parseq/promise/SettablePromiseImpl.doFinish(SettablePromiseImpl.java:118)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:210: Read^req Plain SettablePromiseImpl#10._awaitLatch final at com/linkedin/parseq/promise/SettablePromiseImpl.doFinish(SettablePromiseImpl.java:118)
+    hb: T-1:0, T0:25
+  T1:211: Read^rsp Plain SettablePromiseImpl#10._awaitLatch final read=CountDownLatch#47 at com/linkedin/parseq/promise/SettablePromiseImpl.doFinish(SettablePromiseImpl.java:118)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:212: Alloc SettablePromiseImpl$$Lambda$216#48
+    hb: T-1:0, T0:25
+  T1:213: Read^req Volatile ParSeqGlobalConfiguration._trampolineEnabled at com/linkedin/parseq/ParSeqGlobalConfiguration.isTrampolineEnabled(ParSeqGlobalConfiguration.java:73)
+    hb: T-1:0, T0:25
+  T1:214: Read^rsp Volatile ParSeqGlobalConfiguration._trampolineEnabled read=false at com/linkedin/parseq/ParSeqGlobalConfiguration.isTrampolineEnabled(ParSeqGlobalConfiguration.java:73)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:215: Read^req Plain CountDownLatch#47.sync final at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    hb: T-1:0, T0:25
+  T1:216: Read^rsp Plain CountDownLatch#47.sync final read=Sync#49 at java/util/concurrent/CountDownLatch.countDown(CountDownLatch.java:290)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:217: Read^req Volatile Sync#49.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:25
+  T1:218: Read^rsp Volatile Sync#49.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:219: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:25
+  T1:220: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#39 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:221: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:25
+  T1:222: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:223: Read^req Volatile Sync#49.AbstractQueuedSynchronizer.state compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:25
+  T1:224: Read^rsp Volatile Sync#49.AbstractQueuedSynchronizer.state read=1 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:225: Write Volatile Sync#49.AbstractQueuedSynchronizer.state write=0 compareAndSet(1, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:25
+  T1:226: Read^req Volatile Sync#49.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    hb: T-1:0, T0:25
+  T1:227: Read^rsp Volatile Sync#49.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:228: Read^req Volatile CountingTask#2.BaseTask._traceValueProvider at com/linkedin/parseq/BaseTask.done(BaseTask.java:323)
+    hb: T-1:0, T0:25
+  T1:229: Read^rsp Volatile CountingTask#2.BaseTask._traceValueProvider read=null at com/linkedin/parseq/BaseTask.done(BaseTask.java:323)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:230: Read^req Plain TaskLogger#18._planLogger final at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:86)
+    hb: T-1:0, T0:25
+  T1:231: Read^rsp Plain TaskLogger#18._planLogger final read=NOPLogger#27 at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:86)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:232: Read^req Plain TaskLogger#18._planLogger final at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:89)
+    hb: T-1:0, T0:25
+  T1:233: Read^rsp Plain TaskLogger#18._planLogger final read=NOPLogger#27 at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:89)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:234: Read^req Plain TaskLogger#18._rootId final at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:92)
+    hb: T-1:0, T0:25
+  T1:235: Read^rsp Plain TaskLogger#18._rootId final read=Long#50(0) at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:92)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:236: Read^req Plain CountingTask#2.BaseTask._id final at com/linkedin/parseq/BaseTask.getId(BaseTask.java:147)
+    hb: T-1:0, T0:25
+  T1:237: Read^rsp Plain CountingTask#2.BaseTask._id final read=Long#51(39) at com/linkedin/parseq/BaseTask.getId(BaseTask.java:147)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:238: Read^req Plain TaskLogger#18._rootId final at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:95)
+    hb: T-1:0, T0:25
+  T1:239: Read^rsp Plain TaskLogger#18._rootId final read=Long#50(0) at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:95)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:240: Read^req Plain CountingTask#2.BaseTask._id final at com/linkedin/parseq/BaseTask.getId(BaseTask.java:147)
+    hb: T-1:0, T0:25
+  T1:241: Read^rsp Plain CountingTask#2.BaseTask._id final read=Long#51(39) at com/linkedin/parseq/BaseTask.getId(BaseTask.java:147)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:242: Read^req Plain TaskLogger#18._allLogger final at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:98)
+    hb: T-1:0, T0:25
+  T1:243: Read^rsp Plain TaskLogger#18._allLogger final read=NOPLogger#27 at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:98)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:244: Read^req Plain TaskLogger#18._allLogger final at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:101)
+    hb: T-1:0, T0:25
+  T1:245: Read^rsp Plain TaskLogger#18._allLogger final read=NOPLogger#27 at com/linkedin/parseq/internal/TaskLogger.logTaskEnd(TaskLogger.java:101)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:246: Actor End contextRun()
+    hb: T-1:0, T0:25
+  T1:247: Actor Start getPriority()
+    hb: T-1:0, T0:25
+  T1:248: Read^req Plain BaseTaskStateTest#1.task final at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:81)
+    hb: T-1:0, T0:25
+  T1:249: Read^rsp Plain BaseTaskStateTest#1.task final read=CountingTask#2 at BaseTaskStateTest.<unknown method>(BaseTaskStateTest.kt:81)
+    rf: T0:2
+    hb: T-1:0, T0:25
+  T1:250: Read^req Plain CountingTask#2.BaseTask._stateRef final at com/linkedin/parseq/BaseTask.getPriority(BaseTask.java:152)
+    hb: T-1:0, T0:25
+  T1:251: Read^rsp Plain CountingTask#2.BaseTask._stateRef final read=AtomicReference#3 at com/linkedin/parseq/BaseTask.getPriority(BaseTask.java:152)
+    rf: T-1:0
+    hb: T-1:0, T0:25
+  T1:252: Read^req Volatile AtomicReference#3.value at com/linkedin/parseq/BaseTask.getPriority(BaseTask.java:152)
+    hb: T-1:0, T0:25
+  T1:253: Read^rsp Volatile AtomicReference#3.value read=State#35 at com/linkedin/parseq/BaseTask.getPriority(BaseTask.java:152)
+    rf: T1:131
+    hb: T-1:0, T0:25
+  T1:254: Read^req Plain State#35.BaseTask$State._priority final at com/linkedin/parseq/BaseTask$State.getPriority(BaseTask.java:485)
+    hb: T-1:0, T0:25
+  T1:255: Read^rsp Plain State#35.BaseTask$State._priority final read=2 at com/linkedin/parseq/BaseTask$State.getPriority(BaseTask.java:485)
+    rf: T1:125
+    hb: T-1:0, T0:25
+  T1:256: Actor End getPriority()
+    hb: T-1:0, T0:25
+  T1:257: ThreadFinish [1]
+    hb: T-1:0, T0:25
+Coherence (adjacent atomic writes, including initialization):
+  #4.BaseTask$State._type: T-1:0
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  ArrayList#23.AbstractList.modCount: T-1:0
+  ArrayList#23.elementData: T-1:0
+  ArrayList#23.size: T-1:0
+  ArrayList#40.AbstractList.modCount: T-1:0
+  ArrayList#40.elementData: T-1:0
+  ArrayList#40.size: T-1:0
+  ArrayList#41.AbstractList.modCount: T1:179
+  ArrayList#41.elementData: T1:179
+  ArrayList#41.size: T1:179
+  ArrayList.EMPTY_ELEMENTDATA: T-1:0
+  AtomicInteger#7.value: T-1:0 -> T1:80
+  AtomicInteger#8.value: T-1:0
+  AtomicInteger#9.value: T-1:0 -> T1:7
+  AtomicReference#3.value: T-1:0 -> T0:25 -> T1:38 -> T1:104 -> T1:131
+  BaseTask$StateType.DONE: T-1:0
+  BaseTask$StateType.INIT: T-1:0
+  BaseTask$StateType.PENDING: T-1:0
+  BaseTask$StateType.RUN: T-1:0
+  BaseTaskStateTest#1.cancelled: T0:2
+  BaseTaskStateTest#1.context: T0:2
+  BaseTaskStateTest#1.contextRuns: T0:2
+  BaseTaskStateTest#1.noPredecessors: T0:2
+  BaseTaskStateTest#1.runs: T0:2
+  BaseTaskStateTest#1.task: T0:2
+  Collections$EmptyIterator.EMPTY_ITERATOR: T-1:0
+  CountDownLatch#11.sync: T-1:0
+  CountDownLatch#47.sync: T-1:0
+  CountingTask#2.BaseTask._id: T-1:0
+  CountingTask#2.BaseTask._shallowTraceBuilder: T-1:0
+  CountingTask#2.BaseTask._stateRef: T-1:0
+  CountingTask#2.BaseTask._traceBuilder: T-1:0 -> T1:39
+  CountingTask#2.BaseTask._traceValueProvider: T-1:0
+  CountingTask#2.DelegatingPromise._delegate: T-1:0
+  CountingTask#2.runs: T-1:0
+  Object[]#24[0]: T-1:0
+  ParSeqGlobalConfiguration._trampolineEnabled: T-1:0
+  ResolvedValue#29._value: T1:81
+  ResultType.SUCCESS: T-1:0
+  ResultType.UNFINISHED: T-1:0
+  SettablePromiseImpl#10._awaitLatch: T-1:0
+  SettablePromiseImpl#10._error: T-1:0 -> T1:161
+  SettablePromiseImpl#10._listeners: T-1:0
+  SettablePromiseImpl#10._lock: T-1:0
+  SettablePromiseImpl#10._value: T-1:0 -> T1:160
+  SettablePromiseImpl#10._valueLatch: T-1:0
+  SettablePromiseImpl.CONTINUATIONS: T-1:0
+  ShallowTraceBuilder#22._endNanos: T-1:0 -> T1:144
+  ShallowTraceBuilder#22._pendingNanos: T-1:0 -> T1:107
+  ShallowTraceBuilder#22._resultType: T-1:0 -> T1:145
+  ShallowTraceBuilder#22._startNanos: T-1:0 -> T1:64
+  State#21.BaseTask$State._priority: T1:30
+  State#21.BaseTask$State._type: T1:30
+  State#32.BaseTask$State._priority: T1:96
+  State#32.BaseTask$State._type: T1:96
+  State#35.BaseTask$State._priority: T1:123
+  State#35.BaseTask$State._type: T1:123
+  State#6.BaseTask$State._priority: T0:17
+  State#6.BaseTask$State._type: T0:17
+  Sync#12.AbstractQueuedSynchronizer.head: T-1:0
+  Sync#12.AbstractQueuedSynchronizer.state: T-1:0 -> T1:174
+  Sync#49.AbstractQueuedSynchronizer.head: T-1:0
+  Sync#49.AbstractQueuedSynchronizer.state: T-1:0 -> T1:225
+  TaskLogger#18._allLogger: T-1:0
+  TaskLogger#18._planLogger: T-1:0
+  TaskLogger#18._rootId: T-1:0
+  TaskLogger#18._rootLogger: T-1:0
+  TestContext#17.logger: T-1:0
+  TestContext#17.trace: T-1:0
+  TraceBuilder#19._maxTraceBuildersPerTrace: T-1:0
+  TraceBuilder#19._traceBuilders: T-1:0
+  WrappedContext#28.BaseTask$WrappedContext._context: T1:73
+Additional coherence edges involving plain writes:
+  ArrayList#23.AbstractList.modCount: T-1:0 -> T1:54
+  ArrayList#23.size: T-1:0 -> T1:60
+  ArrayList#40.AbstractList.modCount: T-1:0 -> T1:194
+  ArrayList#40.size: T-1:0 -> T1:199
+  ArrayList#41.AbstractList.modCount: T1:179 -> T1:180
+  ArrayList#41.elementData: T1:179 -> T1:189
+  ArrayList#41.size: T1:179 -> T1:186
+  IllegalStateException#13.Throwable.cause: T0:68 -> T0:69
+  IllegalStateException#13.Throwable.detailMessage: T0:68 -> T0:84
+  IllegalStateException#13.Throwable.stackTrace: T0:68 -> T0:72, T0:68 -> T0:82, T0:72 -> T0:82
+  IllegalStateException#13.Throwable.suppressedExceptions: T0:68 -> T0:75
+  Object[]#24[0]: T-1:0 -> T1:59
+  ResolvedValue#29._value: T1:81 -> T1:82
+  State#21.BaseTask$State._priority: T1:30 -> T1:32
+  State#21.BaseTask$State._type: T1:30 -> T1:31
+  State#32.BaseTask$State._priority: T1:96 -> T1:98
+  State#32.BaseTask$State._type: T1:96 -> T1:97
+  State#35.BaseTask$State._priority: T1:123 -> T1:125
+  State#35.BaseTask$State._type: T1:123 -> T1:124
+  State#6.BaseTask$State._priority: T0:17 -> T0:19
+  State#6.BaseTask$State._type: T0:17 -> T0:18
+  WrappedContext#28.BaseTask$WrappedContext._context: T1:73 -> T1:74
+
+---- FAILURE: jmm(BaseTaskStateTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at BaseTaskStateTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=BaseTaskStateTest method=jmm status=FAIL millis=21957

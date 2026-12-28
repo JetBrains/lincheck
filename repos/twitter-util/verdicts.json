@@ -1,0 +1,43 @@
+{"verdicts": [
+  {"key": "F1", "verdict": "REAL-BUG", "class": "BUG-SC", "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "the older interrupt replaces the newer one: isInterrupted reports it and the next producer's handler receives it; the producer is still interrupted once, no value or continuation is lost, nothing leaks or hangs",
+   "title": "Promise.become: an interrupt raised on the other promise while it is being linked is overwritten by that promise's older interrupt",
+   "structure": "com.twitter.util.Promise",
+   "summary": "a.become(b) calls b.link(a), which for an interrupted b first CASes b to Linked(a) (Promise.scala:906) and only then raises b's old signal on a (907). A b.raise(b2) in that gap follows the link and interrupts a (620, 607); link's raise0 then replaces Interrupted(b2) with the older Interrupted(b1) (622-624), so both promises report b1 and a producer that links in later (b.become(c)) receives b1. In the same gap b.isInterrupted returns None right after the same thread's completed raise.",
+   "evidence": "classic re-run FAIL (verify-logs/FindingPromiseBecomeInterruptTest.classic.log: raiseB1 | becomeAB || raiseB2 | interruptedA b1, interruptedB b1; every sequential order gives b2). Verifier's flatMap-shaped test under classic FAIL (verify-logs/FindingPromiseBecomeInterruptHandlerTest.classic.log: parent b2, a b1, next producer c's handler receives b1 once; sequentially it receives b2). Agent's sc and jmm FAIL with the same results; PromiseTest scenario 5 classic FAIL (b.isInterrupted null after the same thread's raise).",
+   "contract": "Future.scala:1579-1583 (Future.raise): \"Interrupts are one-shot and latest-interrupt wins. That is, the last interrupt to have been raised is delivered exactly once to the Promise responsible for making progress on the future (multiple such promises may be involved in `flatMap` chains).\" b1 is raised in the init part, before b2 starts, so b2 is the latest in real time; become's rule (Promise.scala:727-728, \"`this` must be unsatisfied at the time of the call, and not race with any other setters\") is kept.",
+   "upstream": "not found (twitter/util issue/PR searches; Promise.scala identical on develop, last changed 143adbdf5b 2023-04-11; 24.2.0 is the latest release)",
+   "repro": [
+     {"class": "FindingPromiseBecomeInterruptTest", "method": "classic", "expect": "FAIL"},
+     {"class": "FindingPromiseBecomeInterruptHandlerTest", "method": "classic", "expect": "FAIL"},
+     {"class": "FindingPromiseBecomeInterruptTest", "method": "sc", "expect": "FAIL"},
+     {"class": "FindingPromiseBecomeInterruptTest", "method": "jmm", "expect": "FAIL"}
+   ],
+   "tests": ["FindingPromiseBecomeInterruptTest.kt", "FindingPromiseBecomeInterruptHandlerTest.kt", "TwitterUtilSupport.kt"],
+   "logs": ["verify-logs/FindingPromiseBecomeInterruptTest.classic.log",
+            "verify-logs/FindingPromiseBecomeInterruptHandlerTest.classic.log",
+            "FindingPromiseBecomeInterruptTest.classic.log", "FindingPromiseBecomeInterruptTest.sc.log",
+            "FindingPromiseBecomeInterruptTest.jmm.log", "PromiseTest.classic.log"],
+   "litmus": [], "jcstress": [], "jdk": 17, "jvm_args": null, "lincheck_issues": [],
+   "notes": "FindingPromiseBecomeInterruptHandlerTest is the verifier's; run under classic only (its sc/jmm would go through Local, tool gap G1 = L20). The interleaving needs only a thread switch between Promise.scala:906 and 907; all racing accesses are the volatile state and its Unsafe CAS. A handler already installed on the target at race time still gets the newer interrupt once; the stale record hurts isInterrupted and whatever links in or installs a handler later."},
+  {"key": "F2", "verdict": "SPEC-ONLY", "class": null, "fp_kind": null,
+   "severity": null, "severity_reason": "not a bug in practice: needs two plain loads of one field to return new then old, which neither x86 nor Arm does",
+   "title": "Utf8Bytes.toString can return null under the JMM: its racy cache reads the plain field str twice (new value, then the initial null)",
+   "structure": "com.twitter.io.Utf8Bytes",
+   "summary": "toString (Utf8Bytes.scala:53-59) reads the plain field str (46) at line 55 and again at 58. Under jmm the first read sees another thread's \"hi\" and the second the initial null: read-read incoherence of two plain reads of one location, allowed by JLS 17.4 and JAM21, forbidden by the hardware models.",
+   "evidence": "sc PASS, jmm FAIL (Utf8BytesTest.jmm.log, rf T0:27 then rf T-1:0); herd re-run by the verifier: herd/Utf8BytesToString.java.litmus JAM21 Sometimes, herd/Utf8BytesToString.litmus AArch64 Never",
+   "contract": "Utf8Bytes.scala:40 \"@note This class is thread-safe.\"; line 54 \"multiple threads may race to set `str`, however doing so is safe\"",
+   "upstream": "not found (unchanged on develop)",
+   "repro": [{"class": "Utf8BytesTest", "method": "jmm", "expect": "FAIL"}, {"class": "Utf8BytesTest", "method": "sc", "expect": "PASS"}],
+   "tests": ["Utf8BytesTest.kt"], "logs": ["Utf8BytesTest.jmm.log", "Utf8BytesTest.sc.log"],
+   "litmus": ["herd/Utf8BytesToString.java.litmus", "herd/Utf8BytesToString.litmus"], "jcstress": [],
+   "jdk": 17, "jvm_args": null, "lincheck_issues": [],
+   "notes": "Addendum B1.2: two plain reads of one location going backwards are allowed by JAM21 but by no hardware. The usual fix (read str once into a local) would remove even the JLS-level outcome."}
+],
+"tool_gaps": [
+  {"key": "G1", "lincheck_issue": "L20",
+   "log_line": "[ERROR] Expected to replay event with label [0, 38] Read^req(com.twitter.util.Local$Context$::MODULE$) but got Read^req(ContextRef@43::ctx)",
+   "logs": ["AsyncSemaphoreTest.sc.log", "AsyncSemaphoreTest.jmm.log"],
+   "notes": "Local.save() (Local.scala:6974, 6981) reads a ThreadLocal[ContextRef] whose initialValue (6967-6968) runs only in the first execution on a reused worker thread; ThreadLocal values are not restored between executions (L20, same shape as its hikaricp case). Not L29 (no trace-collection replay), not L15/L16 (control path differs, not an object number). The logs are AsyncSemaphoreTest v1's (WRONG-TEST), which does not matter for the crash; no candidate uses them."}
+]}

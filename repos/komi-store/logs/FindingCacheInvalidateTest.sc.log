@@ -1,0 +1,54 @@
+warm-up: get(k2)=v2, after invalidate get(k2)=null getStale(k3)=v3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| ------------------------ |
+| Thread 1 |   Thread 2    |
+| ------------------------ |
+| get(2)   | invalidate(2) |
+| get(2)   |               |
+| ------------------------ |
+
+[ERROR] Expected to replay event with label [0, 82] Write(@33::$currentTime, 1797098432239) but got Write(@33::$currentTime, 1797098434446)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 82] Write(@33::$currentTime, 1797098432239) but got Write(@33::$currentTime, 1797098434446)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1446)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:816)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:812)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addUnobservedWrite(EventStructureStrategy.kt:996)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.addUninitializedThisWrites$lambda$56(ManagedStrategy.kt:1588)
+		at kotlin.collections.CollectionsKt__MutableCollectionsKt.filterInPlace$CollectionsKt__MutableCollectionsKt(MutableCollections.kt:286)
+		at kotlin.collections.CollectionsKt__MutableCollectionsKt.removeAll(MutableCollections.kt:270)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.addUninitializedThisWrites(ManagedStrategy.kt:1576)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1555)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at FindingCacheInvalidateTest$get$$inlined$get$1.<init>(CacheManager.kt)
+		at FindingCacheInvalidateTest.get(FindingCacheInvalidateTest.kt:90)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 83] Alloc(@34) but got ActorLabel(spanKind=End, threadId=0, actor=get(2))
+	java.lang.IllegalStateException: Expected to replay event with label [0, 83] Alloc(@34) but got ActorLabel(spanKind=End, threadId=0, actor=get(2))
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1626)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:660)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 84] Read^req(@33::this$0) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [0, 84] Read^req(@33::this$0) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+HUNT_RESULT class=FindingCacheInvalidateTest method=sc status=TIMEOUT millis=120000

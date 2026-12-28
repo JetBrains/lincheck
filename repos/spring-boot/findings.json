@@ -1,0 +1,320 @@
+{
+ "slug": "spring-boot",
+ "repo": "spring-projects/spring-boot",
+ "artifacts": [
+  "org.springframework.boot:spring-boot:4.2.0",
+  "org.springframework.boot:spring-boot-micrometer-metrics:4.2.0"
+ ],
+ "jdk": 17,
+ "source": "maven",
+ "commit": "3a36e91f4d92d2e5986092baf8fa1e4848098f01",
+ "inventory": [
+  {
+   "fqn": "org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup",
+   "kind": "buffer",
+   "mechanism": "CAS loop on AtomicReference (current step) + AtomicInteger size + ConcurrentLinkedQueue",
+   "tested": "tests/FindingStartupCapacityTest.kt, tests/FindingStartupDrainResetTest.kt, tests/FindingStartupDoubleDrainTest.kt"
+  },
+  {
+   "fqn": "org.springframework.boot.context.metrics.buffering.BufferedStartupStep",
+   "kind": "state machine",
+   "mechanism": "AtomicBoolean ended + plain ArrayList of tags",
+   "tested": "no: tagged and ended by its owner; exercised through BufferingApplicationStartup"
+  },
+  {
+   "fqn": "org.springframework.boot.context.properties.source.SoftReferenceConfigurationPropertyCache",
+   "kind": "cache",
+   "mechanism": "volatile time-to-live, last access and SoftReference; override record with AtomicBoolean",
+   "tested": "tests/FindingCacheOverrideRestoreTest.kt"
+  },
+  {
+   "fqn": "org.springframework.boot.context.properties.source.SpringIterableConfigurationPropertySource",
+   "kind": "cache",
+   "mechanism": "copy-on-update snapshot published through a volatile field, retry on ConcurrentModificationException",
+   "tested": "no: idempotent rebuild of an immutable snapshot; its caching policy is SoftReferenceConfigurationPropertyCache"
+  },
+  {
+   "fqn": "org.springframework.boot.context.properties.source.ConfigurationPropertySourcesCaching",
+   "kind": "other",
+   "mechanism": "plain list of per-source overrides",
+   "tested": "no: delegates to the per-source cache"
+  },
+  {
+   "fqn": "org.springframework.boot.logging.DeferredLogs",
+   "kind": "buffer",
+   "mechanism": "synchronized (lines) around a plain ArrayList and the DeferredLog destination fields",
+   "tested": "tests/DeferredLogsTest.kt"
+  },
+  {
+   "fqn": "org.springframework.boot.SpringApplicationShutdownHook",
+   "kind": "registry",
+   "mechanism": "synchronized on the class object, AtomicBoolean, WeakHashMap, sleep-polling close",
+   "tested": "no: static class-level lock, Runtime shutdown hooks, real application contexts, Thread.sleep loop"
+  },
+  {
+   "fqn": "org.springframework.boot.bootstrap.DefaultBootstrapContext",
+   "kind": "registry",
+   "mechanism": "synchronized (instanceSuppliers) around two HashMaps",
+   "tested": "no: every access under one lock; over the budget"
+  },
+  {
+   "fqn": "org.springframework.boot.ssl.DefaultSslBundleRegistry",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap.putIfAbsent, CopyOnWriteArrayList, volatile bundle",
+   "tested": "no: delegates to JDK concurrent collections"
+  },
+  {
+   "fqn": "org.springframework.boot.system.ApplicationTemp",
+   "kind": "lazy init",
+   "mechanism": "double-checked locking with ReentrantLock + volatile path",
+   "tested": "no: creates directories on disk; correct DCL by reading"
+  },
+  {
+   "fqn": "org.springframework.boot.env.ConfigTreePropertySource",
+   "kind": "lazy init",
+   "mechanism": "ReentrantLock + volatile byte[] content",
+   "tested": "no: reads files"
+  },
+  {
+   "fqn": "org.springframework.boot.convert.ApplicationConversionService",
+   "kind": "lazy init",
+   "mechanism": "DCL synchronized on the class + static volatile",
+   "tested": "no: static singleton"
+  },
+  {
+   "fqn": "org.springframework.boot.context.properties.ConfigurationPropertiesBinder",
+   "kind": "lazy init",
+   "mechanism": "racy idempotent volatile fields",
+   "tested": "no: needs an application context"
+  },
+  {
+   "fqn": "org.springframework.boot.SpringApplication",
+   "kind": "state machine",
+   "mechanism": "KeepAlive: CAS on AtomicReference<Thread>; SingleUseSpringApplicationHook: AtomicBoolean",
+   "tested": "no: starts a thread / one-shot CAS"
+  },
+  {
+   "fqn": "org.springframework.boot.builder.SpringApplicationBuilder",
+   "kind": "state machine",
+   "mechanism": "AtomicBoolean running, volatile context",
+   "tested": "no: runs an application"
+  },
+  {
+   "fqn": "org.springframework.boot.availability.ApplicationAvailabilityBean",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap",
+   "tested": "no: delegates to a JDK map"
+  },
+  {
+   "fqn": "org.springframework.boot.autoconfigure.preinitialize.BackgroundPreinitializingApplicationListener",
+   "kind": "other",
+   "mechanism": "static AtomicBoolean + static CountDownLatch + own thread",
+   "tested": "no: static state, starts a thread"
+  },
+  {
+   "fqn": "org.springframework.boot.autoconfigure.ssl.FileWatcher",
+   "kind": "scheduler",
+   "mechanism": "synchronized, WatchService thread, volatile running, ConcurrentHashMap",
+   "tested": "no: file-system watch service and its own thread"
+  },
+  {
+   "fqn": "org.springframework.boot.autoconfigure.template.TemplateAvailabilityProviders",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap + synchronized LRU LinkedHashMap",
+   "tested": "no: needs environment, class loader and resource loader"
+  },
+  {
+   "fqn": "org.springframework.boot.loader.net.protocol.jar.UrlJarFiles",
+   "kind": "cache",
+   "mechanism": "synchronized pair of HashMaps",
+   "tested": "no: needs real jar files (JarFile, native zip I/O)"
+  },
+  {
+   "fqn": "org.springframework.boot.loader.jar.NestedJarFile",
+   "kind": "other",
+   "mechanism": "synchronized, volatile flags, java.lang.ref.Cleaner (with NestedJarFileResources)",
+   "tested": "no: real files and Cleaner"
+  },
+  {
+   "fqn": "org.springframework.boot.loader.zip.ZipContent",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMap cache; FileDataBlock: synchronized open counts + FileChannel",
+   "tested": "no: static cache and file channels"
+  },
+  {
+   "fqn": "org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader",
+   "kind": "counter",
+   "mechanism": "Connection: synchronized reference count + ConcurrentHashMap.compute",
+   "tested": "no: a class loader over real jar URLs"
+  },
+  {
+   "fqn": "org.springframework.boot.loader.net.protocol.jar.LazyDelegatingInputStream",
+   "kind": "lazy init",
+   "mechanism": "volatile DCL (also UrlJarManifest, nested.NestedUrlConnectionResources)",
+   "tested": "no: I/O; the DCL is correct by reading"
+  },
+  {
+   "fqn": "org.springframework.boot.loader.nio.file.NestedFileSystemProvider",
+   "kind": "registry",
+   "mechanism": "synchronized maps, volatile closed (with NestedFileSystem)",
+   "tested": "no: file systems"
+  },
+  {
+   "fqn": "org.springframework.boot.actuate.audit.InMemoryAuditEventRepository",
+   "kind": "buffer",
+   "mechanism": "synchronized ring buffer, volatile tail",
+   "tested": "no: every access under one monitor; over the budget"
+  },
+  {
+   "fqn": "org.springframework.boot.actuate.web.exchanges.InMemoryHttpExchangeRepository",
+   "kind": "buffer",
+   "mechanism": "synchronized LinkedList",
+   "tested": "no: every access under one monitor; over the budget"
+  },
+  {
+   "fqn": "org.springframework.boot.actuate.endpoint.invoker.cache.CachingOperationInvoker",
+   "kind": "cache",
+   "mechanism": "ConcurrentReferenceHashMap + System.currentTimeMillis",
+   "tested": "no: wall clock and soft references; recomputation is allowed for a cache"
+  },
+  {
+   "fqn": "org.springframework.boot.micrometer.metrics.MaximumAllowableTagsMeterFilter",
+   "kind": "rate limiter",
+   "mechanism": "ConcurrentHashMap key set + AtomicBoolean",
+   "tested": "tests/FindingMaxTagsOvershootTest.kt, tests/FindingMaxTagsTwoRegistriesTest.kt"
+  },
+  {
+   "fqn": "org.springframework.boot.micrometer.metrics.autoconfigure.MeterRegistryPostProcessor",
+   "kind": "other",
+   "mechanism": "volatile deferBinding re-checked under synchronized",
+   "tested": "no: needs an application context; the DCL is correct by reading"
+  },
+  {
+   "fqn": "org.springframework.boot.health.registry.AbstractRegistry",
+   "kind": "registry",
+   "mechanism": "copy-on-write map under a monitor, published through a volatile field",
+   "tested": "no: correct copy-on-write by reading"
+  },
+  {
+   "fqn": "org.springframework.boot.tomcat.GracefulShutdown",
+   "kind": "state machine",
+   "mechanism": "volatile flags, CountDownLatch, own shutdown thread, sleep polling (also jetty and reactor.netty GracefulShutdown)",
+   "tested": "no: needs a server and starts its own thread"
+  },
+  {
+   "fqn": "org.springframework.boot.devtools.restart.Restarter",
+   "kind": "scheduler",
+   "mechanism": "threads, ReentrantLock, LinkedBlockingDeque (also filewatch.FileSystemWatcher, livereload.LiveReloadServer)",
+   "tested": "no: threads, sockets, file system (development-time only)"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup",
+   "test": "tests/FindingStartupCapacityTest.kt, tests/FindingStartupDrainResetTest.kt, tests/FindingStartupDoubleDrainTest.kt",
+   "operations": "step (start+end), snapshot (getBufferedTimeline), drain (drainBufferedTimeline); three custom scenarios",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.springframework.boot.context.properties.source.SoftReferenceConfigurationPropertyCache",
+   "test": "tests/FindingCacheOverrideRestoreTest.kt",
+   "operations": "bind (override, get, close), cachingDisabled (two gets); custom scenario",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.springframework.boot.micrometer.metrics.MaximumAllowableTagsMeterFilter",
+   "test": "tests/FindingMaxTagsOvershootTest.kt, tests/FindingMaxTagsTwoRegistriesTest.kt",
+   "operations": "accept(Meter.Id); counter registration in two SimpleMeterRegistry instances sharing the filter; custom scenarios",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "org.springframework.boot.logging.DeferredLogs",
+   "test": "tests/DeferredLogsTest.kt",
+   "operations": "logA/logB (info on two DeferredLogs loggers), switchOverAll, delivered; 8 random x 1000 + 1 custom (v1 with the observer in any thread was a wrong test, logs in out/logs/v1/)",
+   "classic": "not run",
+   "sc": "not run",
+   "jmm": "PASS",
+   "verdict": "NO-FINDING"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "BufferingApplicationStartup buffers more steps than its capacity when steps end concurrently or a drain races a recording",
+   "structure": "org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup",
+   "class": "BUG-SC",
+   "test": "tests/FindingStartupCapacityTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "record() checks estimatedSize.get() < capacity (BufferingApplicationStartup.java:113) and increments the AtomicInteger in a separate call (line 114) before adding the event to the ConcurrentLinkedQueue (line 115): two steps both read 0 and both are buffered with capacity 1 (step(1) || step(2), snapshot 's2,s1'). drainBufferedTimeline() sets estimatedSize to 0 (line 159) after its iterator loop (lines 155-158), erasing the count of a step recorded in between, so a later step is buffered too (tests/FindingStartupDrainResetTest.kt: step(1) || drain() = '', then step(2), snapshot 's1,s2'). Plain interleavings of atomic calls.",
+   "contract": "BufferingApplicationStartup.java:28-30 'Once recording has been started, steps are buffered up until the configured capacity; after that, new steps are not recorded.'; line 64 'capacity the configured capacity; once reached, new steps are not recorded.' Thread safety: commit 73131e99da 'Make BufferingApplicationStartup thread safe' (gh-25792, 2.4.6), which replaced a LinkedBlockingQueue<>(capacity) with this code. The counter's name 'estimatedSize' hints at an accepted approximation the Javadoc does not mention.",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (spring-boot issues/PRs for BufferingApplicationStartup, drainBufferedTimeline, estimatedSize); unchanged on main",
+   "confidence": "medium"
+  },
+  {
+   "key": "F2",
+   "title": "Two concurrent drainBufferedTimeline() calls both return the same buffered step",
+   "structure": "org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup",
+   "class": "BUG-SC",
+   "test": "tests/FindingStartupDoubleDrainTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "drainBufferedTimeline() copies each element of the ConcurrentLinkedQueue iterator into its list (BufferingApplicationStartup.java:156) and removes it with iterator.remove() (line 157). The JDK 17 iterator returns the element it holds 'even if it was in the process of being removed' (ConcurrentLinkedQueue.java:738-744) and remove() just nulls the node's item without reporting a prior removal (lines 797-803), so with one buffered step both drain() || drain() return 's1'.",
+   "contract": "BufferingApplicationStartup.java:146-148 'Return the timeline by pulling steps from the buffer. This removes steps from the buffer'; called by every POST of the actuator startup endpoint (StartupEndpoint.java:53-55). Before 2.4.6 the buffer was drained with LinkedBlockingQueue.drainTo (commit 73131e99da replaced it).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; unchanged on main",
+   "confidence": "high"
+  },
+  {
+   "key": "F3",
+   "title": "Two overlapping Binder.bind cache overrides that close in start order leave a mutable property source's cache enabled for good",
+   "structure": "org.springframework.boot.context.properties.source.SoftReferenceConfigurationPropertyCache",
+   "class": "BUG-SC",
+   "test": "tests/FindingCacheOverrideRestoreTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "override() saves timeToLive and lastAccessed into an ActiveCacheOverride (SoftReferenceConfigurationPropertyCache.java:67, 133-135), clears lastAccessed if the saved ttl is null (68-71) and sets timeToLive = UNLIMITED (72); close() writes the saved values back (76-79, 138-142). The second of two overlapping overrides saves UNLIMITED; when the first closes first it restores null and the second then restores UNLIMITED, so after bind() || bind() caching stays enabled (cachingDisabled() true before, false after). Every Binder.bind wraps the bind in such an override (Binder.java:353), and Binders created by Binder.get(environment) share the attached sources' caches.",
+   "contract": "ConfigurationPropertyCaching.java:45-46 'Override caching to temporarily enable it. Once caching is no longer needed the returned CacheOverride should be closed to restore previous cache settings.' (no statement on overlapping overrides from several threads)",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (CacheOverride, SoftReferenceConfigurationPropertyCache); unchanged on main since 3.5.0",
+   "confidence": "medium"
+  },
+  {
+   "key": "F4",
+   "title": "MaximumAllowableTagsMeterFilter accepts more tag values than its cap when meters with new values are registered concurrently (one filter shared by several registries)",
+   "structure": "org.springframework.boot.micrometer.metrics.MaximumAllowableTagsMeterFilter",
+   "class": "BUG-SC",
+   "test": "tests/FindingMaxTagsOvershootTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "accept() checks contains (MaximumAllowableTagsMeterFilter.java:89), compares size() with the cap (line 90) and adds the value afterwards (line 93) on a ConcurrentHashMap key set: with cap 1, accept(uri=/u2) || accept(uri=/u3) both return NEUTRAL. Micrometer 1.18.0 calls filters under the creating registry's own meterMapLock (MeterRegistry.java:711-715), but Spring Boot installs the same filter bean in every registry, including the auto-configured composite (MeterRegistryPostProcessor.java:107-114); tests/FindingMaxTagsTwoRegistriesTest.kt shows both counters real through two SimpleMeterRegistry instances sharing the filter.",
+   "contract": "MaximumAllowableTagsMeterFilter.java:47-51 'maximumTagValues the total number of tag values that are allowable'; lines 22-23 'deny a Meter.Id after a number of attempts for a given tag'",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found in spring-boot or micrometer; Micrometer's MeterFilter.maximumAllowableTags (1.18.0 MeterFilter.java:241-254) has the same code",
+   "confidence": "medium"
+  }
+ ],
+ "tool_gaps": []
+}

@@ -1,0 +1,149 @@
+HUNT_JVM all programs: 200 real-thread runs each with the expected result
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+== selfNotify(true) under SC: exhausted=true completed=0 values={} exceptions=0 failure=false
+#Total invocations   = 2         
+    #consistent      = 0    
+    #inconsistent    = 2
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 26.50
+#Events per event struct (avg) = 27.00
+#Events in exec graph    (max) = 27
+#Events in event struct  (max) = 27
+#Events ratio (struct / graph) = 1.019
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== selfNotify(false) under SC (control): exhausted=true completed=2 values={1=2} exceptions=0 failure=false
+#Total invocations   = 2         
+    #consistent      = 2    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 49.50
+#Events per event struct (avg) = 52.50
+#Events in exec graph    (max) = 53
+#Events in event struct  (max) = 54
+#Events ratio (struct / graph) = 1.061
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$6
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+== protocol(REAL, 2, 3) under SC: exhausted=true completed=0 values={} exceptions=0 failure=false
+#Total invocations   = 4         
+    #consistent      = 0    
+    #inconsistent    = 4
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 4
+    #coher.  phase   = 4
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 148.50
+#Events per event struct (avg) = 155.50
+#Events in exec graph    (max) = 155
+#Events in event struct  (max) = 156
+#Events ratio (struct / graph) = 1.047
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$6
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+== protocol(COPY, 2, 3) under SC: exhausted=true completed=0 values={} exceptions=0 failure=false
+#Total invocations   = 4         
+    #consistent      = 0    
+    #inconsistent    = 4
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 4
+    #coher.  phase   = 4
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 139.50
+#Events per event struct (avg) = 146.50
+#Events in exec graph    (max) = 146
+#Events in event struct  (max) = 147
+#Events ratio (struct / graph) = 1.050
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+[WARN] Failed to get object field offset for field arg$6
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$4
+[WARN] Failed to get object field offset for field arg$5
+== protocol(NO_SELF, 2, 3) under SC: exhausted=true completed=94 values={1,2,3|max=1=94} exceptions=0 failure=false
+#Total invocations   = 175         
+    #consistent      = 94    
+    #inconsistent    = 81
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 81
+    #coher.  phase   = 81
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 389.98
+#Events per event struct (avg) = 481.87
+#Events in exec graph    (max) = 483
+#Events in event struct  (max) = 689
+#Events ratio (struct / graph) = 1.236
+HUNT_RESULT class=com.termux.terminal.ToolGapByteQueueSelfNotifyTest method=sc status=PASS millis=52292

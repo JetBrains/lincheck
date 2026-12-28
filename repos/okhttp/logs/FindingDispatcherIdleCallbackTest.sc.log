@@ -1,0 +1,1597 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 2 =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| enqueue()       |                |
+| -------------------------------- |
+| finishOldest()  | runningCalls() |
+| -------------------------------- |
+| idleCallbacks() |                |
+| runningCalls()  |                |
+| -------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to retransform classes in batch of size 122, retrying one by one
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:476)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.createTestInstance(ExecutionScenarioRunner.kt:206)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.runInvocation(ExecutionScenarioRunner.kt:307)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.runInvocationImpl(ManagedStrategy.kt:267)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.runNextExploration(EventStructureStrategy.kt:164)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.runInvocationImpl(EventStructureStrategy.kt:138)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.runInvocation(ManagedStrategy.kt:248)
+		at org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:149)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:129)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:86)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:65)
+		at FindingDispatcherIdleCallbackTest.sc(FindingDispatcherIdleCallbackTest.kt:83)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.connection.RealConnectionPool
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.createTestInstance(ExecutionScenarioRunner.kt:206)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.runInvocation(ExecutionScenarioRunner.kt:307)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.runInvocationImpl(ManagedStrategy.kt:267)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.runNextExploration(EventStructureStrategy.kt:164)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.runInvocationImpl(EventStructureStrategy.kt:138)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.runInvocation(ManagedStrategy.kt:248)
+		at org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:149)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:129)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:86)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:65)
+		at FindingDispatcherIdleCallbackTest.sc(Unknown Source)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to retransform class okhttp3.internal.concurrent.TaskQueue
+	java.lang.VerifyError
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses0(Native Method)
+		at java.instrument/sun.instrument.InstrumentationImpl.retransformClasses(InstrumentationImpl.java:169)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClass(LincheckInstrumentation.kt:492)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.retransformClasses(LincheckInstrumentation.kt:480)
+		at org.jetbrains.lincheck.jvm.agent.LincheckInstrumentation.ensureObjectIsTransformed(LincheckInstrumentation.kt:762)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.createTestInstance(ExecutionScenarioRunner.kt:206)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.runInvocation(ExecutionScenarioRunner.kt:307)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.runInvocationImpl(ManagedStrategy.kt:267)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.runNextExploration(EventStructureStrategy.kt:164)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.runInvocationImpl(EventStructureStrategy.kt:138)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.runInvocation(ManagedStrategy.kt:248)
+		at org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:149)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:129)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:86)
+		at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+		at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.failureOrNull(JmmHunt.kt:54)
+		at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:65)
+		at FindingDispatcherIdleCallbackTest.sc(Unknown Source)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+		at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+		at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+		at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+		at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+		at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+		at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+		at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+		at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+		at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+		at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+		at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+		at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+		at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+		at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+	
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 2 / 2 =
+| -------------------------------- |
+|    Thread 1     |    Thread 2    |
+| -------------------------------- |
+| enqueue()       |                |
+| enqueue()       |                |
+| -------------------------------- |
+| finishOldest()  | runningCalls() |
+| -------------------------------- |
+| idleCallbacks() |                |
+| runningCalls()  |                |
+| -------------------------------- |
+
+= Invalid execution results =
+| ---------------------------------------------- |
+|       Thread 1       |        Thread 2         |
+| ---------------------------------------------- |
+| enqueue(): void      |                         |
+| enqueue(): void      |                         |
+| ---------------------------------------------- |
+| finishOldest(): true | runningCalls(): 1 [1,0] |
+| ---------------------------------------------- |
+| idleCallbacks(): 1   |                         |
+| runningCalls(): 1    |                         |
+| ---------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------- |
+|       Thread 1       |     Thread 2      |
+| ---------------------------------------- |
+| enqueue()            |                   |
+| enqueue()            |                   |
+| ---------------------------------------- |
+| finishOldest(): true |                   |
+|                      | runningCalls(): 1 |
+| ---------------------------------------- |
+| idleCallbacks(): 1   |                   |
+| runningCalls(): 1    |                   |
+| ---------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                             Thread 1                                                             |     Thread 2      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| enqueue()                                                                                                                        |                   |
+|   client = OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:67)                                                           |                   |
+|   originalRequest = Request#1 at RealCall.<unknown method>(RealCall.kt:69)                                                       |                   |
+|   forWebSocket = false at RealCall.<unknown method>(RealCall.kt:70)                                                              |                   |
+|   client ➜ OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:74)                                                           |                   |
+|   client.connectionPool(): ConnectionPool#1 at RealCall.<unknown method>(RealCall.kt:74)                                         |                   |
+|   ConnectionPool#1.getDelegate$okhttp(): RealConnectionPool#1 at RealCall.<unknown method>(RealCall.kt:74)                       |                   |
+|     delegate ➜ RealConnectionPool#1 at ConnectionPool.getDelegate$okhttp(ConnectionPool.kt:38)                                   |                   |
+|   connectionPool = RealConnectionPool#1 at RealCall.<unknown method>(RealCall.kt:74)                                             |                   |
+|   client ➜ OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:77)                                                           |                   |
+|   client.eventListenerFactory(): Lambda#2 at RealCall.<unknown method>(RealCall.kt:77)                                           |                   |
+|   Lambda#2.create(RealCall#1): NONE$1 at RealCall.<unknown method>(RealCall.kt:77)                                               |                   |
+|   eventListener = NONE$1 at RealCall.<unknown method>(RealCall.kt:77)                                                            |                   |
+|   index = -1 at AsyncTimeout.<unknown method>(AsyncTimeout.kt:49)                                                                |                   |
+|   client ➜ OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:85)                                                           |                   |
+|   client.callTimeoutMillis(): 0 at RealCall.<unknown method>(RealCall.kt:85)                                                     |                   |
+|   TimeUnit.MILLISECONDS ➜ MILLISECONDS at RealCall.<unknown method>(RealCall.kt:85)                                              |                   |
+|   $this$timeout$lambda$0.timeout(0, MILLISECONDS): timeout$1 at RealCall.<unknown method>(RealCall.kt:85)                        |                   |
+|     unit.toNanos(0): 0 at Timeout.<unknown method>(Timeout.kt:51)                                                                |                   |
+|       scale ➜ 1000000 at TimeUnit.toNanos(TimeUnit.java:253)                                                                     |                   |
+|       maxNanos ➜ 9223372036854 at TimeUnit.toNanos(TimeUnit.java:255)                                                            |                   |
+|     timeoutNanos = 0 at Timeout.<unknown method>(Timeout.kt:51)                                                                  |                   |
+|   timeout = timeout$1 at RealCall.<unknown method>(RealCall.kt:84)                                                               |                   |
+|   executed = AtomicBoolean#1 at RealCall.<unknown method>(RealCall.kt:88)                                                        |                   |
+|   expectMoreExchanges = true at RealCall.<unknown method>(RealCall.kt:119)                                                       |                   |
+|   lock = Object#6 at CopyOnWriteArrayList.<init>(CopyOnWriteArrayList.java:102)                                                  |                   |
+|   setArray(Array<Object>#12) at CopyOnWriteArrayList.<init>(CopyOnWriteArrayList.java:126)                                       |                   |
+|     array = Array<Object>#12 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)                                     |                   |
+|   plansToCancel = CopyOnWriteArrayList#6 at RealCall.<unknown method>(RealCall.kt:127)                                           |                   |
+|   originalRequest ➜ Request#1 at RealCall.<unknown method>(RealCall.kt:129)                                                      |                   |
+|   originalRequest.getTags$okhttp(): EmptyTags#1 at RealCall.<unknown method>(RealCall.kt:129)                                    |                   |
+|     tags ➜ EmptyTags#1 at Request.<unknown method>(Request.kt:52)                                                                |                   |
+|   tags = AtomicReference#1 at RealCall.<unknown method>(RealCall.kt:129)                                                         |                   |
+|   executed ➜ AtomicBoolean#1 at RealCall.<unknown method>(RealCall.kt:196)                                                       |                   |
+|   AtomicBoolean#1.compareAndSet(false, true): true at RealCall.<unknown method>(RealCall.kt:196)                                 |                   |
+|   callStart() at RealCall.<unknown method>(RealCall.kt:198)                                                                      |                   |
+|     Platform.Companion ➜ Companion#1 at RealCall.<unknown method>(RealCall.kt:205)                                               |                   |
+|     Companion.get(): Jdk9Platform#1 at RealCall.<unknown method>(RealCall.kt:205)                                                |                   |
+|       Platform.getPlatform(): Jdk9Platform#1 at Platform.Companion.<unknown method>(Platform.kt:239)                             |                   |
+|         Platform.platform ➜ Jdk9Platform#1 at Platform.<unknown method>(Platform.kt:80)                                          |                   |
+|     Jdk9Platform#1.getStackTraceForCloseable("response.body().close()"): null at RealCall.<unknown method>(RealCall.kt:205)      |                   |
+|       Platform.logger ➜ Logger#3 at Platform.<unknown method>(Platform.kt:194)                                                   |                   |
+|       Level.FINE ➜ Level#2 at Platform.<unknown method>(Platform.kt:194)                                                         |                   |
+|       logger.isLoggable(Level#2): false at Platform.<unknown method>(Platform.kt:194)                                            |                   |
+|         config ➜ ConfigurationData#4 at Logger.isLoggable(Logger.java:2033)                                                      |                   |
+|         config.levelValue ➜ 800 at Logger.isLoggable(Logger.java:2033)                                                           |                   |
+|         level.intValue(): 500 at Logger.isLoggable(Logger.java:2034)                                                             |                   |
+|           value ➜ 500 at Level.intValue(Level.java:433)                                                                          |                   |
+|     callStackTrace = null at RealCall.<unknown method>(RealCall.kt:205)                                                          |                   |
+|     eventListener ➜ NONE$1 at RealCall.<unknown method>(RealCall.kt:206)                                                         |                   |
+|     eventListener.callStart(RealCall#1) at RealCall.<unknown method>(RealCall.kt:206)                                            |                   |
+|   client ➜ OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:199)                                                          |                   |
+|   client.dispatcher(): Dispatcher#1 at RealCall.<unknown method>(RealCall.kt:199)                                                |                   |
+|   responseCallback = NoopCallback#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:532)                                      |                   |
+|   callsPerHost = AtomicInteger#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:534)                                         |                   |
+|   dispatcher.enqueue$okhttp(AsyncCall#1) at RealCall.<unknown method>(RealCall.kt:199)                                           |                   |
+|     this$0 ➜ RealCall#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:548)                                                  |                   |
+|     forWebSocket ➜ false at RealCall.<unknown method>(RealCall.kt:70)                                                            |                   |
+|     this$0 ➜ RealCall#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                                  |                   |
+|     getOriginalRequest(): Request#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                      |                   |
+|       originalRequest ➜ Request#1 at RealCall.<unknown method>(RealCall.kt:69)                                                   |                   |
+|     Request#1.url(): HttpUrl#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                           |                   |
+|       url ➜ HttpUrl#1 at Request.<unknown method>(Request.kt:38)                                                                 |                   |
+|     HttpUrl#1.host(): "a.test" at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                           |                   |
+|       host ➜ "a.test" at HttpUrl.<unknown method>(HttpUrl.kt:337)                                                                |                   |
+|     this$0 ➜ RealCall#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                                  |                   |
+|     getOriginalRequest(): Request#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                      |                   |
+|       originalRequest ➜ Request#1 at RealCall.<unknown method>(RealCall.kt:69)                                                   |                   |
+|     Request#1.url(): HttpUrl#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                           |                   |
+|       url ➜ HttpUrl#1 at Request.<unknown method>(Request.kt:38)                                                                 |                   |
+|     HttpUrl#1.host(): "a.test" at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                           |                   |
+|       host ➜ "a.test" at HttpUrl.<unknown method>(HttpUrl.kt:337)                                                                |                   |
+|     other.callsPerHost ➜ AtomicInteger#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:538)                                 |                   |
+|     callsPerHost = AtomicInteger#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:538)                                       |                   |
+|     ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                        |                   |
+|     elementData = Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                                                        |                   |
+|     callsPerHost ➜ AtomicInteger#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:534)                                       |                   |
+|     callsPerHost ➜ AtomicInteger#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:534)                                       |                   |
+|     modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                            |                   |
+|     modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                            |                   |
+|     elementData ➜ Array<Object>#4 at ArrayList.add(ArrayList.java:467)                                                           |                   |
+|     size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                |                   |
+|     add(AsyncCall#1, Array<Object>#4, 0) at ArrayList.add(ArrayList.java:467)                                                    |                   |
+|       grow(): Array<Object>#13 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                   |                   |
+|         size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                           |                   |
+|         elementData ➜ Array<Object>#4 at ArrayList.grow(ArrayList.java:232)                                                      |                   |
+|         elementData ➜ Array<Object>#4 at ArrayList.grow(ArrayList.java:233)                                                      |                   |
+|         DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.grow(ArrayList.java:233)                                |                   |
+|         Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                |                   |
+|         elementData = Array<Object>#13 at ArrayList.grow(ArrayList.java:239)                                                     |                   |
+|       Array<Object>#13[0] = AsyncCall#1 at ArrayList.add(ArrayList.java:455)                                                     |                   |
+|       size = 1 at ArrayList.add(ArrayList.java:456)                                                                              |                   |
+|     size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                                               |                   |
+|     size ➜ 1 at ArrayList.get(ArrayList.java:427)                                                                                |                   |
+|     elementData(0): AsyncCall#1 at ArrayList.get(ArrayList.java:428)                                                             |                   |
+|       elementData ➜ Array<Object>#13 at ArrayList.elementData(ArrayList.java:411)                                                |                   |
+|       Array<Object>#13[0] ➜ AsyncCall#1 at ArrayList.elementData(ArrayList.java:411)                                             |                   |
+|     this$0 ➜ RealCall#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)                                                  |                   |
+|     getClient(): OkHttpClient#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)                                          |                   |
+|       client ➜ OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:67)                                                       |                   |
+|     OkHttpClient#1.dispatcher(): Dispatcher#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)                            |                   |
+|     _UtilJvmKt.assertLockNotHeld(Dispatcher#1) at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)                           |                   |
+|     executorService.execute(AsyncCall#1) at RealCall.AsyncCall.<unknown method>(RealCall.kt:559)                                 |                   |
+|       ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193) |                   |
+|       item.set(AsyncCall#1) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                 |                   |
+|   result: void                                                                                                                   |                   |
+| enqueue()                                                                                                                        |                   |
+|   client = OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:67)                                                           |                   |
+|   originalRequest = Request#1 at RealCall.<unknown method>(RealCall.kt:69)                                                       |                   |
+|   forWebSocket = false at RealCall.<unknown method>(RealCall.kt:70)                                                              |                   |
+|   client ➜ OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:74)                                                           |                   |
+|   client.connectionPool(): ConnectionPool#1 at RealCall.<unknown method>(RealCall.kt:74)                                         |                   |
+|   ConnectionPool#1.getDelegate$okhttp(): RealConnectionPool#1 at RealCall.<unknown method>(RealCall.kt:74)                       |                   |
+|     delegate ➜ RealConnectionPool#1 at ConnectionPool.getDelegate$okhttp(ConnectionPool.kt:38)                                   |                   |
+|   connectionPool = RealConnectionPool#1 at RealCall.<unknown method>(RealCall.kt:74)                                             |                   |
+|   client ➜ OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:77)                                                           |                   |
+|   client.eventListenerFactory(): Lambda#2 at RealCall.<unknown method>(RealCall.kt:77)                                           |                   |
+|   Lambda#2.create(RealCall#2): NONE$1 at RealCall.<unknown method>(RealCall.kt:77)                                               |                   |
+|   eventListener = NONE$1 at RealCall.<unknown method>(RealCall.kt:77)                                                            |                   |
+|   index = -1 at AsyncTimeout.<unknown method>(AsyncTimeout.kt:49)                                                                |                   |
+|   client ➜ OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:85)                                                           |                   |
+|   client.callTimeoutMillis(): 0 at RealCall.<unknown method>(RealCall.kt:85)                                                     |                   |
+|   TimeUnit.MILLISECONDS ➜ MILLISECONDS at RealCall.<unknown method>(RealCall.kt:85)                                              |                   |
+|   $this$timeout$lambda$0.timeout(0, MILLISECONDS): timeout$1 at RealCall.<unknown method>(RealCall.kt:85)                        |                   |
+|     unit.toNanos(0): 0 at Timeout.<unknown method>(Timeout.kt:51)                                                                |                   |
+|       scale ➜ 1000000 at TimeUnit.toNanos(TimeUnit.java:253)                                                                     |                   |
+|       maxNanos ➜ 9223372036854 at TimeUnit.toNanos(TimeUnit.java:255)                                                            |                   |
+|     timeoutNanos = 0 at Timeout.<unknown method>(Timeout.kt:51)                                                                  |                   |
+|   timeout = timeout$1 at RealCall.<unknown method>(RealCall.kt:84)                                                               |                   |
+|   executed = AtomicBoolean#2 at RealCall.<unknown method>(RealCall.kt:88)                                                        |                   |
+|   expectMoreExchanges = true at RealCall.<unknown method>(RealCall.kt:119)                                                       |                   |
+|   lock = Object#7 at CopyOnWriteArrayList.<init>(CopyOnWriteArrayList.java:102)                                                  |                   |
+|   setArray(Array<Object>#14) at CopyOnWriteArrayList.<init>(CopyOnWriteArrayList.java:126)                                       |                   |
+|     array = Array<Object>#14 at CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)                                     |                   |
+|   plansToCancel = CopyOnWriteArrayList#7 at RealCall.<unknown method>(RealCall.kt:127)                                           |                   |
+|   originalRequest ➜ Request#1 at RealCall.<unknown method>(RealCall.kt:129)                                                      |                   |
+|   originalRequest.getTags$okhttp(): EmptyTags#1 at RealCall.<unknown method>(RealCall.kt:129)                                    |                   |
+|     tags ➜ EmptyTags#1 at Request.<unknown method>(Request.kt:52)                                                                |                   |
+|   tags = AtomicReference#2 at RealCall.<unknown method>(RealCall.kt:129)                                                         |                   |
+|   executed ➜ AtomicBoolean#2 at RealCall.<unknown method>(RealCall.kt:196)                                                       |                   |
+|   AtomicBoolean#2.compareAndSet(false, true): true at RealCall.<unknown method>(RealCall.kt:196)                                 |                   |
+|   callStart() at RealCall.<unknown method>(RealCall.kt:198)                                                                      |                   |
+|     Platform.Companion ➜ Companion#1 at RealCall.<unknown method>(RealCall.kt:205)                                               |                   |
+|     Companion.get(): Jdk9Platform#1 at RealCall.<unknown method>(RealCall.kt:205)                                                |                   |
+|       Platform.getPlatform(): Jdk9Platform#1 at Platform.Companion.<unknown method>(Platform.kt:239)                             |                   |
+|         Platform.platform ➜ Jdk9Platform#1 at Platform.<unknown method>(Platform.kt:80)                                          |                   |
+|     Jdk9Platform#1.getStackTraceForCloseable("response.body().close()"): null at RealCall.<unknown method>(RealCall.kt:205)      |                   |
+|       Platform.logger ➜ Logger#3 at Platform.<unknown method>(Platform.kt:194)                                                   |                   |
+|       Level.FINE ➜ Level#2 at Platform.<unknown method>(Platform.kt:194)                                                         |                   |
+|       logger.isLoggable(Level#2): false at Platform.<unknown method>(Platform.kt:194)                                            |                   |
+|         config ➜ ConfigurationData#4 at Logger.isLoggable(Logger.java:2033)                                                      |                   |
+|         config.levelValue ➜ 800 at Logger.isLoggable(Logger.java:2033)                                                           |                   |
+|         level.intValue(): 500 at Logger.isLoggable(Logger.java:2034)                                                             |                   |
+|           value ➜ 500 at Level.intValue(Level.java:433)                                                                          |                   |
+|     callStackTrace = null at RealCall.<unknown method>(RealCall.kt:205)                                                          |                   |
+|     eventListener ➜ NONE$1 at RealCall.<unknown method>(RealCall.kt:206)                                                         |                   |
+|     eventListener.callStart(RealCall#2) at RealCall.<unknown method>(RealCall.kt:206)                                            |                   |
+|   client ➜ OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:199)                                                          |                   |
+|   client.dispatcher(): Dispatcher#1 at RealCall.<unknown method>(RealCall.kt:199)                                                |                   |
+|   responseCallback = NoopCallback#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:532)                                      |                   |
+|   callsPerHost = AtomicInteger#4 at RealCall.AsyncCall.<unknown method>(RealCall.kt:534)                                         |                   |
+|   dispatcher.enqueue$okhttp(AsyncCall#2) at RealCall.<unknown method>(RealCall.kt:199)                                           |                   |
+|     this$0 ➜ RealCall#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:548)                                                  |                   |
+|     forWebSocket ➜ false at RealCall.<unknown method>(RealCall.kt:70)                                                            |                   |
+|     this$0 ➜ RealCall#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                                  |                   |
+|     getOriginalRequest(): Request#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                      |                   |
+|       originalRequest ➜ Request#1 at RealCall.<unknown method>(RealCall.kt:69)                                                   |                   |
+|     Request#1.url(): HttpUrl#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                           |                   |
+|       url ➜ HttpUrl#1 at Request.<unknown method>(Request.kt:38)                                                                 |                   |
+|     HttpUrl#1.host(): "a.test" at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                           |                   |
+|       host ➜ "a.test" at HttpUrl.<unknown method>(HttpUrl.kt:337)                                                                |                   |
+|     this$0 ➜ RealCall#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                                  |                   |
+|     getOriginalRequest(): Request#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                      |                   |
+|       originalRequest ➜ Request#1 at RealCall.<unknown method>(RealCall.kt:69)                                                   |                   |
+|     Request#1.url(): HttpUrl#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                           |                   |
+|       url ➜ HttpUrl#1 at Request.<unknown method>(Request.kt:38)                                                                 |                   |
+|     HttpUrl#1.host(): "a.test" at RealCall.AsyncCall.<unknown method>(RealCall.kt:542)                                           |                   |
+|       host ➜ "a.test" at HttpUrl.<unknown method>(HttpUrl.kt:337)                                                                |                   |
+|     other.callsPerHost ➜ AtomicInteger#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:538)                                 |                   |
+|     callsPerHost = AtomicInteger#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:538)                                       |                   |
+|     ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                        |                   |
+|     elementData = Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                                                        |                   |
+|     size ➜ 0 at ArrayList.size(ArrayList.java:253)                                                                               |                   |
+|     this$0 ➜ RealCall#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:548)                                                  |                   |
+|     eventListener ➜ NONE$1 at RealCall.<unknown method>(RealCall.kt:77)                                                          |                   |
+|     this$0 ➜ RealCall#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:548)                                                  |                   |
+|   result: void                                                                                                                   |                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| finishOldest(): true                                                                                                             |                   |
+|   ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)    |                   |
+|   item.compareAndSet(AsyncCall#1, null): true at ConcurrentLinkedQueue.Node.casItem(ConcurrentLinkedQueue.java:209)              |                   |
+|   callsPerHost ➜ AtomicInteger#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:534)                                         |                   |
+|   ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                          |                   |
+|   elementData = Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                                                          |                   |
+|   callsPerHost ➜ AtomicInteger#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:534)                                         |                   |
+|   callsPerHost ➜ AtomicInteger#3 at RealCall.AsyncCall.<unknown method>(RealCall.kt:534)                                         |                   |
+|   modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                              |                   |
+|   modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                              |                   |
+|   elementData ➜ Array<Object>#4 at ArrayList.add(ArrayList.java:467)                                                             |                   |
+|   size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                  |                   |
+|   add(AsyncCall#2, Array<Object>#4, 0) at ArrayList.add(ArrayList.java:467)                                                      |                   |
+|     grow(): Array<Object>#15 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                     |                   |
+|       size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                             |                   |
+|       elementData ➜ Array<Object>#4 at ArrayList.grow(ArrayList.java:232)                                                        |                   |
+|       elementData ➜ Array<Object>#4 at ArrayList.grow(ArrayList.java:233)                                                        |                   |
+|       DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.grow(ArrayList.java:233)                                  |                   |
+|       Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                  |                   |
+|       elementData = Array<Object>#15 at ArrayList.grow(ArrayList.java:239)                                                       |                   |
+|     Array<Object>#15[0] = AsyncCall#2 at ArrayList.add(ArrayList.java:455)                                                       |                   |
+|     size = 1 at ArrayList.add(ArrayList.java:456)                                                                                |                   |
+|   size ➜ 1 at ArrayList.size(ArrayList.java:253)                                                                                 |                   |
+|   size ➜ 1 at ArrayList.get(ArrayList.java:427)                                                                                  |                   |
+|   elementData(0): AsyncCall#2 at ArrayList.get(ArrayList.java:428)                                                               |                   |
+|     elementData ➜ Array<Object>#15 at ArrayList.elementData(ArrayList.java:411)                                                  |                   |
+|     Array<Object>#15[0] ➜ AsyncCall#2 at ArrayList.elementData(ArrayList.java:411)                                               |                   |
+|   this$0 ➜ RealCall#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:548)                                                    |                   |
+|   eventListener ➜ NONE$1 at RealCall.<unknown method>(RealCall.kt:77)                                                            |                   |
+|   this$0 ➜ RealCall#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:548)                                                    |                   |
+|   this$0 ➜ RealCall#2 at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)                                                    |                   |
+|   getClient(): OkHttpClient#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)                                            |                   |
+|     client ➜ OkHttpClient#1 at RealCall.<unknown method>(RealCall.kt:67)                                                         |                   |
+|   client.dispatcher(): Dispatcher#1 at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)                                      |                   |
+|   _UtilJvmKt.assertLockNotHeld(Dispatcher#1) at RealCall.AsyncCall.<unknown method>(RealCall.kt:555)                             |                   |
+|   executorService.execute(AsyncCall#2) at RealCall.AsyncCall.<unknown method>(RealCall.kt:559)                                   |                   |
+|     ConcurrentLinkedQueue.ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)   |                   |
+|     item.set(AsyncCall#2) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                   |                   |
+|   result: true                                                                                                                   |                   |
+|                                                                                                                                  | runningCalls(): 1 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| idleCallbacks(): 1                                                                                                               |                   |
+| runningCalls(): 1                                                                                                                |                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingDispatcherIdleCallbackTest#1
+    hb: T-1:0
+  T0:3: Alloc RecordingExecutor#2
+    hb: T-1:0
+  T0:4: Alloc AtomicInteger#3
+    hb: T-1:0
+  T0:5: Alloc Dispatcher#4
+    hb: T-1:0
+  T0:6: Alloc OkHttpClient#5
+    hb: T-1:0
+  T0:7: Alloc ConcurrentLinkedQueue#6
+    hb: T-1:0
+  T0:8: Alloc FindingDispatcherIdleCallbackTest$$Lambda#7
+    hb: T-1:0
+  T0:9: Alloc ArrayDeque#8
+    hb: T-1:0
+  T0:10: Alloc ArrayDeque#9
+    hb: T-1:0
+  T0:11: Alloc ArrayDeque#10
+    hb: T-1:0
+  T0:12: Alloc EmptyList#11
+    hb: T-1:0
+  T0:13: Alloc _UtilJvmKt$$Lambda#12
+    hb: T-1:0
+  T0:14: Alloc AuthenticatorNone#13
+    hb: T-1:0
+  T0:15: Alloc NoCookies#14
+    hb: T-1:0
+  T0:16: Alloc #15
+    hb: T-1:0
+  T0:17: Alloc DefaultSocketFactory#16
+    hb: T-1:0
+  T0:18: Alloc SingletonList#17
+    hb: T-1:0
+  T0:19: Alloc UnmodifiableRandomAccessList#18
+    hb: T-1:0
+  T0:20: Alloc OkHostnameVerifier#19
+    hb: T-1:0
+  T0:21: Alloc CertificatePinner#20
+    hb: T-1:0
+  T0:22: Alloc RouteDatabase#21
+    hb: T-1:0
+  T0:23: Alloc TaskRunner#22
+    hb: T-1:0
+  T0:24: Alloc ConnectionPool#23
+    hb: T-1:0
+  T0:25: Alloc Node#24
+    hb: T-1:0
+  T0:26: Alloc Object[]#25
+    hb: T-1:0
+  T0:27: Alloc Object[]#26
+    hb: T-1:0
+  T0:28: Alloc Object[]#27
+    hb: T-1:0
+  T0:29: Alloc #28
+    hb: T-1:0
+  T0:30: Alloc ConnectionSpec#29
+    hb: T-1:0
+  T0:31: Alloc ArrayList#30
+    hb: T-1:0
+  T0:32: Alloc EmptySet#31
+    hb: T-1:0
+  T0:33: Alloc LinkedHashSet#32
+    hb: T-1:0
+  T0:34: Alloc RealBackend#33
+    hb: T-1:0
+  T0:35: Alloc Logger#34
+    hb: T-1:0
+  T0:36: Alloc ArrayList#35
+    hb: T-1:0
+  T0:37: Alloc ArrayList#36
+    hb: T-1:0
+  T0:38: Alloc #37
+    hb: T-1:0
+  T0:39: Alloc RealConnectionPool#38
+    hb: T-1:0
+  T0:40: Alloc Protocol[]#39
+    hb: T-1:0
+  T0:41: Alloc LinkedHashMap#40
+    hb: T-1:0
+  T0:42: Alloc ThreadPoolExecutor#41
+    hb: T-1:0
+  T0:43: Alloc ConfigurationData#42
+    hb: T-1:0
+  T0:44: Alloc LogManager#43
+    hb: T-1:0
+  T0:45: Alloc LoggerBundle#44
+    hb: T-1:0
+  T0:46: Alloc RootLogger#45
+    hb: T-1:0
+  T0:47: Alloc Object[]#46
+    hb: T-1:0
+  T0:48: Alloc #47
+    hb: T-1:0
+  T0:49: Alloc TaskQueue#48
+    hb: T-1:0
+  T0:50: Alloc #49
+    hb: T-1:0
+  T0:51: Alloc ConcurrentLinkedQueue#50
+    hb: T-1:0
+  T0:52: Alloc Protocol#51
+    hb: T-1:0
+  T0:53: Alloc Protocol#52
+    hb: T-1:0
+  T0:54: Alloc AtomicInteger#53
+    hb: T-1:0
+  T0:55: Alloc SynchronousQueue#54
+    hb: T-1:0
+  T0:56: Alloc ReentrantLock#55
+    hb: T-1:0
+  T0:57: Alloc HashSet#56
+    hb: T-1:0
+  T0:58: Alloc ConditionObject#57
+    hb: T-1:0
+  T0:59: Alloc _UtilJvmKt$$Lambda#58
+    hb: T-1:0
+  T0:60: Alloc AbortPolicy#59
+    hb: T-1:0
+  T0:61: Alloc CopyOnWriteArrayList#60
+    hb: T-1:0
+  T0:62: Alloc Properties#61
+    hb: T-1:0
+  T0:63: Alloc SystemLoggerContext#62
+    hb: T-1:0
+  T0:64: Alloc LoggerContext#63
+    hb: T-1:0
+  T0:65: Alloc ReentrantLock#64
+    hb: T-1:0
+  T0:66: Alloc CopyOnWriteArrayList#65
+    hb: T-1:0
+  T0:67: Alloc SynchronizedMap#66
+    hb: T-1:0
+  T0:68: Alloc ReferenceQueue#67
+    hb: T-1:0
+  T0:69: Alloc ConfigurationData#68
+    hb: T-1:0
+  T0:70: Alloc ArrayList#69
+    hb: T-1:0
+  T0:71: Alloc ArrayList#70
+    hb: T-1:0
+  T0:72: Alloc Node#71
+    hb: T-1:0
+  T0:73: Alloc TransferStack#72
+    hb: T-1:0
+  T0:74: Alloc NonfairSync#73
+    hb: T-1:0
+  T0:75: Alloc HashMap#74
+    hb: T-1:0
+  T0:76: Alloc Object#75
+    hb: T-1:0
+  T0:77: Alloc Object[]#76
+    hb: T-1:0
+  T0:78: Alloc ConcurrentHashMap#77
+    hb: T-1:0
+  T0:79: Alloc ConcurrentHashMap#78
+    hb: T-1:0
+  T0:80: Alloc LogNode#79
+    hb: T-1:0
+  T0:81: Alloc ConcurrentHashMap#80
+    hb: T-1:0
+  T0:82: Alloc LogNode#81
+    hb: T-1:0
+  T0:83: Alloc NonfairSync#82
+    hb: T-1:0
+  T0:84: Alloc Object#83
+    hb: T-1:0
+  T0:85: Alloc Object[]#84
+    hb: T-1:0
+  T0:86: Alloc IdentityHashMap#85
+    hb: T-1:0
+  T0:87: Alloc SynchronizedCollection#86
+    hb: T-1:0
+  T0:88: Alloc Lock#87
+    hb: T-1:0
+  T0:89: Alloc Level#88
+    hb: T-1:0
+  T0:90: Alloc CopyOnWriteArrayList#89
+    hb: T-1:0
+  T0:91: Alloc Object[]#90
+    hb: T-1:0
+  T0:92: Alloc Node[]#91
+    hb: T-1:0
+  T0:93: Alloc EntrySetView#92
+    hb: T-1:0
+  T0:94: Alloc Node[]#93
+    hb: T-1:0
+  T0:95: Alloc KeySetView#94
+    hb: T-1:0
+  T0:96: Alloc HashMap#95
+    hb: T-1:0
+  T0:97: Alloc LoggerWeakRef#96
+    hb: T-1:0
+  T0:98: Alloc Node[]#97
+    hb: T-1:0
+  T0:99: Alloc KeySetView#98
+    hb: T-1:0
+  T0:100: Alloc HashMap#99
+    hb: T-1:0
+  T0:101: Alloc LoggerWeakRef#100
+    hb: T-1:0
+  T0:102: Alloc Object[]#101
+    hb: T-1:0
+  T0:103: Alloc Values#102
+    hb: T-1:0
+  T0:104: Alloc Object#103
+    hb: T-1:0
+  T0:105: Alloc Object[]#104
+    hb: T-1:0
+  T0:106: Alloc LoggerWeakRef#105
+    hb: T-1:0
+  T0:107: Alloc LoggerWeakRef#106
+    hb: T-1:0
+  T0:108: Alloc LoggerWeakRef#107
+    hb: T-1:0
+  T0:109: Alloc Node#108
+    hb: T-1:0
+  T0:110: Alloc Node#109
+    hb: T-1:0
+  T0:111: Alloc Node#110
+    hb: T-1:0
+  T0:112: Alloc Node#111
+    hb: T-1:0
+  T0:113: Alloc Node#112
+    hb: T-1:0
+  T0:114: Alloc Node#113
+    hb: T-1:0
+  T0:115: Alloc Node#114
+    hb: T-1:0
+  T0:116: Alloc Node[]#115
+    hb: T-1:0
+  T0:117: Alloc Node#116
+    hb: T-1:0
+  T0:118: Alloc Node#117
+    hb: T-1:0
+  T0:119: Alloc Node#118
+    hb: T-1:0
+  T0:120: Alloc Node#119
+    hb: T-1:0
+  T0:121: Alloc Node[]#120
+    hb: T-1:0
+  T0:122: Alloc WeakReference#121
+    hb: T-1:0
+  T0:123: Alloc Logger#122
+    hb: T-1:0
+  T0:124: Alloc WeakReference#123
+    hb: T-1:0
+  T0:125: Alloc Logger#124
+    hb: T-1:0
+  T0:126: Alloc WeakReference#125
+    hb: T-1:0
+  T0:127: Alloc Node#126
+    hb: T-1:0
+  T0:128: Alloc Node#127
+    hb: T-1:0
+  T0:129: Alloc Node#128
+    hb: T-1:0
+  T0:130: Alloc LoggerWeakRef#129
+    hb: T-1:0
+  T0:131: Alloc Node#130
+    hb: T-1:0
+  T0:132: Alloc LoggerWeakRef#131
+    hb: T-1:0
+  T0:133: Alloc LoggerWeakRef#132
+    hb: T-1:0
+  T0:134: Alloc LoggerWeakRef#133
+    hb: T-1:0
+  T0:135: Alloc Node#134
+    hb: T-1:0
+  T0:136: Alloc Node#135
+    hb: T-1:0
+  T0:137: Alloc Null#136
+    hb: T-1:0
+  T0:138: Alloc ConfigurationData#137
+    hb: T-1:0
+  T0:139: Alloc ConfigurationData#138
+    hb: T-1:0
+  T0:140: Alloc Node#139
+    hb: T-1:0
+  T0:141: Alloc LogNode#140
+    hb: T-1:0
+  T0:142: Alloc LogNode#141
+    hb: T-1:0
+  T0:143: Alloc LogNode#142
+    hb: T-1:0
+  T0:144: Alloc LogNode#143
+    hb: T-1:0
+  T0:145: Alloc LogNode#144
+    hb: T-1:0
+  T0:146: Alloc Lock#145
+    hb: T-1:0
+  T0:147: Alloc CopyOnWriteArrayList#146
+    hb: T-1:0
+  T0:148: Alloc CopyOnWriteArrayList#147
+    hb: T-1:0
+  T0:149: Alloc LogNode#148
+    hb: T-1:0
+  T0:150: Alloc HashMap#149
+    hb: T-1:0
+  T0:151: Alloc Object#150
+    hb: T-1:0
+  T0:152: Alloc Object[]#151
+    hb: T-1:0
+  T0:153: Alloc Object#152
+    hb: T-1:0
+  T0:154: Alloc Object[]#153
+    hb: T-1:0
+  T0:155: Alloc HashMap#154
+    hb: T-1:0
+  T0:156: Alloc LogNode#155
+    hb: T-1:0
+  T0:157: Alloc Node[]#156
+    hb: T-1:0
+  T0:158: Alloc Node[]#157
+    hb: T-1:0
+  T0:159: Alloc HashMap#158
+    hb: T-1:0
+  T0:160: Alloc Node#159
+    hb: T-1:0
+  T0:161: Alloc Node#160
+    hb: T-1:0
+  T0:162: Alloc Node#161
+    hb: T-1:0
+  T0:163: Alloc Node[]#162
+    hb: T-1:0
+  T0:164: Alloc Node#163
+    hb: T-1:0
+  T0:165: Actor Start enqueue()
+    hb: T-1:0
+  T0:166: Alloc RealCall#164
+    hb: T-1:0
+  T0:167: Write Plain (as Volatile) RealCall#164.client final write=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:67)
+    hb: T-1:0
+  T0:168: Write Plain (as Volatile) RealCall#164.originalRequest final write=Request#165 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:69)
+    hb: T-1:0
+  T0:169: Write Plain (as Volatile) RealCall#164.forWebSocket final write=false at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:70)
+    hb: T-1:0
+  T0:170: Read^req Plain (as Volatile) RealCall#164.client final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:74)
+    hb: T-1:0
+  T0:171: Read^rsp Plain (as Volatile) RealCall#164.client final read=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:74)
+    rf: T0:167
+    hb: T-1:0
+  T0:172: Read^req Plain (as Volatile) ConnectionPool#23.delegate final at okhttp3/ConnectionPool.getDelegate$okhttp(ConnectionPool.kt:38)
+    hb: T-1:0
+  T0:173: Read^rsp Plain (as Volatile) ConnectionPool#23.delegate final read=RealConnectionPool#38 at okhttp3/ConnectionPool.getDelegate$okhttp(ConnectionPool.kt:38)
+    rf: T0:24
+    hb: T-1:0
+  T0:174: Write Plain (as Volatile) RealCall#164.connectionPool final write=RealConnectionPool#38 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:74)
+    hb: T-1:0
+  T0:175: Read^req Plain (as Volatile) RealCall#164.client final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:77)
+    hb: T-1:0
+  T0:176: Read^rsp Plain (as Volatile) RealCall#164.client final read=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:77)
+    rf: T0:167
+    hb: T-1:0
+  T0:177: Write Volatile RealCall#164.eventListener write=#28 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:77)
+    hb: T-1:0
+  T0:178: Alloc #166
+    hb: T-1:0
+  T0:179: Write Plain (as Volatile) #166.RealCall$timeout$1.this$0 final write=RealCall#164 at okhttp3/internal/connection/RealCall$timeout$1.<init>(RealCall.kt:0)
+    hb: T-1:0
+  T0:180: Write Plain (as Volatile) #166.AsyncTimeout.index write=-1 at okio/AsyncTimeout.<unknown method>(AsyncTimeout.kt:49)
+    hb: T-1:0
+  T0:181: Read^req Plain (as Volatile) RealCall#164.client final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:85)
+    hb: T-1:0
+  T0:182: Read^rsp Plain (as Volatile) RealCall#164.client final read=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:85)
+    rf: T0:167
+    hb: T-1:0
+  T0:183: Read^req Plain (as Volatile) TimeUnit.MILLISECONDS final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:85)
+    hb: T-1:0
+  T0:184: Read^rsp Plain (as Volatile) TimeUnit.MILLISECONDS final read=TimeUnit#167 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:185: Read^req Plain (as Volatile) TimeUnit#167.scale final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    hb: T-1:0
+  T0:186: Read^rsp Plain (as Volatile) TimeUnit#167.scale final read=1000000 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    rf: T-1:0
+    hb: T-1:0
+  T0:187: Read^req Plain (as Volatile) TimeUnit#167.maxNanos final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    hb: T-1:0
+  T0:188: Read^rsp Plain (as Volatile) TimeUnit#167.maxNanos final read=9223372036854 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    rf: T-1:0
+    hb: T-1:0
+  T0:189: Write Plain (as Volatile) #166.Timeout.timeoutNanos write=0 at okio/Timeout.<unknown method>(Timeout.kt:51)
+    hb: T-1:0
+  T0:190: Write Plain (as Volatile) RealCall#164.timeout final write=#166 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:84)
+    hb: T-1:0
+  T0:191: Alloc AtomicBoolean#168
+    hb: T-1:0
+  T0:192: Write Plain (as Volatile) RealCall#164.executed final write=AtomicBoolean#168 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:88)
+    hb: T-1:0
+  T0:193: Write Plain (as Volatile) RealCall#164.expectMoreExchanges write=true at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:119)
+    hb: T-1:0
+  T0:194: Alloc CopyOnWriteArrayList#169
+    hb: T-1:0
+  T0:195: Alloc Object#170
+    hb: T-1:0
+  T0:196: Write Plain (as Volatile) CopyOnWriteArrayList#169.lock final write=Object#170 at java/util/concurrent/CopyOnWriteArrayList.<init>(CopyOnWriteArrayList.java:102)
+    hb: T-1:0
+  T0:197: Alloc Object[]#171
+    hb: T-1:0
+  T0:198: Write Volatile CopyOnWriteArrayList#169.array write=Object[]#171 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:199: Write Plain (as Volatile) RealCall#164.plansToCancel final write=CopyOnWriteArrayList#169 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:127)
+    hb: T-1:0
+  T0:200: Read^req Plain (as Volatile) RealCall#164.originalRequest final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:129)
+    hb: T-1:0
+  T0:201: Read^rsp Plain (as Volatile) RealCall#164.originalRequest final read=Request#165 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:129)
+    rf: T0:168
+    hb: T-1:0
+  T0:202: Read^req Plain (as Volatile) Request#165.tags final at okhttp3/Request.<unknown method>(Request.kt:52)
+    hb: T-1:0
+  T0:203: Read^rsp Plain (as Volatile) Request#165.tags final read=EmptyTags#172 at okhttp3/Request.<unknown method>(Request.kt:52)
+    rf: T-1:0
+    hb: T-1:0
+  T0:204: Alloc AtomicReference#173
+    hb: T-1:0
+  T0:205: Write Plain (as Volatile) RealCall#164.tags final write=AtomicReference#173 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:129)
+    hb: T-1:0
+  T0:206: Read^req Plain (as Volatile) RealCall#164.executed final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:196)
+    hb: T-1:0
+  T0:207: Read^rsp Plain (as Volatile) RealCall#164.executed final read=AtomicBoolean#168 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:196)
+    rf: T0:192
+    hb: T-1:0
+  T0:208: Read^req Volatile AtomicBoolean#168.value compareAndSet(false, true) at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:196)
+    hb: T-1:0
+  T0:209: Read^rsp Volatile AtomicBoolean#168.value read=false compareAndSet(false, true) at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:196)
+    rf: T0:191
+    hb: T-1:0
+  T0:210: Write Volatile AtomicBoolean#168.value write=true compareAndSet(false, true) at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:196)
+    hb: T-1:0
+  T0:211: Read^req Plain (as Volatile) Platform.Companion final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:205)
+    hb: T-1:0
+  T0:212: Read^rsp Plain (as Volatile) Platform.Companion final read=Companion#174 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:213: Read^req Volatile Platform.platform at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:80)
+    hb: T-1:0
+  T0:214: Read^rsp Volatile Platform.platform read=Jdk9Platform#175 at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:80)
+    rf: T-1:0
+    hb: T-1:0
+  T0:215: Read^req Plain (as Volatile) Platform.logger final at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:194)
+    hb: T-1:0
+  T0:216: Read^rsp Plain (as Volatile) Platform.logger final read=Logger#124 at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:194)
+    rf: T-1:0
+    hb: T-1:0
+  T0:217: Read^req Plain (as Volatile) Level.FINE final at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:194)
+    hb: T-1:0
+  T0:218: Read^rsp Plain (as Volatile) Level.FINE final read=Level#176 at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:194)
+    rf: T-1:0
+    hb: T-1:0
+  T0:219: Read^req Volatile Logger#124.config at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    hb: T-1:0
+  T0:220: Read^rsp Volatile Logger#124.config read=ConfigurationData#138 at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    rf: T0:125
+    hb: T-1:0
+  T0:221: Read^req Volatile ConfigurationData#138.Logger$ConfigurationData.levelValue at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    hb: T-1:0
+  T0:222: Read^rsp Volatile ConfigurationData#138.Logger$ConfigurationData.levelValue read=800 at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    rf: T0:139
+    hb: T-1:0
+  T0:223: Read^req Plain (as Volatile) Level#176.value final at java/util/logging/Level.intValue(Level.java:433)
+    hb: T-1:0
+  T0:224: Read^rsp Plain (as Volatile) Level#176.value final read=500 at java/util/logging/Level.intValue(Level.java:433)
+    rf: T-1:0
+    hb: T-1:0
+  T0:225: Write Plain (as Volatile) RealCall#164.callStackTrace write=null at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:205)
+    hb: T-1:0
+  T0:226: Read^req Volatile RealCall#164.eventListener at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:206)
+    hb: T-1:0
+  T0:227: Read^rsp Volatile RealCall#164.eventListener read=#28 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:206)
+    rf: T0:177
+    hb: T-1:0
+  T0:228: Read^req Plain (as Volatile) RealCall#164.client final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:199)
+    hb: T-1:0
+  T0:229: Read^rsp Plain (as Volatile) RealCall#164.client final read=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:199)
+    rf: T0:167
+    hb: T-1:0
+  T0:230: Alloc AsyncCall#177
+    hb: T-1:0
+  T0:231: Write Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final write=RealCall#164 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:531)
+    hb: T-1:0
+  T0:232: Write Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.responseCallback final write=NoopCallback#178 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:532)
+    hb: T-1:0
+  T0:233: Alloc AtomicInteger#179
+    hb: T-1:0
+  T0:234: Write Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost write=AtomicInteger#179 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    hb: T-1:0
+  T0:235: Read^req Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    hb: T-1:0
+  T0:236: Read^rsp Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final read=RealCall#164 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    rf: T0:231
+    hb: T-1:0
+  T0:237: Read^req Plain (as Volatile) RealCall#164.forWebSocket final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:70)
+    hb: T-1:0
+  T0:238: Read^rsp Plain (as Volatile) RealCall#164.forWebSocket final read=false at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:70)
+    rf: T0:169
+    hb: T-1:0
+  T0:239: Read^req Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:542)
+    hb: T-1:0
+  T0:240: Read^rsp Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final read=RealCall#164 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:542)
+    rf: T0:231
+    hb: T-1:0
+  T0:241: Read^req Plain (as Volatile) RealCall#164.originalRequest final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:69)
+    hb: T-1:0
+  T0:242: Read^rsp Plain (as Volatile) RealCall#164.originalRequest final read=Request#165 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:69)
+    rf: T0:168
+    hb: T-1:0
+  T0:243: Read^req Plain (as Volatile) Request#165.url final at okhttp3/Request.<unknown method>(Request.kt:38)
+    hb: T-1:0
+  T0:244: Read^rsp Plain (as Volatile) Request#165.url final read=HttpUrl#180 at okhttp3/Request.<unknown method>(Request.kt:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:245: Read^req Plain (as Volatile) HttpUrl#180.host final at okhttp3/HttpUrl.<unknown method>(HttpUrl.kt:337)
+    hb: T-1:0
+  T0:246: Read^rsp Plain (as Volatile) HttpUrl#180.host final read=String#181("a.test") at okhttp3/HttpUrl.<unknown method>(HttpUrl.kt:337)
+    rf: T-1:0
+    hb: T-1:0
+  T0:247: Read^req Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:542)
+    hb: T-1:0
+  T0:248: Read^rsp Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final read=RealCall#164 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:542)
+    rf: T0:231
+    hb: T-1:0
+  T0:249: Read^req Plain (as Volatile) RealCall#164.originalRequest final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:69)
+    hb: T-1:0
+  T0:250: Read^rsp Plain (as Volatile) RealCall#164.originalRequest final read=Request#165 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:69)
+    rf: T0:168
+    hb: T-1:0
+  T0:251: Read^req Plain (as Volatile) Request#165.url final at okhttp3/Request.<unknown method>(Request.kt:38)
+    hb: T-1:0
+  T0:252: Read^rsp Plain (as Volatile) Request#165.url final read=HttpUrl#180 at okhttp3/Request.<unknown method>(Request.kt:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:253: Read^req Plain (as Volatile) HttpUrl#180.host final at okhttp3/HttpUrl.<unknown method>(HttpUrl.kt:337)
+    hb: T-1:0
+  T0:254: Read^rsp Plain (as Volatile) HttpUrl#180.host final read=String#181("a.test") at okhttp3/HttpUrl.<unknown method>(HttpUrl.kt:337)
+    rf: T-1:0
+    hb: T-1:0
+  T0:255: Read^req Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:538)
+    hb: T-1:0
+  T0:256: Read^rsp Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost read=AtomicInteger#179 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:538)
+    rf: T0:234
+    hb: T-1:0
+  T0:257: Write Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost write=AtomicInteger#179 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:538)
+    hb: T-1:0
+  T0:258: Alloc ArrayList#182
+    hb: T-1:0
+  T0:259: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:260: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#46 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:261: Write Plain (as Volatile) ArrayList#182.elementData write=Object[]#46 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:262: Read^req Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    hb: T-1:0
+  T0:263: Read^rsp Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost read=AtomicInteger#179 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    rf: T0:257
+    hb: T-1:0
+  T0:264: Read^req Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    hb: T-1:0
+  T0:265: Read^rsp Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost read=AtomicInteger#179 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    rf: T0:257
+    hb: T-1:0
+  T0:266: Read^req Plain (as Volatile) ArrayList#182.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:267: Read^rsp Plain (as Volatile) ArrayList#182.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:258
+    hb: T-1:0
+  T0:268: Write Plain (as Volatile) ArrayList#182.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:269: Read^req Plain (as Volatile) ArrayList#182.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:270: Read^rsp Plain (as Volatile) ArrayList#182.elementData read=Object[]#46 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:261
+    hb: T-1:0
+  T0:271: Read^req Plain (as Volatile) ArrayList#182.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:272: Read^rsp Plain (as Volatile) ArrayList#182.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:258
+    hb: T-1:0
+  T0:273: Read^req Plain (as Volatile) ArrayList#182.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:274: Read^rsp Plain (as Volatile) ArrayList#182.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:258
+    hb: T-1:0
+  T0:275: Read^req Plain (as Volatile) ArrayList#182.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:276: Read^rsp Plain (as Volatile) ArrayList#182.elementData read=Object[]#46 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:261
+    hb: T-1:0
+  T0:277: Read^req Plain (as Volatile) ArrayList#182.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:278: Read^rsp Plain (as Volatile) ArrayList#182.elementData read=Object[]#46 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:261
+    hb: T-1:0
+  T0:279: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:280: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#46 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:281: Alloc Object[]#183
+    hb: T-1:0
+  T0:282: Write Plain (as Volatile) ArrayList#182.elementData write=Object[]#183 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:283: Write Plain (as Volatile) Object[]#183[0] write=AsyncCall#177 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:284: Write Plain (as Volatile) ArrayList#182.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:285: Read^req Plain (as Volatile) ArrayList#182.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:286: Read^rsp Plain (as Volatile) ArrayList#182.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:284
+    hb: T-1:0
+  T0:287: Read^req Plain (as Volatile) ArrayList#182.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:288: Read^rsp Plain (as Volatile) ArrayList#182.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:284
+    hb: T-1:0
+  T0:289: Read^req Plain (as Volatile) ArrayList#182.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:290: Read^rsp Plain (as Volatile) ArrayList#182.elementData read=Object[]#183 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:282
+    hb: T-1:0
+  T0:291: Read^req Plain (as Volatile) Object[]#183[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:292: Read^rsp Plain (as Volatile) Object[]#183[0] read=AsyncCall#177 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:283
+    hb: T-1:0
+  T0:293: Read^req Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:555)
+    hb: T-1:0
+  T0:294: Read^rsp Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final read=RealCall#164 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:555)
+    rf: T0:231
+    hb: T-1:0
+  T0:295: Read^req Plain (as Volatile) RealCall#164.client final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:67)
+    hb: T-1:0
+  T0:296: Read^rsp Plain (as Volatile) RealCall#164.client final read=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:67)
+    rf: T0:167
+    hb: T-1:0
+  T0:297: Alloc Node#184
+    hb: T-1:0
+  T0:298: Read^req Plain (as Volatile) ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:299: Read^rsp Plain (as Volatile) ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#185 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0
+  T0:300: Write Plain (as Volatile) Node#184.ConcurrentLinkedQueue$Node.item write=AsyncCall#177 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:301: Actor End enqueue()
+    hb: T-1:0
+  T0:302: Actor Start enqueue()
+    hb: T-1:0
+  T0:303: Alloc RealCall#186
+    hb: T-1:0
+  T0:304: Write Plain (as Volatile) RealCall#186.client final write=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:67)
+    hb: T-1:0
+  T0:305: Write Plain (as Volatile) RealCall#186.originalRequest final write=Request#165 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:69)
+    hb: T-1:0
+  T0:306: Write Plain (as Volatile) RealCall#186.forWebSocket final write=false at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:70)
+    hb: T-1:0
+  T0:307: Read^req Plain (as Volatile) RealCall#186.client final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:74)
+    hb: T-1:0
+  T0:308: Read^rsp Plain (as Volatile) RealCall#186.client final read=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:74)
+    rf: T0:304
+    hb: T-1:0
+  T0:309: Read^req Plain (as Volatile) ConnectionPool#23.delegate final at okhttp3/ConnectionPool.getDelegate$okhttp(ConnectionPool.kt:38)
+    hb: T-1:0
+  T0:310: Read^rsp Plain (as Volatile) ConnectionPool#23.delegate final read=RealConnectionPool#38 at okhttp3/ConnectionPool.getDelegate$okhttp(ConnectionPool.kt:38)
+    rf: T0:24
+    hb: T-1:0
+  T0:311: Write Plain (as Volatile) RealCall#186.connectionPool final write=RealConnectionPool#38 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:74)
+    hb: T-1:0
+  T0:312: Read^req Plain (as Volatile) RealCall#186.client final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:77)
+    hb: T-1:0
+  T0:313: Read^rsp Plain (as Volatile) RealCall#186.client final read=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:77)
+    rf: T0:304
+    hb: T-1:0
+  T0:314: Write Volatile RealCall#186.eventListener write=#28 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:77)
+    hb: T-1:0
+  T0:315: Alloc #187
+    hb: T-1:0
+  T0:316: Write Plain (as Volatile) #187.RealCall$timeout$1.this$0 final write=RealCall#186 at okhttp3/internal/connection/RealCall$timeout$1.<init>(RealCall.kt:0)
+    hb: T-1:0
+  T0:317: Write Plain (as Volatile) #187.AsyncTimeout.index write=-1 at okio/AsyncTimeout.<unknown method>(AsyncTimeout.kt:49)
+    hb: T-1:0
+  T0:318: Read^req Plain (as Volatile) RealCall#186.client final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:85)
+    hb: T-1:0
+  T0:319: Read^rsp Plain (as Volatile) RealCall#186.client final read=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:85)
+    rf: T0:304
+    hb: T-1:0
+  T0:320: Read^req Plain (as Volatile) TimeUnit.MILLISECONDS final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:85)
+    hb: T-1:0
+  T0:321: Read^rsp Plain (as Volatile) TimeUnit.MILLISECONDS final read=TimeUnit#167 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:322: Read^req Plain (as Volatile) TimeUnit#167.scale final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    hb: T-1:0
+  T0:323: Read^rsp Plain (as Volatile) TimeUnit#167.scale final read=1000000 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:253)
+    rf: T-1:0
+    hb: T-1:0
+  T0:324: Read^req Plain (as Volatile) TimeUnit#167.maxNanos final at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    hb: T-1:0
+  T0:325: Read^rsp Plain (as Volatile) TimeUnit#167.maxNanos final read=9223372036854 at java/util/concurrent/TimeUnit.toNanos(TimeUnit.java:255)
+    rf: T-1:0
+    hb: T-1:0
+  T0:326: Write Plain (as Volatile) #187.Timeout.timeoutNanos write=0 at okio/Timeout.<unknown method>(Timeout.kt:51)
+    hb: T-1:0
+  T0:327: Write Plain (as Volatile) RealCall#186.timeout final write=#187 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:84)
+    hb: T-1:0
+  T0:328: Alloc AtomicBoolean#188
+    hb: T-1:0
+  T0:329: Write Plain (as Volatile) RealCall#186.executed final write=AtomicBoolean#188 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:88)
+    hb: T-1:0
+  T0:330: Write Plain (as Volatile) RealCall#186.expectMoreExchanges write=true at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:119)
+    hb: T-1:0
+  T0:331: Alloc CopyOnWriteArrayList#189
+    hb: T-1:0
+  T0:332: Alloc Object#190
+    hb: T-1:0
+  T0:333: Write Plain (as Volatile) CopyOnWriteArrayList#189.lock final write=Object#190 at java/util/concurrent/CopyOnWriteArrayList.<init>(CopyOnWriteArrayList.java:102)
+    hb: T-1:0
+  T0:334: Alloc Object[]#191
+    hb: T-1:0
+  T0:335: Write Volatile CopyOnWriteArrayList#189.array write=Object[]#191 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:336: Write Plain (as Volatile) RealCall#186.plansToCancel final write=CopyOnWriteArrayList#189 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:127)
+    hb: T-1:0
+  T0:337: Read^req Plain (as Volatile) RealCall#186.originalRequest final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:129)
+    hb: T-1:0
+  T0:338: Read^rsp Plain (as Volatile) RealCall#186.originalRequest final read=Request#165 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:129)
+    rf: T0:305
+    hb: T-1:0
+  T0:339: Read^req Plain (as Volatile) Request#165.tags final at okhttp3/Request.<unknown method>(Request.kt:52)
+    hb: T-1:0
+  T0:340: Read^rsp Plain (as Volatile) Request#165.tags final read=EmptyTags#172 at okhttp3/Request.<unknown method>(Request.kt:52)
+    rf: T-1:0
+    hb: T-1:0
+  T0:341: Alloc AtomicReference#192
+    hb: T-1:0
+  T0:342: Write Plain (as Volatile) RealCall#186.tags final write=AtomicReference#192 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:129)
+    hb: T-1:0
+  T0:343: Read^req Plain (as Volatile) RealCall#186.executed final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:196)
+    hb: T-1:0
+  T0:344: Read^rsp Plain (as Volatile) RealCall#186.executed final read=AtomicBoolean#188 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:196)
+    rf: T0:329
+    hb: T-1:0
+  T0:345: Read^req Volatile AtomicBoolean#188.value compareAndSet(false, true) at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:196)
+    hb: T-1:0
+  T0:346: Read^rsp Volatile AtomicBoolean#188.value read=false compareAndSet(false, true) at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:196)
+    rf: T0:328
+    hb: T-1:0
+  T0:347: Write Volatile AtomicBoolean#188.value write=true compareAndSet(false, true) at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:196)
+    hb: T-1:0
+  T0:348: Read^req Plain (as Volatile) Platform.Companion final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:205)
+    hb: T-1:0
+  T0:349: Read^rsp Plain (as Volatile) Platform.Companion final read=Companion#174 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:205)
+    rf: T-1:0
+    hb: T-1:0
+  T0:350: Read^req Volatile Platform.platform at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:80)
+    hb: T-1:0
+  T0:351: Read^rsp Volatile Platform.platform read=Jdk9Platform#175 at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:80)
+    rf: T-1:0
+    hb: T-1:0
+  T0:352: Read^req Plain (as Volatile) Platform.logger final at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:194)
+    hb: T-1:0
+  T0:353: Read^rsp Plain (as Volatile) Platform.logger final read=Logger#124 at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:194)
+    rf: T-1:0
+    hb: T-1:0
+  T0:354: Read^req Plain (as Volatile) Level.FINE final at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:194)
+    hb: T-1:0
+  T0:355: Read^rsp Plain (as Volatile) Level.FINE final read=Level#176 at okhttp3/internal/platform/Platform.<unknown method>(Platform.kt:194)
+    rf: T-1:0
+    hb: T-1:0
+  T0:356: Read^req Volatile Logger#124.config at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    hb: T-1:0
+  T0:357: Read^rsp Volatile Logger#124.config read=ConfigurationData#138 at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    rf: T0:125
+    hb: T-1:0
+  T0:358: Read^req Volatile ConfigurationData#138.Logger$ConfigurationData.levelValue at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    hb: T-1:0
+  T0:359: Read^rsp Volatile ConfigurationData#138.Logger$ConfigurationData.levelValue read=800 at java/util/logging/Logger.isLoggable(Logger.java:2033)
+    rf: T0:139
+    hb: T-1:0
+  T0:360: Read^req Plain (as Volatile) Level#176.value final at java/util/logging/Level.intValue(Level.java:433)
+    hb: T-1:0
+  T0:361: Read^rsp Plain (as Volatile) Level#176.value final read=500 at java/util/logging/Level.intValue(Level.java:433)
+    rf: T-1:0
+    hb: T-1:0
+  T0:362: Write Plain (as Volatile) RealCall#186.callStackTrace write=null at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:205)
+    hb: T-1:0
+  T0:363: Read^req Volatile RealCall#186.eventListener at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:206)
+    hb: T-1:0
+  T0:364: Read^rsp Volatile RealCall#186.eventListener read=#28 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:206)
+    rf: T0:314
+    hb: T-1:0
+  T0:365: Read^req Plain (as Volatile) RealCall#186.client final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:199)
+    hb: T-1:0
+  T0:366: Read^rsp Plain (as Volatile) RealCall#186.client final read=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:199)
+    rf: T0:304
+    hb: T-1:0
+  T0:367: Alloc AsyncCall#193
+    hb: T-1:0
+  T0:368: Write Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final write=RealCall#186 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:531)
+    hb: T-1:0
+  T0:369: Write Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.responseCallback final write=NoopCallback#178 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:532)
+    hb: T-1:0
+  T0:370: Alloc AtomicInteger#194
+    hb: T-1:0
+  T0:371: Write Volatile AsyncCall#193.RealCall$AsyncCall.callsPerHost write=AtomicInteger#194 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    hb: T-1:0
+  T0:372: Read^req Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    hb: T-1:0
+  T0:373: Read^rsp Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final read=RealCall#186 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    rf: T0:368
+    hb: T-1:0
+  T0:374: Read^req Plain (as Volatile) RealCall#186.forWebSocket final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:70)
+    hb: T-1:0
+  T0:375: Read^rsp Plain (as Volatile) RealCall#186.forWebSocket final read=false at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:70)
+    rf: T0:306
+    hb: T-1:0
+  T0:376: Read^req Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:542)
+    hb: T-1:0
+  T0:377: Read^rsp Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final read=RealCall#186 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:542)
+    rf: T0:368
+    hb: T-1:0
+  T0:378: Read^req Plain (as Volatile) RealCall#186.originalRequest final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:69)
+    hb: T-1:0
+  T0:379: Read^rsp Plain (as Volatile) RealCall#186.originalRequest final read=Request#165 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:69)
+    rf: T0:305
+    hb: T-1:0
+  T0:380: Read^req Plain (as Volatile) Request#165.url final at okhttp3/Request.<unknown method>(Request.kt:38)
+    hb: T-1:0
+  T0:381: Read^rsp Plain (as Volatile) Request#165.url final read=HttpUrl#180 at okhttp3/Request.<unknown method>(Request.kt:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:382: Read^req Plain (as Volatile) HttpUrl#180.host final at okhttp3/HttpUrl.<unknown method>(HttpUrl.kt:337)
+    hb: T-1:0
+  T0:383: Read^rsp Plain (as Volatile) HttpUrl#180.host final read=String#181("a.test") at okhttp3/HttpUrl.<unknown method>(HttpUrl.kt:337)
+    rf: T-1:0
+    hb: T-1:0
+  T0:384: Read^req Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:542)
+    hb: T-1:0
+  T0:385: Read^rsp Plain (as Volatile) AsyncCall#177.RealCall$AsyncCall.this$0 final read=RealCall#164 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:542)
+    rf: T0:231
+    hb: T-1:0
+  T0:386: Read^req Plain (as Volatile) RealCall#164.originalRequest final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:69)
+    hb: T-1:0
+  T0:387: Read^rsp Plain (as Volatile) RealCall#164.originalRequest final read=Request#165 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:69)
+    rf: T0:168
+    hb: T-1:0
+  T0:388: Read^req Plain (as Volatile) Request#165.url final at okhttp3/Request.<unknown method>(Request.kt:38)
+    hb: T-1:0
+  T0:389: Read^rsp Plain (as Volatile) Request#165.url final read=HttpUrl#180 at okhttp3/Request.<unknown method>(Request.kt:38)
+    rf: T-1:0
+    hb: T-1:0
+  T0:390: Read^req Plain (as Volatile) HttpUrl#180.host final at okhttp3/HttpUrl.<unknown method>(HttpUrl.kt:337)
+    hb: T-1:0
+  T0:391: Read^rsp Plain (as Volatile) HttpUrl#180.host final read=String#181("a.test") at okhttp3/HttpUrl.<unknown method>(HttpUrl.kt:337)
+    rf: T-1:0
+    hb: T-1:0
+  T0:392: Read^req Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:538)
+    hb: T-1:0
+  T0:393: Read^rsp Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost read=AtomicInteger#179 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:538)
+    rf: T0:257
+    hb: T-1:0
+  T0:394: Write Volatile AsyncCall#193.RealCall$AsyncCall.callsPerHost write=AtomicInteger#179 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:538)
+    hb: T-1:0
+  T0:395: Alloc ArrayList#195
+    hb: T-1:0
+  T0:396: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:397: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#46 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:398: Write Plain (as Volatile) ArrayList#195.elementData write=Object[]#46 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:399: Read^req Plain (as Volatile) ArrayList#195.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:400: Read^rsp Plain (as Volatile) ArrayList#195.size read=0 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:395
+    hb: T-1:0
+  T0:401: Read^req Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    hb: T-1:0
+  T0:402: Read^rsp Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final read=RealCall#186 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    rf: T0:368
+    hb: T-1:0
+  T0:403: Read^req Volatile RealCall#186.eventListener at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:77)
+    hb: T-1:0
+  T0:404: Read^rsp Volatile RealCall#186.eventListener read=#28 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:77)
+    rf: T0:314
+    hb: T-1:0
+  T0:405: Read^req Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    hb: T-1:0
+  T0:406: Read^rsp Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final read=RealCall#186 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    rf: T0:368
+    hb: T-1:0
+  T0:407: Actor End enqueue()
+    hb: T-1:0
+  T0:408: ThreadFinish [0]
+    hb: T-1:0
+  T0:409: ThreadFork [1]
+    hb: T-1:0
+  T0:410: Actor Start finishOldest()
+    hb: T-1:0
+  T0:411: Read^req Plain (as Volatile) ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:412: Read^rsp Plain (as Volatile) ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#185 at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T-1:0
+    hb: T-1:0
+  T0:413: Read^req Volatile Node#184.ConcurrentLinkedQueue$Node.item compareAndSet(AsyncCall#177, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:414: Read^rsp Volatile Node#184.ConcurrentLinkedQueue$Node.item read=AsyncCall#177 compareAndSet(AsyncCall#177, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    rf: T0:300
+    hb: T-1:0
+  T0:415: Write Volatile Node#184.ConcurrentLinkedQueue$Node.item write=null compareAndSet(AsyncCall#177, null) at java/util/concurrent/ConcurrentLinkedQueue$Node.casItem(ConcurrentLinkedQueue.java:209)
+    hb: T-1:0
+  T0:416: Read^req Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    hb: T-1:0
+  T0:417: Read^rsp Volatile AsyncCall#177.RealCall$AsyncCall.callsPerHost read=AtomicInteger#179 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    rf: T0:257
+    hb: T-1:0
+  T0:418: Alloc ArrayList#196
+    hb: T-1:0
+  T0:419: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:420: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#46 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:421: Write Plain (as Volatile) ArrayList#196.elementData write=Object[]#46 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:422: Read^req Volatile AsyncCall#193.RealCall$AsyncCall.callsPerHost at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    hb: T-1:0
+  T0:423: Read^rsp Volatile AsyncCall#193.RealCall$AsyncCall.callsPerHost read=AtomicInteger#179 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    rf: T0:394
+    hb: T-1:0
+  T0:424: Read^req Volatile AsyncCall#193.RealCall$AsyncCall.callsPerHost at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    hb: T-1:0
+  T0:425: Read^rsp Volatile AsyncCall#193.RealCall$AsyncCall.callsPerHost read=AtomicInteger#179 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:534)
+    rf: T0:394
+    hb: T-1:0
+  T0:426: Read^req Plain (as Volatile) ArrayList#196.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:427: Read^rsp Plain (as Volatile) ArrayList#196.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:418
+    hb: T-1:0
+  T0:428: Write Plain (as Volatile) ArrayList#196.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:429: Read^req Plain (as Volatile) ArrayList#196.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:430: Read^rsp Plain (as Volatile) ArrayList#196.elementData read=Object[]#46 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:421
+    hb: T-1:0
+  T0:431: Read^req Plain (as Volatile) ArrayList#196.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:432: Read^rsp Plain (as Volatile) ArrayList#196.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:418
+    hb: T-1:0
+  T0:433: Read^req Plain (as Volatile) ArrayList#196.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:434: Read^rsp Plain (as Volatile) ArrayList#196.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:418
+    hb: T-1:0
+  T0:435: Read^req Plain (as Volatile) ArrayList#196.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:436: Read^rsp Plain (as Volatile) ArrayList#196.elementData read=Object[]#46 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:421
+    hb: T-1:0
+  T0:437: Read^req Plain (as Volatile) ArrayList#196.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:438: Read^rsp Plain (as Volatile) ArrayList#196.elementData read=Object[]#46 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:421
+    hb: T-1:0
+  T0:439: Read^req Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:440: Read^rsp Plain (as Volatile) ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#46 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:441: Alloc Object[]#197
+    hb: T-1:0
+  T0:442: Write Plain (as Volatile) ArrayList#196.elementData write=Object[]#197 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:443: Write Plain (as Volatile) Object[]#197[0] write=AsyncCall#193 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:444: Write Plain (as Volatile) ArrayList#196.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:445: Read^req Plain (as Volatile) ArrayList#196.size at java/util/ArrayList.size(ArrayList.java:253)
+    hb: T-1:0
+  T0:446: Read^rsp Plain (as Volatile) ArrayList#196.size read=1 at java/util/ArrayList.size(ArrayList.java:253)
+    rf: T0:444
+    hb: T-1:0
+  T0:447: Read^req Plain (as Volatile) ArrayList#196.size at java/util/ArrayList.get(ArrayList.java:427)
+    hb: T-1:0
+  T0:448: Read^rsp Plain (as Volatile) ArrayList#196.size read=1 at java/util/ArrayList.get(ArrayList.java:427)
+    rf: T0:444
+    hb: T-1:0
+  T0:449: Read^req Plain (as Volatile) ArrayList#196.elementData at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:450: Read^rsp Plain (as Volatile) ArrayList#196.elementData read=Object[]#197 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:442
+    hb: T-1:0
+  T0:451: Read^req Plain (as Volatile) Object[]#197[0] at java/util/ArrayList.elementData(ArrayList.java:411)
+    hb: T-1:0
+  T0:452: Read^rsp Plain (as Volatile) Object[]#197[0] read=AsyncCall#193 at java/util/ArrayList.elementData(ArrayList.java:411)
+    rf: T0:443
+    hb: T-1:0
+  T0:453: Read^req Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    hb: T-1:0
+  T0:454: Read^rsp Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final read=RealCall#186 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    rf: T0:368
+    hb: T-1:0
+  T0:455: Read^req Volatile RealCall#186.eventListener at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:77)
+    hb: T-1:0
+  T0:456: Read^rsp Volatile RealCall#186.eventListener read=#28 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:77)
+    rf: T0:314
+    hb: T-1:0
+  T0:457: Read^req Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    hb: T-1:0
+  T0:458: Read^rsp Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final read=RealCall#186 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:548)
+    rf: T0:368
+    hb: T-1:0
+  T0:459: Read^req Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:555)
+    hb: T-1:0
+  T0:460: Read^rsp Plain (as Volatile) AsyncCall#193.RealCall$AsyncCall.this$0 final read=RealCall#186 at okhttp3/internal/connection/RealCall$AsyncCall.<unknown method>(RealCall.kt:555)
+    rf: T0:368
+    hb: T-1:0
+  T0:461: Read^req Plain (as Volatile) RealCall#186.client final at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:67)
+    hb: T-1:0
+  T0:462: Read^rsp Plain (as Volatile) RealCall#186.client final read=OkHttpClient#5 at okhttp3/internal/connection/RealCall.<unknown method>(RealCall.kt:67)
+    rf: T0:304
+    hb: T-1:0
+  T0:463: Alloc Node#198
+    hb: T-1:0
+  T0:464: Read^req Plain (as Volatile) ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:465: Read^rsp Plain (as Volatile) ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#185 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0
+  T0:466: Write Plain (as Volatile) Node#198.ConcurrentLinkedQueue$Node.item write=AsyncCall#193 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:467: Actor End finishOldest()
+    hb: T-1:0
+  T0:468: ThreadFinish [0]
+    hb: T-1:0
+  T0:469: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:470: ThreadJoin^rsp []
+    senders: T1:4
+    hb: T-1:0, T1:4
+  T0:471: Actor Start idleCallbacks()
+    hb: T-1:0, T1:4
+  T0:472: Actor End idleCallbacks()
+    hb: T-1:0, T1:4
+  T0:473: Actor Start runningCalls()
+    hb: T-1:0, T1:4
+  T0:474: Actor End runningCalls()
+    hb: T-1:0, T1:4
+  T0:475: ThreadFinish [0]
+    hb: T-1:0, T1:4
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:409
+    hb: T-1:0, T0:409
+  T1:2: Actor Start runningCalls()
+    hb: T-1:0, T0:409
+  T1:3: Actor End runningCalls()
+    hb: T-1:0, T0:409
+  T1:4: ThreadFinish [1]
+    hb: T-1:0, T0:409
+Coherence (adjacent atomic writes, including initialization):
+  #166.AsyncTimeout.index: T0:178 -> T0:180
+  #166.RealCall$timeout$1.this$0: T0:178 -> T0:179
+  #166.Timeout.timeoutNanos: T0:178 -> T0:189
+  #187.AsyncTimeout.index: T0:315 -> T0:317
+  #187.RealCall$timeout$1.this$0: T0:315 -> T0:316
+  #187.Timeout.timeoutNanos: T0:315 -> T0:326
+  ArrayList#182.AbstractList.modCount: T0:258 -> T0:268
+  ArrayList#182.elementData: T0:258 -> T0:261 -> T0:282
+  ArrayList#182.size: T0:258 -> T0:284
+  ArrayList#195.elementData: T0:395 -> T0:398
+  ArrayList#196.AbstractList.modCount: T0:418 -> T0:428
+  ArrayList#196.elementData: T0:418 -> T0:421 -> T0:442
+  ArrayList#196.size: T0:418 -> T0:444
+  AsyncCall#177.RealCall$AsyncCall.callsPerHost: T0:230 -> T0:234 -> T0:257
+  AsyncCall#177.RealCall$AsyncCall.responseCallback: T0:230 -> T0:232
+  AsyncCall#177.RealCall$AsyncCall.this$0: T0:230 -> T0:231
+  AsyncCall#193.RealCall$AsyncCall.callsPerHost: T0:367 -> T0:371 -> T0:394
+  AsyncCall#193.RealCall$AsyncCall.responseCallback: T0:367 -> T0:369
+  AsyncCall#193.RealCall$AsyncCall.this$0: T0:367 -> T0:368
+  AtomicBoolean#168.value: T0:191 -> T0:210
+  AtomicBoolean#188.value: T0:328 -> T0:347
+  CopyOnWriteArrayList#169.array: T0:194 -> T0:198
+  CopyOnWriteArrayList#169.lock: T0:194 -> T0:196
+  CopyOnWriteArrayList#189.array: T0:331 -> T0:335
+  CopyOnWriteArrayList#189.lock: T0:331 -> T0:333
+  Node#184.ConcurrentLinkedQueue$Node.item: T0:297 -> T0:300 -> T0:415
+  Node#198.ConcurrentLinkedQueue$Node.item: T0:463 -> T0:466
+  Object[]#183[0]: T0:281 -> T0:283
+  Object[]#197[0]: T0:441 -> T0:443
+  RealCall#164.callStackTrace: T0:166 -> T0:225
+  RealCall#164.client: T0:166 -> T0:167
+  RealCall#164.connectionPool: T0:166 -> T0:174
+  RealCall#164.eventListener: T0:166 -> T0:177
+  RealCall#164.executed: T0:166 -> T0:192
+  RealCall#164.expectMoreExchanges: T0:166 -> T0:193
+  RealCall#164.forWebSocket: T0:166 -> T0:169
+  RealCall#164.originalRequest: T0:166 -> T0:168
+  RealCall#164.plansToCancel: T0:166 -> T0:199
+  RealCall#164.tags: T0:166 -> T0:205
+  RealCall#164.timeout: T0:166 -> T0:190
+  RealCall#186.callStackTrace: T0:303 -> T0:362
+  RealCall#186.client: T0:303 -> T0:304
+  RealCall#186.connectionPool: T0:303 -> T0:311
+  RealCall#186.eventListener: T0:303 -> T0:314
+  RealCall#186.executed: T0:303 -> T0:329
+  RealCall#186.expectMoreExchanges: T0:303 -> T0:330
+  RealCall#186.forWebSocket: T0:303 -> T0:306
+  RealCall#186.originalRequest: T0:303 -> T0:305
+  RealCall#186.plansToCancel: T0:303 -> T0:336
+  RealCall#186.tags: T0:303 -> T0:342
+  RealCall#186.timeout: T0:303 -> T0:327
+
+---- FAILURE: sc(FindingDispatcherIdleCallbackTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingDispatcherIdleCallbackTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingDispatcherIdleCallbackTest method=sc status=FAIL millis=43543

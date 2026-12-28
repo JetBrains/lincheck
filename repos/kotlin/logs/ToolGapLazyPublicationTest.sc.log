@@ -1,0 +1,180 @@
+KotlinVersion.CURRENT=2.5.0
+kotlin.Lazy loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.coroutines.SafeContinuation loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.reflect.full.KClasses loaded from file:./repos/kotlin/lib-first/kotlin-reflect-2.5.0.jar, Implementation-Version=2.5.0
+org.jetbrains.kotlin.storage.LockBasedStorageManager loaded from file:./repos/kotlin/lib/kotlin-compiler-embeddable-2.5.0.jar, Implementation-Version=2.5.0
+lazy {} is kotlin.SynchronizedLazyImpl, lazy(PUBLICATION) {} is kotlin.SafePublicationLazyImpl
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| pubValue() | pubValue() |
+| ----------------------- |
+
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1405)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:196)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:567)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:549)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1553)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at Token.<init>(LazyTests.kt:25)
+		at ToolGapLazyPublicationTest.pub$lambda$0(ToolGapLazyTest.kt:34)
+		at kotlin.SafePublicationLazyImpl.getValue(LazyJVM.kt:125)
+		at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [1, 6] Read^rsp(Token@8::name, 0) but got ActorLabel(spanKind=End, threadId=1, actor=pubValue())
+	java.lang.IllegalStateException: Expected to replay event with label [1, 6] Read^rsp(Token@8::name, 0) but got ActorLabel(spanKind=End, threadId=1, actor=pubValue())
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1626)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:660)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [1, 7] ActorLabel(spanKind=End, threadId=1, actor=pubValue()) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 7] ActorLabel(spanKind=End, threadId=1, actor=pubValue()) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[WARN] Non-determinism found. Probably caused by non-deterministic code (WeakHashMap, Object.hashCode, etc).
+== The failure is reported without execution trace; the replay to collect the trace ended with ==
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Check failed.
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1405)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:196)
+	at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:567)
+	at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:549)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1553)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+	at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+	at Token.<init>(LazyTests.kt:25)
+	at ToolGapLazyPublicationTest.pub$lambda$0(ToolGapLazyTest.kt:34)
+	at kotlin.SafePublicationLazyImpl.getValue(LazyJVM.kt:125)
+	at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)
+	at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+
+= Invalid execution results =
+| -------------------------------- |
+|   Thread 1    |     Thread 2     |
+| -------------------------------- |
+| pubValue(): P | pubValue(): null |
+| -------------------------------- |
+
+The execution trace is unavailable: Non-determinism found. Probably caused by non-deterministic code (WeakHashMap, Object.hashCode, etc). The replay of the failing execution ended with an unexpected exception: java.lang.IllegalStateException: Expected to replay event with label [1, 7] ActorLabel(spanKind=End, threadId=1, actor=pubValue()) but got ThreadFinish.
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ToolGapLazyPublicationTest#1
+    hb: T-1:0
+  T0:3: Alloc SafePublicationLazyImpl#2
+    hb: T-1:0
+  T0:4: Alloc ToolGapLazyPublicationTest$$Lambda#3
+    hb: T-1:0
+  T0:5: Alloc UNINITIALIZED_VALUE#4
+    hb: T-1:0
+  T0:6: ThreadFork [1]
+    hb: T-1:0
+  T0:7: Actor Start pubValue()
+    hb: T-1:0
+  T0:8: Read^req Plain (as Volatile) ToolGapLazyPublicationTest#1.pub final at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)
+    hb: T-1:0
+  T0:9: Read^rsp Plain (as Volatile) ToolGapLazyPublicationTest#1.pub final read=SafePublicationLazyImpl#2 at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)
+    rf: T0:2
+    hb: T-1:0
+  T0:10: Alloc Token#5
+    hb: T-1:0
+  T0:11: Write Plain (as Volatile) Token#5.name final write=String#6("P") at Token.<init>(LazyTests.kt:25)
+    hb: T-1:0
+  T0:12: Read^req Plain (as Volatile) Token#5.name final at Token.getName(LazyTests.kt:25)
+    hb: T-1:0
+  T0:13: Read^rsp Plain (as Volatile) Token#5.name final read=String#6("P") at Token.getName(LazyTests.kt:25)
+    rf: T0:11
+    hb: T-1:0
+  T0:14: Actor End pubValue()
+    hb: T-1:0
+  T0:15: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:6
+    hb: T-1:0, T0:6
+  T1:2: Actor Start pubValue()
+    hb: T-1:0, T0:6
+  T1:3: Read^req Plain (as Volatile) ToolGapLazyPublicationTest#1.pub final at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)
+    hb: T-1:0, T0:6
+  T1:4: Read^rsp Plain (as Volatile) ToolGapLazyPublicationTest#1.pub final read=SafePublicationLazyImpl#2 at ToolGapLazyPublicationTest.pubValue(ToolGapLazyTest.kt:36)
+    rf: T0:2
+    hb: T-1:0, T0:6
+  T1:5: Read^req Plain (as Volatile) Token#5.name final at Token.getName(LazyTests.kt:25)
+    hb: T-1:0, T0:6
+  T1:6: Read^rsp Plain (as Volatile) Token#5.name final read=null at Token.getName(LazyTests.kt:25)
+    rf: T0:10
+    hb: T-1:0, T0:6
+  T1:7: Actor End pubValue()
+    hb: T-1:0, T0:6
+  T1:8: ThreadFinish [1]
+    hb: T-1:0, T0:6
+Coherence (adjacent atomic writes, including initialization):
+  Token#5.name: T0:10 -> T0:11
+  ToolGapLazyPublicationTest#1.pub: T0:2
+
+---- FAILURE: sc(ToolGapLazyPublicationTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ThreeCheckers.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ToolGapLazyPublicationTest method=sc status=FAIL millis=4436

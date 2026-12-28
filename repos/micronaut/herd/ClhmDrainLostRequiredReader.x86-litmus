@@ -1,0 +1,8 @@
+X86_64 ClhmDrainLostRequiredReader
+"CLHM drain status when the drainer's write buffer holds no task of its own (a reader that drains): drainStatus.lazySet(PROCESSING) (MOV), readBufferDrainAtWriteCount.lazySet (MOV), volatile load of the queue's next pointer (MOV); against a writer: CLQ append (lock cmpxchg, xchgq), drainStatus.lazySet(REQUIRED) (MOV). Run with: herd7 -model x86tso-mixed.cat"
+{ [x]=0; [y]=0; [d]=0; 1:rcx=1; }
+ P0                | P1                ;
+ movq $2,(y)       | xchgq %rcx,(x)    ;
+ movq $1,(d)       | movq $1,(y)       ;
+ movq (x),%rax     |                   ;
+exists (0:rax=0 /\ [y]=2)

@@ -1,0 +1,4 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Irreducible CFG detected for io.ktor.utils.io.ByteChannel::flush(kotlin.coroutines.Continuation): java.lang.Object
+[WARN] Irreducible CFG detected for io.ktor.utils.io.ByteChannel::awaitContent(int, kotlin.coroutines.Continuation): java.lang.Object
+HUNT_RESULT class=ByteChannelTest method=classic status=PASS millis=7128

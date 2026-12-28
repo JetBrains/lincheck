@@ -1,0 +1,258 @@
+{
+ "slug": "okhttp",
+ "repo": "lysine-dev/okhttp",
+ "source": "maven",
+ "commit": "be5151ac3b63d3db405b9dbb62632c36cc6a657e",
+ "artifacts": [
+  "com.squareup.okhttp3:okhttp-jvm:5.5.1"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "okhttp3.Dispatcher",
+   "kind": "scheduler",
+   "mechanism": "one synchronized block in promoteAndExecute over ArrayDeques (ready, running async, running sync) + AtomicInteger calls per host; @Synchronized getters/setters",
+   "tested": "tests/FindingDispatcherIdleCallbackTest.kt"
+  },
+  {
+   "fqn": "okhttp3.internal.connection.RealCall",
+   "kind": "state machine",
+   "mechanism": "@Volatile canceled/exchange (check-then-act in cancel), AtomicBoolean executed, AtomicReferenceFieldUpdater CAS loop for addEventListener, CopyOnWriteArrayList plansToCancel, synchronized body/socket flags",
+   "tested": "tests/FindingRealCallCancelTwiceTest.kt, tests/ToolGapPreRunReferenceTest.kt"
+  },
+  {
+   "fqn": "okhttp3.internal.connection.RealCall.AsyncCall",
+   "kind": "counter",
+   "mechanism": "@Volatile var callsPerHost: AtomicInteger shared between calls to one host under the dispatcher's lock",
+   "tested": "through tests/FindingDispatcherIdleCallbackTest.kt"
+  },
+  {
+   "fqn": "okhttp3.internal.dns.StateMachineDnsCall",
+   "kind": "state machine",
+   "mechanism": "CAS on AtomicReference<State>; callbacks serialised by a 'lock held' flag in the state, hand-off of pending records/exceptions",
+   "tested": "tests/StateMachineDnsCallTest.kt (TIMEOUT, tool gap G3)"
+  },
+  {
+   "fqn": "okhttp3.internal.dns.RealDnsCache",
+   "kind": "cache",
+   "mechanism": "CAS loop on one AtomicReference<State> per question (in-flight query + cached result); merged queries, revalidation, cancel",
+   "tested": "tests/RealDnsCacheTest.kt (TIMEOUT after scenario 1 of 5, tool gap G3)"
+  },
+  {
+   "fqn": "okhttp3.internal.dns.MemoryCache",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap get + putIfAbsent, eviction by iterator when the map reaches twice its size",
+   "tested": "through tests/RealDnsCacheTest.kt (one key, no eviction)"
+  },
+  {
+   "fqn": "okhttp3.internal.dns.LookupDnsCall",
+   "kind": "state machine",
+   "mechanism": "CAS on AtomicReference<State>, blocking Dns.lookup run as a TaskQueue task",
+   "tested": "no: its work runs on TaskQueue (VerifyError, G2); same pattern as StateMachineDnsCall; budget"
+  },
+  {
+   "fqn": "okhttp3.internal.concurrent.TaskRunner",
+   "kind": "scheduler",
+   "mechanism": "synchronized (Lockable.withLock) + wait/notify (awaitNanos), ThreadPoolExecutor backend",
+   "tested": "no: VerifyError when Lincheck instruments it (G2); real threads"
+  },
+  {
+   "fqn": "okhttp3.internal.concurrent.TaskQueue",
+   "kind": "scheduler",
+   "mechanism": "the task runner's monitor; scheduled and cancelable tasks",
+   "tested": "no: VerifyError when Lincheck instruments it (G2)"
+  },
+  {
+   "fqn": "okhttp3.internal.connection.RealConnectionPool",
+   "kind": "pool",
+   "mechanism": "ConcurrentLinkedQueue of connections, per-connection monitor, cleanup task on a TaskQueue",
+   "tested": "no: VerifyError (G2); connections need sockets"
+  },
+  {
+   "fqn": "okhttp3.internal.connection.RealConnection",
+   "kind": "other",
+   "mechanism": "Lockable monitor around the calls list, noNewExchanges, allocation limit, counters",
+   "tested": "no: needs a connected socket and route"
+  },
+  {
+   "fqn": "okhttp3.internal.connection.FastFallbackExchangeFinder",
+   "kind": "other",
+   "mechanism": "LinkedBlockingDeque of connect results fed by TaskRunner tasks",
+   "tested": "no: real connects on the task runner"
+  },
+  {
+   "fqn": "okhttp3.internal.connection.ConnectPlan",
+   "kind": "other",
+   "mechanism": "@Volatile canceled + closing the raw socket from the canceling thread",
+   "tested": "no: real sockets"
+  },
+  {
+   "fqn": "okhttp3.internal.connection.RealRoutePlanner",
+   "kind": "other",
+   "mechanism": "connection reuse checks under the connection's monitor",
+   "tested": "no: needs a pool and connections"
+  },
+  {
+   "fqn": "okhttp3.internal.http2.Http2Connection",
+   "kind": "other",
+   "mechanism": "Lockable monitor + wait/notifyAll, stream map, settings and pings on TaskQueues",
+   "tested": "no: needs an HTTP/2 peer and the task runner (G2)"
+  },
+  {
+   "fqn": "okhttp3.internal.http2.Http2Stream",
+   "kind": "buffer",
+   "mechanism": "Lockable monitor + wait/notifyAll on flow-control windows and source/sink buffers",
+   "tested": "no: owned by Http2Connection"
+  },
+  {
+   "fqn": "okhttp3.internal.http2.flowcontrol.WindowCounter",
+   "kind": "counter",
+   "mechanism": "@Synchronized update and unacknowledged",
+   "tested": "no: two synchronized methods, correct by reading"
+  },
+  {
+   "fqn": "okhttp3.internal.http2.Http2Writer",
+   "kind": "other",
+   "mechanism": "synchronized frame writes on one sink",
+   "tested": "no: serialisation only"
+  },
+  {
+   "fqn": "okhttp3.internal.ws.RealWebSocket",
+   "kind": "queue",
+   "mechanism": "synchronized(this) message/pong queues + writer task on a TaskQueue",
+   "tested": "no: task runner (G2) and a stream"
+  },
+  {
+   "fqn": "okhttp3.internal.cache.DiskLruCache",
+   "kind": "cache",
+   "mechanism": "Lockable monitor (synchronized(this@DiskLruCache)), journal, cleanup on a TaskQueue",
+   "tested": "no: cleanup task (G2); budget of 4 structures"
+  },
+  {
+   "fqn": "okhttp3.Cache",
+   "kind": "counter",
+   "mechanism": "synchronized(this@Cache) hit/network/request counters around DiskLruCache",
+   "tested": "no: delegates to DiskLruCache"
+  },
+  {
+   "fqn": "okhttp3.internal.publicsuffix.BasePublicSuffixList",
+   "kind": "lazy init",
+   "mechanism": "AtomicBoolean CAS + CountDownLatch + synchronized read of a resource",
+   "tested": "no: reads a bundled resource once; correct by reading"
+  },
+  {
+   "fqn": "okhttp3.internal.Tags (AtomicReference<Tags>.computeIfAbsent)",
+   "kind": "map",
+   "mechanism": "CAS loop over an immutable linked map (Tags.kt:115-134)",
+   "tested": "no: budget; a retrying CAS on an immutable value"
+  },
+  {
+   "fqn": "okhttp3.internal.platform.Platform",
+   "kind": "lazy init",
+   "mechanism": "@Volatile static platform",
+   "tested": "no: a static singleton"
+  },
+  {
+   "fqn": "okhttp3.internal.http.DateFormatting",
+   "kind": "other",
+   "mechanism": "ThreadLocal<DateFormat>",
+   "tested": "no: thread confinement"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "okhttp3.Dispatcher",
+   "test": "tests/FindingDispatcherIdleCallbackTest.kt",
+   "operations": "init enqueue x2; finishOldest || runningCalls; post idleCallbacks, runningCalls (plus the one-call control scenario); sequential specification DispatcherIdleModel",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "okhttp3.internal.connection.RealCall",
+   "test": "tests/FindingRealCallCancelTwiceTest.kt",
+   "operations": "init setUp (client, request, call, counting listener); cancel || cancel; post isCanceled, canceledEvents",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "okhttp3.internal.dns.StateMachineDnsCall",
+   "test": "tests/StateMachineDnsCallTest.kt",
+   "operations": "init setUp; respondA, respondAAAA, failA, failAAAA, cancel, isCanceled in 6 custom scenarios of 2-3 threads; @Validate callbackContract",
+   "classic": "TIMEOUT",
+   "sc": "TIMEOUT",
+   "jmm": "TIMEOUT",
+   "verdict": "TOOL-GAP"
+  },
+  {
+   "fqn": "okhttp3.internal.dns.RealDnsCache",
+   "test": "tests/RealDnsCacheTest.kt",
+   "operations": "init setUp (+query, respond, advance); query, respond, fail, cancelFirst, advance in 5 custom scenarios; @Validate one answer per query, at most one network query in flight",
+   "classic": "TIMEOUT (scenario 1 of 5 passed)",
+   "sc": "TIMEOUT (scenario 1 of 5 passed)",
+   "jmm": "TIMEOUT (scenario 1 of 5 passed)",
+   "verdict": "TOOL-GAP"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "Dispatcher runs the idle callback when the last running call finishes and a waiting call takes its place (since 5.2.0)",
+   "structure": "okhttp3.Dispatcher",
+   "class": "BUG-SC",
+   "test": "tests/FindingDispatcherIdleCallbackTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "promoteAndExecute removes the finished call from runningAsyncCalls (Dispatcher.kt:190-193), computes becameIdle from the running deques (206-209) and picks the idle callback (210), and only then promotes the ready calls into runningAsyncCalls (222-235); outside the synchronized block it submits them (259) and runs the callback (267). With maxRequests = 1, one running and one waiting call, finishing the running call runs the idle callback while the promoted call runs (idleCallbacks 1, runningCalls 1). Sequential: no interleaving needed. Until 5.1.0 the callback ran only if runningCallsCount() > 0 was false after the promotion; PR #9110 (first released in 5.2.0) moved the check before it.",
+   "contract": "\"A callback to be invoked each time the dispatcher becomes idle (when the number of running calls returns to zero).\" (Dispatcher.kt:82-84, KDoc of idleCallback)",
+   "herd": "not run (plain interleaving; sequential)",
+   "upstream": "not found; introduced by PR #9110 ('Use a single synchronized block in Dispatcher', merged 2025-10-06, first in 5.2.0); okhttp's idleCallbackInvokedWhenIdle test uses maxRequests = 64; unchanged on main",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "RealCall.cancel(): two concurrent cancels deliver two EventListener.canceled events",
+   "structure": "okhttp3.internal.connection.RealCall",
+   "class": "BUG-SC",
+   "test": "tests/FindingRealCallCancelTwiceTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "cancel() reads the @Volatile canceled flag (RealCall.kt:124, read at 169), writes true (171), cancels the exchange and plans (172-175) and calls eventListener.canceled(this) (177). Classic trace: thread 2 reads false at 169 and is switched out; thread 1 reads false, writes true and delivers the event; thread 2 resumes past its check and delivers a second one (canceledEvents 2). A volatile read followed by a volatile write is not an atomic test-and-set.",
+   "contract": "\"This is invoked at most once, even if [Call.cancel] is invoked multiple times.\" (EventListener.kt:432, KDoc of canceled; line 423: \"cancels may occur concurrently with other events\"); RealCall.cancel: \"This method is safe to be called concurrently, but provides limited guarantees\" (RealCall.kt:164)",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found; unchanged on main",
+   "confidence": "high"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1 (cf. L16, listed as fixed): a check-then-act race is missed when the object under test references an object created before the run: cancel || cancel is found on a test-class flag (A), with a lambda (J) or created by a pre-run factory (K), but not when the flag holds a reference to an OkHttpClient built before the run (G: 6 invocations, exploration exhausted) nor on RealCalls of that client (B, C, E, E2: 10 invocations under classic, 2 executions under sc, also when published through a static field); building the client and the call in an initial-part operation finds the race under all three checkers",
+   "effect": "missed failure (false pass)",
+   "test": "tests/ToolGapPreRunReferenceTest.kt"
+  },
+  {
+   "title": "G2: VerifyError when Lincheck retransforms okhttp3.internal.concurrent.TaskRunner, TaskQueue and okhttp3.internal.connection.RealConnectionPool (locking through the inline Lockable.withLock = synchronized(this, action), Lockable.kt:66-69); the classes run uninstrumented with real monitors, so they cannot be tested and tests must keep two threads from entering them",
+   "effect": "classes untestable; possible real blocking",
+   "test": "n/a (every log, e.g. out/logs/FindingDispatcherIdleCallbackTest.classic.log)"
+  },
+  {
+   "title": "G3 (L26, partly fixed; classic too): the DNS tests time out at 120 s. With a hostname the IDNA canonicalisation of Dns.Request/Dns.Record.IpAddress (-HostnamesCommon.kt:306-321) runs instrumented per character; with an IPv6 literal, classic spends its time in BaseObjectTracker.get (ObjectTracker.kt:616, a list scan per field access) and sc/jmm in ensureObjectIsTransformed -> traverseObjectGraph on read results (thread dumps of the test's watchdog)",
+   "effect": "timeout",
+   "test": "tests/StateMachineDnsCallTest.kt, tests/RealDnsCacheTest.kt"
+  },
+  {
+   "title": "G4: ConcurrentModificationException in SnapshotTracker.restoreValues (SnapshotTracker.kt:335) under sc and jmm with the first StateMachineDnsCallTest, whose call was built in the constructor from pre-run fixtures",
+   "effect": "crash",
+   "test": "tests/StateMachineDnsCallTest.kt (first version; out/logs/pre-run-fixtures/StateMachineDnsCallTest.{sc,jmm}.log)"
+  }
+ ]
+}

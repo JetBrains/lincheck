@@ -1,0 +1,38 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 3 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| enqueueA()  |            |
+| ------------------------ |
+| enqueueB()  | complete() |
+| ------------------------ |
+| complete()  |            |
+| callbacks() |            |
+| ------------------------ |
+
+[WARN] Irreducible CFG detected for kotlinx.coroutines.flow.StateFlowImpl::collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation): java.lang.Object
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 3 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| enqueueA()  |            |
+| ------------------------ |
+| complete()  | enqueueB() |
+| enqueueA()  | enqueueB() |
+| ------------------------ |
+| enqueueA()  |            |
+| callbacks() |            |
+| ------------------------ |
+
+HUNT_RESULT class=DownloadManagerTest method=sc status=TIMEOUT millis=300000

@@ -1,0 +1,98 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| set()    | get()    |
+| ------------------- |
+| get()    |          |
+| ------------------- |
+
+==== WATCHDOG: thread dump after 40 s ====
+Thread Lincheck-ToolGapWaitSpecHangTest-1 (WAITING):
+	at java.base@17.0.21.1/jdk.internal.misc.Unsafe.park(Native Method)
+	at java.base@17.0.21.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.getTask(ActiveThreadPoolExecutor.kt:212)
+	at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:189)
+	at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$131/0x0000765e2c1cfd58.run(Unknown Source)
+	at java.base@17.0.21.1/java.lang.Thread.run(Thread.java:840)
+Thread Finalizer (WAITING):
+	at java.base@17.0.21.1/java.lang.Object.wait(Native Method)
+	at java.base@17.0.21.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:155)
+	at java.base@17.0.21.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:176)
+	at java.base@17.0.21.1/java.lang.ref.Finalizer$FinalizerThread.run(Finalizer.java:172)
+Thread Common-Cleaner (TIMED_WAITING):
+	at java.base@17.0.21.1/java.lang.Object.wait(Native Method)
+	at java.base@17.0.21.1/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:155)
+	at java.base@17.0.21.1/jdk.internal.ref.CleanerImpl.run(CleanerImpl.java:140)
+	at java.base@17.0.21.1/java.lang.Thread.run(Thread.java:840)
+	at java.base@17.0.21.1/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:162)
+Thread Thread-0 (RUNNABLE):
+	at java.base@17.0.21.1/java.lang.Thread.dumpThreads(Native Method)
+	at java.base@17.0.21.1/java.lang.Thread.getAllStackTraces(Thread.java:1671)
+	at app//ToolGapWaitSpecHangTest.classicDump$lambda$7(Unknown Source)
+	at app//ToolGapWaitSpecHangTest$$Lambda$25/0x0000765e2c019a08.run(Unknown Source)
+	at java.base@17.0.21.1/java.lang.Thread.run(Thread.java:840)
+Thread process reaper (TIMED_WAITING):
+	at java.base@17.0.21.1/jdk.internal.misc.Unsafe.park(Native Method)
+	at java.base@17.0.21.1/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:252)
+	at java.base@17.0.21.1/java.util.concurrent.SynchronousQueue$TransferStack.transfer(SynchronousQueue.java:401)
+	at java.base@17.0.21.1/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:903)
+	at java.base@17.0.21.1/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1061)
+	at java.base@17.0.21.1/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1122)
+	at java.base@17.0.21.1/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base@17.0.21.1/java.lang.Thread.run(Thread.java:840)
+Thread main (WAITING):
+	at java.base@17.0.21.1/java.lang.Object.wait(Native Method)
+	at java.base@17.0.21.1/java.lang.Object.wait(Object.java:338)
+	at app//EarlyFlagWaitBox.get(ToolGapWaitFailureHangTest.kt:24)
+	at app//ToolGapWaitSpecHangTest.get(ToolGapWaitSpecHangTest.kt:29)
+	at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base@17.0.21.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base@17.0.21.1/java.lang.reflect.Method.invoke(Method.java:569)
+	at app//org.jetbrains.lincheck.scenario.ActorKt.executeActor(Actor.kt:87)
+	at app//org.jetbrains.lincheck.datastructures.verifier.LTS.invoke(LTS.kt:196)
+	at app//org.jetbrains.lincheck.datastructures.verifier.LTS.access$invoke(LTS.kt:48)
+	at app//org.jetbrains.lincheck.datastructures.verifier.LTS$State.nextByRequest$lambda$7(LTS.kt:92)
+	at app//org.jetbrains.lincheck.datastructures.verifier.LTS$State$$Lambda$147/0x0000765e2c1f2350.invoke(Unknown Source)
+	at app//org.jetbrains.lincheck.datastructures.verifier.LTS$State.nextByRequest$lambda$8(LTS.kt:87)
+	at app//org.jetbrains.lincheck.datastructures.verifier.LTS$State$$Lambda$148/0x0000765e2c1f2578.apply(Unknown Source)
+	at java.base@17.0.21.1/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at app//org.jetbrains.lincheck.datastructures.verifier.LTS$State.nextByRequest(LTS.kt:87)
+	at app//org.jetbrains.lincheck.datastructures.verifier.LTS$State.next(LTS.kt:74)
+	at app//org.jetbrains.lincheck.datastructures.verifier.LinearizabilityContext.nextContext(LinearizabilityVerifier.kt:67)
+	at app//org.jetbrains.lincheck.datastructures.verifier.LinearizabilityContext.nextContext(LinearizabilityVerifier.kt:33)
+	at app//org.jetbrains.lincheck.datastructures.verifier.AbstractLTSVerifier.verify(AbstractLTSVerifier.kt:36)
+	at app//org.jetbrains.lincheck.datastructures.verifier.AbstractLTSVerifier.verifyResultsImpl(AbstractLTSVerifier.kt:28)
+	at app//org.jetbrains.lincheck.datastructures.verifier.CachedVerifier.verifyResults(CachedVerifier.java:30)
+	at app//org.jetbrains.lincheck.strategy.StrategyKt.verify(Strategy.kt:202)
+	at app//org.jetbrains.lincheck.strategy.StrategyKt.runIteration(Strategy.kt:152)
+	at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.run(ExecutionScenarioChecker.kt:129)
+	at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.checkScenarios(ExecutionScenarioChecker.kt:86)
+	at app//org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:46)
+	at app//org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at app//ToolGapWaitSpecHangTest.classicDump(Unknown Source)
+	at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base@17.0.21.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base@17.0.21.1/java.lang.reflect.Method.invoke(Method.java:569)
+	at app//org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at app//org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at app//org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at app//org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at app//org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+Thread Reference Handler (RUNNABLE):
+	at java.base@17.0.21.1/java.lang.ref.Reference.waitForReferencePendingList(Native Method)
+	at java.base@17.0.21.1/java.lang.ref.Reference.processPendingReferences(Reference.java:253)
+	at java.base@17.0.21.1/java.lang.ref.Reference$ReferenceHandler.run(Reference.java:215)
+Thread Lincheck-ToolGapWaitSpecHangTest-0 (WAITING):
+	at java.base@17.0.21.1/jdk.internal.misc.Unsafe.park(Native Method)
+	at java.base@17.0.21.1/java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
+	at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.getTask(ActiveThreadPoolExecutor.kt:212)
+	at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:189)
+	at app//org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor$$Lambda$131/0x0000765e2c1cfd58.run(Unknown Source)
+	at java.base@17.0.21.1/java.lang.Thread.run(Thread.java:840)
+HUNT_RESULT class=ToolGapWaitSpecHangTest method=classicDump status=CRASH exit=3

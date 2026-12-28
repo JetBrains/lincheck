@@ -1,0 +1,36 @@
+{
+  "finding": "F1",
+  "caption": "Two empty twitter-util Promises a and b; b was interrupted with b1 before the threads start. T1 runs a.become(b) while T2 interrupts b again with b2.",
+  "threads": [
+    {"id": "T1", "name": "a.become(b)"},
+    {"id": "T2", "name": "b.raise(b2)"}
+  ],
+  "state": [
+    {"key": "b", "label": "b.state", "kind": "text"},
+    {"key": "a", "label": "a.state", "kind": "text"},
+    {"key": "carry", "label": "T1: signal it will raise on a", "kind": "value"},
+    {"key": "seen", "label": "T1: a.state it read", "kind": "text"}
+  ],
+  "initial": {"b": "Waiting(empty)", "a": "Waiting(empty)", "carry": "—", "seen": "—"},
+  "steps": [
+    {"thread": "init", "op": "b.raise(b1)", "action": "CAS b's empty wait queue to Interrupted(b1)",
+     "src": "Promise.scala:607", "set": {"b": "Interrupted(b1)"}},
+    {"thread": "T1", "op": "a.become(b)", "action": "a is not satisfied, so become calls b.link(a)",
+     "src": "Promise.scala:745, 751"},
+    {"thread": "T1", "op": "a.become(b)", "action": "link reads Interrupted(b1) from b and CASes b to point to a; it keeps b1 to raise on a",
+     "src": "Promise.scala:883, 906", "reads": "b.state → Interrupted(b1)", "set": {"b": "Linked → a", "carry": "b1"}},
+    {"thread": "T1", "op": "a.become(b)", "action": "raise0(b1) on a reads a's state and prepares Interrupted(b1)",
+     "src": "Promise.scala:601, 607", "reads": "a.state → Waiting(empty)", "set": {"seen": "Waiting(empty)"}},
+    {"thread": "T2", "op": "b.raise(b2)", "action": "b points to a, so the raise goes on to a; a is still waiting, and the CAS sets Interrupted(b2)",
+     "src": "Promise.scala:620, 607", "set": {"a": "Interrupted(b2)"}, "result": "returns"},
+    {"thread": "T1", "op": "a.become(b)", "action": "its CAS expects Waiting(empty) and fails; it retries and reads Interrupted(b2)",
+     "src": "Promise.scala:607-608, 601", "reads": "a.state → Interrupted(b2)", "set": {"seen": "Interrupted(b2)"}},
+    {"thread": "T1", "op": "a.become(b)", "action": "raise0 on an interrupted promise replaces the signal: the old b1 overwrites the newer b2",
+     "src": "Promise.scala:622-623", "set": {"a": "Interrupted(b1)"}, "result": "returns", "mark": "bad"},
+    {"thread": "after", "op": "a.isInterrupted", "action": "reads a's recorded signal",
+     "src": "Promise.scala:698", "result": "Some(b1)", "mark": "bad"},
+    {"thread": "after", "op": "b.isInterrupted", "action": "follows the link to a",
+     "src": "Promise.scala:697", "result": "Some(b1)"}
+  ],
+  "outcome": "Both promises report b1, although b2 was raised last. In every sequential order b2 ends up recorded: after become it follows the link to a, and before become it is the signal that become copies to a."
+}

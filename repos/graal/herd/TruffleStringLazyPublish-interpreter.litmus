@@ -1,0 +1,13 @@
+AArch64 TruffleStringLazyPublish-interpreter
+"As TruffleStringLazyPublish, but with the StoreStore barrier (DMB ISHST) that HotSpot's template interpreter issues at every return of a void method (templateTable_aarch64.cpp, TemplateTable::_return): the digits are stored inside the void method writeLongToBytesIntl, so in interpreted code its return orders them before the publishing store. Compiled code (C1/C2/Graal) has no such barrier: see TruffleStringLazyPublish.litmus."
+{
+arr=0; p=0;
+0:X1=p; 0:X2=arr;
+1:X1=p; 1:X2=arr;
+0:X5=50; 0:X6=1;
+}
+ P0             | P1                   ;
+ STR W5,[X2]    | LDR W3,[X1]          ;
+ DMB ISHST      | EOR W7,W3,W3         ;
+ STR W6,[X1]    | LDR W4,[X2,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

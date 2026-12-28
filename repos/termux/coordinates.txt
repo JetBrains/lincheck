@@ -1,0 +1,3 @@
+github:termux/termux-app@29e2f153cbc2434c7a448b16125cd800889ccf15
+# terminal-emulator/src/main/java/com/termux/terminal/ByteQueue.java copied unmodified into java-src/, compiled with bin/hunt-javac
+# no library dependencies (ByteQueue uses only java.lang)

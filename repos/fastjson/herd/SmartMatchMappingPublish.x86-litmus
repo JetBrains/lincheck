@@ -1,0 +1,8 @@
+X86_64 SmartMatchMappingPublish
+"JavaBeanDeserializer.smartMatch (JavaBeanDeserializer.java:1326-1337) as HotSpot compiles it on x86-64 (verifier): plain stores and loads are MOVs. m: the slot (2 stands for the -1 of Arrays.fill, 1 for the index); p: the published reference. Run with: herd7 -model x86tso-mixed.cat"
+{ [m]=0; [p]=0; }
+ P0               | P1               ;
+ movl $2,(m)      | mov (p),%eax     ;
+ movl $1,(m)      | mov (m),%ebx     ;
+ movl $1,(p)      |                  ;
+exists (1:rax=1 /\ (1:rbx=2 \/ 1:rbx=0))

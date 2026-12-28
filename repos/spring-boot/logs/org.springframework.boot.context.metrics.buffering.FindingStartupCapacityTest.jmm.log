@@ -1,0 +1,1395 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| step(1)    | step(2)  |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+= Invalid execution results =
+| --------------------------------- |
+|     Thread 1      |   Thread 2    |
+| --------------------------------- |
+| step(1): void     | step(2): void |
+| --------------------------------- |
+| snapshot(): s1,s2 |               |
+| --------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                      Thread 1                                                       |                                             Thread 2                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| step(1)                                                                                                             |                                                                                                   |
+|   startup ➜ BufferingApplicationStartup#1                                                                           |                                                                                                   |
+|   FindingStartupCapacityTestKt.stepName(1): "s1"                                                                    |                                                                                                   |
+|   startup.start("s1"): BufferedStartupStep#1                                                                        |                                                                                                   |
+|   BufferedStartupStep#1.end()                                                                                       |                                                                                                   |
+|     ended ➜ AtomicBoolean#1                                                                                         |                                                                                                   |
+|     ended.set(true)                                                                                                 |                                                                                                   |
+|     recorder ➜ Lambda#2                                                                                             |                                                                                                   |
+|     recorder.accept(BufferedStartupStep#1)                                                                          |                                                                                                   |
+|       filter ➜ Lambda#1                                                                                             |                                                                                                   |
+|       filter.test(BufferedStartupStep#1): true                                                                      |                                                                                                   |
+|       estimatedSize ➜ AtomicInteger#2                                                                               |                                                                                                   |
+|       AtomicInteger#2.get(): 0                                                                                      |                                                                                                   |
+|       capacity ➜ 1                                                                                                  |                                                                                                   |
+|       estimatedSize ➜ AtomicInteger#2                                                                               |                                                                                                   |
+|       AtomicInteger#2.incrementAndGet(): 1                                                                          |                                                                                                   |
+|       events ➜ ConcurrentLinkedQueue#1                                                                              |                                                                                                   |
+|       clock ➜ FixedClock#1                                                                                          |                                                                                                   |
+|       clock.instant(): Instant#1                                                                                    |                                                                                                   |
+|       step = BufferedStartupStep#1                                                                                  |                                                                                                   |
+|       endTime = Instant#1                                                                                           |                                                                                                   |
+|       step.getStartTime(): Instant#1                                                                                |                                                                                                   |
+|       Duration.between(Instant#1, Instant#1): Duration#1                                                            |                                                                                                   |
+|       duration = Duration#1                                                                                         |                                                                                                   |
+|       events.add(TimelineEvent#1): true                                                                             |                                                                                                   |
+|       loop(1 iterations) at BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)                |                                                                                                   |
+|         <iteration 1>                                                                                               |                                                                                                   |
+|           current ➜ AtomicReference#1                                                                               |                                                                                                   |
+|           switch                                                                                                    |                                                                                                   |
+|                                                                                                                     | step(2)                                                                                           |
+|                                                                                                                     |   startup ➜ BufferingApplicationStartup#1                                                         |
+|                                                                                                                     |   FindingStartupCapacityTestKt.stepName(2): "s2"                                                  |
+|                                                                                                                     |   startup.start("s2"): BufferedStartupStep#2                                                      |
+|                                                                                                                     |     idSeq ➜ AtomicInteger#1                                                                       |
+|                                                                                                                     |     idSeq.getAndIncrement(): 1                                                                    |
+|                                                                                                                     |     clock ➜ FixedClock#1                                                                          |
+|                                                                                                                     |     clock.instant(): Instant#1                                                                    |
+|                                                                                                                     |     loop(1 iterations) at BufferingApplicationStartup.start(BufferingApplicationStartup.java:103) |
+|                                                                                                                     |       <iteration 1>                                                                               |
+|                                                                                                                     |         current ➜ AtomicReference#1                                                               |
+|                                                                                                                     |         current.get(): BufferedStartupStep#1                                                      |
+|                                                                                                                     |         getLatestActive(BufferedStartupStep#1): null                                              |
+|                                                                                                                     |         modCount = 0                                                                              |
+|                                                                                                                     |         ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1                             |
+|                                                                                                                     |         elementData = Array<Object>#1                                                             |
+|                                                                                                                     |         tags = ArrayList#2                                                                        |
+|                                                                                                                     |         ended = AtomicBoolean#2                                                                   |
+|                                                                                                                     |         parent = null                                                                             |
+|                                                                                                                     |         name = "s2"                                                                               |
+|                                                                                                                     |         id = 1                                                                                    |
+|                                                                                                                     |         startTime = Instant#1                                                                     |
+|                                                                                                                     |         recorder = Lambda#3                                                                       |
+|                                                                                                                     |         current ➜ AtomicReference#1                                                               |
+|                                                                                                                     |         switch                                                                                    |
+|           AtomicReference#1.get(): BufferedStartupStep#2                                                            |                                                                                                   |
+|           getLatestActive(BufferedStartupStep#2): null                                                              |                                                                                                   |
+|             loop(2 iterations) at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127) |                                                                                                   |
+|               <iteration 1>                                                                                         |                                                                                                   |
+|                 step.isEnded(): true                                                                                |                                                                                                   |
+|                   ended ➜ AtomicBoolean#2                                                                           |                                                                                                   |
+|                   switch                                                                                            |                                                                                                   |
+|                                                                                                                     |         current.compareAndSet(BufferedStartupStep#1, BufferedStartupStep#2): true                 |
+|                                                                                                                     |   BufferedStartupStep#2.end()                                                                     |
+|                                                                                                                     |     ended ➜ AtomicBoolean#2                                                                       |
+|                                                                                                                     |     switch                                                                                        |
+|                   ended.get(): true                                                                                 |                                                                                                   |
+|                 step.getParent(): null                                                                              |                                                                                                   |
+|               <iteration 2>                                                                                         |                                                                                                   |
+|           current ➜ AtomicReference#1                                                                               |                                                                                                   |
+|           AtomicReference#1.compareAndSet(BufferedStartupStep#2, null): true                                        |                                                                                                   |
+|   result: void                                                                                                      |                                                                                                   |
+|                                                                                                                     |     ended.set(true)                                                                               |
+|                                                                                                                     |     recorder ➜ Lambda#3                                                                           |
+|                                                                                                                     |     recorder.accept(BufferedStartupStep#2)                                                        |
+|                                                                                                                     |   result: void                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| snapshot(): s1,s2                                                                                                   |                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                          Thread 1                                                                           |                                                                           Thread 2                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| step(1)                                                                                                                                                     |                                                                                                                                                              |
+|   startup ➜ BufferingApplicationStartup#1 at FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)                                              |                                                                                                                                                              |
+|   FindingStartupCapacityTestKt.stepName(1): "s1" at FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)                                       |                                                                                                                                                              |
+|   startup.start("s1"): BufferedStartupStep#1 at FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)                                           |                                                                                                                                                              |
+|     idSeq ➜ AtomicInteger#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)                                                      |                                                                                                                                                              |
+|     idSeq.getAndIncrement(): 0 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)                                                   |                                                                                                                                                              |
+|     clock ➜ FixedClock#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:101)                                                         |                                                                                                                                                              |
+|     clock.instant(): Instant#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:101)                                                   |                                                                                                                                                              |
+|     loop(1 iterations) at BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)                                                           |                                                                                                                                                              |
+|       <iteration 1> at BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)                                                              |                                                                                                                                                              |
+|         current ➜ AtomicReference#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)                                              |                                                                                                                                                              |
+|         current.get(): null at BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)                                                      |                                                                                                                                                              |
+|         getLatestActive(null): null at BufferingApplicationStartup.start(BufferingApplicationStartup.java:104)                                              |                                                                                                                                                              |
+|           loop(1 iterations) at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                           |                                                                                                                                                              |
+|             <iteration 1> at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                              |                                                                                                                                                              |
+|         modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                          |                                                                                                                                                              |
+|         ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                               |                                                                                                                                                              |
+|         elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                                               |                                                                                                                                                              |
+|         tags = ArrayList#1 at BufferedStartupStep.<init>(BufferedStartupStep.java:36)                                                                       |                                                                                                                                                              |
+|         ended = AtomicBoolean#1 at BufferedStartupStep.<init>(BufferedStartupStep.java:42)                                                                  |                                                                                                                                                              |
+|         parent = null at BufferedStartupStep.<init>(BufferedStartupStep.java:46)                                                                            |                                                                                                                                                              |
+|         name = "s1" at BufferedStartupStep.<init>(BufferedStartupStep.java:47)                                                                              |                                                                                                                                                              |
+|         id = 0 at BufferedStartupStep.<init>(BufferedStartupStep.java:48)                                                                                   |                                                                                                                                                              |
+|         startTime = Instant#1 at BufferedStartupStep.<init>(BufferedStartupStep.java:49)                                                                    |                                                                                                                                                              |
+|         recorder = Lambda#2 at BufferedStartupStep.<init>(BufferedStartupStep.java:50)                                                                      |                                                                                                                                                              |
+|         current ➜ AtomicReference#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)                                              |                                                                                                                                                              |
+|         current.compareAndSet(null, BufferedStartupStep#1): true at BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)                 |                                                                                                                                                              |
+|   BufferedStartupStep#1.end() at FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)                                                          |                                                                                                                                                              |
+|     ended ➜ AtomicBoolean#1 at BufferedStartupStep.end(BufferedStartupStep.java:95)                                                                         |                                                                                                                                                              |
+|     ended.set(true) at BufferedStartupStep.end(BufferedStartupStep.java:95)                                                                                 |                                                                                                                                                              |
+|     recorder ➜ Lambda#2 at BufferedStartupStep.end(BufferedStartupStep.java:96)                                                                             |                                                                                                                                                              |
+|     recorder.accept(BufferedStartupStep#1) at BufferedStartupStep.end(BufferedStartupStep.java:96)                                                          |                                                                                                                                                              |
+|       filter ➜ Lambda#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)                                                         |                                                                                                                                                              |
+|       filter.test(BufferedStartupStep#1): true at BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)                                  |                                                                                                                                                              |
+|       estimatedSize ➜ AtomicInteger#2 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)                                           |                                                                                                                                                              |
+|       AtomicInteger#2.get(): 0 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)                                                  |                                                                                                                                                              |
+|       capacity ➜ 1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)                                                              |                                                                                                                                                              |
+|       estimatedSize ➜ AtomicInteger#2 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)                                           |                                                                                                                                                              |
+|       AtomicInteger#2.incrementAndGet(): 1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)                                      |                                                                                                                                                              |
+|       events ➜ ConcurrentLinkedQueue#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)                                          |                                                                                                                                                              |
+|       clock ➜ FixedClock#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)                                                      |                                                                                                                                                              |
+|       clock.instant(): Instant#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)                                                |                                                                                                                                                              |
+|       step = BufferedStartupStep#1 at StartupTimeline.TimelineEvent.<init>(StartupTimeline.java:63)                                                         |                                                                                                                                                              |
+|       endTime = Instant#1 at StartupTimeline.TimelineEvent.<init>(StartupTimeline.java:64)                                                                  |                                                                                                                                                              |
+|       step.getStartTime(): Instant#1 at StartupTimeline.TimelineEvent.<init>(StartupTimeline.java:65)                                                       |                                                                                                                                                              |
+|         startTime ➜ Instant#1 at BufferedStartupStep.getStartTime(BufferedStartupStep.java:68)                                                              |                                                                                                                                                              |
+|       Duration.between(Instant#1, Instant#1): Duration#1 at StartupTimeline.TimelineEvent.<init>(StartupTimeline.java:65)                                   |                                                                                                                                                              |
+|       duration = Duration#1 at StartupTimeline.TimelineEvent.<init>(StartupTimeline.java:65)                                                                |                                                                                                                                                              |
+|       events.add(TimelineEvent#1): true at BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)                                         |                                                                                                                                                              |
+|         offer(TimelineEvent#1): true at ConcurrentLinkedQueue.add(ConcurrentLinkedQueue.java:283)                                                           |                                                                                                                                                              |
+|           ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                              |                                                                                                                                                              |
+|           item.set(TimelineEvent#1) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                    |                                                                                                                                                              |
+|           tail ➜ Node#1 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                                                      |                                                                                                                                                              |
+|           loop(1 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                 |                                                                                                                                                              |
+|             <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                    |                                                                                                                                                              |
+|               p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                  |                                                                                                                                                              |
+|               NEXT ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                                |                                                                                                                                                              |
+|               p.next.compareAndSet(null, Node#2): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                       |                                                                                                                                                              |
+|       loop(1 iterations) at BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)                                                        |                                                                                                                                                              |
+|         <iteration 1> at BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)                                                           |                                                                                                                                                              |
+|           current ➜ AtomicReference#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)                                           |                                                                                                                                                              |
+|           switch                                                                                                                                            |                                                                                                                                                              |
+|                                                                                                                                                             | step(2)                                                                                                                                                      |
+|                                                                                                                                                             |   startup ➜ BufferingApplicationStartup#1 at FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)                                               |
+|                                                                                                                                                             |   FindingStartupCapacityTestKt.stepName(2): "s2" at FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)                                        |
+|                                                                                                                                                             |   startup.start("s2"): BufferedStartupStep#2 at FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)                                            |
+|                                                                                                                                                             |     idSeq ➜ AtomicInteger#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)                                                       |
+|                                                                                                                                                             |     idSeq.getAndIncrement(): 1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)                                                    |
+|                                                                                                                                                             |     clock ➜ FixedClock#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:101)                                                          |
+|                                                                                                                                                             |     clock.instant(): Instant#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:101)                                                    |
+|                                                                                                                                                             |     loop(1 iterations) at BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)                                                            |
+|                                                                                                                                                             |       <iteration 1> at BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)                                                               |
+|                                                                                                                                                             |         current ➜ AtomicReference#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)                                               |
+|                                                                                                                                                             |         current.get(): BufferedStartupStep#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)                                      |
+|                                                                                                                                                             |         getLatestActive(BufferedStartupStep#1): null at BufferingApplicationStartup.start(BufferingApplicationStartup.java:104)                              |
+|                                                                                                                                                             |           loop(2 iterations) at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                            |
+|                                                                                                                                                             |             <iteration 1> at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                               |
+|                                                                                                                                                             |               step.isEnded(): true at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                      |
+|                                                                                                                                                             |                 ended ➜ AtomicBoolean#1 at BufferedStartupStep.isEnded(BufferedStartupStep.java:100)                                                         |
+|                                                                                                                                                             |                 ended.get(): true at BufferedStartupStep.isEnded(BufferedStartupStep.java:100)                                                               |
+|                                                                                                                                                             |               step.getParent(): null at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:128)                                    |
+|                                                                                                                                                             |                 parent ➜ null at BufferedStartupStep.getParent(BufferedStartupStep.java:54)                                                                  |
+|                                                                                                                                                             |             <iteration 2> at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                               |
+|                                                                                                                                                             |         modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                           |
+|                                                                                                                                                             |         ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                |
+|                                                                                                                                                             |         elementData = Array<Object>#1 at ArrayList.<init>(ArrayList.java:169)                                                                                |
+|                                                                                                                                                             |         tags = ArrayList#2 at BufferedStartupStep.<init>(BufferedStartupStep.java:36)                                                                        |
+|                                                                                                                                                             |         ended = AtomicBoolean#2 at BufferedStartupStep.<init>(BufferedStartupStep.java:42)                                                                   |
+|                                                                                                                                                             |         parent = null at BufferedStartupStep.<init>(BufferedStartupStep.java:46)                                                                             |
+|                                                                                                                                                             |         name = "s2" at BufferedStartupStep.<init>(BufferedStartupStep.java:47)                                                                               |
+|                                                                                                                                                             |         id = 1 at BufferedStartupStep.<init>(BufferedStartupStep.java:48)                                                                                    |
+|                                                                                                                                                             |         startTime = Instant#1 at BufferedStartupStep.<init>(BufferedStartupStep.java:49)                                                                     |
+|                                                                                                                                                             |         recorder = Lambda#3 at BufferedStartupStep.<init>(BufferedStartupStep.java:50)                                                                       |
+|                                                                                                                                                             |         current ➜ AtomicReference#1 at BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)                                               |
+|                                                                                                                                                             |         switch                                                                                                                                               |
+|           AtomicReference#1.get(): BufferedStartupStep#2 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)                        |                                                                                                                                                              |
+|           getLatestActive(BufferedStartupStep#2): null at BufferingApplicationStartup.record(BufferingApplicationStartup.java:119)                          |                                                                                                                                                              |
+|             loop(2 iterations) at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                         |                                                                                                                                                              |
+|               <iteration 1> at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                            |                                                                                                                                                              |
+|                 step.isEnded(): true at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                   |                                                                                                                                                              |
+|                   ended ➜ AtomicBoolean#2 at BufferedStartupStep.isEnded(BufferedStartupStep.java:100)                                                      |                                                                                                                                                              |
+|                   switch                                                                                                                                    |                                                                                                                                                              |
+|                                                                                                                                                             |         current.compareAndSet(BufferedStartupStep#1, BufferedStartupStep#2): true at BufferingApplicationStartup.start(BufferingApplicationStartup.java:106) |
+|                                                                                                                                                             |   BufferedStartupStep#2.end() at FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)                                                           |
+|                                                                                                                                                             |     ended ➜ AtomicBoolean#2 at BufferedStartupStep.end(BufferedStartupStep.java:95)                                                                          |
+|                                                                                                                                                             |     switch                                                                                                                                                   |
+|                   ended.get(): true at BufferedStartupStep.isEnded(BufferedStartupStep.java:100)                                                            |                                                                                                                                                              |
+|                 step.getParent(): null at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:128)                                 |                                                                                                                                                              |
+|                   parent ➜ null at BufferedStartupStep.getParent(BufferedStartupStep.java:54)                                                               |                                                                                                                                                              |
+|               <iteration 2> at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                            |                                                                                                                                                              |
+|           current ➜ AtomicReference#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)                                           |                                                                                                                                                              |
+|           AtomicReference#1.compareAndSet(BufferedStartupStep#2, null): true at BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)    |                                                                                                                                                              |
+|   result: void                                                                                                                                              |                                                                                                                                                              |
+|                                                                                                                                                             |     ended.set(true) at BufferedStartupStep.end(BufferedStartupStep.java:95)                                                                                  |
+|                                                                                                                                                             |     recorder ➜ Lambda#3 at BufferedStartupStep.end(BufferedStartupStep.java:96)                                                                              |
+|                                                                                                                                                             |     recorder.accept(BufferedStartupStep#2) at BufferedStartupStep.end(BufferedStartupStep.java:96)                                                           |
+|                                                                                                                                                             |       filter ➜ Lambda#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)                                                          |
+|                                                                                                                                                             |       filter.test(BufferedStartupStep#2): true at BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)                                   |
+|                                                                                                                                                             |       estimatedSize ➜ AtomicInteger#2 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)                                            |
+|                                                                                                                                                             |       AtomicInteger#2.get(): 0 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)                                                   |
+|                                                                                                                                                             |       capacity ➜ 1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)                                                               |
+|                                                                                                                                                             |       estimatedSize ➜ AtomicInteger#2 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)                                            |
+|                                                                                                                                                             |       AtomicInteger#2.incrementAndGet(): 2 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)                                       |
+|                                                                                                                                                             |       events ➜ ConcurrentLinkedQueue#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)                                           |
+|                                                                                                                                                             |       clock ➜ FixedClock#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)                                                       |
+|                                                                                                                                                             |       clock.instant(): Instant#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)                                                 |
+|                                                                                                                                                             |       step = BufferedStartupStep#2 at StartupTimeline.TimelineEvent.<init>(StartupTimeline.java:63)                                                          |
+|                                                                                                                                                             |       endTime = Instant#1 at StartupTimeline.TimelineEvent.<init>(StartupTimeline.java:64)                                                                   |
+|                                                                                                                                                             |       step.getStartTime(): Instant#1 at StartupTimeline.TimelineEvent.<init>(StartupTimeline.java:65)                                                        |
+|                                                                                                                                                             |         startTime ➜ Instant#1 at BufferedStartupStep.getStartTime(BufferedStartupStep.java:68)                                                               |
+|                                                                                                                                                             |       Duration.between(Instant#1, Instant#1): Duration#1 at StartupTimeline.TimelineEvent.<init>(StartupTimeline.java:65)                                    |
+|                                                                                                                                                             |       duration = Duration#1 at StartupTimeline.TimelineEvent.<init>(StartupTimeline.java:65)                                                                 |
+|                                                                                                                                                             |       events.add(TimelineEvent#2): true at BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)                                          |
+|                                                                                                                                                             |         offer(TimelineEvent#2): true at ConcurrentLinkedQueue.add(ConcurrentLinkedQueue.java:283)                                                            |
+|                                                                                                                                                             |           ITEM ➜ FieldInstanceReadWrite#1 at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                               |
+|                                                                                                                                                             |           item.set(TimelineEvent#2) at ConcurrentLinkedQueue.Node.<init>(ConcurrentLinkedQueue.java:193)                                                     |
+|                                                                                                                                                             |           tail ➜ Node#1 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)                                                                       |
+|                                                                                                                                                             |           loop(2 iterations) at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                  |
+|                                                                                                                                                             |             <iteration 1> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                     |
+|                                                                                                                                                             |               p.next ➜ Node#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                 |
+|                                                                                                                                                             |             <iteration 2> at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                     |
+|                                                                                                                                                             |               p.next ➜ null at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)                                                                   |
+|                                                                                                                                                             |               NEXT ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                                 |
+|                                                                                                                                                             |               p.next.compareAndSet(null, Node#3): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)                                        |
+|                                                                                                                                                             |           TAIL ➜ FieldInstanceReadWrite#4 at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)                                                     |
+|                                                                                                                                                             |           tail.weakCompareAndSet(Node#1, Node#3): true at ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)                                        |
+|                                                                                                                                                             |       loop(1 iterations) at BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)                                                         |
+|                                                                                                                                                             |         <iteration 1> at BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)                                                            |
+|                                                                                                                                                             |           current ➜ AtomicReference#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)                                            |
+|                                                                                                                                                             |           AtomicReference#1.get(): null at BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)                                          |
+|                                                                                                                                                             |           getLatestActive(null): null at BufferingApplicationStartup.record(BufferingApplicationStartup.java:119)                                            |
+|                                                                                                                                                             |             loop(1 iterations) at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                          |
+|                                                                                                                                                             |               <iteration 1> at BufferingApplicationStartup.getLatestActive(BufferingApplicationStartup.java:127)                                             |
+|                                                                                                                                                             |           current ➜ AtomicReference#1 at BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)                                            |
+|                                                                                                                                                             |           AtomicReference#1.compareAndSet(null, null): true at BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)                      |
+|                                                                                                                                                             |   result: void                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| snapshot(): s1,s2                                                                                                                                           |                                                                                                                                                              |
+|   startup ➜ BufferingApplicationStartup#1 at FindingStartupCapacityTest.snapshot(FindingStartupCapacityTest.kt:25)                                          |                                                                                                                                                              |
+|   startup.getBufferedTimeline(): StartupTimeline#1 at FindingStartupCapacityTest.snapshot(FindingStartupCapacityTest.kt:25)                                 |                                                                                                                                                              |
+|     startTime ➜ Instant#1 at BufferingApplicationStartup.getBufferedTimeline(BufferingApplicationStartup.java:142)                                          |                                                                                                                                                              |
+|     events ➜ ConcurrentLinkedQueue#1 at BufferingApplicationStartup.getBufferedTimeline(BufferingApplicationStartup.java:142)                               |                                                                                                                                                              |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                              |                                                                                                                                                              |
+|     c.toArray(): Array<Object>#3 at ArrayList.<init>(ArrayList.java:181)                                                                                    |                                                                                                                                                              |
+|       toArrayInternal(null): Array<Object>#3 at ConcurrentLinkedQueue.toArray(ConcurrentLinkedQueue.java:675)                                               |                                                                                                                                                              |
+|         loop(1 iterations) at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:635)                                                         |                                                                                                                                                              |
+|           <iteration 1> at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:635)                                                            |                                                                                                                                                              |
+|             first(): Node#2 at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:636)                                                        |                                                                                                                                                              |
+|               loop(1 iterations) at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:429)                                                             |                                                                                                                                                              |
+|                 <iteration 1> at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:429)                                                                |                                                                                                                                                              |
+|                   head ➜ Node#1 at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:429)                                                              |                                                                                                                                                              |
+|                   loop(2 iterations) at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)                                                         |                                                                                                                                                              |
+|                     <iteration 1> at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)                                                            |                                                                                                                                                              |
+|                       p.item ➜ null at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)                                                          |                                                                                                                                                              |
+|                       p.next ➜ Node#2 at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:431)                                                        |                                                                                                                                                              |
+|                     <iteration 2> at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)                                                            |                                                                                                                                                              |
+|                       p.item ➜ TimelineEvent#1 at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)                                               |                                                                                                                                                              |
+|               updateHead(Node#1, Node#2) at ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:432)                                                     |                                                                                                                                                              |
+|                 HEAD ➜ FieldInstanceReadWrite#3 at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)                                         |                                                                                                                                                              |
+|                 head.compareAndSet(Node#1, Node#2): true at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)                                |                                                                                                                                                              |
+|                 NEXT ➜ FieldInstanceReadWrite#2 at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                                         |                                                                                                                                                              |
+|                 h.next.setRelease(Node#1) at ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)                                               |                                                                                                                                                              |
+|             loop(3 iterations) at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:636)                                                     |                                                                                                                                                              |
+|               <iteration 1> at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:636)                                                        |                                                                                                                                                              |
+|                 p.item ➜ TimelineEvent#1 at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:638)                                           |                                                                                                                                                              |
+|                 Array<Object>#2[0] = TimelineEvent#1 at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:643)                               |                                                                                                                                                              |
+|                 p.next ➜ Node#3 at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:645)                                                    |                                                                                                                                                              |
+|               <iteration 2> at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:636)                                                        |                                                                                                                                                              |
+|                 p.item ➜ TimelineEvent#2 at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:638)                                           |                                                                                                                                                              |
+|                 Array<Object>#2[1] = TimelineEvent#2 at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:643)                               |                                                                                                                                                              |
+|                 p.next ➜ null at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:645)                                                      |                                                                                                                                                              |
+|               <iteration 3> at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:636)                                                        |                                                                                                                                                              |
+|         Arrays.copyOf(Array<Object>#2, 2): Array<Object>#3 at ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:657)                         |                                                                                                                                                              |
+|     size = 2 at ArrayList.<init>(ArrayList.java:182)                                                                                                        |                                                                                                                                                              |
+|     c.getClass(): ConcurrentLinkedQueue.class at ArrayList.<init>(ArrayList.java:183)                                                                       |                                                                                                                                                              |
+|     size ➜ 2 at ArrayList.<init>(ArrayList.java:186)                                                                                                        |                                                                                                                                                              |
+|     Arrays.copyOf(Array<Object>#3, 2, Object[].class): Array<Object>#4 at ArrayList.<init>(ArrayList.java:186)                                              |                                                                                                                                                              |
+|     elementData = Array<Object>#4 at ArrayList.<init>(ArrayList.java:186)                                                                                   |                                                                                                                                                              |
+|     startTime = Instant#1 at StartupTimeline.<init>(StartupTimeline.java:29)                                                                                |                                                                                                                                                              |
+|     Collections.unmodifiableList(ArrayList#3): UnmodifiableRandomAccessList#1 at StartupTimeline.<init>(StartupTimeline.java:30)                            |                                                                                                                                                              |
+|       list.getClass(): ArrayList.class at Collections.unmodifiableList(Collections.java:1320)                                                               |                                                                                                                                                              |
+|       list.getClass(): ArrayList.class at Collections.unmodifiableList(Collections.java:1320)                                                               |                                                                                                                                                              |
+|       c = ArrayList#3 at Collections.UnmodifiableCollection.<init>(Collections.java:1039)                                                                   |                                                                                                                                                              |
+|       list = ArrayList#3 at Collections.UnmodifiableList.<init>(Collections.java:1342)                                                                      |                                                                                                                                                              |
+|     events = UnmodifiableRandomAccessList#1 at StartupTimeline.<init>(StartupTimeline.java:30)                                                              |                                                                                                                                                              |
+|   FindingStartupCapacityTestKt.names(StartupTimeline#1): "s1,s2" at FindingStartupCapacityTest.snapshot(FindingStartupCapacityTest.kt:25)                   |                                                                                                                                                              |
+|     timeline.getEvents(): UnmodifiableRandomAccessList#1 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59)                            |                                                                                                                                                              |
+|       events ➜ UnmodifiableRandomAccessList#1 at StartupTimeline.getEvents(StartupTimeline.java:46)                                                         |                                                                                                                                                              |
+|     UnmodifiableRandomAccessList#1.iterator(): UnmodifiableCollection$1 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59)             |                                                                                                                                                              |
+|       this$0 ➜ UnmodifiableRandomAccessList#1 at Collections.UnmodifiableCollection$1.<init>(Collections.java:1052)                                         |                                                                                                                                                              |
+|       c ➜ ArrayList#3 at Collections.UnmodifiableCollection$1.<init>(Collections.java:1052)                                                                 |                                                                                                                                                              |
+|       c.iterator(): Itr#1 at Collections.UnmodifiableCollection$1.<init>(Collections.java:1052)                                                             |                                                                                                                                                              |
+|         lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                                            |                                                                                                                                                              |
+|         this$0 ➜ ArrayList#3 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                    |                                                                                                                                                              |
+|         modCount ➜ 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                            |                                                                                                                                                              |
+|         expectedModCount = 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                    |                                                                                                                                                              |
+|       i = Itr#1 at Collections.UnmodifiableCollection$1.<init>(Collections.java:1052)                                                                       |                                                                                                                                                              |
+|     loop(3 iterations) at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59)                                                              |                                                                                                                                                              |
+|       <iteration 1> at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59)                                                                 |                                                                                                                                                              |
+|         UnmodifiableCollection$1.hasNext(): true at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59) [recursive call x 2 times]         |                                                                                                                                                              |
+|           i ➜ Itr#1 at Collections.UnmodifiableCollection$1.hasNext(Collections.java:1054)                                                                  |                                                                                                                                                              |
+|           cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                           |                                                                                                                                                              |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                 |                                                                                                                                                              |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                             |                                                                                                                                                              |
+|         UnmodifiableCollection$1.next(): TimelineEvent#1 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59) [recursive call x 2 times] |                                                                                                                                                              |
+|           i ➜ Itr#1 at Collections.UnmodifiableCollection$1.next(Collections.java:1055)                                                                     |                                                                                                                                                              |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                                                |                                                                                                                                                              |
+|             this$0 ➜ ArrayList#3 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                               |                                                                                                                                                              |
+|             modCount ➜ 0 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                       |                                                                                                                                                              |
+|             expectedModCount ➜ 0 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                               |                                                                                                                                                              |
+|           cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                                                              |                                                                                                                                                              |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:969)                                                                                    |                                                                                                                                                              |
+|           size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                                                |                                                                                                                                                              |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:971)                                                                                    |                                                                                                                                                              |
+|           elementData ➜ Array<Object>#4 at ArrayList.Itr.next(ArrayList.java:971)                                                                           |                                                                                                                                                              |
+|           cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                                                              |                                                                                                                                                              |
+|           lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                                                             |                                                                                                                                                              |
+|           Array<Object>#4[0] ➜ TimelineEvent#1 at ArrayList.Itr.next(ArrayList.java:975)                                                                    |                                                                                                                                                              |
+|         sb.length(): 0 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:60)                                                              |                                                                                                                                                              |
+|         event.getStartupStep(): BufferedStartupStep#1 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:61)                               |                                                                                                                                                              |
+|           step ➜ BufferedStartupStep#1 at StartupTimeline.TimelineEvent.getStartupStep(StartupTimeline.java:98)                                             |                                                                                                                                                              |
+|         BufferedStartupStep#1.getName(): "s1" at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:61)                                       |                                                                                                                                                              |
+|           name ➜ "s1" at BufferedStartupStep.getName(BufferedStartupStep.java:59)                                                                           |                                                                                                                                                              |
+|         sb.append("s1"): StringBuilder#1 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:61)                                            |                                                                                                                                                              |
+|       <iteration 2> at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59)                                                                 |                                                                                                                                                              |
+|         UnmodifiableCollection$1.hasNext(): true at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59) [recursive call x 2 times]         |                                                                                                                                                              |
+|           i ➜ Itr#1 at Collections.UnmodifiableCollection$1.hasNext(Collections.java:1054)                                                                  |                                                                                                                                                              |
+|           cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                           |                                                                                                                                                              |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                 |                                                                                                                                                              |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                             |                                                                                                                                                              |
+|         UnmodifiableCollection$1.next(): TimelineEvent#2 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59) [recursive call x 2 times] |                                                                                                                                                              |
+|           i ➜ Itr#1 at Collections.UnmodifiableCollection$1.next(Collections.java:1055)                                                                     |                                                                                                                                                              |
+|           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                                                |                                                                                                                                                              |
+|             this$0 ➜ ArrayList#3 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                               |                                                                                                                                                              |
+|             modCount ➜ 0 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                       |                                                                                                                                                              |
+|             expectedModCount ➜ 0 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                               |                                                                                                                                                              |
+|           cursor ➜ 1 at ArrayList.Itr.next(ArrayList.java:968)                                                                                              |                                                                                                                                                              |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:969)                                                                                    |                                                                                                                                                              |
+|           size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                                                |                                                                                                                                                              |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.next(ArrayList.java:971)                                                                                    |                                                                                                                                                              |
+|           elementData ➜ Array<Object>#4 at ArrayList.Itr.next(ArrayList.java:971)                                                                           |                                                                                                                                                              |
+|           cursor = 2 at ArrayList.Itr.next(ArrayList.java:974)                                                                                              |                                                                                                                                                              |
+|           lastRet = 1 at ArrayList.Itr.next(ArrayList.java:975)                                                                                             |                                                                                                                                                              |
+|           Array<Object>#4[1] ➜ TimelineEvent#2 at ArrayList.Itr.next(ArrayList.java:975)                                                                    |                                                                                                                                                              |
+|         sb.length(): 2 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:60)                                                              |                                                                                                                                                              |
+|         sb.append(','): StringBuilder#1 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:60)                                             |                                                                                                                                                              |
+|         event.getStartupStep(): BufferedStartupStep#2 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:61)                               |                                                                                                                                                              |
+|           step ➜ BufferedStartupStep#2 at StartupTimeline.TimelineEvent.getStartupStep(StartupTimeline.java:98)                                             |                                                                                                                                                              |
+|         BufferedStartupStep#2.getName(): "s2" at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:61)                                       |                                                                                                                                                              |
+|           name ➜ "s2" at BufferedStartupStep.getName(BufferedStartupStep.java:59)                                                                           |                                                                                                                                                              |
+|         sb.append("s2"): StringBuilder#1 at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:61)                                            |                                                                                                                                                              |
+|       <iteration 3> at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59)                                                                 |                                                                                                                                                              |
+|         UnmodifiableCollection$1.hasNext(): false at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:59) [recursive call x 2 times]        |                                                                                                                                                              |
+|           i ➜ Itr#1 at Collections.UnmodifiableCollection$1.hasNext(Collections.java:1054)                                                                  |                                                                                                                                                              |
+|           cursor ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                           |                                                                                                                                                              |
+|           this$0 ➜ ArrayList#3 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                 |                                                                                                                                                              |
+|           size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                             |                                                                                                                                                              |
+|     sb.toString(): "s1,s2" at FindingStartupCapacityTestKt.names(FindingStartupCapacityTest.kt:63)                                                          |                                                                                                                                                              |
+|   result: s1,s2                                                                                                                                             |                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingStartupCapacityTest#1
+    hb: T-1:0
+  T0:3: Alloc BufferingApplicationStartup#2
+    hb: T-1:0
+  T0:4: Alloc FixedClock#3
+    hb: T-1:0
+  T0:5: Alloc Instant#4
+    hb: T-1:0
+  T0:6: Alloc AtomicInteger#5
+    hb: T-1:0
+  T0:7: Alloc BufferingApplicationStartup$$Lambda#6
+    hb: T-1:0
+  T0:8: Alloc AtomicReference#7
+    hb: T-1:0
+  T0:9: Alloc AtomicInteger#8
+    hb: T-1:0
+  T0:10: Alloc ConcurrentLinkedQueue#9
+    hb: T-1:0
+  T0:11: Alloc ZoneOffset#10
+    hb: T-1:0
+  T0:12: Alloc Node#11
+    hb: T-1:0
+  T0:13: ThreadFork [1]
+    hb: T-1:0
+  T0:14: Actor Start step(1)
+    hb: T-1:0
+  T0:15: Read^req Plain FindingStartupCapacityTest#1.startup final at org/springframework/boot/context/metrics/buffering/FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)
+    hb: T-1:0
+  T0:16: Read^rsp Plain FindingStartupCapacityTest#1.startup final read=BufferingApplicationStartup#2 at org/springframework/boot/context/metrics/buffering/FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)
+    rf: T0:2
+    hb: T-1:0
+  T0:17: Read^req Plain BufferingApplicationStartup#2.idSeq final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)
+    hb: T-1:0
+  T0:18: Read^rsp Plain BufferingApplicationStartup#2.idSeq final read=AtomicInteger#5 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)
+    rf: T0:3
+    hb: T-1:0
+  T0:19: Read^req Volatile AtomicInteger#5.value fetchAndAdd(1, Pre) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile AtomicInteger#5.value read=0 fetchAndAdd(1, Pre) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)
+    rf: T0:6
+    hb: T-1:0
+  T0:21: Write Volatile AtomicInteger#5.value write=1 fetchAndAdd(1, Pre) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)
+    hb: T-1:0
+  T0:22: Read^req Plain BufferingApplicationStartup#2.clock final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:101)
+    hb: T-1:0
+  T0:23: Read^rsp Plain BufferingApplicationStartup#2.clock final read=FixedClock#3 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:101)
+    rf: T0:3
+    hb: T-1:0
+  T0:24: Read^req Plain BufferingApplicationStartup#2.current final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)
+    hb: T-1:0
+  T0:25: Read^rsp Plain BufferingApplicationStartup#2.current final read=AtomicReference#7 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)
+    rf: T0:3
+    hb: T-1:0
+  T0:26: Read^req Volatile AtomicReference#7.value at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)
+    hb: T-1:0
+  T0:27: Read^rsp Volatile AtomicReference#7.value read=null at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)
+    rf: T0:8
+    hb: T-1:0
+  T0:28: Alloc BufferingApplicationStartup$$Lambda#12
+    hb: T-1:0
+  T0:29: Alloc BufferedStartupStep#13
+    hb: T-1:0
+  T0:30: Alloc ArrayList#14
+    hb: T-1:0
+  T0:31: Write Plain ArrayList#14.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:32: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:33: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#15 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Write Plain ArrayList#14.elementData write=Object[]#15 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0
+  T0:35: Write Plain BufferedStartupStep#13.tags final write=ArrayList#14 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:36)
+    hb: T-1:0
+  T0:36: Alloc AtomicBoolean#16
+    hb: T-1:0
+  T0:37: Write Plain BufferedStartupStep#13.ended final write=AtomicBoolean#16 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:42)
+    hb: T-1:0
+  T0:38: Write Plain BufferedStartupStep#13.parent final write=null at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:46)
+    hb: T-1:0
+  T0:39: Write Plain BufferedStartupStep#13.name final write=String#17("s1") at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:47)
+    hb: T-1:0
+  T0:40: Write Plain BufferedStartupStep#13.id final write=0 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:48)
+    hb: T-1:0
+  T0:41: Write Plain BufferedStartupStep#13.startTime final write=Instant#4 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:49)
+    hb: T-1:0
+  T0:42: Write Plain BufferedStartupStep#13.recorder final write=BufferingApplicationStartup$$Lambda#12 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:50)
+    hb: T-1:0
+  T0:43: Freeze BufferedStartupStep#13.ended, BufferedStartupStep#13.id, BufferedStartupStep#13.name, BufferedStartupStep#13.parent, BufferedStartupStep#13.recorder, BufferedStartupStep#13.startTime, BufferedStartupStep#13.tags
+    hb: T-1:0
+  T0:44: Read^req Plain BufferingApplicationStartup#2.current final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)
+    hb: T-1:0
+  T0:45: Read^rsp Plain BufferingApplicationStartup#2.current final read=AtomicReference#7 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)
+    rf: T0:3
+    hb: T-1:0
+  T0:46: Read^req Volatile AtomicReference#7.value compareAndSet(null, BufferedStartupStep#13) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile AtomicReference#7.value read=null compareAndSet(null, BufferedStartupStep#13) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)
+    rf: T0:8
+    hb: T-1:0
+  T0:48: Write Volatile AtomicReference#7.value write=BufferedStartupStep#13 compareAndSet(null, BufferedStartupStep#13) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)
+    hb: T-1:0
+  T0:49: Read^req Plain BufferedStartupStep#13.ended final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.end(BufferedStartupStep.java:95)
+    hb: T-1:0
+  T0:50: Read^rsp Plain BufferedStartupStep#13.ended final read=AtomicBoolean#16 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.end(BufferedStartupStep.java:95)
+    rf: T0:37
+    hb: T-1:0
+  T0:51: Write Volatile AtomicBoolean#16.value write=true at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.end(BufferedStartupStep.java:95)
+    hb: T-1:0
+  T0:52: Read^req Plain BufferedStartupStep#13.recorder final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.end(BufferedStartupStep.java:96)
+    hb: T-1:0
+  T0:53: Read^rsp Plain BufferedStartupStep#13.recorder final read=BufferingApplicationStartup$$Lambda#12 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.end(BufferedStartupStep.java:96)
+    rf: T0:42
+    hb: T-1:0
+  T0:54: Read^req Plain BufferingApplicationStartup#2.filter at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    hb: T-1:0
+  T0:55: Read^rsp Plain BufferingApplicationStartup#2.filter read=BufferingApplicationStartup$$Lambda#6 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    rf: T0:3
+    hb: T-1:0
+  T0:56: Read^req Plain BufferingApplicationStartup#2.estimatedSize final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    hb: T-1:0
+  T0:57: Read^rsp Plain BufferingApplicationStartup#2.estimatedSize final read=AtomicInteger#8 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    rf: T0:3
+    hb: T-1:0
+  T0:58: Read^req Volatile AtomicInteger#8.value at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    hb: T-1:0
+  T0:59: Read^rsp Volatile AtomicInteger#8.value read=0 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    rf: T0:9
+    hb: T-1:0
+  T0:60: Read^req Plain BufferingApplicationStartup#2.capacity final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    hb: T-1:0
+  T0:61: Read^rsp Plain BufferingApplicationStartup#2.capacity final read=1 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    rf: T0:3
+    hb: T-1:0
+  T0:62: Read^req Plain BufferingApplicationStartup#2.estimatedSize final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)
+    hb: T-1:0
+  T0:63: Read^rsp Plain BufferingApplicationStartup#2.estimatedSize final read=AtomicInteger#8 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)
+    rf: T0:3
+    hb: T-1:0
+  T0:64: Read^req Volatile AtomicInteger#8.value fetchAndAdd(1, Post) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile AtomicInteger#8.value read=0 fetchAndAdd(1, Post) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)
+    rf: T0:9
+    hb: T-1:0
+  T0:66: Write Volatile AtomicInteger#8.value write=1 fetchAndAdd(1, Post) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)
+    hb: T-1:0
+  T0:67: Read^req Plain BufferingApplicationStartup#2.events final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)
+    hb: T-1:0
+  T0:68: Read^rsp Plain BufferingApplicationStartup#2.events final read=ConcurrentLinkedQueue#9 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)
+    rf: T0:3
+    hb: T-1:0
+  T0:69: Read^req Plain BufferingApplicationStartup#2.clock final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)
+    hb: T-1:0
+  T0:70: Read^rsp Plain BufferingApplicationStartup#2.clock final read=FixedClock#3 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)
+    rf: T0:3
+    hb: T-1:0
+  T0:71: Alloc TimelineEvent#18
+    hb: T-1:0
+  T0:72: Write Plain TimelineEvent#18.StartupTimeline$TimelineEvent.step final write=BufferedStartupStep#13 at org/springframework/boot/context/metrics/buffering/StartupTimeline$TimelineEvent.<init>(StartupTimeline.java:63)
+    hb: T-1:0
+  T0:73: Write Plain TimelineEvent#18.StartupTimeline$TimelineEvent.endTime final write=Instant#4 at org/springframework/boot/context/metrics/buffering/StartupTimeline$TimelineEvent.<init>(StartupTimeline.java:64)
+    hb: T-1:0
+  T0:74: Read^req Plain BufferedStartupStep#13.startTime final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getStartTime(BufferedStartupStep.java:68)
+    hb: T-1:0
+  T0:75: Read^rsp Plain BufferedStartupStep#13.startTime final read=Instant#4 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getStartTime(BufferedStartupStep.java:68)
+    rf: T0:41
+    hb: T-1:0
+  T0:76: Write Plain TimelineEvent#18.StartupTimeline$TimelineEvent.duration final write=Duration#19 at org/springframework/boot/context/metrics/buffering/StartupTimeline$TimelineEvent.<init>(StartupTimeline.java:65)
+    hb: T-1:0
+  T0:77: Freeze TimelineEvent#18.StartupTimeline$TimelineEvent.duration, TimelineEvent#18.StartupTimeline$TimelineEvent.endTime, TimelineEvent#18.StartupTimeline$TimelineEvent.step
+    hb: T-1:0
+  T0:78: Alloc Node#20
+    hb: T-1:0
+  T0:79: Read^req Plain ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:80: Read^rsp Plain ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#21 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0
+  T0:81: Write Plain Node#20.ConcurrentLinkedQueue$Node.item write=TimelineEvent#18 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0
+  T0:82: Read^req Volatile ConcurrentLinkedQueue#9.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile ConcurrentLinkedQueue#9.tail read=Node#11 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    rf: T0:10
+    hb: T-1:0
+  T0:84: Read^req Volatile Node#11.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0
+  T0:85: Read^rsp Volatile Node#11.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T0:12
+    hb: T-1:0
+  T0:86: Read^req Plain ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:87: Read^rsp Plain ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#22 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0
+  T0:88: Read^req Volatile Node#11.ConcurrentLinkedQueue$Node.next compareAndSet(null, Node#20) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:89: Read^rsp Volatile Node#11.ConcurrentLinkedQueue$Node.next read=null compareAndSet(null, Node#20) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T0:12
+    hb: T-1:0
+  T0:90: Write Volatile Node#11.ConcurrentLinkedQueue$Node.next write=Node#20 compareAndSet(null, Node#20) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0
+  T0:91: Read^req Plain BufferingApplicationStartup#2.current final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)
+    hb: T-1:0
+  T0:92: Read^rsp Plain BufferingApplicationStartup#2.current final read=AtomicReference#7 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)
+    rf: T0:3
+    hb: T-1:0
+  T0:93: Read^req Volatile AtomicReference#7.value at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)
+    hb: T-1:0
+  T0:94: Read^rsp Volatile AtomicReference#7.value read=BufferedStartupStep#23 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)
+    rf: T1:42
+    hb: T-1:0, T1:42
+  T0:95: Read^req Plain BufferedStartupStep#23.ended final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.isEnded(BufferedStartupStep.java:100)
+    hb: T-1:0, T1:42
+  T0:96: Read^rsp Plain BufferedStartupStep#23.ended final read=AtomicBoolean#24 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.isEnded(BufferedStartupStep.java:100)
+    rf: T1:31
+    hb: T-1:0, T1:42
+  T0:97: Read^req Volatile AtomicBoolean#24.value at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.isEnded(BufferedStartupStep.java:100)
+    hb: T-1:0, T1:42
+  T0:98: Read^rsp Volatile AtomicBoolean#24.value read=true at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.isEnded(BufferedStartupStep.java:100)
+    rf: T1:45
+    hb: T-1:0, T1:45
+  T0:99: Read^req Plain BufferedStartupStep#23.parent final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getParent(BufferedStartupStep.java:54)
+    hb: T-1:0, T1:45
+  T0:100: Read^rsp Plain BufferedStartupStep#23.parent final read=null at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getParent(BufferedStartupStep.java:54)
+    rf: T1:32
+    hb: T-1:0, T1:45
+  T0:101: Read^req Plain BufferingApplicationStartup#2.current final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)
+    hb: T-1:0, T1:45
+  T0:102: Read^rsp Plain BufferingApplicationStartup#2.current final read=AtomicReference#7 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)
+    rf: T0:3
+    hb: T-1:0, T1:45
+  T0:103: Read^req Volatile AtomicReference#7.value compareAndSet(BufferedStartupStep#23, null) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)
+    hb: T-1:0, T1:45
+  T0:104: Read^rsp Volatile AtomicReference#7.value read=BufferedStartupStep#23 compareAndSet(BufferedStartupStep#23, null) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)
+    rf: T1:42
+    hb: T-1:0, T1:45
+  T0:105: Write Volatile AtomicReference#7.value write=null compareAndSet(BufferedStartupStep#23, null) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)
+    hb: T-1:0, T1:45
+  T0:106: Actor End step(1)
+    hb: T-1:0, T1:45
+  T0:107: ThreadFinish [0]
+    hb: T-1:0, T1:45
+  T0:108: ThreadJoin^req [1]
+    hb: T-1:0, T1:45
+  T0:109: ThreadJoin^rsp []
+    senders: T1:102
+    hb: T-1:0, T1:102
+  T0:110: Actor Start snapshot()
+    hb: T-1:0, T1:102
+  T0:111: Read^req Plain FindingStartupCapacityTest#1.startup final at org/springframework/boot/context/metrics/buffering/FindingStartupCapacityTest.snapshot(FindingStartupCapacityTest.kt:25)
+    hb: T-1:0, T1:102
+  T0:112: Read^rsp Plain FindingStartupCapacityTest#1.startup final read=BufferingApplicationStartup#2 at org/springframework/boot/context/metrics/buffering/FindingStartupCapacityTest.snapshot(FindingStartupCapacityTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T1:102
+  T0:113: Read^req Plain BufferingApplicationStartup#2.startTime at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.getBufferedTimeline(BufferingApplicationStartup.java:142)
+    hb: T-1:0, T1:102
+  T0:114: Read^rsp Plain BufferingApplicationStartup#2.startTime read=Instant#4 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.getBufferedTimeline(BufferingApplicationStartup.java:142)
+    rf: T0:3
+    hb: T-1:0, T1:102
+  T0:115: Read^req Plain BufferingApplicationStartup#2.events final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.getBufferedTimeline(BufferingApplicationStartup.java:142)
+    hb: T-1:0, T1:102
+  T0:116: Read^rsp Plain BufferingApplicationStartup#2.events final read=ConcurrentLinkedQueue#9 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.getBufferedTimeline(BufferingApplicationStartup.java:142)
+    rf: T0:3
+    hb: T-1:0, T1:102
+  T0:117: Alloc ArrayList#25
+    hb: T-1:0, T1:102
+  T0:118: Write Plain ArrayList#25.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:102
+  T0:119: Read^req Volatile ConcurrentLinkedQueue#9.head at java/util/concurrent/ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:429)
+    hb: T-1:0, T1:102
+  T0:120: Read^rsp Volatile ConcurrentLinkedQueue#9.head read=Node#11 at java/util/concurrent/ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:429)
+    rf: T0:10
+    hb: T-1:0, T1:102
+  T0:121: Read^req Volatile Node#11.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)
+    hb: T-1:0, T1:102
+  T0:122: Read^rsp Volatile Node#11.ConcurrentLinkedQueue$Node.item read=null at java/util/concurrent/ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)
+    rf: T0:12
+    hb: T-1:0, T1:102
+  T0:123: Read^req Volatile Node#11.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:431)
+    hb: T-1:0, T1:102
+  T0:124: Read^rsp Volatile Node#11.ConcurrentLinkedQueue$Node.next read=Node#20 at java/util/concurrent/ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:431)
+    rf: T0:90
+    hb: T-1:0, T1:102
+  T0:125: Read^req Volatile Node#20.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)
+    hb: T-1:0, T1:102
+  T0:126: Read^rsp Volatile Node#20.ConcurrentLinkedQueue$Node.item read=TimelineEvent#18 at java/util/concurrent/ConcurrentLinkedQueue.first(ConcurrentLinkedQueue.java:430)
+    rf: T0:81
+    hb: T-1:0, T1:102
+  T0:127: Read^req Plain ConcurrentLinkedQueue.HEAD final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T1:102
+  T0:128: Read^rsp Plain ConcurrentLinkedQueue.HEAD final read=FieldInstanceReadWrite#26 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T-1:0
+    hb: T-1:0, T1:102
+  T0:129: Read^req Volatile ConcurrentLinkedQueue#9.head compareAndSet(Node#11, Node#20) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T1:102
+  T0:130: Read^rsp Volatile ConcurrentLinkedQueue#9.head read=Node#11 compareAndSet(Node#11, Node#20) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    rf: T0:10
+    hb: T-1:0, T1:102
+  T0:131: Write Volatile ConcurrentLinkedQueue#9.head write=Node#20 compareAndSet(Node#11, Node#20) at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:292)
+    hb: T-1:0, T1:102
+  T0:132: Read^req Plain ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0, T1:102
+  T0:133: Read^rsp Plain ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#22 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    rf: T-1:0
+    hb: T-1:0, T1:102
+  T0:134: Write Release Node#11.ConcurrentLinkedQueue$Node.next write=Node#11 at java/util/concurrent/ConcurrentLinkedQueue.updateHead(ConcurrentLinkedQueue.java:293)
+    hb: T-1:0, T1:102
+  T0:135: Read^req Volatile Node#20.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:638)
+    hb: T-1:0, T1:102
+  T0:136: Read^rsp Volatile Node#20.ConcurrentLinkedQueue$Node.item read=TimelineEvent#18 at java/util/concurrent/ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:638)
+    rf: T0:81
+    hb: T-1:0, T1:102
+  T0:137: Alloc Object[]#27
+    hb: T-1:0, T1:102
+  T0:138: Write Plain Object[]#27[0] write=TimelineEvent#18 at java/util/concurrent/ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:643)
+    hb: T-1:0, T1:102
+  T0:139: Read^req Volatile Node#20.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:645)
+    hb: T-1:0, T1:102
+  T0:140: Read^rsp Volatile Node#20.ConcurrentLinkedQueue$Node.next read=Node#28 at java/util/concurrent/ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:645)
+    rf: T1:86
+    hb: T-1:0, T1:102
+  T0:141: Read^req Volatile Node#28.ConcurrentLinkedQueue$Node.item at java/util/concurrent/ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:638)
+    hb: T-1:0, T1:102
+  T0:142: Read^rsp Volatile Node#28.ConcurrentLinkedQueue$Node.item read=TimelineEvent#29 at java/util/concurrent/ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:638)
+    rf: T1:75
+    hb: T-1:0, T1:102
+  T0:143: Write Plain Object[]#27[1] write=TimelineEvent#29 at java/util/concurrent/ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:643)
+    hb: T-1:0, T1:102
+  T0:144: Read^req Volatile Node#28.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:645)
+    hb: T-1:0, T1:102
+  T0:145: Read^rsp Volatile Node#28.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.toArrayInternal(ConcurrentLinkedQueue.java:645)
+    rf: T1:72
+    hb: T-1:0, T1:102
+  T0:146: Alloc Object[]#30
+    hb: T-1:0, T1:102
+  T0:147: Read^req Plain Object[]#27[0]
+    hb: T-1:0, T1:102
+  T0:148: Read^rsp Plain Object[]#27[0] read=TimelineEvent#18
+    rf: T0:138
+    hb: T-1:0, T1:102
+  T0:149: Write Plain Object[]#30[0] write=TimelineEvent#18
+    hb: T-1:0, T1:102
+  T0:150: Read^req Plain Object[]#27[1]
+    hb: T-1:0, T1:102
+  T0:151: Read^rsp Plain Object[]#27[1] read=TimelineEvent#29
+    rf: T0:143
+    hb: T-1:0, T1:102
+  T0:152: Write Plain Object[]#30[1] write=TimelineEvent#29
+    hb: T-1:0, T1:102
+  T0:153: Write Plain ArrayList#25.size write=2 at java/util/ArrayList.<init>(ArrayList.java:182)
+    hb: T-1:0, T1:102
+  T0:154: Read^req Plain ArrayList#25.size at java/util/ArrayList.<init>(ArrayList.java:186)
+    hb: T-1:0, T1:102
+  T0:155: Read^rsp Plain ArrayList#25.size read=2 at java/util/ArrayList.<init>(ArrayList.java:186)
+    rf: T0:153
+    hb: T-1:0, T1:102
+  T0:156: Alloc Object[]#31
+    hb: T-1:0, T1:102
+  T0:157: Read^req Plain Object[]#30[0]
+    hb: T-1:0, T1:102
+  T0:158: Read^rsp Plain Object[]#30[0] read=TimelineEvent#18
+    rf: T0:149
+    hb: T-1:0, T1:102
+  T0:159: Write Plain Object[]#31[0] write=TimelineEvent#18
+    hb: T-1:0, T1:102
+  T0:160: Read^req Plain Object[]#30[1]
+    hb: T-1:0, T1:102
+  T0:161: Read^rsp Plain Object[]#30[1] read=TimelineEvent#29
+    rf: T0:152
+    hb: T-1:0, T1:102
+  T0:162: Write Plain Object[]#31[1] write=TimelineEvent#29
+    hb: T-1:0, T1:102
+  T0:163: Write Plain ArrayList#25.elementData write=Object[]#31 at java/util/ArrayList.<init>(ArrayList.java:186)
+    hb: T-1:0, T1:102
+  T0:164: Alloc StartupTimeline#32
+    hb: T-1:0, T1:102
+  T0:165: Write Plain StartupTimeline#32.startTime final write=Instant#4 at org/springframework/boot/context/metrics/buffering/StartupTimeline.<init>(StartupTimeline.java:29)
+    hb: T-1:0, T1:102
+  T0:166: Alloc UnmodifiableRandomAccessList#33
+    hb: T-1:0, T1:102
+  T0:167: Write Plain UnmodifiableRandomAccessList#33.Collections$UnmodifiableCollection.c final write=ArrayList#25 at java/util/Collections$UnmodifiableCollection.<init>(Collections.java:1039)
+    hb: T-1:0, T1:102
+  T0:168: Freeze UnmodifiableRandomAccessList#33.Collections$UnmodifiableCollection.c
+    hb: T-1:0, T1:102
+  T0:169: Write Plain UnmodifiableRandomAccessList#33.Collections$UnmodifiableList.list final write=ArrayList#25 at java/util/Collections$UnmodifiableList.<init>(Collections.java:1342)
+    hb: T-1:0, T1:102
+  T0:170: Freeze UnmodifiableRandomAccessList#33.Collections$UnmodifiableList.list
+    hb: T-1:0, T1:102
+  T0:171: Write Plain StartupTimeline#32.events final write=UnmodifiableRandomAccessList#33 at org/springframework/boot/context/metrics/buffering/StartupTimeline.<init>(StartupTimeline.java:30)
+    hb: T-1:0, T1:102
+  T0:172: Freeze StartupTimeline#32.events, StartupTimeline#32.startTime
+    hb: T-1:0, T1:102
+  T0:173: Alloc StringBuilder#34
+    hb: T-1:0, T1:102
+  T0:174: Read^req Plain StartupTimeline#32.events final at org/springframework/boot/context/metrics/buffering/StartupTimeline.getEvents(StartupTimeline.java:46)
+    hb: T-1:0, T1:102
+  T0:175: Read^rsp Plain StartupTimeline#32.events final read=UnmodifiableRandomAccessList#33 at org/springframework/boot/context/metrics/buffering/StartupTimeline.getEvents(StartupTimeline.java:46)
+    rf: T0:171
+    hb: T-1:0, T1:102
+  T0:176: Alloc #35
+    hb: T-1:0, T1:102
+  T0:177: Write Plain #35.Collections$UnmodifiableCollection$1.this$0 final write=UnmodifiableRandomAccessList#33 at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1051)
+    hb: T-1:0, T1:102
+  T0:178: Read^req Plain #35.Collections$UnmodifiableCollection$1.this$0 final at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1052)
+    hb: T-1:0, T1:102
+  T0:179: Read^rsp Plain #35.Collections$UnmodifiableCollection$1.this$0 final read=UnmodifiableRandomAccessList#33 at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1052)
+    rf: T0:177
+    hb: T-1:0, T1:102
+  T0:180: Read^req Plain UnmodifiableRandomAccessList#33.Collections$UnmodifiableCollection.c final at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1052)
+    hb: T-1:0, T1:102
+  T0:181: Read^rsp Plain UnmodifiableRandomAccessList#33.Collections$UnmodifiableCollection.c final read=ArrayList#25 at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1052)
+    rf: T0:167
+    hb: T-1:0, T1:102
+  T0:182: Alloc Itr#36
+    hb: T-1:0, T1:102
+  T0:183: Write Plain Itr#36.ArrayList$Itr.this$0 final write=ArrayList#25 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0, T1:102
+  T0:184: Write Plain Itr#36.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T1:102
+  T0:185: Read^req Plain Itr#36.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:102
+  T0:186: Read^rsp Plain Itr#36.ArrayList$Itr.this$0 final read=ArrayList#25 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:183
+    hb: T-1:0, T1:102
+  T0:187: Read^req Plain ArrayList#25.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:102
+  T0:188: Read^rsp Plain ArrayList#25.AbstractList.modCount read=0 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:118
+    hb: T-1:0, T1:102
+  T0:189: Write Plain Itr#36.ArrayList$Itr.expectedModCount write=0 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:102
+  T0:190: Freeze Itr#36.ArrayList$Itr.this$0
+    hb: T-1:0, T1:102
+  T0:191: Write Plain #35.Collections$UnmodifiableCollection$1.i final write=Itr#36 at java/util/Collections$UnmodifiableCollection$1.<init>(Collections.java:1052)
+    hb: T-1:0, T1:102
+  T0:192: Freeze #35.Collections$UnmodifiableCollection$1.i, #35.Collections$UnmodifiableCollection$1.this$0
+    hb: T-1:0, T1:102
+  T0:193: Read^req Plain #35.Collections$UnmodifiableCollection$1.i final at java/util/Collections$UnmodifiableCollection$1.hasNext(Collections.java:1054)
+    hb: T-1:0, T1:102
+  T0:194: Read^rsp Plain #35.Collections$UnmodifiableCollection$1.i final read=Itr#36 at java/util/Collections$UnmodifiableCollection$1.hasNext(Collections.java:1054)
+    rf: T0:191
+    hb: T-1:0, T1:102
+  T0:195: Read^req Plain Itr#36.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:102
+  T0:196: Read^rsp Plain Itr#36.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:182
+    hb: T-1:0, T1:102
+  T0:197: Read^req Plain Itr#36.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:102
+  T0:198: Read^rsp Plain Itr#36.ArrayList$Itr.this$0 final read=ArrayList#25 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:183
+    hb: T-1:0, T1:102
+  T0:199: Read^req Plain ArrayList#25.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:102
+  T0:200: Read^rsp Plain ArrayList#25.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:153
+    hb: T-1:0, T1:102
+  T0:201: Read^req Plain #35.Collections$UnmodifiableCollection$1.i final at java/util/Collections$UnmodifiableCollection$1.next(Collections.java:1055)
+    hb: T-1:0, T1:102
+  T0:202: Read^rsp Plain #35.Collections$UnmodifiableCollection$1.i final read=Itr#36 at java/util/Collections$UnmodifiableCollection$1.next(Collections.java:1055)
+    rf: T0:191
+    hb: T-1:0, T1:102
+  T0:203: Read^req Plain Itr#36.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:102
+  T0:204: Read^rsp Plain Itr#36.ArrayList$Itr.this$0 final read=ArrayList#25 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:183
+    hb: T-1:0, T1:102
+  T0:205: Read^req Plain ArrayList#25.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:102
+  T0:206: Read^rsp Plain ArrayList#25.AbstractList.modCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:118
+    hb: T-1:0, T1:102
+  T0:207: Read^req Plain Itr#36.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:102
+  T0:208: Read^rsp Plain Itr#36.ArrayList$Itr.expectedModCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:189
+    hb: T-1:0, T1:102
+  T0:209: Read^req Plain Itr#36.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T1:102
+  T0:210: Read^rsp Plain Itr#36.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:182
+    hb: T-1:0, T1:102
+  T0:211: Read^req Plain Itr#36.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:102
+  T0:212: Read^rsp Plain Itr#36.ArrayList$Itr.this$0 final read=ArrayList#25 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:183
+    hb: T-1:0, T1:102
+  T0:213: Read^req Plain ArrayList#25.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:102
+  T0:214: Read^rsp Plain ArrayList#25.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:153
+    hb: T-1:0, T1:102
+  T0:215: Read^req Plain Itr#36.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:102
+  T0:216: Read^rsp Plain Itr#36.ArrayList$Itr.this$0 final read=ArrayList#25 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:183
+    hb: T-1:0, T1:102
+  T0:217: Read^req Plain ArrayList#25.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:102
+  T0:218: Read^rsp Plain ArrayList#25.elementData read=Object[]#31 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:163
+    hb: T-1:0, T1:102
+  T0:219: Write Plain Itr#36.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T1:102
+  T0:220: Write Plain Itr#36.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:102
+  T0:221: Read^req Plain Object[]#31[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:102
+  T0:222: Read^rsp Plain Object[]#31[0] read=TimelineEvent#18 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:159
+    hb: T-1:0, T1:102
+  T0:223: Read^req Plain TimelineEvent#18.StartupTimeline$TimelineEvent.step final at org/springframework/boot/context/metrics/buffering/StartupTimeline$TimelineEvent.getStartupStep(StartupTimeline.java:98)
+    hb: T-1:0, T1:102
+  T0:224: Read^rsp Plain TimelineEvent#18.StartupTimeline$TimelineEvent.step final read=BufferedStartupStep#13 at org/springframework/boot/context/metrics/buffering/StartupTimeline$TimelineEvent.getStartupStep(StartupTimeline.java:98)
+    rf: T0:72
+    hb: T-1:0, T1:102
+  T0:225: Read^req Plain BufferedStartupStep#13.name final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getName(BufferedStartupStep.java:59)
+    hb: T-1:0, T1:102
+  T0:226: Read^rsp Plain BufferedStartupStep#13.name final read=String#17("s1") at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getName(BufferedStartupStep.java:59)
+    rf: T0:39
+    hb: T-1:0, T1:102
+  T0:227: Read^req Plain #35.Collections$UnmodifiableCollection$1.i final at java/util/Collections$UnmodifiableCollection$1.hasNext(Collections.java:1054)
+    hb: T-1:0, T1:102
+  T0:228: Read^rsp Plain #35.Collections$UnmodifiableCollection$1.i final read=Itr#36 at java/util/Collections$UnmodifiableCollection$1.hasNext(Collections.java:1054)
+    rf: T0:191
+    hb: T-1:0, T1:102
+  T0:229: Read^req Plain Itr#36.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:102
+  T0:230: Read^rsp Plain Itr#36.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:219
+    hb: T-1:0, T1:102
+  T0:231: Read^req Plain Itr#36.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:102
+  T0:232: Read^rsp Plain Itr#36.ArrayList$Itr.this$0 final read=ArrayList#25 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:183
+    hb: T-1:0, T1:102
+  T0:233: Read^req Plain ArrayList#25.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:102
+  T0:234: Read^rsp Plain ArrayList#25.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:153
+    hb: T-1:0, T1:102
+  T0:235: Read^req Plain #35.Collections$UnmodifiableCollection$1.i final at java/util/Collections$UnmodifiableCollection$1.next(Collections.java:1055)
+    hb: T-1:0, T1:102
+  T0:236: Read^rsp Plain #35.Collections$UnmodifiableCollection$1.i final read=Itr#36 at java/util/Collections$UnmodifiableCollection$1.next(Collections.java:1055)
+    rf: T0:191
+    hb: T-1:0, T1:102
+  T0:237: Read^req Plain Itr#36.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:102
+  T0:238: Read^rsp Plain Itr#36.ArrayList$Itr.this$0 final read=ArrayList#25 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:183
+    hb: T-1:0, T1:102
+  T0:239: Read^req Plain ArrayList#25.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:102
+  T0:240: Read^rsp Plain ArrayList#25.AbstractList.modCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:118
+    hb: T-1:0, T1:102
+  T0:241: Read^req Plain Itr#36.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:102
+  T0:242: Read^rsp Plain Itr#36.ArrayList$Itr.expectedModCount read=0 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:189
+    hb: T-1:0, T1:102
+  T0:243: Read^req Plain Itr#36.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T1:102
+  T0:244: Read^rsp Plain Itr#36.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:219
+    hb: T-1:0, T1:102
+  T0:245: Read^req Plain Itr#36.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:102
+  T0:246: Read^rsp Plain Itr#36.ArrayList$Itr.this$0 final read=ArrayList#25 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:183
+    hb: T-1:0, T1:102
+  T0:247: Read^req Plain ArrayList#25.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:102
+  T0:248: Read^rsp Plain ArrayList#25.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:153
+    hb: T-1:0, T1:102
+  T0:249: Read^req Plain Itr#36.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:102
+  T0:250: Read^rsp Plain Itr#36.ArrayList$Itr.this$0 final read=ArrayList#25 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:183
+    hb: T-1:0, T1:102
+  T0:251: Read^req Plain ArrayList#25.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:102
+  T0:252: Read^rsp Plain ArrayList#25.elementData read=Object[]#31 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:163
+    hb: T-1:0, T1:102
+  T0:253: Write Plain Itr#36.ArrayList$Itr.cursor write=2 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T1:102
+  T0:254: Write Plain Itr#36.ArrayList$Itr.lastRet write=1 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:102
+  T0:255: Read^req Plain Object[]#31[1] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:102
+  T0:256: Read^rsp Plain Object[]#31[1] read=TimelineEvent#29 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:162
+    hb: T-1:0, T1:102
+  T0:257: Read^req Plain TimelineEvent#29.StartupTimeline$TimelineEvent.step final at org/springframework/boot/context/metrics/buffering/StartupTimeline$TimelineEvent.getStartupStep(StartupTimeline.java:98)
+    hb: T-1:0, T1:102
+  T0:258: Read^rsp Plain TimelineEvent#29.StartupTimeline$TimelineEvent.step final read=BufferedStartupStep#23 at org/springframework/boot/context/metrics/buffering/StartupTimeline$TimelineEvent.getStartupStep(StartupTimeline.java:98)
+    rf: T1:66
+    hb: T-1:0, T1:102
+  T0:259: Read^req Plain BufferedStartupStep#23.name final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getName(BufferedStartupStep.java:59)
+    hb: T-1:0, T1:102
+  T0:260: Read^rsp Plain BufferedStartupStep#23.name final read=String#37("s2") at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getName(BufferedStartupStep.java:59)
+    rf: T1:33
+    hb: T-1:0, T1:102
+  T0:261: Read^req Plain #35.Collections$UnmodifiableCollection$1.i final at java/util/Collections$UnmodifiableCollection$1.hasNext(Collections.java:1054)
+    hb: T-1:0, T1:102
+  T0:262: Read^rsp Plain #35.Collections$UnmodifiableCollection$1.i final read=Itr#36 at java/util/Collections$UnmodifiableCollection$1.hasNext(Collections.java:1054)
+    rf: T0:191
+    hb: T-1:0, T1:102
+  T0:263: Read^req Plain Itr#36.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:102
+  T0:264: Read^rsp Plain Itr#36.ArrayList$Itr.cursor read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:253
+    hb: T-1:0, T1:102
+  T0:265: Read^req Plain Itr#36.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:102
+  T0:266: Read^rsp Plain Itr#36.ArrayList$Itr.this$0 final read=ArrayList#25 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:183
+    hb: T-1:0, T1:102
+  T0:267: Read^req Plain ArrayList#25.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:102
+  T0:268: Read^rsp Plain ArrayList#25.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:153
+    hb: T-1:0, T1:102
+  T0:269: Actor End snapshot()
+    hb: T-1:0, T1:102
+  T0:270: ThreadFinish [0]
+    hb: T-1:0, T1:102
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:13
+    hb: T-1:0, T0:13
+  T1:2: Actor Start step(2)
+    hb: T-1:0, T0:13
+  T1:3: Read^req Plain FindingStartupCapacityTest#1.startup final at org/springframework/boot/context/metrics/buffering/FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)
+    hb: T-1:0, T0:13
+  T1:4: Read^rsp Plain FindingStartupCapacityTest#1.startup final read=BufferingApplicationStartup#2 at org/springframework/boot/context/metrics/buffering/FindingStartupCapacityTest.step(FindingStartupCapacityTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:13
+  T1:5: Read^req Plain BufferingApplicationStartup#2.idSeq final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)
+    hb: T-1:0, T0:13
+  T1:6: Read^rsp Plain BufferingApplicationStartup#2.idSeq final read=AtomicInteger#5 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)
+    rf: T0:3
+    hb: T-1:0, T0:13
+  T1:7: Read^req Volatile AtomicInteger#5.value fetchAndAdd(1, Pre) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)
+    hb: T-1:0, T0:13
+  T1:8: Read^rsp Volatile AtomicInteger#5.value read=1 fetchAndAdd(1, Pre) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)
+    rf: T0:21
+    hb: T-1:0, T0:21
+  T1:9: Write Volatile AtomicInteger#5.value write=2 fetchAndAdd(1, Pre) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:100)
+    hb: T-1:0, T0:21
+  T1:10: Read^req Plain BufferingApplicationStartup#2.clock final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:101)
+    hb: T-1:0, T0:21
+  T1:11: Read^rsp Plain BufferingApplicationStartup#2.clock final read=FixedClock#3 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:101)
+    rf: T0:3
+    hb: T-1:0, T0:21
+  T1:12: Read^req Plain BufferingApplicationStartup#2.current final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)
+    hb: T-1:0, T0:21
+  T1:13: Read^rsp Plain BufferingApplicationStartup#2.current final read=AtomicReference#7 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)
+    rf: T0:3
+    hb: T-1:0, T0:21
+  T1:14: Read^req Volatile AtomicReference#7.value at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)
+    hb: T-1:0, T0:21
+  T1:15: Read^rsp Volatile AtomicReference#7.value read=BufferedStartupStep#13 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:103)
+    rf: T0:48
+    hb: T-1:0, T0:48
+  T1:16: Read^req Plain BufferedStartupStep#13.ended final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.isEnded(BufferedStartupStep.java:100)
+    hb: T-1:0, T0:48
+  T1:17: Read^rsp Plain BufferedStartupStep#13.ended final read=AtomicBoolean#16 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.isEnded(BufferedStartupStep.java:100)
+    rf: T0:37
+    hb: T-1:0, T0:48
+  T1:18: Read^req Volatile AtomicBoolean#16.value at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.isEnded(BufferedStartupStep.java:100)
+    hb: T-1:0, T0:48
+  T1:19: Read^rsp Volatile AtomicBoolean#16.value read=true at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.isEnded(BufferedStartupStep.java:100)
+    rf: T0:51
+    hb: T-1:0, T0:51
+  T1:20: Read^req Plain BufferedStartupStep#13.parent final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getParent(BufferedStartupStep.java:54)
+    hb: T-1:0, T0:51
+  T1:21: Read^rsp Plain BufferedStartupStep#13.parent final read=null at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getParent(BufferedStartupStep.java:54)
+    rf: T0:38
+    hb: T-1:0, T0:51
+  T1:22: Alloc BufferingApplicationStartup$$Lambda#38
+    hb: T-1:0, T0:51
+  T1:23: Alloc BufferedStartupStep#23
+    hb: T-1:0, T0:51
+  T1:24: Alloc ArrayList#39
+    hb: T-1:0, T0:51
+  T1:25: Write Plain ArrayList#39.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:51
+  T1:26: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:51
+  T1:27: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#15 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T0:51
+  T1:28: Write Plain ArrayList#39.elementData write=Object[]#15 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T0:51
+  T1:29: Write Plain BufferedStartupStep#23.tags final write=ArrayList#39 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:36)
+    hb: T-1:0, T0:51
+  T1:30: Alloc AtomicBoolean#24
+    hb: T-1:0, T0:51
+  T1:31: Write Plain BufferedStartupStep#23.ended final write=AtomicBoolean#24 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:42)
+    hb: T-1:0, T0:51
+  T1:32: Write Plain BufferedStartupStep#23.parent final write=null at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:46)
+    hb: T-1:0, T0:51
+  T1:33: Write Plain BufferedStartupStep#23.name final write=String#37("s2") at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:47)
+    hb: T-1:0, T0:51
+  T1:34: Write Plain BufferedStartupStep#23.id final write=1 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:48)
+    hb: T-1:0, T0:51
+  T1:35: Write Plain BufferedStartupStep#23.startTime final write=Instant#4 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:49)
+    hb: T-1:0, T0:51
+  T1:36: Write Plain BufferedStartupStep#23.recorder final write=BufferingApplicationStartup$$Lambda#38 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.<init>(BufferedStartupStep.java:50)
+    hb: T-1:0, T0:51
+  T1:37: Freeze BufferedStartupStep#23.ended, BufferedStartupStep#23.id, BufferedStartupStep#23.name, BufferedStartupStep#23.parent, BufferedStartupStep#23.recorder, BufferedStartupStep#23.startTime, BufferedStartupStep#23.tags
+    hb: T-1:0, T0:51
+  T1:38: Read^req Plain BufferingApplicationStartup#2.current final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)
+    hb: T-1:0, T0:51
+  T1:39: Read^rsp Plain BufferingApplicationStartup#2.current final read=AtomicReference#7 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)
+    rf: T0:3
+    hb: T-1:0, T0:51
+  T1:40: Read^req Volatile AtomicReference#7.value compareAndSet(BufferedStartupStep#13, BufferedStartupStep#23) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)
+    hb: T-1:0, T0:51
+  T1:41: Read^rsp Volatile AtomicReference#7.value read=BufferedStartupStep#13 compareAndSet(BufferedStartupStep#13, BufferedStartupStep#23) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)
+    rf: T0:48
+    hb: T-1:0, T0:51
+  T1:42: Write Volatile AtomicReference#7.value write=BufferedStartupStep#23 compareAndSet(BufferedStartupStep#13, BufferedStartupStep#23) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.start(BufferingApplicationStartup.java:106)
+    hb: T-1:0, T0:51
+  T1:43: Read^req Plain BufferedStartupStep#23.ended final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.end(BufferedStartupStep.java:95)
+    hb: T-1:0, T0:51
+  T1:44: Read^rsp Plain BufferedStartupStep#23.ended final read=AtomicBoolean#24 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.end(BufferedStartupStep.java:95)
+    rf: T1:31
+    hb: T-1:0, T0:51
+  T1:45: Write Volatile AtomicBoolean#24.value write=true at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.end(BufferedStartupStep.java:95)
+    hb: T-1:0, T0:51
+  T1:46: Read^req Plain BufferedStartupStep#23.recorder final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.end(BufferedStartupStep.java:96)
+    hb: T-1:0, T0:51
+  T1:47: Read^rsp Plain BufferedStartupStep#23.recorder final read=BufferingApplicationStartup$$Lambda#38 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.end(BufferedStartupStep.java:96)
+    rf: T1:36
+    hb: T-1:0, T0:51
+  T1:48: Read^req Plain BufferingApplicationStartup#2.filter at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    hb: T-1:0, T0:51
+  T1:49: Read^rsp Plain BufferingApplicationStartup#2.filter read=BufferingApplicationStartup$$Lambda#6 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    rf: T0:3
+    hb: T-1:0, T0:51
+  T1:50: Read^req Plain BufferingApplicationStartup#2.estimatedSize final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    hb: T-1:0, T0:51
+  T1:51: Read^rsp Plain BufferingApplicationStartup#2.estimatedSize final read=AtomicInteger#8 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    rf: T0:3
+    hb: T-1:0, T0:51
+  T1:52: Read^req Volatile AtomicInteger#8.value at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    hb: T-1:0, T0:51
+  T1:53: Read^rsp Volatile AtomicInteger#8.value read=0 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    rf: T0:9
+    hb: T-1:0, T0:51
+  T1:54: Read^req Plain BufferingApplicationStartup#2.capacity final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    hb: T-1:0, T0:51
+  T1:55: Read^rsp Plain BufferingApplicationStartup#2.capacity final read=1 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:113)
+    rf: T0:3
+    hb: T-1:0, T0:51
+  T1:56: Read^req Plain BufferingApplicationStartup#2.estimatedSize final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)
+    hb: T-1:0, T0:51
+  T1:57: Read^rsp Plain BufferingApplicationStartup#2.estimatedSize final read=AtomicInteger#8 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)
+    rf: T0:3
+    hb: T-1:0, T0:51
+  T1:58: Read^req Volatile AtomicInteger#8.value fetchAndAdd(1, Post) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)
+    hb: T-1:0, T0:51
+  T1:59: Read^rsp Volatile AtomicInteger#8.value read=1 fetchAndAdd(1, Post) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)
+    rf: T0:66
+    hb: T-1:0, T0:66
+  T1:60: Write Volatile AtomicInteger#8.value write=2 fetchAndAdd(1, Post) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:114)
+    hb: T-1:0, T0:66
+  T1:61: Read^req Plain BufferingApplicationStartup#2.events final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)
+    hb: T-1:0, T0:66
+  T1:62: Read^rsp Plain BufferingApplicationStartup#2.events final read=ConcurrentLinkedQueue#9 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)
+    rf: T0:3
+    hb: T-1:0, T0:66
+  T1:63: Read^req Plain BufferingApplicationStartup#2.clock final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)
+    hb: T-1:0, T0:66
+  T1:64: Read^rsp Plain BufferingApplicationStartup#2.clock final read=FixedClock#3 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:115)
+    rf: T0:3
+    hb: T-1:0, T0:66
+  T1:65: Alloc TimelineEvent#29
+    hb: T-1:0, T0:66
+  T1:66: Write Plain TimelineEvent#29.StartupTimeline$TimelineEvent.step final write=BufferedStartupStep#23 at org/springframework/boot/context/metrics/buffering/StartupTimeline$TimelineEvent.<init>(StartupTimeline.java:63)
+    hb: T-1:0, T0:66
+  T1:67: Write Plain TimelineEvent#29.StartupTimeline$TimelineEvent.endTime final write=Instant#4 at org/springframework/boot/context/metrics/buffering/StartupTimeline$TimelineEvent.<init>(StartupTimeline.java:64)
+    hb: T-1:0, T0:66
+  T1:68: Read^req Plain BufferedStartupStep#23.startTime final at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getStartTime(BufferedStartupStep.java:68)
+    hb: T-1:0, T0:66
+  T1:69: Read^rsp Plain BufferedStartupStep#23.startTime final read=Instant#4 at org/springframework/boot/context/metrics/buffering/BufferedStartupStep.getStartTime(BufferedStartupStep.java:68)
+    rf: T1:35
+    hb: T-1:0, T0:66
+  T1:70: Write Plain TimelineEvent#29.StartupTimeline$TimelineEvent.duration final write=Duration#19 at org/springframework/boot/context/metrics/buffering/StartupTimeline$TimelineEvent.<init>(StartupTimeline.java:65)
+    hb: T-1:0, T0:66
+  T1:71: Freeze TimelineEvent#29.StartupTimeline$TimelineEvent.duration, TimelineEvent#29.StartupTimeline$TimelineEvent.endTime, TimelineEvent#29.StartupTimeline$TimelineEvent.step
+    hb: T-1:0, T0:66
+  T1:72: Alloc Node#28
+    hb: T-1:0, T0:66
+  T1:73: Read^req Plain ConcurrentLinkedQueue.ITEM final at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0, T0:66
+  T1:74: Read^rsp Plain ConcurrentLinkedQueue.ITEM final read=FieldInstanceReadWrite#21 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    rf: T-1:0
+    hb: T-1:0, T0:66
+  T1:75: Write Plain Node#28.ConcurrentLinkedQueue$Node.item write=TimelineEvent#29 at java/util/concurrent/ConcurrentLinkedQueue$Node.<init>(ConcurrentLinkedQueue.java:193)
+    hb: T-1:0, T0:66
+  T1:76: Read^req Volatile ConcurrentLinkedQueue#9.tail at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    hb: T-1:0, T0:66
+  T1:77: Read^rsp Volatile ConcurrentLinkedQueue#9.tail read=Node#11 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:357)
+    rf: T0:10
+    hb: T-1:0, T0:66
+  T1:78: Read^req Volatile Node#11.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0, T0:66
+  T1:79: Read^rsp Volatile Node#11.ConcurrentLinkedQueue$Node.next read=Node#20 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T0:90
+    hb: T-1:0, T0:90
+  T1:80: Read^req Volatile Node#20.ConcurrentLinkedQueue$Node.next at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    hb: T-1:0, T0:90
+  T1:81: Read^rsp Volatile Node#20.ConcurrentLinkedQueue$Node.next read=null at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:358)
+    rf: T0:78
+    hb: T-1:0, T0:90
+  T1:82: Read^req Plain ConcurrentLinkedQueue.NEXT final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:90
+  T1:83: Read^rsp Plain ConcurrentLinkedQueue.NEXT final read=FieldInstanceReadWrite#22 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T-1:0
+    hb: T-1:0, T0:90
+  T1:84: Read^req Volatile Node#20.ConcurrentLinkedQueue$Node.next compareAndSet(null, Node#28) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:90
+  T1:85: Read^rsp Volatile Node#20.ConcurrentLinkedQueue$Node.next read=null compareAndSet(null, Node#28) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    rf: T0:78
+    hb: T-1:0, T0:90
+  T1:86: Write Volatile Node#20.ConcurrentLinkedQueue$Node.next write=Node#28 compareAndSet(null, Node#28) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:361)
+    hb: T-1:0, T0:90
+  T1:87: Read^req Plain ConcurrentLinkedQueue.TAIL final at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0, T0:90
+  T1:88: Read^rsp Plain ConcurrentLinkedQueue.TAIL final read=FieldInstanceReadWrite#40 at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    rf: T-1:0
+    hb: T-1:0, T0:90
+  T1:89: Read^req Volatile ConcurrentLinkedQueue#9.tail compareAndSet(Node#11, Node#28) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0, T0:90
+  T1:90: Read^rsp Volatile ConcurrentLinkedQueue#9.tail read=Node#11 compareAndSet(Node#11, Node#28) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    rf: T0:10
+    hb: T-1:0, T0:90
+  T1:91: Write Volatile ConcurrentLinkedQueue#9.tail write=Node#28 compareAndSet(Node#11, Node#28) at java/util/concurrent/ConcurrentLinkedQueue.offer(ConcurrentLinkedQueue.java:366)
+    hb: T-1:0, T0:90
+  T1:92: Read^req Plain BufferingApplicationStartup#2.current final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)
+    hb: T-1:0, T0:90
+  T1:93: Read^rsp Plain BufferingApplicationStartup#2.current final read=AtomicReference#7 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)
+    rf: T0:3
+    hb: T-1:0, T0:90
+  T1:94: Read^req Volatile AtomicReference#7.value at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)
+    hb: T-1:0, T0:90
+  T1:95: Read^rsp Volatile AtomicReference#7.value read=null at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:118)
+    rf: T0:105
+    hb: T-1:0, T0:105
+  T1:96: Read^req Plain BufferingApplicationStartup#2.current final at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)
+    hb: T-1:0, T0:105
+  T1:97: Read^rsp Plain BufferingApplicationStartup#2.current final read=AtomicReference#7 at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)
+    rf: T0:3
+    hb: T-1:0, T0:105
+  T1:98: Read^req Volatile AtomicReference#7.value compareAndSet(null, null) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)
+    hb: T-1:0, T0:105
+  T1:99: Read^rsp Volatile AtomicReference#7.value read=null compareAndSet(null, null) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)
+    rf: T0:105
+    hb: T-1:0, T0:105
+  T1:100: Write Volatile AtomicReference#7.value write=null compareAndSet(null, null) at org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.record(BufferingApplicationStartup.java:120)
+    hb: T-1:0, T0:105
+  T1:101: Actor End step(2)
+    hb: T-1:0, T0:105
+  T1:102: ThreadFinish [1]
+    hb: T-1:0, T0:105
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#14.AbstractList.modCount: T0:30
+  ArrayList#14.elementData: T0:30
+  ArrayList#39.AbstractList.modCount: T1:24
+  ArrayList#39.elementData: T1:24
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  AtomicBoolean#16.value: T0:36 -> T0:51
+  AtomicBoolean#24.value: T1:30 -> T1:45
+  AtomicInteger#5.value: T0:6 -> T0:21 -> T1:9
+  AtomicInteger#8.value: T0:9 -> T0:66 -> T1:60
+  AtomicReference#7.value: T0:8 -> T0:48 -> T1:42 -> T0:105 -> T1:100
+  BufferedStartupStep#13.ended: T0:29
+  BufferedStartupStep#13.id: T0:29
+  BufferedStartupStep#13.name: T0:29
+  BufferedStartupStep#13.parent: T0:29
+  BufferedStartupStep#13.recorder: T0:29
+  BufferedStartupStep#13.startTime: T0:29
+  BufferedStartupStep#13.tags: T0:29
+  BufferedStartupStep#23.ended: T1:23
+  BufferedStartupStep#23.id: T1:23
+  BufferedStartupStep#23.name: T1:23
+  BufferedStartupStep#23.parent: T1:23
+  BufferedStartupStep#23.recorder: T1:23
+  BufferedStartupStep#23.startTime: T1:23
+  BufferedStartupStep#23.tags: T1:23
+  BufferingApplicationStartup#2.capacity: T0:3
+  BufferingApplicationStartup#2.clock: T0:3
+  BufferingApplicationStartup#2.current: T0:3
+  BufferingApplicationStartup#2.estimatedSize: T0:3
+  BufferingApplicationStartup#2.events: T0:3
+  BufferingApplicationStartup#2.filter: T0:3
+  BufferingApplicationStartup#2.idSeq: T0:3
+  ConcurrentLinkedQueue#9.head: T0:10 -> T0:131
+  ConcurrentLinkedQueue#9.tail: T0:10 -> T1:91
+  ConcurrentLinkedQueue.ITEM: T-1:0
+  ConcurrentLinkedQueue.NEXT: T-1:0
+  FindingStartupCapacityTest#1.startup: T0:2
+  Node#11.ConcurrentLinkedQueue$Node.next: T0:12 -> T0:90 -> T0:134
+  Node#20.ConcurrentLinkedQueue$Node.item: T0:78
+  Node#20.ConcurrentLinkedQueue$Node.next: T0:78 -> T1:86
+  TimelineEvent#18.StartupTimeline$TimelineEvent.duration: T0:71
+  TimelineEvent#18.StartupTimeline$TimelineEvent.endTime: T0:71
+  TimelineEvent#18.StartupTimeline$TimelineEvent.step: T0:71
+Additional coherence edges involving plain writes:
+  #35.Collections$UnmodifiableCollection$1.i: T0:176 -> T0:191
+  #35.Collections$UnmodifiableCollection$1.this$0: T0:176 -> T0:177
+  ArrayList#14.AbstractList.modCount: T0:30 -> T0:31
+  ArrayList#14.elementData: T0:30 -> T0:34
+  ArrayList#25.AbstractList.modCount: T0:117 -> T0:118
+  ArrayList#25.elementData: T0:117 -> T0:163
+  ArrayList#25.size: T0:117 -> T0:153
+  ArrayList#39.AbstractList.modCount: T1:24 -> T1:25
+  ArrayList#39.elementData: T1:24 -> T1:28
+  BufferedStartupStep#13.ended: T0:29 -> T0:37
+  BufferedStartupStep#13.id: T0:29 -> T0:40
+  BufferedStartupStep#13.name: T0:29 -> T0:39
+  BufferedStartupStep#13.parent: T0:29 -> T0:38
+  BufferedStartupStep#13.recorder: T0:29 -> T0:42
+  BufferedStartupStep#13.startTime: T0:29 -> T0:41
+  BufferedStartupStep#13.tags: T0:29 -> T0:35
+  BufferedStartupStep#23.ended: T1:23 -> T1:31
+  BufferedStartupStep#23.id: T1:23 -> T1:34
+  BufferedStartupStep#23.name: T1:23 -> T1:33
+  BufferedStartupStep#23.parent: T1:23 -> T1:32
+  BufferedStartupStep#23.recorder: T1:23 -> T1:36
+  BufferedStartupStep#23.startTime: T1:23 -> T1:35
+  BufferedStartupStep#23.tags: T1:23 -> T1:29
+  Itr#36.ArrayList$Itr.cursor: T0:182 -> T0:219, T0:182 -> T0:253, T0:219 -> T0:253
+  Itr#36.ArrayList$Itr.expectedModCount: T0:182 -> T0:189
+  Itr#36.ArrayList$Itr.lastRet: T0:182 -> T0:184, T0:182 -> T0:220, T0:182 -> T0:254, T0:184 -> T0:220, T0:184 -> T0:254, T0:220 -> T0:254
+  Itr#36.ArrayList$Itr.this$0: T0:182 -> T0:183
+  Node#20.ConcurrentLinkedQueue$Node.item: T0:78 -> T0:81
+  Node#28.ConcurrentLinkedQueue$Node.item: T1:72 -> T1:75
+  Object[]#27[0]: T0:137 -> T0:138
+  Object[]#27[1]: T0:137 -> T0:143
+  Object[]#30[0]: T0:146 -> T0:149
+  Object[]#30[1]: T0:146 -> T0:152
+  Object[]#31[0]: T0:156 -> T0:159
+  Object[]#31[1]: T0:156 -> T0:162
+  StartupTimeline#32.events: T0:164 -> T0:171
+  StartupTimeline#32.startTime: T0:164 -> T0:165
+  TimelineEvent#18.StartupTimeline$TimelineEvent.duration: T0:71 -> T0:76
+  TimelineEvent#18.StartupTimeline$TimelineEvent.endTime: T0:71 -> T0:73
+  TimelineEvent#18.StartupTimeline$TimelineEvent.step: T0:71 -> T0:72
+  TimelineEvent#29.StartupTimeline$TimelineEvent.duration: T1:65 -> T1:70
+  TimelineEvent#29.StartupTimeline$TimelineEvent.endTime: T1:65 -> T1:67
+  TimelineEvent#29.StartupTimeline$TimelineEvent.step: T1:65 -> T1:66
+  UnmodifiableRandomAccessList#33.Collections$UnmodifiableCollection.c: T0:166 -> T0:167
+  UnmodifiableRandomAccessList#33.Collections$UnmodifiableList.list: T0:166 -> T0:169
+
+---- FAILURE: jmm(org.springframework.boot.context.metrics.buffering.FindingStartupCapacityTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at org.springframework.boot.context.metrics.buffering.FindingStartupCapacityTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=org.springframework.boot.context.metrics.buffering.FindingStartupCapacityTest method=jmm status=FAIL millis=9866

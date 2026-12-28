@@ -1,0 +1,2 @@
+github:gkd-kit/gkd@301e7e0a2aeb6ede954dcb93dbf53e56ae45a57d
+org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.12.0

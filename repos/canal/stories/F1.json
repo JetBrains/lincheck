@@ -1,0 +1,35 @@
+{
+  "finding": "F1",
+  "caption": "TimelineBarrier for a group of two parsers; both events at 1005 have passed and B has cleared its own, so only A's 1005 is in the barrier. Parser A clears 1005 and then waits with 1006; parser B waits with 1007.",
+  "threads": [
+    {"id": "T1", "name": "parser A"},
+    {"id": "T2", "name": "parser B"}
+  ],
+  "state": [
+    {"key": "ts", "label": "lastTimestamps", "kind": "array"},
+    {"key": "threshold", "label": "threshold", "kind": "value"},
+    {"key": "lock", "label": "lock held by", "kind": "value"},
+    {"key": "passed", "label": "passed the barrier", "kind": "text"}
+  ],
+  "initial": {"ts": [1005], "threshold": "MIN", "lock": "-", "passed": "A 1005, B 1005"},
+  "steps": [
+    {"thread": "T2", "op": "await(1007)", "action": "takes the lock and adds its timestamp 1007",
+     "src": "TimelineBarrier.java:50, 115", "set": {"lock": "B", "ts": [1005, 1007]}},
+    {"thread": "T2", "op": "await(1007)", "action": "checks that every parser has a timestamp: size 2 >= group size 2",
+     "src": "TimelineBarrier.java:129", "reads": "lastTimestamps.size() → 2"},
+    {"thread": "T1", "op": "clear(1005)", "action": "removes its passed timestamp 1005 without taking the lock",
+     "src": "TimelineBarrier.java:83", "set": {"ts": [1007]}},
+    {"thread": "T2", "op": "await(1007)", "action": "reads the smallest timestamp, now its own, and makes it the threshold",
+     "src": "TimelineBarrier.java:131, 133", "reads": "lastTimestamps.peek() → 1007", "mark": "stale",
+     "set": {"threshold": 1007}},
+    {"thread": "T2", "op": "await(1007)", "action": "1007 <= threshold 1007: B passes and releases the lock while A has no timestamp in the barrier",
+     "src": "TimelineBarrier.java:52, 98, 56", "mark": "bad", "set": {"lock": "-", "passed": "A 1005, B 1005, B 1007"}},
+    {"thread": "T2", "op": "", "action": "records how many of A's events after 1005 have passed",
+     "result": "0"},
+    {"thread": "T1", "op": "await(1006)", "action": "takes the lock and adds 1006; both parsers have a timestamp, the smallest is 1006",
+     "src": "TimelineBarrier.java:50, 115, 129-133", "set": {"lock": "A", "ts": [1006, 1007], "threshold": 1006}},
+    {"thread": "T1", "op": "await(1006)", "action": "1006 <= 1006: A's older event passes, after B's 1007",
+     "src": "TimelineBarrier.java:98, 56", "set": {"lock": "-", "passed": "A 1005, B 1005, B 1007, A 1006"}}
+  ],
+  "outcome": "B's event 1007 passed before A's event 1006 and while A had no timestamp in the barrier. In every order where clear() does not split B's size check from its peek, B finds A's 1006 or 1007 in the barrier first and records 1."
+}

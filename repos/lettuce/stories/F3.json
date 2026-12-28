@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "Partitions holding the two nodes [n4, n5]; a topology refresh reloads it to [n3] while another thread asks for the node at index 0.",
+  "threads": [
+    {"id": "T1", "name": "topology refresh"},
+    {"id": "T2", "name": "reader (randomkey)"}
+  ],
+  "state": [
+    {"key": "list", "label": "internal list partitions", "kind": "array"},
+    {"key": "size", "label": "list size", "kind": "value"},
+    {"key": "view", "label": "read view", "kind": "text"},
+    {"key": "lock", "label": "lock held by", "kind": "value"}
+  ],
+  "initial": {"list": ["n4", "n5"], "size": 2, "view": "n4, n5", "lock": "-"},
+  "steps": [
+    {"thread": "T1", "op": "reload([n3])", "action": "takes the lock", "src": "Partitions.java:277", "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "reload([n3])", "action": "clear() sets the size to 0 and empties the slots",
+     "src": "Partitions.java:279", "set": {"list": [null, null], "size": 0}},
+    {"thread": "T1", "op": "reload([n3])", "action": "addAll() starts; T1 is paused before it writes the new size",
+     "src": "Partitions.java:280"},
+    {"thread": "T2", "op": "getPartition(0)", "action": "reads the internal list without the lock; ArrayList.get checks index 0 against the size",
+     "reads": "size → 0", "src": "Partitions.java:265", "mark": "bad", "result": "IndexOutOfBoundsException"},
+    {"thread": "T1", "op": "reload([n3])", "action": "addAll() copies n3 into the list and sets the size to 1",
+     "src": "Partitions.java:280", "set": {"list": ["n3", null], "size": 1}},
+    {"thread": "T1", "op": "reload([n3])", "action": "updateCache() builds the new read view; the lock is released",
+     "src": "Partitions.java:281", "set": {"view": "n3", "lock": "-"}}
+  ],
+  "outcome": "getPartition(0) threw IndexOutOfBoundsException. The topology was [n4, n5] before the reload and [n3] after it, so in either order getPartition(0) returns a node; the reader saw the half-done update that the documentation says readers never see."
+}

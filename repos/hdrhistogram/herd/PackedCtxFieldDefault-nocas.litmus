@@ -1,0 +1,12 @@
+AArch64 PackedCtxFieldDefault-nocas
+"As PackedCtxFieldDefault-casal without the compareAndSet between the two plain stores (not the code of the library: control)"
+{
+len=0; old=7; ctx=old;
+0:X1=len; 0:X3=ctx;
+1:X3=ctx;
+}
+ P0                    | P1                ;
+ MOV W5,#256           | LDR X5,[X3]       ;
+ STR W5,[X1]           | LDR W6,[X5]       ;
+ STR X1,[X3]           |                   ;
+exists (1:X5=len /\ 1:X6=0)

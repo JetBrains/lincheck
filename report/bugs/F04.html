@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F04 typelevel/cats-effect · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=cats-effect">typelevel/cats-effect</a>
+  <span class="pager">
+    <a href="F153.html" id="prev" title="Previous (F153) — key ←">←&nbsp;F153</a>
+    <a href="F152.html" id="next" title="Next (F152) — key →">F152&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F04</span>cats-effect work-stealing pool: a worker goes to sleep although a fiber was just scheduled, and nobody is woken</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=store-buffering">Missing StoreLoad fence</a>
+    <a class="tag" href="../index.html#model=relaxed-x86">Relaxed memory, x86</a>
+    
+    
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/typelevel/cats-effect">typelevel/cats-effect</a> <span class="muted">★ 2,252 · Scala</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.typelevel:cats-effect_2.13:3.7.1</dd>
+      <dt>Class</dt>
+      <dd class="mono small">cats.effect.unsafe.WorkStealingThreadPool / WorkerThread / LocalQueue</dd>
+      
+      
+      <dt>herd7</dt>
+      <dd class="files"><a class="mono small" href="../../repos/cats-effect/herd/WstpLostWakeup.java.litmus">WstpLostWakeup.java.litmus</a><a class="mono small" href="../../repos/cats-effect/herd/WstpLostWakeupTokio.java.litmus">WstpLostWakeupTokio.java.litmus</a><a class="mono small" href="../../repos/cats-effect/herd/WstpLostWakeupVolatileTail.java.litmus">WstpLostWakeupVolatileTail.java.litmus</a><a class="mono small" href="../../repos/cats-effect/herd/WstpLostWakeup-lse.litmus">WstpLostWakeup-lse.litmus</a><a class="mono small" href="../../repos/cats-effect/herd/WstpLostWakeup-llsc.litmus">WstpLostWakeup-llsc.litmus</a></dd><dt>jcstress</dt>
+      <dd class="files"><a class="mono small" href="../../repos/cats-effect/jcstress/CatsEffectWstpLostWakeup.java">CatsEffectWstpLostWakeup.java</a></dd>
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker PASS">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker PASS">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">PASS</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">cats.effect.unsafe.WstpLostWakeupLitmusTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck PASS"></b>classic<span class="tab-src">cats.effect.unsafe.WstpWakeupRmwControlLitmusTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="on">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">WstpLostWakeupLitmusTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">WstpLostWakeupLitmusTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">WstpWakeupRmwControlLitmusTest.kt</button>
+    
+    <button role="tab" data-pane="test2" class="test-tab">HuntSupport.kt</button>
+    
+  </div>
+  
+  <div class="pane" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/cats-effect/cats.effect.unsafe.WstpLostWakeupLitmusTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>== wakeupProgram on real threads: {notified=true pending=true=10, notified=true pending=false=648, notified=false pending=true=4342}</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/cats-effect/cats.effect.unsafe.WstpWakeupRmwControlLitmusTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>== wakeupProgramWithRmw on real threads: {notified=true pending=true=10, notified=true pending=false=517, notified=false pending=true=4473}</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane on" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/cats-effect/logs/cats.effect.unsafe.WstpLostWakeupLitmusTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Concurrent test failed</div><div class='lc-text'>java.lang.IllegalStateException: lost wakeup: notified=false pending=false</div></div>
+    
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc LocalQueue#1
+    hb: T-1:0
+  T0:3: Write Plain LocalQueue#1.ClassPadding.p00 final write=0 at cats/effect/unsafe/ClassPadding.&lt;init&gt;(LocalQueue.java:23)
+    hb: T-1:0
+  T0:4: Freeze LocalQueue#1.ClassPadding.p00
+    hb: T-1:0
+  T0:5: Write Plain LocalQueue#1.HeadPadding.p01 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:28)
+    hb: T-1:0
+  T0:6: Write Plain LocalQueue#1.HeadPadding.p02 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:29)
+    hb: T-1:0
+  T0:7: Write Plain LocalQueue#1.HeadPadding.p03 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:30)
+    hb: T-1:0
+  T0:8: Write Plain LocalQueue#1.HeadPadding.p04 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:31)
+    hb: T-1:0
+  T0:9: Write Plain LocalQueue#1.HeadPadding.p05 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:32)
+    hb: T-1:0
+  T0:10: Write Plain LocalQueue#1.HeadPadding.p06 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:33)
+    hb: T-1:0
+  T0:11: Write Plain LocalQueue#1.HeadPadding.p07 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:34)
+    hb: T-1:0
+  T0:12: Write Plain LocalQueue#1.HeadPadding.p08 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:35)
+    hb: T-1:0
+  T0:13: Write Plain LocalQueue#1.HeadPadding.p09 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:36)
+    hb: T-1:0
+  T0:14: Write Plain LocalQueue#1.HeadPadding.p10 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:37)
+    hb: T-1:0
+  T0:15: Write Plain LocalQueue#1.HeadPadding.p11 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:38)
+    hb: T-1:0
+  T0:16: Write Plain LocalQueue#1.HeadPadding.p12 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:39)
+    hb: T-1:0
+  T0:17: Write Plain LocalQueue#1.HeadPadding.p13 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:40)
+    hb: T-1:0
+  T0:18: Write Plain LocalQueue#1.HeadPadding.p14 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:41)
+    hb: T-1:0
+  T0:19: Write Plain LocalQueue#1.HeadPadding.p15 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:42)
+    hb: T-1:0
+  T0:20: Write Plain LocalQueue#1.HeadPadding.p16 final write=0 at cats/effect/unsafe/HeadPadding.&lt;init&gt;(LocalQueue.java:43)
+    hb: T-1:0
+  T0:21: Freeze LocalQueue#1.HeadPadding.p01, LocalQueue#1.HeadPadding.p02, LocalQueue#1.HeadPadding.p03, LocalQueue#1.HeadPadding.p04, LocalQueue#1.HeadPadding.p05, LocalQueue#1.HeadPadding.p06, LocalQueue#1.HeadPadding.p07, LocalQueue#1.HeadPadding.p08, LocalQueue#1.HeadPadding.p09, LocalQueue#1.HeadPadding.p10, LocalQueue#1.HeadPadding.p11, LocalQueue#1.HeadPadding.p12, LocalQueue#1.HeadPadding.p13, LocalQueue#1.HeadPadding.p14, LocalQueue#1.HeadPadding.p15, LocalQueue#1.HeadPadding.p16
+    hb: T-1:0
+  T0:22: Write Plain LocalQueue#1.Head.p00 final write=0 at cats/effect/unsafe/Head.&lt;init&gt;(LocalQueue.java:51)
+    hb: T-1:0
+  T0:23: Write Volatile LocalQueue#1.Head.head write=0 at cats/effect/unsafe/Head.&lt;init&gt;(LocalQueue.java:77)
+    hb: T-1:0
+  T0:24: Freeze LocalQueue#1.Head.p00
+    hb: T-1:0
+  T0:25: Write Plain LocalQueue#1.TailPadding.p01 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:82)
+    hb: T-1:0
+  T0:26: Write Plain LocalQueue#1.TailPadding.p02 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:83)
+    hb: T-1:0
+  T0:27: Write Plain LocalQueue#1.TailPadding.p03 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:84)
+    hb: T-1:0
+  T0:28: Write Plain LocalQueue#1.TailPadding.p04 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:85)
+    hb: T-1:0
+  T0:29: Write Plain LocalQueue#1.TailPadding.p05 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:86)
+    hb: T-1:0
+  T0:30: Write Plain LocalQueue#1.TailPadding.p06 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:87)
+    hb: T-1:0
+  T0:31: Write Plain LocalQueue#1.TailPadding.p07 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:88)
+    hb: T-1:0
+  T0:32: Write Plain LocalQueue#1.TailPadding.p08 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:89)
+    hb: T-1:0
+  T0:33: Write Plain LocalQueue#1.TailPadding.p09 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:90)
+    hb: T-1:0
+  T0:34: Write Plain LocalQueue#1.TailPadding.p10 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:91)
+    hb: T-1:0
+  T0:35: Write Plain LocalQueue#1.TailPadding.p11 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:92)
+    hb: T-1:0
+  T0:36: Write Plain LocalQueue#1.TailPadding.p12 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:93)
+    hb: T-1:0
+  T0:37: Write Plain LocalQueue#1.TailPadding.p13 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:94)
+    hb: T-1:0
+  T0:38: Write Plain LocalQueue#1.TailPadding.p14 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:95)
+    hb: T-1:0
+  T0:39: Write Plain LocalQueue#1.TailPadding.p15 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:96)
+    hb: T-1:0
+  T0:40: Write Plain LocalQueue#1.TailPadding.p16 final write=0 at cats/effect/unsafe/TailPadding.&lt;init&gt;(LocalQueue.java:97)
+    hb: T-1:0
+  T0:41: Freeze LocalQueue#1.TailPadding.p01, LocalQueue#1.TailPadding.p02, LocalQueue#1.TailPadding.p03, LocalQueue#1.TailPadding.p04, LocalQueue#1.TailPadding.p05, LocalQueue#1.TailPadding.p06, LocalQueue#1.TailPadding.p07, LocalQueue#1.TailPadding.p08, LocalQueue#1.TailPadding.p09, LocalQueue#1.TailPadding.p10, LocalQueue#1.TailPadding.p11, LocalQueue#1.TailPadding.p12, LocalQueue#1.TailPadding.p13, LocalQueue#1.TailPadding.p14, LocalQueue#1.TailPadding.p15, LocalQueue#1.TailPadding.p16
+    hb: T-1:0
+  T0:42: Write Plain LocalQueue#1.Tail.tail write=0 at cats/effect/unsafe/Tail.&lt;init&gt;(LocalQueue.java:115)
+    hb: T-1:0
+  T0:43: Write Volatile LocalQueue#1.Tail.tailPublisher write=0 at cats/effect/unsafe/Tail.&lt;init&gt;(LocalQueue.java:117)
+    hb: T-1:0
+  T0:44: Write Plain LocalQueue#1.LocalQueuePadding.p01 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:122)
+    hb: T-1:0
+  T0:45: Write Plain LocalQueue#1.LocalQueuePadding.p02 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:123)
+    hb: T-1:0
+  T0:46: Write Plain LocalQueue#1.LocalQueuePadding.p03 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:124)
+    hb: T-1:0
+  T0:47: Write Plain LocalQueue#1.LocalQueuePadding.p04 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:125)
+    hb: T-1:0
+  T0:48: Write Plain LocalQueue#1.LocalQueuePadding.p05 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:126)
+    hb: T-1:0
+  T0:49: Write Plain LocalQueue#1.LocalQueuePadding.p06 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:127)
+    hb: T-1:0
+  T0:50: Write Plain LocalQueue#1.LocalQueuePadding.p07 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:128)
+    hb: T-1:0
+  T0:51: Write Plain LocalQueue#1.LocalQueuePadding.p08 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:129)
+    hb: T-1:0
+  T0:52: Write Plain LocalQueue#1.LocalQueuePadding.p09 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:130)
+    hb: T-1:0
+  T0:53: Write Plain LocalQueue#1.LocalQueuePadding.p10 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:131)
+    hb: T-1:0
+  T0:54: Write Plain LocalQueue#1.LocalQueuePadding.p11 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:132)
+    hb: T-1:0
+  T0:55: Write Plain LocalQueue#1.LocalQueuePadding.p12 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:133)
+    hb: T-1:0
+  T0:56: Write Plain LocalQueue#1.LocalQueuePadding.p13 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:134)
+    hb: T-1:0
+  T0:57: Write Plain LocalQueue#1.LocalQueuePadding.p14 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:135)
+    hb: T-1:0
+  T0:58: Write Plain LocalQueue#1.LocalQueuePadding.p15 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:136)
+    hb: T-1:0
+  T0:59: Write Plain LocalQueue#1.LocalQueuePadding.p16 final write=0 at cats/effect/unsafe/LocalQueuePadding.&lt;init&gt;(LocalQueue.java:137)
+    hb: T-1:0
+  T0:60: Freeze LocalQueue#1.LocalQueuePadding.p01, LocalQueue#1.LocalQueuePadding.p02, LocalQueue#1.LocalQueuePadding.p03, LocalQueue#1.LocalQueuePadding.p04, LocalQueue#1.LocalQueuePadding.p05, LocalQueue#1.LocalQueuePadding.p06, LocalQueue#1.LocalQueuePadding.p07, LocalQueue#1.LocalQueuePadding.p08, LocalQueue#1.LocalQueuePadding.p09, LocalQueue#1.LocalQueuePadding.p10, LocalQueue#1.LocalQueuePadding.p11, LocalQueue#1.LocalQueuePadding.p12, LocalQueue#1.LocalQueuePadding.p13, LocalQueue#1.LocalQueuePadding.p14, LocalQueue#1.LocalQueuePadding.p15, LocalQueue#1.LocalQueuePadding.p16
+    hb: T-1:0
+  T0:61: Alloc Runnable[]#2
+    hb: T-1:0
+  T0:62: Write Plain LocalQueue#1.buffer final write=Runnable[]#2 at cats/effect/unsafe/LocalQueue.&lt;init&gt;(LocalQueue.scala:132)
+    hb: T-1:0
+  T0:63: Write Plain LocalQueue#1.totalFiberCount write=0 at cats/effect/unsafe/LocalQueue.&lt;init&gt;(LocalQueue.scala:144)
+    hb: T-1:0
+  T0:64: Write Plain LocalQueue#1.totalSpilloverCount write=0 at cats/effect/unsafe/LocalQueue.&lt;init&gt;(LocalQueue.scala:152)
+    hb: T-1:0
+  T0:65: Write Plain LocalQueue#1.successfulStealAttemptCount write=0 at cats/effect/unsafe/LocalQueue.&lt;init&gt;(LocalQueue.scala:160)
+    hb: T-1:0
+  T0:66: Write Plain LocalQueue#1.stolenFiberCount write=0 at cats/effect/unsafe/LocalQueue.&lt;init&gt;(LocalQueue.scala:167)
+    hb: T-1:0
+  T0:67: Freeze LocalQueue#1.buffer
+    hb: T-1:0
+  T0:68: Alloc AtomicInteger#3
+    hb: T-1:0
+  T0:69: Alloc TestFiber#4
+    hb: T-1:0
+  T0:70: Write Plain TestFiber#4.id final write=1 at cats/effect/unsafe/TestFiber.&lt;init&gt;(LocalQueueTest.kt:22)
+    hb: T-1:0
+  T0:71: Freeze TestFiber#4.id
+    hb: T-1:0
+  T0:72: Alloc BooleanRef#5
+    hb: T-1:0
+  T0:73: Alloc BooleanRef#6
+    hb: T-1:0
+  T0:74: Alloc WstpLostWakeupLitmusTestKt$$Lambda$196#7
+    hb: T-1:0
+  T0:75: Alloc #8
+    hb: T-1:0
+  T0:76: Freeze #8.Thread.blockerLock, #8.Thread.stackSize, #8.Thread.tid
+    hb: T-1:0
+  T0:77: Freeze #8.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:78: ThreadFork [1]
+    hb: T-1:0
+  T0:79: Alloc WstpLostWakeupLitmusTestKt$$Lambda$197#9
+    hb: T-1:0
+  T0:80: Alloc #10
+    hb: T-1:0
+  T0:81: Freeze #10.Thread.blockerLock, #10.Thread.stackSize, #10.Thread.tid
+    hb: T-1:0
+  T0:82: Freeze #10.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:83: ThreadFork [2]
+    hb: T-1:0
+  T0:84: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:85: ThreadJoin^rsp []
+    senders: T1:30
+    hb: T-1:0, T1:30
+  T0:86: ThreadJoin^req [2]
+    hb: T-1:0, T1:30
+  T0:87: ThreadJoin^rsp []
+    senders: T2:20
+    hb: T-1:0, T1:30, T2:20
+  T0:88: Read^req Plain BooleanRef#5.Ref$BooleanRef.element at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram(WstpLostWakeupLitmusTest.kt:51)
+    hb: T-1:0, T1:30, T2:20
+  T0:89: Read^rsp Plain BooleanRef#5.Ref$BooleanRef.element read=false at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram(WstpLostWakeupLitmusTest.kt:51)
+    rf: T1:27
+    hb: T-1:0, T1:30, T2:20
+  T0:90: Read^req Plain BooleanRef#6.Ref$BooleanRef.element at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram(WstpLostWakeupLitmusTest.kt:51)
+    hb: T-1:0, T1:30, T2:20
+  T0:91: Read^rsp Plain BooleanRef#6.Ref$BooleanRef.element read=false at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram(WstpLostWakeupLitmusTest.kt:51)
+    rf: T2:17
+    hb: T-1:0, T1:30, T2:20
+  T0:92: Alloc String#11(&quot;notified=false pending=false&quot;)
+    hb: T-1:0, T1:30, T2:20
+  T0:93: Alloc String#12(&quot;lost wakeup: notified=false pending=false&quot;)
+    hb: T-1:0, T1:30, T2:20
+  T0:94: Alloc IllegalStateException#13
+    hb: T-1:0, T1:30, T2:20
+  T0:95: Write Plain IllegalStateException#13.Throwable.cause write=IllegalStateException#13 at java/lang/Throwable.&lt;init&gt;(Throwable.java:198)
+    hb: T-1:0, T1:30, T2:20
+  T0:96: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:30, T2:20
+  T0:97: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:30, T2:20
+  T0:98: Write Plain IllegalStateException#13.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.&lt;init&gt;(Throwable.java:211)
+    hb: T-1:0, T1:30, T2:20
+  T0:99: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:30, T2:20
+  T0:100: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#15 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:30, T2:20
+  T0:101: Write Plain IllegalStateException#13.Throwable.suppressedExceptions write=EmptyList#15 at java/lang/Throwable.&lt;init&gt;(Throwable.java:232)
+    hb: T-1:0, T1:30, T2:20
+  T0:102: Lock^req IllegalStateException#13
+    hb: T-1:0, T1:30, T2:20
+  T0:103: Lock^rsp IllegalStateException#13
+    senders: T0:94
+    hb: T-1:0, T1:30, T2:20
+  T0:104: Read^req Plain IllegalStateException#13.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:30, T2:20
+  T0:105: Read^rsp Plain IllegalStateException#13.Throwable.stackTrace read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:98
+    hb: T-1:0, T1:30, T2:20
+  T0:106: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:30, T2:20
+  T0:107: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:30, T2:20
+  T0:108: Write Plain IllegalStateException#13.Throwable.stackTrace write=StackTraceElement[]#14 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:30, T2:20
+  T0:109: Unlock IllegalStateException#13
+    hb: T-1:0, T1:30, T2:20
+  T0:110: Write Plain IllegalStateException#13.Throwable.detailMessage write=String#12(&quot;lost wakeup: notified=false pending=false&quot;) at java/lang/Throwable.&lt;init&gt;(Throwable.java:272)
+    hb: T-1:0, T1:30, T2:20
+  T0:111: ThreadFinish [0]
+    hb: T-1:0, T1:30, T2:20
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:78
+    hb: T-1:0, T0:78
+  T1:2: Read^req Plain #8.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:78
+  T1:3: Read^rsp Plain #8.ThreadsKt$thread$thread$1.$block final read=WstpLostWakeupLitmusTestKt$$Lambda$196#7 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:75
+    hb: T-1:0, T0:78
+  T1:4: Read^req Plain LocalQueue#1.Tail.tail at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:198)
+    hb: T-1:0, T0:78
+  T1:5: Read^rsp Plain LocalQueue#1.Tail.tail read=0 at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:198)
+    rf: T0:42
+    hb: T-1:0, T0:78
+  T1:6: Read^req Plain Head.updater final at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:205)
+    hb: T-1:0, T0:78
+  T1:7: Read^rsp Plain Head.updater final read=AtomicIntegerFieldUpdaterImpl#16 at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:205)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:8: Read^req Volatile LocalQueue#1.Head.head at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:205)
+    hb: T-1:0, T0:78
+  T1:9: Read^rsp Volatile LocalQueue#1.Head.head read=0 at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:205)
+    rf: T0:23
+    hb: T-1:0, T0:78
+  T1:10: Read^req Plain LocalQueueConstants.UnsignedShortMask final at cats/effect/unsafe/LocalQueue.lsb(LocalQueue.scala:773)
+    hb: T-1:0, T0:78
+  T1:11: Read^rsp Plain LocalQueueConstants.UnsignedShortMask final read=65535 at cats/effect/unsafe/LocalQueue.lsb(LocalQueue.scala:773)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:12: Read^req Plain LocalQueueConstants.LocalQueueCapacityMask final at cats/effect/unsafe/LocalQueue.index(LocalQueue.scala:763)
+    hb: T-1:0, T0:78
+  T1:13: Read^rsp Plain LocalQueueConstants.LocalQueueCapacityMask final read=255 at cats/effect/unsafe/LocalQueue.index(LocalQueue.scala:763)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:14: Read^req Plain LocalQueue#1.buffer final at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:215)
+    hb: T-1:0, T0:78
+  T1:15: Read^rsp Plain LocalQueue#1.buffer final read=Runnable[]#2 at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:215)
+    rf: T0:62
+    hb: T-1:0, T0:78
+  T1:16: Write Plain Runnable[]#2[0] write=TestFiber#4 at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:215)
+    hb: T-1:0, T0:78
+  T1:17: Read^req Plain TracingConstants.isStackTracing final at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:217)
+    hb: T-1:0, T0:78
+  T1:18: Read^rsp Plain TracingConstants.isStackTracing final read=false at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:217)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:19: Read^req Plain LocalQueueConstants.UnsignedShortMask final at cats/effect/unsafe/LocalQueue.lsb(LocalQueue.scala:773)
+    hb: T-1:0, T0:78
+  T1:20: Read^rsp Plain LocalQueueConstants.UnsignedShortMask final read=65535 at cats/effect/unsafe/LocalQueue.lsb(LocalQueue.scala:773)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:21: Read^req Plain Tail.updater final at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:222)
+    hb: T-1:0, T0:78
+  T1:22: Read^rsp Plain Tail.updater final read=AtomicIntegerFieldUpdaterImpl#17 at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:222)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:23: Write Release LocalQueue#1.Tail.tailPublisher write=1 at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:222)
+    hb: T-1:0, T0:78
+  T1:24: Write Plain LocalQueue#1.Tail.tail write=1 at cats/effect/unsafe/LocalQueue.enqueue(LocalQueue.scala:223)
+    hb: T-1:0, T0:78
+  T1:25: Read^req Volatile AtomicInteger#3.value at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$0(WstpLostWakeupLitmusTest.kt:40)
+    hb: T-1:0, T0:78
+  T1:26: Read^rsp Volatile AtomicInteger#3.value read=131073 at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$0(WstpLostWakeupLitmusTest.kt:40)
+    rf: T0:68
+    hb: T-1:0, T0:78
+  T1:27: Write Plain BooleanRef#5.Ref$BooleanRef.element write=false at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$0(WstpLostWakeupLitmusTest.kt:41)
+    hb: T-1:0, T0:78
+  T1:28: Read^req Plain Unit.INSTANCE final at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$0(WstpLostWakeupLitmusTest.kt:43)
+    hb: T-1:0, T0:78
+  T1:29: Read^rsp Plain Unit.INSTANCE final read=Unit#18 at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$0(WstpLostWakeupLitmusTest.kt:43)
+    rf: T-1:0
+    hb: T-1:0, T0:78
+  T1:30: ThreadFinish [1]
+    hb: T-1:0, T0:78
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:83
+    hb: T-1:0, T0:83
+  T2:2: Read^req Plain #10.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:83
+  T2:3: Read^rsp Plain #10.ThreadsKt$thread$thread$1.$block final read=WstpLostWakeupLitmusTestKt$$Lambda$197#9 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:80
+    hb: T-1:0, T0:83
+  T2:4: Read^req Volatile AtomicInteger#3.value fetchAndAdd(-65537, Pre) at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$1(WstpLostWakeupLitmusTest.kt:45)
+    hb: T-1:0, T0:83
+  T2:5: Read^rsp Volatile AtomicInteger#3.value read=131073 fetchAndAdd(-65537, Pre) at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$1(WstpLostWakeupLitmusTest.kt:45)
+    rf: T0:68
+    hb: T-1:0, T0:83
+  T2:6: Write Volatile AtomicInteger#3.value write=65536 fetchAndAdd(-65537, Pre) at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$1(WstpLostWakeupLitmusTest.kt:45)
+    hb: T-1:0, T0:83
+  T2:7: Read^req Plain Head.updater final at cats/effect/unsafe/LocalQueue.isEmpty(LocalQueue.scala:719)
+    hb: T-1:0, T0:83
+  T2:8: Read^rsp Plain Head.updater final read=AtomicIntegerFieldUpdaterImpl#16 at cats/effect/unsafe/LocalQueue.isEmpty(LocalQueue.scala:719)
+    rf: T-1:0
+    hb: T-1:0, T0:83
+  T2:9: Read^req Volatile LocalQueue#1.Head.head at cats/effect/unsafe/LocalQueue.isEmpty(LocalQueue.scala:719)
+    hb: T-1:0, T0:83
+  T2:10: Read^rsp Volatile LocalQueue#1.Head.head read=0 at cats/effect/unsafe/LocalQueue.isEmpty(LocalQueue.scala:719)
+    rf: T0:23
+    hb: T-1:0, T0:83
+  T2:11: Read^req Plain Tail.updater final at cats/effect/unsafe/LocalQueue.isEmpty(LocalQueue.scala:720)
+    hb: T-1:0, T0:83
+  T2:12: Read^rsp Plain Tail.updater final read=AtomicIntegerFieldUpdaterImpl#17 at cats/effect/unsafe/LocalQueue.isEmpty(LocalQueue.scala:720)
+    rf: T-1:0
+    hb: T-1:0, T0:83
+  T2:13: Read^req Volatile LocalQueue#1.Tail.tailPublisher at cats/effect/unsafe/LocalQueue.isEmpty(LocalQueue.scala:720)
+    hb: T-1:0, T0:83
+  T2:14: Read^rsp Volatile LocalQueue#1.Tail.tailPublisher read=0 at cats/effect/unsafe/LocalQueue.isEmpty(LocalQueue.scala:720)
+    rf: T0:43
+    hb: T-1:0, T0:83
+  T2:15: Read^req Plain LocalQueueConstants.UnsignedShortMask final at cats/effect/unsafe/LocalQueue.lsb(LocalQueue.scala:773)
+    hb: T-1:0, T0:83
+  T2:16: Read^rsp Plain LocalQueueConstants.UnsignedShortMask final read=65535 at cats/effect/unsafe/LocalQueue.lsb(LocalQueue.scala:773)
+    rf: T-1:0
+    hb: T-1:0, T0:83
+  T2:17: Write Plain BooleanRef#6.Ref$BooleanRef.element write=false at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$1(WstpLostWakeupLitmusTest.kt:47)
+    hb: T-1:0, T0:83
+  T2:18: Read^req Plain Unit.INSTANCE final at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$1(WstpLostWakeupLitmusTest.kt:49)
+    hb: T-1:0, T0:83
+  T2:19: Read^rsp Plain Unit.INSTANCE final read=Unit#18 at cats/effect/unsafe/WstpLostWakeupLitmusTestKt.wakeupProgram$lambda$1(WstpLostWakeupLitmusTest.kt:49)
+    rf: T-1:0
+    hb: T-1:0, T0:83
+  T2:20: ThreadFinish [2]
+    hb: T-1:0, T0:83
+Coherence (adjacent atomic writes, including initialization):
+  #10.ThreadsKt$thread$thread$1.$block: T0:80
+  #8.ThreadsKt$thread$thread$1.$block: T0:75
+  AtomicInteger#3.value: T0:68 -&gt; T2:6
+  BooleanRef#5.Ref$BooleanRef.element: T0:72
+  Head.updater: T-1:0
+  LocalQueue#1.ClassPadding.p00: T0:2
+  LocalQueue#1.Head.head: T0:2 -&gt; T0:23
+  LocalQueue#1.Head.p00: T0:2
+  LocalQueue#1.HeadPadding.p01: T0:2
+  LocalQueue#1.HeadPadding.p02: T0:2
+  LocalQueue#1.HeadPadding.p03: T0:2
+  LocalQueue#1.HeadPadding.p04: T0:2
+  LocalQueue#1.HeadPadding.p05: T0:2
+  LocalQueue#1.HeadPadding.p06: T0:2
+  LocalQueue#1.HeadPadding.p07: T0:2
+  LocalQueue#1.HeadPadding.p08: T0:2
+  LocalQueue#1.HeadPadding.p09: T0:2
+  LocalQueue#1.HeadPadding.p10: T0:2
+  LocalQueue#1.HeadPadding.p11: T0:2
+  LocalQueue#1.HeadPadding.p12: T0:2
+  LocalQueue#1.HeadPadding.p13: T0:2
+  LocalQueue#1.HeadPadding.p14: T0:2
+  LocalQueue#1.HeadPadding.p15: T0:2
+  LocalQueue#1.HeadPadding.p16: T0:2
+  LocalQueue#1.LocalQueuePadding.p01: T0:2
+  LocalQueue#1.LocalQueuePadding.p02: T0:2
+  LocalQueue#1.LocalQueuePadding.p03: T0:2
+  LocalQueue#1.LocalQueuePadding.p04: T0:2
+  LocalQueue#1.LocalQueuePadding.p05: T0:2
+  LocalQueue#1.LocalQueuePadding.p06: T0:2
+  LocalQueue#1.LocalQueuePadding.p07: T0:2
+  LocalQueue#1.LocalQueuePadding.p08: T0:2
+  LocalQueue#1.LocalQueuePadding.p09: T0:2
+  LocalQueue#1.LocalQueuePadding.p10: T0:2
+  LocalQueue#1.LocalQueuePadding.p11: T0:2
+  LocalQueue#1.LocalQueuePadding.p12: T0:2
+  LocalQueue#1.LocalQueuePadding.p13: T0:2
+  LocalQueue#1.LocalQueuePadding.p14: T0:2
+  LocalQueue#1.LocalQueuePadding.p15: T0:2
+  LocalQueue#1.LocalQueuePadding.p16: T0:2
+  LocalQueue#1.Tail.tail: T0:2
+  LocalQueue#1.Tail.tailPublisher: T0:2 -&gt; T0:43 -&gt; T1:23
+  LocalQueue#1.TailPadding.p01: T0:2
+  LocalQueue#1.TailPadding.p02: T0:2
+  LocalQueue#1.TailPadding.p03: T0:2
+  LocalQueue#1.TailPadding.p04: T0:2
+  LocalQueue#1.TailPadding.p05: T0:2
+  LocalQueue#1.TailPadding.p06: T0:2
+  LocalQueue#1.TailPadding.p07: T0:2
+  LocalQueue#1.TailPadding.p08: T0:2
+  LocalQueue#1.TailPadding.p09: T0:2
+  LocalQueue#1.TailPadding.p10: T0:2
+  LocalQueue#1.TailPadding.p11: T0:2
+  LocalQueue#1.TailPadding.p12: T0:2
+  LocalQueue#1.TailPadding.p13: T0:2
+  LocalQueue#1.TailPadding.p14: T0:2
+  LocalQueue#1.TailPadding.p15: T0:2
+  LocalQueue#1.TailPadding.p16: T0:2
+  LocalQueue#1.buffer: T0:2
+  LocalQueue#1.stolenFiberCount: T0:2
+  LocalQueue#1.successfulStealAttemptCount: T0:2
+  LocalQueue#1.totalFiberCount: T0:2
+  LocalQueue#1.totalSpilloverCount: T0:2
+  LocalQueueConstants.LocalQueueCapacityMask: T-1:0
+  LocalQueueConstants.UnsignedShortMask: T-1:0
+  Runnable[]#2[0]: T0:61
+  Tail.updater: T-1:0
+  TestFiber#4.id: T0:69
+  TracingConstants.isStackTracing: T-1:0
+  Unit.INSTANCE: T-1:0
+Additional coherence edges involving plain writes:
+  BooleanRef#5.Ref$BooleanRef.element: T0:72 -&gt; T1:27
+  BooleanRef#6.Ref$BooleanRef.element: T0:73 -&gt; T2:17
+  IllegalStateException#13.Throwable.cause: T0:94 -&gt; T0:95
+  IllegalStateException#13.Throwable.detailMessage: T0:94 -&gt; T0:110
+  IllegalStateException#13.Throwable.stackTrace: T0:94 -&gt; T0:98, T0:94 -&gt; T0:108, T0:98 -&gt; T0:108
+  IllegalStateException#13.Throwable.suppressedExceptions: T0:94 -&gt; T0:101
+  LocalQueue#1.ClassPadding.p00: T0:2 -&gt; T0:3
+  LocalQueue#1.Head.p00: T0:2 -&gt; T0:22
+  LocalQueue#1.HeadPadding.p01: T0:2 -&gt; T0:5
+  LocalQueue#1.HeadPadding.p02: T0:2 -&gt; T0:6
+  LocalQueue#1.HeadPadding.p03: T0:2 -&gt; T0:7
+  LocalQueue#1.HeadPadding.p04: T0:2 -&gt; T0:8
+  LocalQueue#1.HeadPadding.p05: T0:2 -&gt; T0:9
+  LocalQueue#1.HeadPadding.p06: T0:2 -&gt; T0:10
+  LocalQueue#1.HeadPadding.p07: T0:2 -&gt; T0:11
+  LocalQueue#1.HeadPadding.p08: T0:2 -&gt; T0:12
+  LocalQueue#1.HeadPadding.p09: T0:2 -&gt; T0:13
+  LocalQueue#1.HeadPadding.p10: T0:2 -&gt; T0:14
+  LocalQueue#1.HeadPadding.p11: T0:2 -&gt; T0:15
+  LocalQueue#1.HeadPadding.p12: T0:2 -&gt; T0:16
+  LocalQueue#1.HeadPadding.p13: T0:2 -&gt; T0:17
+  LocalQueue#1.HeadPadding.p14: T0:2 -&gt; T0:18
+  LocalQueue#1.HeadPadding.p15: T0:2 -&gt; T0:19
+  LocalQueue#1.HeadPadding.p16: T0:2 -&gt; T0:20
+  LocalQueue#1.LocalQueuePadding.p01: T0:2 -&gt; T0:44
+  LocalQueue#1.LocalQueuePadding.p02: T0:2 -&gt; T0:45
+  LocalQueue#1.LocalQueuePadding.p03: T0:2 -&gt; T0:46
+  LocalQueue#1.LocalQueuePadding.p04: T0:2 -&gt; T0:47
+  LocalQueue#1.LocalQueuePadding.p05: T0:2 -&gt; T0:48
+  LocalQueue#1.LocalQueuePadding.p06: T0:2 -&gt; T0:49
+  LocalQueue#1.LocalQueuePadding.p07: T0:2 -&gt; T0:50
+  LocalQueue#1.LocalQueuePadding.p08: T0:2 -&gt; T0:51
+  LocalQueue#1.LocalQueuePadding.p09: T0:2 -&gt; T0:52
+  LocalQueue#1.LocalQueuePadding.p10: T0:2 -&gt; T0:53
+  LocalQueue#1.LocalQueuePadding.p11: T0:2 -&gt; T0:54
+  LocalQueue#1.LocalQueuePadding.p12: T0:2 -&gt; T0:55
+  LocalQueue#1.LocalQueuePadding.p13: T0:2 -&gt; T0:56
+  LocalQueue#1.LocalQueuePadding.p14: T0:2 -&gt; T0:57
+  LocalQueue#1.LocalQueuePadding.p15: T0:2 -&gt; T0:58
+  LocalQueue#1.LocalQueuePadding.p16: T0:2 -&gt; T0:59
+  LocalQueue#1.Tail.tail: T0:2 -&gt; T0:42, T0:2 -&gt; T1:24, T0:42 -&gt; T1:24
+  LocalQueue#1.TailPadding.p01: T0:2 -&gt; T0:25
+  LocalQueue#1.TailPadding.p02: T0:2 -&gt; T0:26
+  LocalQueue#1.TailPadding.p03: T0:2 -&gt; T0:27
+  LocalQueue#1.TailPadding.p04: T0:2 -&gt; T0:28
+  LocalQueue#1.TailPadding.p05: T0:2 -&gt; T0:29
+  LocalQueue#1.TailPadding.p06: T0:2 -&gt; T0:30
+  LocalQueue#1.TailPadding.p07: T0:2 -&gt; T0:31
+  LocalQueue#1.TailPadding.p08: T0:2 -&gt; T0:32
+  LocalQueue#1.TailPadding.p09: T0:2 -&gt; T0:33
+  LocalQueue#1.TailPadding.p10: T0:2 -&gt; T0:34
+  LocalQueue#1.TailPadding.p11: T0:2 -&gt; T0:35
+  LocalQueue#1.TailPadding.p12: T0:2 -&gt; T0:36
+  LocalQueue#1.TailPadding.p13: T0:2 -&gt; T0:37
+  LocalQueue#1.TailPadding.p14: T0:2 -&gt; T0:38
+  LocalQueue#1.TailPadding.p15: T0:2 -&gt; T0:39
+  LocalQueue#1.TailPadding.p16: T0:2 -&gt; T0:40
+  LocalQueue#1.buffer: T0:2 -&gt; T0:62
+  LocalQueue#1.stolenFiberCount: T0:2 -&gt; T0:66
+  LocalQueue#1.successfulStealAttemptCount: T0:2 -&gt; T0:65
+  LocalQueue#1.totalFiberCount: T0:2 -&gt; T0:63
+  LocalQueue#1.totalSpilloverCount: T0:2 -&gt; T0:64
+  Runnable[]#2[0]: T0:61 -&gt; T1:16
+  TestFiber#4.id: T0:69 -&gt; T0:70
+
+
+HUNT_PART wakeupProgram JMM outcomes=[notified=false pending=false, notified=false pending=true, notified=true pending=false, notified=true pending=true] exhausted=true
+java.lang.IllegalStateException: lost wakeup: the submitter did not notify and the parking worker did not see the fiber</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/cats-effect/tests/WstpLostWakeupLitmusTest.kt</span><a class="raw" href="../../repos/cats-effect/tests/WstpLostWakeupLitmusTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// cats-effect 3.7.1 — the wake-up protocol of cats.effect.unsafe.WorkStealingThreadPool around LocalQueue.</span>
+<span class="c1">//</span>
+<span class="c1">// A worker that schedules a fiber on its own LocalQueue publishes the new tail with lazySet and then asks</span>
+<span class="c1">// the pool whether a parked worker must be woken; the pool says no while another worker is still searching</span>
+<span class="c1">// for work. A searching worker that finds nothing leaves the searching state and, if it was the last one</span>
+<span class="c1">// searching, looks at every local queue once more before it parks. One of the two must see the other.</span>
+<span class="c1">//</span>
+<span class="c1">// WorkStealingThreadPool cannot be created without starting its worker threads, so the two pool steps are</span>
+<span class="c1">// written out here with the library's own constants on an AtomicInteger that stands for the private</span>
+<span class="c1">// `WorkStealingThreadPool.state`; the queue is the real LocalQueue and its real enqueue/nonEmpty:</span>
+<span class="c1">//</span>
+<span class="c1">//   submitter                                              parking worker (last one searching)</span>
+<span class="c1">//   WorkerThread.schedule         (WorkerThread.scala:146)</span>
+<span class="c1">//     queue.enqueue(fiber, ..)      -&gt; Tail.updater.lazySet(this, newTl)   (LocalQueue.scala:222)</span>
+<span class="c1">//     pool.notifyParked(rnd)</span>
+<span class="c1">//       notifyShouldWakeup()        -&gt; state.get()                         (WorkStealingThreadPool.scala:361)</span>
+<span class="c1">//                                                          pool.transitionWorkerToParkedWhenSearching()</span>
+<span class="c1">//                                                            state.getAndAdd(-DeltaSearching)        (WSTP.scala:446)</span>
+<span class="c1">//                                                          pool.notifyIfWorkPending(rnd)             (WorkerThread.scala:472)</span>
+<span class="c1">//                                                            localQueues(i).nonEmpty()               (WSTP.scala:377)</span>
+<span class="c1">//                                                              Head.updater.get, Tail.updater.get    (LocalQueue.scala:719-720)</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">cats.effect.unsafe</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">LOST_WAKEUP</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"notified=false pending=false"</span>
+
+<span class="kd">fun</span><span class="w"> </span><span class="nf">wakeupProgram</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">threadCount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">queue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LocalQueue</span><span class="p">()</span><span class="w"> </span><span class="c1">// the local queue of the submitting worker</span>
+<span class="w">    </span><span class="c1">// WorkStealingThreadPool.state: both workers unparked, one of them (the one about to park) searching.</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">((</span><span class="n">threadCount</span><span class="w"> </span><span class="n">shl</span><span class="w"> </span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">UnparkShift</span><span class="p">)</span><span class="w"> </span><span class="n">or</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">fiber</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TestFiber</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">notified</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">pending</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">submitter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">kotlin</span><span class="p">.</span><span class="na">concurrent</span><span class="p">.</span><span class="na">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">queue</span><span class="p">.</span><span class="na">enqueue</span><span class="p">(</span><span class="n">fiber</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">st</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="na">get</span><span class="p">()</span>
+<span class="w">        </span><span class="n">notified</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">st</span><span class="w"> </span><span class="n">and</span><span class="w"> </span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">SearchMask</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">            </span><span class="p">((</span><span class="n">st</span><span class="w"> </span><span class="n">and</span><span class="w"> </span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">UnparkMask</span><span class="p">)</span><span class="w"> </span><span class="n">ushr</span><span class="w"> </span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">UnparkShift</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">threadCount</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">parker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">kotlin</span><span class="p">.</span><span class="na">concurrent</span><span class="p">.</span><span class="na">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">prev</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="na">getAndAdd</span><span class="p">(</span><span class="o">-</span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">DeltaSearching</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">prev</span><span class="w"> </span><span class="n">and</span><span class="w"> </span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">SearchMask</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">pending</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue</span><span class="p">.</span><span class="na">nonEmpty</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">submitter</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">parker</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"notified=</span><span class="si">$</span><span class="n">notified</span><span class="s"> pending=</span><span class="si">$</span><span class="n">pending</span><span class="s">"</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">WstpLostWakeupLitmusTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">setProperty</span><span class="p">(</span><span class="s">"cats.effect.tracing.mode"</span><span class="p">,</span><span class="w"> </span><span class="s">"none"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">wakeupProgram</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"== wakeupProgram under </span><span class="si">$</span><span class="n">model</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">stats</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">LOST_WAKEUP</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">stopOnException</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">wakeupProgram</span><span class="p">()</span>
+<span class="w">                </span><span class="n">check</span><span class="p">(</span><span class="n">outcome</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">LOST_WAKEUP</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"lost wakeup: </span><span class="si">$</span><span class="n">outcome</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">outcome</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="s">"== wakeupProgram under </span><span class="si">$</span><span class="n">model</span><span class="s">: first execution with the lost wakeup"</span><span class="p">)</span>
+<span class="w">            </span><span class="n">println</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"HUNT_PART wakeupProgram </span><span class="si">$</span><span class="n">model</span><span class="s"> outcomes=</span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">.</span><span class="na">sorted</span><span class="p">()</span><span class="si">}</span><span class="s"> exhausted=</span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"failure or exceptions"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"not exhausted"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">LOST_WAKEUP</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="s">"lost wakeup: the submitter did not notify and the parking worker did not see the fiber"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">verify</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">verify</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** Real threads, no model checker (thread start-up dominates: this is not a hardware reproducer). */</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcomes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HashMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="n">repeat</span><span class="p">(</span><span class="m">5</span><span class="n">_000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">wakeupProgram</span><span class="p">()</span>
+<span class="w">            </span><span class="n">outcomes</span><span class="o">[</span><span class="n">outcome</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">outcomes</span><span class="o">[</span><span class="n">outcome</span><span class="o">]</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"== wakeupProgram on real threads: </span><span class="si">$</span><span class="n">outcomes</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">LOST_WAKEUP</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">outcomes</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"lost wakeup on real threads"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/cats-effect/tests/WstpWakeupRmwControlLitmusTest.kt</span><a class="raw" href="../../repos/cats-effect/tests/WstpWakeupRmwControlLitmusTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// cats-effect 3.7.1 — control experiment for WstpLostWakeupLitmusTest (candidate F1).</span>
+<span class="c1">//</span>
+<span class="c1">// The same program with one change on the submitter's side: the pool state is read with a read-modify-write</span>
+<span class="c1">// (`state.getAndAdd(0)`) instead of `state.get()`. That is what tokio, the runtime the pool is ported from,</span>
+<span class="c1">// does at this point (tokio 0.2.22, runtime/thread_pool/idle.rs, notify_should_wakeup:</span>
+<span class="c1">// `State(self.state.fetch_add(0, SeqCst))`). With it the lost wakeup must disappear under the relaxed model;</span>
+<span class="c1">// if it does, the outcome of WstpLostWakeupLitmusTest is due to `lazySet(tail)` followed by a plain volatile</span>
+<span class="c1">// read, and not to anything else in LocalQueue or in the checker.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">cats.effect.unsafe</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span>
+
+<span class="kd">fun</span><span class="w"> </span><span class="nf">wakeupProgramWithRmw</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">threadCount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">queue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LocalQueue</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">((</span><span class="n">threadCount</span><span class="w"> </span><span class="n">shl</span><span class="w"> </span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">UnparkShift</span><span class="p">)</span><span class="w"> </span><span class="n">or</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">fiber</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TestFiber</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">notified</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">pending</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">submitter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">kotlin</span><span class="p">.</span><span class="na">concurrent</span><span class="p">.</span><span class="na">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">queue</span><span class="p">.</span><span class="na">enqueue</span><span class="p">(</span><span class="n">fiber</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">st</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="na">getAndAdd</span><span class="p">(</span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="c1">// the only difference from wakeupProgram()</span>
+<span class="w">        </span><span class="n">notified</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">st</span><span class="w"> </span><span class="n">and</span><span class="w"> </span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">SearchMask</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">            </span><span class="p">((</span><span class="n">st</span><span class="w"> </span><span class="n">and</span><span class="w"> </span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">UnparkMask</span><span class="p">)</span><span class="w"> </span><span class="n">ushr</span><span class="w"> </span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">UnparkShift</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">threadCount</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">parker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">kotlin</span><span class="p">.</span><span class="na">concurrent</span><span class="p">.</span><span class="na">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">prev</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="na">getAndAdd</span><span class="p">(</span><span class="o">-</span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">DeltaSearching</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">prev</span><span class="w"> </span><span class="n">and</span><span class="w"> </span><span class="n">WorkStealingThreadPoolConstants</span><span class="p">.</span><span class="na">SearchMask</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">pending</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue</span><span class="p">.</span><span class="na">nonEmpty</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">submitter</span><span class="p">.</span><span class="na">join</span><span class="p">();</span><span class="w"> </span><span class="n">parker</span><span class="p">.</span><span class="na">join</span><span class="p">()</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"notified=</span><span class="si">$</span><span class="n">notified</span><span class="s"> pending=</span><span class="si">$</span><span class="n">pending</span><span class="s">"</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">WstpWakeupRmwControlLitmusTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">setProperty</span><span class="p">(</span><span class="s">"cats.effect.tracing.mode"</span><span class="p">,</span><span class="w"> </span><span class="s">"none"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">wakeupProgramWithRmw</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"== wakeupProgramWithRmw under </span><span class="si">$</span><span class="n">model</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">stats</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"HUNT_PART wakeupProgramWithRmw </span><span class="si">$</span><span class="n">model</span><span class="s"> outcomes=</span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">.</span><span class="na">sorted</span><span class="p">()</span><span class="si">}</span><span class="s"> exhausted=</span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"failure or exceptions"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"not exhausted"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">LOST_WAKEUP</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"lost wakeup although the submitter reads the state with a read-modify-write"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">verify</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">verify</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** Real threads, no model checker. */</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcomes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HashMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">        </span><span class="n">repeat</span><span class="p">(</span><span class="m">5</span><span class="n">_000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">wakeupProgramWithRmw</span><span class="p">()</span>
+<span class="w">            </span><span class="n">outcomes</span><span class="o">[</span><span class="n">outcome</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">outcomes</span><span class="o">[</span><span class="n">outcome</span><span class="o">]</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"== wakeupProgramWithRmw on real threads: </span><span class="si">$</span><span class="n">outcomes</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">LOST_WAKEUP</span><span class="w"> </span><span class="k">!in</span><span class="w"> </span><span class="n">outcomes</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"lost wakeup on real threads"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test2" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/cats-effect/tests/HuntSupport.kt</span><a class="raw" href="../../repos/cats-effect/tests/HuntSupport.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Helpers shared by the litmus-style tests of this directory (not a test).</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">cehunt</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.Model</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.explore</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicReference</span>
+
+<span class="cm">/** Problems found by the litmus programs of one test method; the method fails at the end if there are any. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">Problems</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="kt">String</span><span class="o">&gt;</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">problem</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"PROBLEM: </span><span class="si">$</span><span class="n">problem</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">list</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">failIfAny</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">check</span><span class="p">(</span><span class="n">list</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">list</span><span class="p">.</span><span class="na">joinToString</span><span class="p">(</span><span class="s">"\n"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Starts a thread running [body]. A RuntimeException thrown by the library code is recorded in [error],</span>
+<span class="cm"> * so that it shows up in the outcome of the program instead of only on stderr.</span>
+<span class="cm"> */</span>
+<span class="kd">inline</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">guardedThread</span><span class="p">(</span><span class="n">error</span><span class="p">:</span><span class="w"> </span><span class="n">AtomicReference</span><span class="o">&lt;</span><span class="kt">String?</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">crossinline</span><span class="w"> </span><span class="n">body</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Unit</span><span class="p">):</span><span class="w"> </span><span class="n">Thread</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="n">kotlin</span><span class="p">.</span><span class="na">concurrent</span><span class="p">.</span><span class="na">thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">body</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">error</span><span class="p">.</span><span class="na">compareAndSet</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">toString</span><span class="p">())</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Explores [program] under [model], prints the histogram of its outcomes and records a problem for every</span>
+<span class="cm"> * outcome that [allowed] rejects. For the first rejected outcome the exploration is repeated and stopped at</span>
+<span class="cm"> * that execution, so that the log contains its execution graph.</span>
+<span class="cm"> *</span>
+<span class="cm"> * Both lambdas are inlined into the explored block: the block captures nothing that lives outside of it.</span>
+<span class="cm"> */</span>
+<span class="kd">inline</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">litmus</span><span class="p">(</span>
+<span class="w">    </span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span>
+<span class="w">    </span><span class="n">model</span><span class="p">:</span><span class="w"> </span><span class="n">Model</span><span class="p">,</span>
+<span class="w">    </span><span class="n">problems</span><span class="p">:</span><span class="w"> </span><span class="n">Problems</span><span class="p">,</span>
+<span class="w">    </span><span class="n">invocations</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span>
+<span class="w">    </span><span class="n">crossinline</span><span class="w"> </span><span class="n">program</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span>
+<span class="w">    </span><span class="n">crossinline</span><span class="w"> </span><span class="n">allowed</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">,</span>
+<span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="s">"== </span><span class="si">$</span><span class="n">name</span><span class="s"> under </span><span class="si">$</span><span class="n">model</span><span class="s">"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">invocations</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">program</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+<span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">stats</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">rejected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">.</span><span class="na">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">!</span><span class="n">allowed</span><span class="p">(</span><span class="nb">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rejected</span><span class="p">.</span><span class="na">isNotEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">explore</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">invocations</span><span class="p">,</span><span class="w"> </span><span class="n">stopOnException</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">program</span><span class="p">()</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="n">allowed</span><span class="p">(</span><span class="n">outcome</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"outcome not allowed: </span><span class="si">$</span><span class="n">outcome</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="n">outcome</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"== </span><span class="si">$</span><span class="n">name</span><span class="s"> under </span><span class="si">$</span><span class="n">model</span><span class="s">: first execution with an outcome that is not allowed"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
+<span class="w">        </span><span class="n">problems</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"</span><span class="si">$</span><span class="n">name</span><span class="s"> under </span><span class="si">$</span><span class="n">model</span><span class="s">: outcomes not allowed: </span><span class="si">$</span><span class="n">rejected</span><span class="s">"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">failure</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="n">problems</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"</span><span class="si">$</span><span class="n">name</span><span class="s"> under </span><span class="si">$</span><span class="n">model</span><span class="s">: the model checker reported a failure"</span><span class="p">)</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">isNotEmpty</span><span class="p">())</span><span class="w"> </span><span class="n">problems</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"</span><span class="si">$</span><span class="n">name</span><span class="s"> under </span><span class="si">$</span><span class="n">model</span><span class="s">: the program threw </span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">exceptions</span><span class="p">.</span><span class="na">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span><span class="w"> </span><span class="p">}.</span><span class="na">distinct</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="p">)</span><span class="w"> </span><span class="n">println</span><span class="p">(</span><span class="s">"NOTE: </span><span class="si">$</span><span class="n">name</span><span class="s"> under </span><span class="si">$</span><span class="n">model</span><span class="s"> was not explored exhaustively (</span><span class="si">$</span><span class="n">invocations</span><span class="s"> executions)"</span><span class="p">)</span>
+<span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="s">"HUNT_PART </span><span class="si">$</span><span class="n">name</span><span class="s"> </span><span class="si">$</span><span class="n">model</span><span class="s"> outcomes=</span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">distinctValues</span><span class="p">.</span><span class="na">sorted</span><span class="p">()</span><span class="si">}</span><span class="s"> exhausted=</span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">exhausted</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="cm">/** Runs [program] [times] times on real threads (no model checker) and records the outcomes [allowed] rejects. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">stress</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">problems</span><span class="p">:</span><span class="w"> </span><span class="n">Problems</span><span class="p">,</span><span class="w"> </span><span class="n">times</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">program</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">allowed</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">histogram</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HashMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="n">repeat</span><span class="p">(</span><span class="n">times</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">program</span><span class="p">()</span>
+<span class="w">        </span><span class="n">histogram</span><span class="o">[</span><span class="n">outcome</span><span class="o">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">histogram</span><span class="o">[</span><span class="n">outcome</span><span class="o">]</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">println</span><span class="p">(</span><span class="s">"== </span><span class="si">$</span><span class="n">name</span><span class="s"> on real threads, </span><span class="si">$</span><span class="n">times</span><span class="s"> runs: </span><span class="si">$</span><span class="n">histogram</span><span class="s">"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">rejected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">histogram</span><span class="p">.</span><span class="na">keys</span><span class="p">.</span><span class="na">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">!</span><span class="n">allowed</span><span class="p">(</span><span class="nb">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rejected</span><span class="p">.</span><span class="na">isNotEmpty</span><span class="p">())</span><span class="w"> </span><span class="n">problems</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"</span><span class="si">$</span><span class="n">name</span><span class="s"> on real threads: outcomes not allowed: </span><span class="si">$</span><span class="n">rejected</span><span class="s">"</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F04</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

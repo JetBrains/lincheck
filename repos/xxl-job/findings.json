@@ -1,0 +1,207 @@
+{
+ "slug": "xxl-job",
+ "repo": "xuxueli/xxl-job",
+ "source": "mixed",
+ "commit": "693d27640be76d02ed7214ede57ce75f7f9ebb71",
+ "artifacts": [
+  "github:xuxueli/xxl-job@693d27640be76d02ed7214ede57ce75f7f9ebb71",
+  "com.xuxueli:xxl-job-core:3.5.0"
+ ],
+ "jdk": 17,
+ "inventory": [
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.thread.JobScheduleHelper",
+   "kind": "scheduler",
+   "mechanism": "ConcurrentHashMap<Integer, ArrayList> time ring: computeIfAbsent then plain add (schedule thread) against remove then stream copy (ring thread)",
+   "tested": "tests/TimeRingTest.kt, tests/FindingTimeRingLostTriggerTest.kt"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.route.strategy.ExecutorRouteLRU",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMap of per-job LinkedHashMaps in access order, read and changed without a lock; static plain CACHE_VALID_TIME",
+   "tested": "tests/FindingRouteLruTest.kt"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.route.strategy.ExecutorRouteLFU",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMap of per-job HashMaps of use counts, read and changed without a lock; static plain CACHE_VALID_TIME",
+   "tested": "tests/FindingRouteLfuTest.kt"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.route.strategy.ExecutorRouteRound",
+   "kind": "counter",
+   "mechanism": "static ConcurrentHashMap<Integer, AtomicInteger>: get, addAndGet, put; random start",
+   "tested": "no: load-balancing heuristic with a random start; no order is promised"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.thread.JobTriggerPoolHelper",
+   "kind": "counter",
+   "mechanism": "volatile minute stamp + volatile ConcurrentHashMap<Integer, AtomicInteger> timeout counts cleared on minute change; two ThreadPoolExecutors",
+   "tested": "no: statistics for fast/slow pool choice (approximate by nature), wall clock, thread pools"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.thread.JobRegistryHelper",
+   "kind": "cache",
+   "mechanism": "two volatile maps replaced one after the other by a CyclicThread; registrations on a thread pool",
+   "tested": "no: every step is a MyBatis query through the static XxlJobAdminBootstrap"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.thread.JobCompleteHelper",
+   "kind": "scheduler",
+   "mechanism": "ThreadPoolExecutor for callbacks + CyclicThread lost-job monitor",
+   "tested": "no: database work only"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.thread.JobFailAlarmMonitorHelper",
+   "kind": "scheduler",
+   "mechanism": "CyclicThread; claims log rows with a compare-and-set in SQL",
+   "tested": "no: coordination is in the database"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.thread.JobLogReportHelper",
+   "kind": "scheduler",
+   "mechanism": "CyclicThread + AtomicLong used by that thread only",
+   "tested": "no: one thread, database work"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.config.XxlJobAdminBootstrap",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMap of executor clients: get, create, put, clear above 1000",
+   "tested": "no: a duplicate client is harmless (stateless HTTP proxies)"
+  },
+  {
+   "fqn": "com.xxl.job.admin.framework.util.I18nUtil",
+   "kind": "lazy init",
+   "mechanism": "plain static Properties loaded on first use; plain static singleton",
+   "tested": "no: racy but idempotent load at start-up of a Properties (internally a ConcurrentHashMap)"
+  },
+  {
+   "fqn": "com.xxl.job.core.thread.JobThread",
+   "kind": "other",
+   "mechanism": "LinkedBlockingQueue + ConcurrentHashMap.newKeySet dedup; volatile toStop; plain running, stopReason, idleTimes",
+   "tested": "no: Thread subclass whose run() needs the static XxlJobExecutor singleton (only start() sets it up, with the Netty server and callback threads) and polls with 3-s timeouts"
+  },
+  {
+   "fqn": "com.xxl.job.core.executor.XxlJobExecutor",
+   "kind": "registry",
+   "mechanism": "ConcurrentHashMap job-thread and job-handler registries; registJobThread starts a thread; static plain singleton set in start()",
+   "tested": "no: registJobThread starts a real JobThread; the registry operations are single map calls"
+  },
+  {
+   "fqn": "com.xxl.job.core.openapi.executor.impl.ExecutorBizImpl",
+   "kind": "other",
+   "mechanism": "check-then-act on the job-thread registry: loadJobThread, then registJobThread",
+   "tested": "no: needs the static executor singleton and starts threads; known upstream as #2375, closed by the maintainer as not a production case"
+  },
+  {
+   "fqn": "com.xxl.job.core.thread.TriggerCallbackThreadHelper",
+   "kind": "queue",
+   "mechanism": "volatile com.xxl.tool.concurrent.MessageQueue + CyclicThread retry thread + callback files",
+   "tested": "no: the queue is from the separate repository xuxueli/xxl-tool; HTTP and file I/O"
+  },
+  {
+   "fqn": "com.xxl.job.core.server.EmbedServer",
+   "kind": "other",
+   "mechanism": "Netty event loops + ThreadPoolExecutor (0..200) for requests",
+   "tested": "no: network server"
+  },
+  {
+   "fqn": "com.xxl.job.core.glue.GlueFactory",
+   "kind": "cache",
+   "mechanism": "plain static singleton replaced at start-up + ConcurrentHashMap class cache, get then putIfAbsent",
+   "tested": "no: a duplicate Groovy compile is harmless; class loading is out of scope"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.thread.JobScheduleHelper",
+   "test": "tests/TimeRingTest.kt",
+   "operations": "push(job) = private pushTimeRing(10, job) (schedule thread); beat(second) = ring thread loop body, lines 214-231 + catch 245 (copied); random",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.thread.JobScheduleHelper",
+   "test": "tests/FindingTimeRingLostTriggerTest.kt",
+   "operations": "init push(3); push(2) || beat(10); post beat(11)",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.route.strategy.ExecutorRouteLRU",
+   "test": "tests/FindingRouteLruTest.kt",
+   "operations": "route(2, [e1, e2]): init route; route || route; post route",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "TIMEOUT",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.xxl.job.admin.business.scheduler.route.strategy.ExecutorRouteLFU",
+   "test": "tests/FindingRouteLfuTest.kt",
+   "operations": "route(2, [e1]) on a job without counts: route || route; post route",
+   "classic": "FAIL",
+   "sc": "TIMEOUT",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "JobScheduleHelper time ring: a job pushed while the ring thread takes out the same second is never triggered (or the beat throws ConcurrentModificationException and drops the whole second)",
+   "structure": "com.xxl.job.admin.business.scheduler.thread.JobScheduleHelper",
+   "class": "BUG-SC",
+   "test": "tests/FindingTimeRingLostTriggerTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "pushTimeRing (schedule thread) gets the second's ArrayList with ringData.computeIfAbsent (JobScheduleHelper.java:304-306) and calls the plain add afterwards (line 309); the ring thread removes the list (line 221) and copies it with stream().distinct().toList() (line 224). Classic trace: the ring thread removes and copies [3] while the schedule thread is inside add; job 2 is stored into a list no longer in the map, and the next beat's look-back (line 220) finds nothing: beat(10)=[3], beat(11)=[]. TimeRingTest classic: the add falls between the spliterator's getFence and its final modCount check, the copy throws ConcurrentModificationException, the catch at line 245 only logs and every job of the removed lists is dropped. The job's next trigger time was already advanced in the database (lines 138, 148-153), so the run is not retried.",
+   "contract": "v3.3.0 release notes on the time ring: '调度时间轮组件强化，保障不重不漏 … 时间轮转动时校验临近刻度，避免极端情况下遗漏刻度' (guarantee neither repeats nor misses), doc/XXL-JOB官方文档.md:2947 at the pinned commit; code comment '避免调度遗漏' (JobScheduleHelper.java:220).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "known and disputed: issues #2877 and #3527, PRs #2892 and #3528, all closed; maintainer on #3528: the ring thread runs alone, there is no concurrent remove and get; #2877 closed 2025-11-19 as optimised / not reproducible; computeIfAbsent (fix of #3388) does not cover this race; unchanged on master",
+   "confidence": "high"
+  },
+  {
+   "key": "F2",
+   "title": "ExecutorRouteLRU: two triggers of one job routed at the same time make route() throw ConcurrentModificationException; the trigger is lost and its log row stays in progress",
+   "structure": "com.xxl.job.admin.business.scheduler.route.strategy.ExecutorRouteLRU",
+   "class": "BUG-SC",
+   "test": "tests/FindingRouteLruTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "TIMEOUT"
+   },
+   "explanation": "The single router of ExecutorRouteStrategyEnum.LEAST_RECENTLY_USED (ExecutorRouteStrategyEnum.java:17) keeps a plain LinkedHashMap with accessOrder=true per job (ExecutorRouteLRU.java:47) in a static ConcurrentHashMap (line 28) and uses it without a lock. Classic trace: thread 2 walks lruItem.keySet() (line 59, iterator remembered modCount 3); thread 1 runs a whole route whose lruItem.get(eldestKey) (line 72) moves the oldest entry to the end (modCount 4); thread 2's next next() throws. The exception leaves JobTrigger.processTrigger (line 181), is only logged (JobTriggerPoolHelper.java:124-125), and the log row saved at JobTrigger.java:152 keeps trigger_code 0 / handle_code 0, which neither findFailJobLogIds nor findLostJobIds selects (XxlJobLogMapper.xml:233-259).",
+   "contract": "No Javadoc beyond the algorithm (ExecutorRouteLRU.java:15). Evident concurrent use: one router for all trigger-pool threads ('调度采用线程池方式实现', doc/XXL-JOB官方文档.md:1588), outer ConcurrentHashMap filled with putIfAbsent (line 48) for two calls of the same job; documented strategy '最久未使用的机器优先被选举' (doc line 1168).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issues and PRs searched: LRU, LinkedHashMap, ExecutorRouteLRU, jobLRUMap, concurrency); unchanged on master",
+   "confidence": "high"
+  },
+  {
+   "key": "F3",
+   "title": "ExecutorRouteLFU: the first two triggers of a job routed at the same time make route() throw IndexOutOfBoundsException; the trigger is lost and its log row stays in progress",
+   "structure": "com.xxl.job.admin.business.scheduler.route.strategy.ExecutorRouteLFU",
+   "class": "BUG-SC",
+   "test": "tests/FindingRouteLfuTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "TIMEOUT",
+    "jmm": "FAIL"
+   },
+   "explanation": "The single router of LEAST_FREQUENTLY_USED (ExecutorRouteStrategyEnum.java:16) keeps a plain HashMap of use counts per job (ExecutorRouteLFU.java:40), shared after putIfAbsent (line 41, '避免重复覆盖') without a lock. Classic trace: thread 1's put(e1, 0) (line 47) has linked the entry but not incremented size; thread 2 finds e1 via containsKey/get (line 46) and puts nothing, its key walk (line 52) and new ArrayList<>(entrySet()) (line 64) see size 0, and lfuItemList.get(0) (line 67) throws. Same lost trigger and stuck log row as F2. The jmm run's NullPointerException (line 68) comes from an execution that reads the entry's value as 1 and then as null in one thread (read-read incoherence on a plain field, JMM-SPEC-ONLY shape) and is not evidence by itself.",
+   "contract": "As F2: evident concurrent use by all trigger-pool threads (doc/XXL-JOB官方文档.md:1588), putIfAbsent commented '避免重复覆盖' (ExecutorRouteLFU.java:41); documented strategy '使用频率最低的机器优先被选举' (doc line 1167).",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (issues and PRs searched: LFU, ExecutorRouteLFU, jobLfuMap, IndexOutOfBoundsException, concurrency); unchanged on master",
+   "confidence": "medium"
+  }
+ ],
+ "tool_gaps": []
+}

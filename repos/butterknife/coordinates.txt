@@ -1,0 +1,18 @@
+com.jakewharton:butterknife:10.2.3
+com.jakewharton:butterknife-runtime:10.2.3
+com.jakewharton:butterknife-reflect:10.2.3
+# Maven Central, the newest release on 2026-12-12 (all three artifacts). Tag 10.2.3 -> commit
+# 888791b1c9943ade0823d295b3b7839ce5c0fe85; the pinned commit fcdebedf3276096db2f51bf6372b849b5a9c75ed is 3 commits
+# ahead of it and differs only in CHANGELOG.md and gradle.properties (GitHub compare API).
+# AARs, sources jars and POMs downloaded with curl (GET) into upstream-dl/; the sources jars are unpacked into sources/
+# (identical to the pinned commit's src/main files). Nothing was compiled or run, so no classes.jar went into lib/.
+https://repo1.maven.org/maven2/com/jakewharton/butterknife/10.2.3/butterknife-10.2.3.aar
+https://repo1.maven.org/maven2/com/jakewharton/butterknife/10.2.3/butterknife-10.2.3-sources.jar
+https://repo1.maven.org/maven2/com/jakewharton/butterknife-runtime/10.2.3/butterknife-runtime-10.2.3.aar
+https://repo1.maven.org/maven2/com/jakewharton/butterknife-runtime/10.2.3/butterknife-runtime-10.2.3-sources.jar
+https://repo1.maven.org/maven2/com/jakewharton/butterknife-reflect/10.2.3/butterknife-reflect-10.2.3.aar
+https://repo1.maven.org/maven2/com/jakewharton/butterknife-reflect/10.2.3/butterknife-reflect-10.2.3-sources.jar
+# Unpublished modules (compiler, gradle plugin, lint) read from the pinned commit's source archive (no git):
+github:JakeWharton/butterknife@fcdebedf3276096db2f51bf6372b849b5a9c75ed
+https://codeload.github.com/JakeWharton/butterknife/tar.gz/fcdebedf3276096db2f51bf6372b849b5a9c75ed
+# Contract of @UiThread read from https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.0.0/annotation-1.0.0-sources.jar

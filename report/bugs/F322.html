@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F322 zxing/zxing · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=zxing">zxing/zxing</a>
+  <span class="pager">
+    <a href="F293.html" id="prev" title="Previous (F293) — key ←">←&nbsp;F293</a>
+    <a href="F50.html" id="next" title="Next (F50) — key →">F50&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F322</span>ECIEncoderSet (3.5.0-3.5.4) drives shared static JDK CharsetEncoders through the stateful canEncode(CharSequence): concurrent QR_COMPACT / DATA_MATRIX_COMPACT / PDF417_AUTO_ECI encodes of non-Latin-1 text throw IllegalStateException</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=unsynchronized">Unsynchronized state</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    <span class="tag known">known upstream</span>
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 2 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/zxing/zxing">zxing/zxing</a> <span class="muted">★ 34,394 · Java · top 100 #52</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.google.zxing:core:3.5.4, com.google.zxing:zxingorg:3.5.4 (war: https://repo1.maven.org/maven2/com/google/zxing/zxingorg/3.5.4/zxingorg-3.5.4.war, WEB-INF/classes as lib/zxingorg-3.5.4-classes.jar), github:zxing/zxing@1ef99b74a35fd8bd9ab509359fd1083f221e1a63 (survey; test-only copy of master&#39;s ECIEncoderSet as ECIEncoderSetFixed)</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.google.zxing.common.ECIEncoderSet</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker ERROR">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">ERROR</div>
+      <div class="checker-sub">default model checker · third-run experimental build</div>
+    </div>
+    <div class="checker ERROR">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">ERROR</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker ERROR">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">ERROR</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingEciSharedEncoderTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>stress<span class="tab-src">FindingEciSharedEncoderTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>stress<span class="tab-src">FindingEciSharedEncoderTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck PASS"></b>stressFixed<span class="tab-src">FindingEciSharedEncoderTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>masterUnderEa<span class="tab-src">VerifyEciMasterAssertTest · verifier re-run</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingEciSharedEncoderTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">VerifyEciMasterAssertTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/zxing/verify-logs/com.google.zxing.common.FindingEciSharedEncoderTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>probe()</td><td class='t1'>probe()</td></tr></tbody></table></div><div class='lc-text'>java.util.ConcurrentModificationException</div></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/zxing/verify-logs/com.google.zxing.common.FindingEciSharedEncoderTest.stress.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>java.version=17.0.21.1 cpus=8
+encoders of ECIEncoderSet(&quot;\u0100&quot;): [ISO-8859-1, ISO-8859-4, UTF-8, UTF-16BE]
+probe, 1 thread x 400000: failures {}
+QRCodeWriter.encode(QR_COMPACT), 1 thread x 20000: failures {}
+probe, 4 threads x 100000: failures {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=7437, java.lang.IllegalStateException: Current state = CODING_END, new state = FLUSHED=6, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING=6, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=138, java.lang.IllegalStateException: Current state = RESET, new state = CODING=1, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=4081}
+QRCodeWriter.encode(QR_COMPACT), 4 threads x 5000: failures {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=11274, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=27, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=7301}
+java.lang.IllegalStateException: concurrent failures: probe {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=7437, java.lang.IllegalStateException: Current state = CODING_END, new state = FLUSHED=6, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING=6, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=138, java.lang.IllegalStateException: Current state = RESET, new state = CODING=1, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=4081}, QRCodeWriter {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=11274, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=27, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=7301}</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/zxing/logs/com.google.zxing.common.FindingEciSharedEncoderTest.stress.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>java.version=17.0.21.1 cpus=8
+encoders of ECIEncoderSet(&quot;\u0100&quot;): [ISO-8859-1, ISO-8859-4, UTF-8, UTF-16BE]
+probe, 1 thread x 400000: failures {}
+QRCodeWriter.encode(QR_COMPACT), 1 thread x 20000: failures {}
+probe, 4 threads x 100000: failures {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=12570, java.lang.IllegalStateException: Current state = CODING_END, new state = FLUSHED=1, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=177, java.lang.IllegalStateException: Current state = RESET, new state = CODING=1, java.lang.IllegalStateException: Current state = RESET, new state = CODING_END=4, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=8933}
+QRCodeWriter.encode(QR_COMPACT), 4 threads x 5000: failures {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=10889, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=5, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=8374}
+java.lang.IllegalStateException: concurrent failures: probe {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=12570, java.lang.IllegalStateException: Current state = CODING_END, new state = FLUSHED=1, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=177, java.lang.IllegalStateException: Current state = RESET, new state = CODING=1, java.lang.IllegalStateException: Current state = RESET, new state = CODING_END=4, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=8933}, QRCodeWriter {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=10889, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING_END=5, java.lang.IllegalStateException: Current state = RESET, new state = FLUSHED=8374}</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word PASS">PASS</span>
+      <a class="raw" href="../../repos/zxing/logs/com.google.zxing.common.FindingEciSharedEncoderTest.stressFixed.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>java.version=17.0.21.1 cpus=8
+encoders of ECIEncoderSetFixed(&quot;\u0100&quot;): [ISO-8859-1, ISO-8859-4, UTF-8, UTF-16BE]
+fixed probe, 4 threads x 100000: failures {}</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/zxing/verify-logs/com.google.zxing.common.VerifyEciMasterAssertTest.masterUnderEa.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>java.version=17.0.21.1 kotlin-asserts=true ECIEncoderSetFixed-asserts=true
+master canEncode(char, int), 1 thread x 200000: failures {}
+master encode(char, int), 1 thread x 200000: failures {}
+master canEncode(char, int), 4 threads x 100000: failures {}
+master encode(char, int), 4 threads x 100000: failures {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=2425, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING=9, java.lang.IllegalStateException: Current state = RESET, new state = CODING=5}
+java.lang.IllegalStateException: concurrent failures on master: canEncode {}, encode {java.lang.IllegalStateException: Current state = CODING_END, new state = CODING=2425, java.lang.IllegalStateException: Current state = FLUSHED, new state = CODING=9, java.lang.IllegalStateException: Current state = RESET, new state = CODING=5}</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/zxing/tests/common/FindingEciSharedEncoderTest.kt</span><a class="raw" href="../../repos/zxing/tests/common/FindingEciSharedEncoderTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// ZXing core 3.5.4 — com.google.zxing.common.ECIEncoderSet keeps one static list of CharsetEncoder instances</span>
+<span class="c1">// (ECIEncoderSet.java:43-74), and every ECIEncoderSet whose input needs one of them stores the shared instance in its</span>
+<span class="c1">// own encoders array (lines 107-111, 131-135). canEncode(char, int) calls encoder.canEncode("" + c)</span>
+<span class="c1">// (lines 181-185): the CharSequence overload, which the JDK implements with the encoder's mutable state machine</span>
+<span class="c1">// (CharsetEncoder.canEncode(CharBuffer): reset, encode, flush, reset). CharsetEncoder: "Instances of this class are</span>
+<span class="c1">// not safe for use by multiple concurrent threads." Two threads that build their own ECIEncoderSet for text with a</span>
+<span class="c1">// character such as U+0100 (ISO-8859-4) therefore drive one shared encoder at the same time. The public paths are</span>
+<span class="c1">// QRCodeWriter with QR_COMPACT (qrcode.encoder.MinimalEncoder), DataMatrixWriter with DATA_MATRIX_COMPACT and</span>
+<span class="c1">// PDF417Writer with PDF417_AUTO_ECI (common.MinimalECIInput).</span>
+<span class="c1">//</span>
+<span class="c1">// classic/sc/jmm: the Lincheck scenario probe() || probe(). Lincheck does not instrument java.nio.charset.* or</span>
+<span class="c1">// sun.nio.cs.*, so each canEncode call runs as one step and the checkers cannot see the race (a false pass).</span>
+<span class="c1">// stress/stressFixed: real threads on the JVM, the evidence. stressFixed runs the same probe on the pinned master's</span>
+<span class="c1">// ECIEncoderSet (java-src/com/google/zxing/common/ECIEncoderSetFixed.java, #2193), whose canEncode(char, int) calls</span>
+<span class="c1">// the char overload; the JDK's single- and double-byte encoders implement that one without touching the state.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">com.google.zxing.common</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">com.google.zxing.BarcodeFormat</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.google.zxing.EncodeHintType</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">com.google.zxing.qrcode.QRCodeWriter</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.TreeMap</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ConcurrentHashMap</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.CountDownLatch</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span>
+
+<span class="cm">/** U+0100 LATIN CAPITAL LETTER A WITH MACRON: not in ISO-8859-1; the first shared encoder that has it is ISO-8859-4. */</span>
+<span class="kd">private</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">TEXT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"\u0100"</span>
+<span class="kd">private</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">QR_TEXT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"\u0100\u0100\u0100 zxing 123"</span>
+
+<span class="cm">/**</span>
+<span class="cm"> * Runs [op] [iterations] times in each of [threads] real threads, started together,</span>
+<span class="cm"> * and counts the failures by exception class and message ("returned false" when [op] returns false).</span>
+<span class="cm"> */</span>
+<span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">hammer</span><span class="p">(</span><span class="n">threads</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">iterations</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">op</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">workers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">List</span><span class="p">(</span><span class="n">threads</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">start</span><span class="p">.</span><span class="na">await</span><span class="p">()</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="n">until</span><span class="w"> </span><span class="n">iterations</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">op</span><span class="p">())</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s">"returned false"</span>
+<span class="w">                </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="s">"</span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">name</span><span class="si">}</span><span class="s">: </span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">message</span><span class="si">}</span><span class="s">"</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">key</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="n">errors</span><span class="p">.</span><span class="na">computeIfAbsent</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">()</span><span class="w"> </span><span class="p">}.</span><span class="na">incrementAndGet</span><span class="p">()</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">workers</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">start</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">start</span><span class="p">.</span><span class="na">countDown</span><span class="p">()</span>
+<span class="w">    </span><span class="n">workers</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">join</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">TreeMap</span><span class="p">(</span><span class="n">errors</span><span class="p">.</span><span class="na">mapValues</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">value</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">})</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingEciSharedEncoderTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">companion</span><span class="w"> </span><span class="kd">object</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// The static initialiser of ECIEncoderSet builds the shared list here, once, outside the checked executions.</span>
+<span class="w">        </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">set</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ECIEncoderSet</span><span class="p">(</span><span class="n">TEXT</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">check</span><span class="p">(</span><span class="k">set</span><span class="p">.</span><span class="na">length</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">set</span><span class="p">.</span><span class="na">getCharsetName</span><span class="p">(</span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"ISO-8859-4"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="s">"unexpected encoder set: </span><span class="si">${</span><span class="p">(</span><span class="m">0</span><span class="w"> </span><span class="n">until</span><span class="w"> </span><span class="k">set</span><span class="p">.</span><span class="na">length</span><span class="p">()).</span><span class="na">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">set</span><span class="p">.</span><span class="na">getCharsetName</span><span class="p">(</span><span class="nb">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="si">}</span><span class="s">"</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Builds a private ECIEncoderSet; only the static encoder list is shared between threads. */</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">probe</span><span class="p">():</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ECIEncoderSet</span><span class="p">(</span><span class="n">TEXT</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">).</span><span class="na">canEncode</span><span class="p">(</span><span class="err">'\</span><span class="n">u0100</span><span class="err">'</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3000</span>
+<span class="w">            </span><span class="n">minimizeFailedScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingEciSharedEncoderTest</span><span class="o">::</span><span class="n">probe</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingEciSharedEncoderTest</span><span class="o">::</span><span class="n">probe</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+
+<span class="w">    </span><span class="cm">/** Real threads, release 3.5.4: one thread (control), then four threads; the direct probe and QRCodeWriter. */</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">stress</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">shared</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ECIEncoderSet</span><span class="p">(</span><span class="n">TEXT</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"java.version=</span><span class="si">${</span><span class="n">System</span><span class="p">.</span><span class="na">getProperty</span><span class="p">(</span><span class="s">"</span><span class="n">java</span><span class="p">.</span><span class="na">version</span><span class="s">"</span><span class="p">)</span><span class="si">}</span><span class="s"> cpus=</span><span class="si">${</span><span class="n">Runtime</span><span class="p">.</span><span class="na">getRuntime</span><span class="p">().</span><span class="na">availableProcessors</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"encoders of ECIEncoderSet(\"\\u0100\"): </span><span class="si">${</span><span class="p">(</span><span class="m">0</span><span class="w"> </span><span class="n">until</span><span class="w"> </span><span class="n">shared</span><span class="p">.</span><span class="na">length</span><span class="p">()).</span><span class="na">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">shared</span><span class="p">.</span><span class="na">getCharsetName</span><span class="p">(</span><span class="nb">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">probe</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ECIEncoderSet</span><span class="p">(</span><span class="n">TEXT</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">).</span><span class="na">canEncode</span><span class="p">(</span><span class="err">'\</span><span class="n">u0100</span><span class="err">'</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">hints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mapOf</span><span class="p">(</span><span class="n">EncodeHintType</span><span class="p">.</span><span class="na">QR_COMPACT</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">qr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">QRCodeWriter</span><span class="p">().</span><span class="na">encode</span><span class="p">(</span><span class="n">QR_TEXT</span><span class="p">,</span><span class="w"> </span><span class="n">BarcodeFormat</span><span class="p">.</span><span class="na">QR_CODE</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="n">hints</span><span class="p">).</span><span class="na">width</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">probe1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hammer</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">400</span><span class="n">_000</span><span class="p">,</span><span class="w"> </span><span class="n">probe</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"probe, 1 thread x 400000: failures </span><span class="si">$</span><span class="n">probe1</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">qr1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hammer</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">20</span><span class="n">_000</span><span class="p">,</span><span class="w"> </span><span class="n">qr</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"QRCodeWriter.encode(QR_COMPACT), 1 thread x 20000: failures </span><span class="si">$</span><span class="n">qr1</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">probe4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hammer</span><span class="p">(</span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="m">100</span><span class="n">_000</span><span class="p">,</span><span class="w"> </span><span class="n">probe</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"probe, 4 threads x 100000: failures </span><span class="si">$</span><span class="n">probe4</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">qr4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hammer</span><span class="p">(</span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="m">5</span><span class="n">_000</span><span class="p">,</span><span class="w"> </span><span class="n">qr</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"QRCodeWriter.encode(QR_COMPACT), 4 threads x 5000: failures </span><span class="si">$</span><span class="n">qr4</span><span class="s">"</span><span class="p">)</span>
+
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">probe1</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">qr1</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"failures without concurrency: the stress test is wrong"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">probe4</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">qr4</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"concurrent failures: probe </span><span class="si">$</span><span class="n">probe4</span><span class="s">, QRCodeWriter </span><span class="si">$</span><span class="n">qr4</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** Real threads, the pinned master's ECIEncoderSet (renamed copy): the same probe, four threads. */</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">stressFixed</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"java.version=</span><span class="si">${</span><span class="n">System</span><span class="p">.</span><span class="na">getProperty</span><span class="p">(</span><span class="s">"</span><span class="n">java</span><span class="p">.</span><span class="na">version</span><span class="s">"</span><span class="p">)</span><span class="si">}</span><span class="s"> cpus=</span><span class="si">${</span><span class="n">Runtime</span><span class="p">.</span><span class="na">getRuntime</span><span class="p">().</span><span class="na">availableProcessors</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">fixed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ECIEncoderSetFixed</span><span class="p">(</span><span class="n">TEXT</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"encoders of ECIEncoderSetFixed(\"\\u0100\"): </span><span class="si">${</span><span class="p">(</span><span class="m">0</span><span class="w"> </span><span class="n">until</span><span class="w"> </span><span class="n">fixed</span><span class="p">.</span><span class="na">length</span><span class="p">()).</span><span class="na">map</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">fixed</span><span class="p">.</span><span class="na">getCharsetName</span><span class="p">(</span><span class="nb">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">probe4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hammer</span><span class="p">(</span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="m">100</span><span class="n">_000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ECIEncoderSetFixed</span><span class="p">(</span><span class="n">TEXT</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">).</span><span class="na">canEncode</span><span class="p">(</span><span class="err">'\</span><span class="n">u0100</span><span class="err">'</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"fixed probe, 4 threads x 100000: failures </span><span class="si">$</span><span class="n">probe4</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">probe4</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"concurrent failures of the master version: </span><span class="si">$</span><span class="n">probe4</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/zxing/tests/common/VerifyEciMasterAssertTest.kt</span><a class="raw" href="../../repos/zxing/tests/common/VerifyEciMasterAssertTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Verifier's check of the upstream fix of F2 (run with HUNT_JVM_ARGS="-ea"). Master's ECIEncoderSet (#2193, the</span>
+<span class="c1">// test-only copy ECIEncoderSetFixed) calls the stateless canEncode(char) in canEncode(char, int), but its</span>
+<span class="c1">// encode(char, int) still asserts encoder.canEncode("" + c) (master ECIEncoderSet.java:207), the stateful</span>
+<span class="c1">// CharSequence overload, on the shared encoder. MinimalECIInput (Data Matrix with DATA_MATRIX_COMPACT, PDF417 with</span>
+<span class="c1">// PDF417_AUTO_ECI) calls encode(char, int) (MinimalECIInput.java:301, 330 of 3.5.4). Real threads, four of them,</span>
+<span class="c1">// each with its own set; one thread first as a control.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">com.google.zxing.common</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.TreeMap</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ConcurrentHashMap</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.CountDownLatch</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.concurrent.atomic.AtomicInteger</span>
+
+<span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">hammerOps</span><span class="p">(</span><span class="n">threads</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">iterations</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">,</span><span class="w"> </span><span class="n">op</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">Unit</span><span class="p">):</span><span class="w"> </span><span class="n">Map</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;</span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="o">&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CountDownLatch</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">workers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">List</span><span class="p">(</span><span class="n">threads</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Thread</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">start</span><span class="p">.</span><span class="na">await</span><span class="p">()</span>
+<span class="w">            </span><span class="n">repeat</span><span class="p">(</span><span class="n">iterations</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">op</span><span class="p">()</span>
+<span class="w">                </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">errors</span><span class="p">.</span><span class="na">computeIfAbsent</span><span class="p">(</span><span class="s">"</span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">name</span><span class="si">}</span><span class="s">: </span><span class="si">${</span><span class="n">e</span><span class="p">.</span><span class="na">message</span><span class="si">}</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">AtomicInteger</span><span class="p">()</span><span class="w"> </span><span class="p">}.</span><span class="na">incrementAndGet</span><span class="p">()</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">workers</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">start</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">start</span><span class="p">.</span><span class="na">countDown</span><span class="p">()</span>
+<span class="w">    </span><span class="n">workers</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">join</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">TreeMap</span><span class="p">(</span><span class="n">errors</span><span class="p">.</span><span class="na">mapValues</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">value</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="p">})</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">VerifyEciMasterAssertTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">masterUnderEa</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">assertsOn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">assert</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="p">:</span><span class="w"> </span><span class="n">AssertionError</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"java.version=</span><span class="si">${</span><span class="n">System</span><span class="p">.</span><span class="na">getProperty</span><span class="p">(</span><span class="s">"</span><span class="n">java</span><span class="p">.</span><span class="na">version</span><span class="s">"</span><span class="p">)</span><span class="si">}</span><span class="s"> kotlin-asserts=</span><span class="si">$</span><span class="n">assertsOn</span><span class="s"> "</span><span class="w"> </span><span class="o">+</span>
+<span class="w">            </span><span class="s">"ECIEncoderSetFixed-asserts=</span><span class="si">${</span><span class="n">ECIEncoderSetFixed</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">.</span><span class="na">desiredAssertionStatus</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">canEncode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ECIEncoderSetFixed</span><span class="p">(</span><span class="s">"\u0100"</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">).</span><span class="na">canEncode</span><span class="p">(</span><span class="err">'\</span><span class="n">u0100</span><span class="err">'</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="kt">Unit</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">encode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ECIEncoderSetFixed</span><span class="p">(</span><span class="s">"\u0100"</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="m">1</span><span class="p">).</span><span class="na">encode</span><span class="p">(</span><span class="err">'\</span><span class="n">u0100</span><span class="err">'</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="kt">Unit</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">c1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hammerOps</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">200</span><span class="n">_000</span><span class="p">,</span><span class="w"> </span><span class="n">canEncode</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"master canEncode(char, int), 1 thread x 200000: failures </span><span class="si">$</span><span class="n">c1</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">e1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hammerOps</span><span class="p">(</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">200</span><span class="n">_000</span><span class="p">,</span><span class="w"> </span><span class="n">encode</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"master encode(char, int), 1 thread x 200000: failures </span><span class="si">$</span><span class="n">e1</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">c4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hammerOps</span><span class="p">(</span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="m">100</span><span class="n">_000</span><span class="p">,</span><span class="w"> </span><span class="n">canEncode</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"master canEncode(char, int), 4 threads x 100000: failures </span><span class="si">$</span><span class="n">c4</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">e4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hammerOps</span><span class="p">(</span><span class="m">4</span><span class="p">,</span><span class="w"> </span><span class="m">100</span><span class="n">_000</span><span class="p">,</span><span class="w"> </span><span class="n">encode</span><span class="p">)</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"master encode(char, int), 4 threads x 100000: failures </span><span class="si">$</span><span class="n">e4</span><span class="s">"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">c1</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">e1</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"failures without concurrency: the test is wrong"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">check</span><span class="p">(</span><span class="n">c4</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">e4</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"concurrent failures on master: canEncode </span><span class="si">$</span><span class="n">c4</span><span class="s">, encode </span><span class="si">$</span><span class="n">e4</span><span class="s">"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F322</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+Java CachedPipelineBeforeVolatile
+
+{
+v = 0; q = 0; c = 0;
+0:V=v; 0:Q=q; 0:C=c;
+1:V=v; 1:Q=q; 1:C=c;
+}
+
+Thread0 {
+  Q.set(1);
+  V.setVolatile(1);
+  C.set(1);
+}
+
+Thread1 {
+  int c = C.get();
+  int v = V.getVolatile();
+  int q = Q.get();
+}
+
+exists
+(1:c=1 /\ 1:v=1 /\ 1:q=0)

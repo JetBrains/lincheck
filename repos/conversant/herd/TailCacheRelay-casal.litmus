@@ -1,0 +1,18 @@
+AArch64 TailCacheRelay-casal
+"MultithreadConcurrentQueue: P0 offer = STR slot; tail.increment (weakCompareAndSetRelease = CASL). P1 poll = tail.sum() (LDAR base); STR tailCache. P2 poll = head.sum() (LDAR); LDR tailCache; headCursor.compareAndSet (CASAL); LDR slot"
+{
+b=0; t=0; c=0; hc=0; hb=0;
+0:X0=1; 0:X1=b; 0:X2=t; 0:X5=0; 0:X6=1;
+1:X0=1; 1:X2=t; 1:X4=c;
+2:X1=b; 2:X4=c; 2:X6=hc; 2:X8=hb; 2:X9=1;
+}
+ P0                | P1             | P2                 ;
+ STR W0,[X1]       | LDAR W3,[X2]   | LDAR W11,[X8]      ;
+ CASL W5,W6,[X2]   | CBZ W3,Lend    | LDR W3,[X4]        ;
+                   | STR W0,[X4]    | CBZ W3,Lfail       ;
+                   | Lend:          | MOV W7,#0          ;
+                   |                | CASAL W7,W9,[X6]   ;
+                   |                | CBNZ W7,Lfail      ;
+                   |                | LDR W10,[X1]       ;
+                   |                | Lfail:             ;
+exists (0:X5=0 /\ 1:X3=1 /\ 2:X3=1 /\ 2:X7=0 /\ 2:X10=0)

@@ -1,0 +1,901 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| die(2)   |          |
+| find(2)  |          |
+| ------------------- |
+| die(2)   | die(3)   |
+| find(3)  | die(2)   |
+| ------------------- |
+| find(2)  |          |
+| ------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| attach(3) |           |
+| attach(2) |           |
+| --------------------- |
+| attach(3) | attach(2) |
+| die(2)    | attach(3) |
+| --------------------- |
+| find(3)   |           |
+| --------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 3 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| attach(2) |           |
+| die(3)    |           |
+| --------------------- |
+| die(3)    | attach(3) |
+| die(2)    | attach(3) |
+| --------------------- |
+| find(3)   |           |
+| --------------------- |
+
+
+= Scenario 4 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| attach(2) |          |
+| die(2)    |          |
+| -------------------- |
+| attach(2) | find(2)  |
+| find(2)   | find(2)  |
+| -------------------- |
+| find(2)   |          |
+| -------------------- |
+
+
+= Scenario 5 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | die(2)   |
+| find(2)   | find(2)  |
+| -------------------- |
+| die(3)    |          |
+| -------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | die(2)   |
+| find(2)   |          |
+| -------------------- |
+| die(3)    |          |
+| -------------------- |
+
+
+= Scenario 2 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | find(2)  |
+| find(2)   |          |
+| -------------------- |
+| die(3)    |          |
+| -------------------- |
+
+
+= Scenario 3 =
+| --------- |
+| Thread 1  |
+| --------- |
+| die(2)    |
+| die(2)    |
+| attach(3) |
+| find(2)   |
+| die(3)    |
+| --------- |
+
+
+= Scenario 4 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | find(2)  |
+| find(2)   |          |
+| -------------------- |
+
+
+= Scenario 5 =
+| --------- |
+| Thread 1  |
+| --------- |
+| die(2)    |
+| die(2)    |
+| attach(3) |
+| find(2)   |
+| --------- |
+
+
+= Scenario 6 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | find(2)  |
+| -------------------- |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| die(2)    |
+| die(2)    |
+| attach(3) |
+| --------- |
+
+
+= Scenario 8 =
+| -------- |
+| Thread 1 |
+| -------- |
+| die(2)   |
+| die(2)   |
+| find(2)  |
+| -------- |
+
+
+= Scenario 9 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| die(2)    |          |
+| -------------------- |
+| attach(3) | find(2)  |
+| -------------------- |
+
+
+= Scenario 10 =
+| --------- |
+| Thread 1  |
+| --------- |
+| die(2)    |
+| attach(3) |
+| --------- |
+
+
+= Scenario 11 =
+| -------- |
+| Thread 1 |
+| -------- |
+| die(2)   |
+| find(2)  |
+| -------- |
+
+
+= Scenario 12 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| attach(3) | find(2)  |
+| -------------------- |
+
+
+= Scenario 13 =
+| --------- |
+| Thread 1  |
+| --------- |
+| attach(3) |
+| --------- |
+
+
+= Scenario 14 =
+| -------- |
+| Thread 1 |
+| -------- |
+| find(2)  |
+| -------- |
+
+
+= Scenario 15 =
+| --------- |
+| Thread 1  |
+| --------- |
+| attach(3) |
+| --------- |
+| find(2)   |
+| --------- |
+
+
+= Scenario 16 =
+| --------- |
+| Thread 1  |
+| --------- |
+| find(2)   |
+| --------- |
+| attach(3) |
+| --------- |
+
+
+= Scenario 17 =
+| --------- |
+| Thread 1  |
+| --------- |
+| find(2)   |
+| --------- |
+| attach(3) |
+| --------- |
+
+
+= Scenario 18 =
+| --------- |
+| Thread 1  |
+| --------- |
+| attach(3) |
+| --------- |
+| find(2)   |
+| --------- |
+
+= Invalid execution results =
+| ---------------------------------------------------- |
+|    Thread 1     |              Thread 2              |
+| ---------------------------------------------------- |
+| attach(3): true | find(2): NoSuchElementException #1 |
+| ---------------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ---------------------------------------------------- |
+|    Thread 1     |              Thread 2              |
+| ---------------------------------------------------- |
+| attach(3): true |                                    |
+|                 | find(2): NoSuchElementException #1 |
+| ---------------------------------------------------- |
+
+Exception stack traces:
+#1: java.util.NoSuchElementException: null
+	at java.base/java.util.ArrayList$Itr.next(ArrayList.java:970)
+	at rikka.shizuku.server.ClientManager.findClient(ClientManager.java:41)
+	at ClientManagerTest.find(ClientManagerTest.kt:32)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                            Thread 1                                                            |                                                    Thread 2                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| attach(3): true                                                                                                                |                                                                                                                 |
+|   manager ➜ ClientManager#1 at ClientManagerTest.attach(ClientManagerTest.kt:26)                                               |                                                                                                                 |
+|   apps ➜ Array<FakeClientApp>#1 at ClientManagerTest.attach(ClientManagerTest.kt:26)                                           |                                                                                                                 |
+|   Array<FakeClientApp>#1[3] ➜ FakeClientApp#4 at ClientManagerTest.attach(ClientManagerTest.kt:26)                             |                                                                                                                 |
+|   manager.addClient(10123, 3, FakeClientApp#4, "app", 13): ClientRecord#1 at ClientManagerTest.attach(ClientManagerTest.kt:26) |                                                                                                                 |
+|     uid = 10123 at ClientRecord.<init>(ClientRecord.java:22)                                                                   |                                                                                                                 |
+|     pid = 3 at ClientRecord.<init>(ClientRecord.java:23)                                                                       |                                                                                                                 |
+|     client = FakeClientApp#4 at ClientRecord.<init>(ClientRecord.java:24)                                                      |                                                                                                                 |
+|     packageName = "app" at ClientRecord.<init>(ClientRecord.java:25)                                                           |                                                                                                                 |
+|     allowed = false at ClientRecord.<init>(ClientRecord.java:26)                                                               |                                                                                                                 |
+|     apiVersion = 13 at ClientRecord.<init>(ClientRecord.java:27)                                                               |                                                                                                                 |
+|     configManager ➜ EmptyConfigManager#1 at ClientManager.addClient(ClientManager.java:68)                                     |                                                                                                                 |
+|     configManager.find(10123): null at ClientManager.addClient(ClientManager.java:68)                                          |                                                                                                                 |
+|     client.asBinder(): DyingBinder#4 at ClientManager.addClient(ClientManager.java:73)                                         |                                                                                                                 |
+|       binder ➜ DyingBinder#4 at FakeClientApp.asBinder(ShizukuSupport.kt:125)                                                  |                                                                                                                 |
+|     binder.linkToDeath(Lambda#1, 0) at ClientManager.addClient(ClientManager.java:76)                                          |                                                                                                                 |
+|       MONITORENTER at DyingBinder.linkToDeath(ShizukuSupport.kt:105)                                                           |                                                                                                                 |
+|       dead ➜ false at DyingBinder.linkToDeath(ShizukuSupport.kt:106)                                                           |                                                                                                                 |
+|       recipients ➜ ArrayList#5 at DyingBinder.linkToDeath(ShizukuSupport.kt:107)                                               |                                                                                                                 |
+|       recipients.add(Lambda#1): true at DyingBinder.linkToDeath(ShizukuSupport.kt:107) [recursive call x 2 times]              |                                                                                                                 |
+|         modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                      |                                                                                                                 |
+|         modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                      |                                                                                                                 |
+|         elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                     |                                                                                                                 |
+|         size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                          |                                                                                                                 |
+|         grow(): Array<Object>#2 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                |                                                                                                                 |
+|           size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                       |                                                                                                                 |
+|           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                  |                                                                                                                 |
+|           elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                  |                                                                                                                 |
+|           DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                            |                                                                                                                 |
+|           Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                            |                                                                                                                 |
+|           elementData = Array<Object>#2 at ArrayList.grow(ArrayList.java:239)                                                  |                                                                                                                 |
+|         Array<Object>#2[0] = Lambda#1 at ArrayList.add(ArrayList.java:455)                                                     |                                                                                                                 |
+|         size = 1 at ArrayList.add(ArrayList.java:456)                                                                          |                                                                                                                 |
+|       MONITOREXIT at DyingBinder.linkToDeath(ShizukuSupport.kt:105)                                                            |                                                                                                                 |
+|     clientRecords ➜ SynchronizedRandomAccessList#1 at ClientManager.addClient(ClientManager.java:82)                           |                                                                                                                 |
+|     clientRecords.add(ClientRecord#1): true at ClientManager.addClient(ClientManager.java:82)                                  |                                                                                                                 |
+|       mutex ➜ SynchronizedRandomAccessList#1 at Collections.SynchronizedCollection.add(Collections.java:2105)                  |                                                                                                                 |
+|       MONITORENTER at Collections.SynchronizedCollection.add(Collections.java:2105)                                            |                                                                                                                 |
+|       c ➜ ArrayList#1 at Collections.SynchronizedCollection.add(Collections.java:2105)                                         |                                                                                                                 |
+|       c.add(ClientRecord#1): true at Collections.SynchronizedCollection.add(Collections.java:2105)                             |                                                                                                                 |
+|         modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                      |                                                                                                                 |
+|         modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                      |                                                                                                                 |
+|         elementData ➜ Array<Object>#1 at ArrayList.add(ArrayList.java:467)                                                     |                                                                                                                 |
+|         size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                          |                                                                                                                 |
+|         add(ClientRecord#1, Array<Object>#1, 0) at ArrayList.add(ArrayList.java:467)                                           |                                                                                                                 |
+|           grow(): Array<Object>#3 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                              |                                                                                                                 |
+|             size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                     |                                                                                                                 |
+|             elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:232)                                                |                                                                                                                 |
+|             elementData ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                                                |                                                                                                                 |
+|             DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#1 at ArrayList.grow(ArrayList.java:233)                          |                                                                                                                 |
+|             Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                          |                                                                                                                 |
+|             elementData = Array<Object>#3 at ArrayList.grow(ArrayList.java:239)                                                |                                                                                                                 |
+|           Array<Object>#3[0] = ClientRecord#1 at ArrayList.add(ArrayList.java:455)                                             |                                                                                                                 |
+|           size = 1 at ArrayList.add(ArrayList.java:456)                                                                        |                                                                                                                 |
+|       MONITOREXIT at Collections.SynchronizedCollection.add(Collections.java:2105)                                             |                                                                                                                 |
+|   result: true                                                                                                                 |                                                                                                                 |
+|                                                                                                                                | find(2): NoSuchElementException #1                                                                              |
+|                                                                                                                                |   manager ➜ ClientManager#1 at ClientManagerTest.find(ClientManagerTest.kt:32)                                  |
+|                                                                                                                                |   manager.findClient(10123, 2): threw NoSuchElementException at ClientManagerTest.find(ClientManagerTest.kt:32) |
+|                                                                                                                                |     clientRecords ➜ SynchronizedRandomAccessList#1 at ClientManager.findClient(ClientManager.java:41)           |
+|                                                                                                                                |     clientRecords.iterator(): Itr#1 at ClientManager.findClient(ClientManager.java:41)                          |
+|                                                                                                                                |       c ➜ ArrayList#1 at Collections.SynchronizedCollection.iterator(Collections.java:2101)                     |
+|                                                                                                                                |       c.iterator(): Itr#1 at Collections.SynchronizedCollection.iterator(Collections.java:2101)                 |
+|                                                                                                                                |         lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                |
+|                                                                                                                                |         this$0 ➜ ArrayList#1 at ArrayList.Itr.<init>(ArrayList.java:956)                                        |
+|                                                                                                                                |         modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                |
+|                                                                                                                                |         expectedModCount = 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                        |
+|                                                                                                                                |     loop(2 iterations) at ClientManager.findClient(ClientManager.java:41)                                       |
+|                                                                                                                                |       <iteration 1> at ClientManager.findClient(ClientManager.java:41)                                          |
+|                                                                                                                                |         Itr#1.hasNext(): true at ClientManager.findClient(ClientManager.java:41)                                |
+|                                                                                                                                |           cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                               |
+|                                                                                                                                |           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                     |
+|                                                                                                                                |           size ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                 |
+|                                                                                                                                |         Itr#1.next(): ClientRecord#1 at ClientManager.findClient(ClientManager.java:41)                         |
+|                                                                                                                                |           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                    |
+|                                                                                                                                |             this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                   |
+|                                                                                                                                |             modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                           |
+|                                                                                                                                |             expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                   |
+|                                                                                                                                |           cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                  |
+|                                                                                                                                |           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:969)                                        |
+|                                                                                                                                |           size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                    |
+|                                                                                                                                |           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:971)                                        |
+|                                                                                                                                |           elementData ➜ Array<Object>#3 at ArrayList.Itr.next(ArrayList.java:971)                               |
+|                                                                                                                                |           cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                  |
+|                                                                                                                                |           lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                 |
+|                                                                                                                                |           Array<Object>#3[0] ➜ ClientRecord#1 at ArrayList.Itr.next(ArrayList.java:975)                         |
+|                                                                                                                                |         clientRecord.pid ➜ 3 at ClientManager.findClient(ClientManager.java:42)                                 |
+|                                                                                                                                |       <iteration 2> at ClientManager.findClient(ClientManager.java:41)                                          |
+|                                                                                                                                |         Itr#1.hasNext(): true at ClientManager.findClient(ClientManager.java:41)                                |
+|                                                                                                                                |           cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                               |
+|                                                                                                                                |           this$0 ➜ ArrayList#1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                     |
+|                                                                                                                                |           size ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                 |
+|                                                                                                                                |         Itr#1.next(): threw NoSuchElementException at ClientManager.findClient(ClientManager.java:41)           |
+|                                                                                                                                |           checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                    |
+|                                                                                                                                |             this$0 ➜ ArrayList#1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                   |
+|                                                                                                                                |             modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                           |
+|                                                                                                                                |             expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                   |
+|                                                                                                                                |           cursor ➜ 1 at ArrayList.Itr.next(ArrayList.java:968)                                                  |
+|                                                                                                                                |           this$0 ➜ ArrayList#1 at ArrayList.Itr.next(ArrayList.java:969)                                        |
+|                                                                                                                                |           size ➜ 1 at ArrayList.Itr.next(ArrayList.java:969)                                                    |
+|                                                                                                                                |   result: NoSuchElementException #1                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ClientManagerTest#1
+    hb: T-1:0
+  T0:3: Alloc ClientManager#2
+    hb: T-1:0
+  T0:4: Alloc FakeClientApp[]#3
+    hb: T-1:0
+  T0:5: Alloc EmptyConfigManager#4
+    hb: T-1:0
+  T0:6: Alloc SynchronizedRandomAccessList#5
+    hb: T-1:0
+  T0:7: Alloc FakeClientApp#6
+    hb: T-1:0
+  T0:8: Alloc FakeClientApp#7
+    hb: T-1:0
+  T0:9: Alloc FakeClientApp#8
+    hb: T-1:0
+  T0:10: Alloc FakeClientApp#9
+    hb: T-1:0
+  T0:11: Alloc ArrayList#10
+    hb: T-1:0
+  T0:12: Alloc DyingBinder#11
+    hb: T-1:0
+  T0:13: Alloc DyingBinder#12
+    hb: T-1:0
+  T0:14: Alloc DyingBinder#13
+    hb: T-1:0
+  T0:15: Alloc DyingBinder#14
+    hb: T-1:0
+  T0:16: Alloc Object[]#15
+    hb: T-1:0
+  T0:17: Alloc ArrayList#16
+    hb: T-1:0
+  T0:18: Alloc ArrayList#17
+    hb: T-1:0
+  T0:19: Alloc ArrayList#18
+    hb: T-1:0
+  T0:20: Alloc ArrayList#19
+    hb: T-1:0
+  T0:21: ThreadFork [1]
+    hb: T-1:0
+  T0:22: Actor Start attach(3)
+    hb: T-1:0
+  T0:23: Read^req Plain ClientManagerTest#1.manager final at ClientManagerTest.attach(ClientManagerTest.kt:26)
+    hb: T-1:0
+  T0:24: Read^rsp Plain ClientManagerTest#1.manager final read=ClientManager#2 at ClientManagerTest.attach(ClientManagerTest.kt:26)
+    rf: T0:2
+    hb: T-1:0
+  T0:25: Read^req Plain ClientManagerTest#1.apps final at ClientManagerTest.attach(ClientManagerTest.kt:26)
+    hb: T-1:0
+  T0:26: Read^rsp Plain ClientManagerTest#1.apps final read=FakeClientApp[]#3 at ClientManagerTest.attach(ClientManagerTest.kt:26)
+    rf: T0:2
+    hb: T-1:0
+  T0:27: Read^req Plain FakeClientApp[]#3[3] at ClientManagerTest.attach(ClientManagerTest.kt:26)
+    hb: T-1:0
+  T0:28: Read^rsp Plain FakeClientApp[]#3[3] read=FakeClientApp#9 at ClientManagerTest.attach(ClientManagerTest.kt:26)
+    rf: T0:4
+    hb: T-1:0
+  T0:29: Alloc ClientRecord#20
+    hb: T-1:0
+  T0:30: Write Plain ClientRecord#20.uid final write=10123 at rikka/shizuku/server/ClientRecord.<init>(ClientRecord.java:22)
+    hb: T-1:0
+  T0:31: Write Plain ClientRecord#20.pid final write=3 at rikka/shizuku/server/ClientRecord.<init>(ClientRecord.java:23)
+    hb: T-1:0
+  T0:32: Write Plain ClientRecord#20.client final write=FakeClientApp#9 at rikka/shizuku/server/ClientRecord.<init>(ClientRecord.java:24)
+    hb: T-1:0
+  T0:33: Write Plain ClientRecord#20.packageName final write=String#21("app") at rikka/shizuku/server/ClientRecord.<init>(ClientRecord.java:25)
+    hb: T-1:0
+  T0:34: Write Plain ClientRecord#20.allowed write=false at rikka/shizuku/server/ClientRecord.<init>(ClientRecord.java:26)
+    hb: T-1:0
+  T0:35: Write Plain ClientRecord#20.apiVersion final write=13 at rikka/shizuku/server/ClientRecord.<init>(ClientRecord.java:27)
+    hb: T-1:0
+  T0:36: Freeze ClientRecord#20.apiVersion, ClientRecord#20.client, ClientRecord#20.packageName, ClientRecord#20.pid, ClientRecord#20.uid
+    hb: T-1:0
+  T0:37: Read^req Plain ClientManager#2.configManager final at rikka/shizuku/server/ClientManager.addClient(ClientManager.java:68)
+    hb: T-1:0
+  T0:38: Read^rsp Plain ClientManager#2.configManager final read=EmptyConfigManager#4 at rikka/shizuku/server/ClientManager.addClient(ClientManager.java:68)
+    rf: T0:3
+    hb: T-1:0
+  T0:39: Read^req Plain FakeClientApp#9.binder final at FakeClientApp.asBinder(ShizukuSupport.kt:125)
+    hb: T-1:0
+  T0:40: Read^rsp Plain FakeClientApp#9.binder final read=DyingBinder#14 at FakeClientApp.asBinder(ShizukuSupport.kt:125)
+    rf: T0:10
+    hb: T-1:0
+  T0:41: Alloc ClientManager$$Lambda#22
+    hb: T-1:0
+  T0:42: Lock^req DyingBinder#14
+    hb: T-1:0
+  T0:43: Lock^rsp DyingBinder#14
+    senders: T0:15
+    hb: T-1:0
+  T0:44: Read^req Plain DyingBinder#14.dead at DyingBinder.linkToDeath(ShizukuSupport.kt:106)
+    hb: T-1:0
+  T0:45: Read^rsp Plain DyingBinder#14.dead read=false at DyingBinder.linkToDeath(ShizukuSupport.kt:106)
+    rf: T0:15
+    hb: T-1:0
+  T0:46: Read^req Plain DyingBinder#14.recipients final at DyingBinder.linkToDeath(ShizukuSupport.kt:107)
+    hb: T-1:0
+  T0:47: Read^rsp Plain DyingBinder#14.recipients final read=ArrayList#19 at DyingBinder.linkToDeath(ShizukuSupport.kt:107)
+    rf: T0:15
+    hb: T-1:0
+  T0:48: Read^req Plain ArrayList#19.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:49: Read^rsp Plain ArrayList#19.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:20
+    hb: T-1:0
+  T0:50: Write Plain ArrayList#19.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:51: Read^req Plain ArrayList#19.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:52: Read^rsp Plain ArrayList#19.elementData read=Object[]#15 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:20
+    hb: T-1:0
+  T0:53: Read^req Plain ArrayList#19.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:54: Read^rsp Plain ArrayList#19.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:20
+    hb: T-1:0
+  T0:55: Read^req Plain ArrayList#19.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:56: Read^rsp Plain ArrayList#19.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:20
+    hb: T-1:0
+  T0:57: Read^req Plain ArrayList#19.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:58: Read^rsp Plain ArrayList#19.elementData read=Object[]#15 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:20
+    hb: T-1:0
+  T0:59: Read^req Plain ArrayList#19.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:60: Read^rsp Plain ArrayList#19.elementData read=Object[]#15 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:20
+    hb: T-1:0
+  T0:61: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:62: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#15 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Alloc Object[]#23
+    hb: T-1:0
+  T0:64: Write Plain ArrayList#19.elementData write=Object[]#23 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:65: Write Plain Object[]#23[0] write=ClientManager$$Lambda#22 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:66: Write Plain ArrayList#19.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:67: Unlock DyingBinder#14
+    hb: T-1:0
+  T0:68: Read^req Plain ClientManager#2.clientRecords final at rikka/shizuku/server/ClientManager.addClient(ClientManager.java:82)
+    hb: T-1:0
+  T0:69: Read^rsp Plain ClientManager#2.clientRecords final read=SynchronizedRandomAccessList#5 at rikka/shizuku/server/ClientManager.addClient(ClientManager.java:82)
+    rf: T0:3
+    hb: T-1:0
+  T0:70: Read^req Plain SynchronizedRandomAccessList#5.Collections$SynchronizedCollection.mutex final at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    hb: T-1:0
+  T0:71: Read^rsp Plain SynchronizedRandomAccessList#5.Collections$SynchronizedCollection.mutex final read=SynchronizedRandomAccessList#5 at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    rf: T0:6
+    hb: T-1:0
+  T0:72: Lock^req SynchronizedRandomAccessList#5
+    hb: T-1:0
+  T0:73: Lock^rsp SynchronizedRandomAccessList#5
+    senders: T0:6
+    hb: T-1:0
+  T0:74: Read^req Plain SynchronizedRandomAccessList#5.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    hb: T-1:0
+  T0:75: Read^rsp Plain SynchronizedRandomAccessList#5.Collections$SynchronizedCollection.c final read=ArrayList#10 at java/util/Collections$SynchronizedCollection.add(Collections.java:2105)
+    rf: T0:6
+    hb: T-1:0
+  T0:76: Read^req Plain ArrayList#10.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:77: Read^rsp Plain ArrayList#10.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:11
+    hb: T-1:0
+  T0:78: Write Plain ArrayList#10.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:79: Read^req Plain ArrayList#10.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:80: Read^rsp Plain ArrayList#10.elementData read=Object[]#15 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:11
+    hb: T-1:0
+  T0:81: Read^req Plain ArrayList#10.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:82: Read^rsp Plain ArrayList#10.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:11
+    hb: T-1:0
+  T0:83: Read^req Plain ArrayList#10.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:84: Read^rsp Plain ArrayList#10.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:11
+    hb: T-1:0
+  T0:85: Read^req Plain ArrayList#10.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:86: Read^rsp Plain ArrayList#10.elementData read=Object[]#15 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:11
+    hb: T-1:0
+  T0:87: Read^req Plain ArrayList#10.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:88: Read^rsp Plain ArrayList#10.elementData read=Object[]#15 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:11
+    hb: T-1:0
+  T0:89: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:90: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#15 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:91: Alloc Object[]#24
+    hb: T-1:0
+  T0:92: Write Plain ArrayList#10.elementData write=Object[]#24 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0
+  T0:93: Write Plain Object[]#24[0] write=ClientRecord#20 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:94: Write Plain ArrayList#10.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:95: Unlock SynchronizedRandomAccessList#5
+    hb: T-1:0
+  T0:96: Actor End attach(3)
+    hb: T-1:0
+  T0:97: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:21
+    hb: T-1:0, T0:21
+  T1:2: Actor Start find(2)
+    hb: T-1:0, T0:21
+  T1:3: Read^req Plain ClientManagerTest#1.manager final at ClientManagerTest.find(ClientManagerTest.kt:32)
+    hb: T-1:0, T0:21
+  T1:4: Read^rsp Plain ClientManagerTest#1.manager final read=ClientManager#2 at ClientManagerTest.find(ClientManagerTest.kt:32)
+    rf: T0:2
+    hb: T-1:0, T0:21
+  T1:5: Read^req Plain ClientManager#2.clientRecords final at rikka/shizuku/server/ClientManager.findClient(ClientManager.java:41)
+    hb: T-1:0, T0:21
+  T1:6: Read^rsp Plain ClientManager#2.clientRecords final read=SynchronizedRandomAccessList#5 at rikka/shizuku/server/ClientManager.findClient(ClientManager.java:41)
+    rf: T0:3
+    hb: T-1:0, T0:21
+  T1:7: Read^req Plain SynchronizedRandomAccessList#5.Collections$SynchronizedCollection.c final at java/util/Collections$SynchronizedCollection.iterator(Collections.java:2101)
+    hb: T-1:0, T0:21
+  T1:8: Read^rsp Plain SynchronizedRandomAccessList#5.Collections$SynchronizedCollection.c final read=ArrayList#10 at java/util/Collections$SynchronizedCollection.iterator(Collections.java:2101)
+    rf: T0:6
+    hb: T-1:0, T0:21
+  T1:9: Alloc Itr#25
+    hb: T-1:0, T0:21
+  T1:10: Write Plain Itr#25.ArrayList$Itr.this$0 final write=ArrayList#10 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0, T0:21
+  T1:11: Write Plain Itr#25.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T0:21
+  T1:12: Read^req Plain Itr#25.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:21
+  T1:13: Read^rsp Plain Itr#25.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T1:10
+    hb: T-1:0, T0:21
+  T1:14: Read^req Plain ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:21
+  T1:15: Read^rsp Plain ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:78
+    hb: T-1:0, T0:21
+  T1:16: Write Plain Itr#25.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T0:21
+  T1:17: Freeze Itr#25.ArrayList$Itr.this$0
+    hb: T-1:0, T0:21
+  T1:18: Read^req Plain Itr#25.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:21
+  T1:19: Read^rsp Plain Itr#25.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:9
+    hb: T-1:0, T0:21
+  T1:20: Read^req Plain Itr#25.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:21
+  T1:21: Read^rsp Plain Itr#25.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:10
+    hb: T-1:0, T0:21
+  T1:22: Read^req Plain ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:21
+  T1:23: Read^rsp Plain ArrayList#10.size read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:94
+    hb: T-1:0, T0:21
+  T1:24: Read^req Plain Itr#25.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:21
+  T1:25: Read^rsp Plain Itr#25.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T1:10
+    hb: T-1:0, T0:21
+  T1:26: Read^req Plain ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:21
+  T1:27: Read^rsp Plain ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:78
+    hb: T-1:0, T0:21
+  T1:28: Read^req Plain Itr#25.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:21
+  T1:29: Read^rsp Plain Itr#25.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T1:16
+    hb: T-1:0, T0:21
+  T1:30: Read^req Plain Itr#25.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T0:21
+  T1:31: Read^rsp Plain Itr#25.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T1:9
+    hb: T-1:0, T0:21
+  T1:32: Read^req Plain Itr#25.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T0:21
+  T1:33: Read^rsp Plain Itr#25.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T1:10
+    hb: T-1:0, T0:21
+  T1:34: Read^req Plain ArrayList#10.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T0:21
+  T1:35: Read^rsp Plain ArrayList#10.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:94
+    hb: T-1:0, T0:21
+  T1:36: Read^req Plain Itr#25.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T0:21
+  T1:37: Read^rsp Plain Itr#25.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T1:10
+    hb: T-1:0, T0:21
+  T1:38: Read^req Plain ArrayList#10.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T0:21
+  T1:39: Read^rsp Plain ArrayList#10.elementData read=Object[]#24 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:92
+    hb: T-1:0, T0:21
+  T1:40: Write Plain Itr#25.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T0:21
+  T1:41: Write Plain Itr#25.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T0:21
+  T1:42: Read^req Plain Object[]#24[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T0:21
+  T1:43: Read^rsp Plain Object[]#24[0] read=ClientRecord#20 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T0:93
+    hb: T-1:0, T0:21
+  T1:44: Read^req Plain ClientRecord#20.pid final at rikka/shizuku/server/ClientManager.findClient(ClientManager.java:42)
+    hb: T-1:0, T0:21
+  T1:45: Read^rsp Plain ClientRecord#20.pid final read=3 at rikka/shizuku/server/ClientManager.findClient(ClientManager.java:42)
+    rf: T0:31
+    hb: T-1:0, T0:21
+  T1:46: Read^req Plain Itr#25.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:21
+  T1:47: Read^rsp Plain Itr#25.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:40
+    hb: T-1:0, T0:21
+  T1:48: Read^req Plain Itr#25.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:21
+  T1:49: Read^rsp Plain Itr#25.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:10
+    hb: T-1:0, T0:21
+  T1:50: Read^req Plain ArrayList#10.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T0:21
+  T1:51: Read^rsp Plain ArrayList#10.size read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:11
+    hb: T-1:0, T0:21
+  T1:52: Read^req Plain Itr#25.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:21
+  T1:53: Read^rsp Plain Itr#25.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T1:10
+    hb: T-1:0, T0:21
+  T1:54: Read^req Plain ArrayList#10.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:21
+  T1:55: Read^rsp Plain ArrayList#10.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:78
+    hb: T-1:0, T0:21
+  T1:56: Read^req Plain Itr#25.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T0:21
+  T1:57: Read^rsp Plain Itr#25.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T1:16
+    hb: T-1:0, T0:21
+  T1:58: Read^req Plain Itr#25.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T0:21
+  T1:59: Read^rsp Plain Itr#25.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T1:40
+    hb: T-1:0, T0:21
+  T1:60: Read^req Plain Itr#25.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T0:21
+  T1:61: Read^rsp Plain Itr#25.ArrayList$Itr.this$0 final read=ArrayList#10 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T1:10
+    hb: T-1:0, T0:21
+  T1:62: Read^req Plain ArrayList#10.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T0:21
+  T1:63: Read^rsp Plain ArrayList#10.size read=1 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:94
+    hb: T-1:0, T0:21
+  T1:64: Alloc NoSuchElementException#26
+    hb: T-1:0, T0:21
+  T1:65: Write Plain NoSuchElementException#26.Throwable.cause write=NoSuchElementException#26 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:21
+  T1:66: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:21
+  T1:67: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#27 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:68: Write Plain NoSuchElementException#26.Throwable.stackTrace write=StackTraceElement[]#27 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:21
+  T1:69: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:21
+  T1:70: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#28 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:71: Write Plain NoSuchElementException#26.Throwable.suppressedExceptions write=EmptyList#28 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:21
+  T1:72: Lock^req NoSuchElementException#26
+    hb: T-1:0, T0:21
+  T1:73: Lock^rsp NoSuchElementException#26
+    senders: T1:64
+    hb: T-1:0, T0:21
+  T1:74: Read^req Plain NoSuchElementException#26.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:21
+  T1:75: Read^rsp Plain NoSuchElementException#26.Throwable.stackTrace read=StackTraceElement[]#27 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:68
+    hb: T-1:0, T0:21
+  T1:76: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:21
+  T1:77: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#27 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:78: Write Plain NoSuchElementException#26.Throwable.stackTrace write=StackTraceElement[]#27 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:21
+  T1:79: Unlock NoSuchElementException#26
+    hb: T-1:0, T0:21
+  T1:80: Actor End find(2)
+    hb: T-1:0, T0:21
+  T1:81: ThreadFinish [1]
+    hb: T-1:0, T0:21
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#10.AbstractList.modCount: T0:11
+  ArrayList#10.elementData: T0:11
+  ArrayList#10.size: T0:11
+  ArrayList#19.AbstractList.modCount: T0:20
+  ArrayList#19.elementData: T0:20
+  ArrayList#19.size: T0:20
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  ClientManager#2.clientRecords: T0:3
+  ClientManager#2.configManager: T0:3
+  ClientManagerTest#1.apps: T0:2
+  ClientManagerTest#1.manager: T0:2
+  ClientRecord#20.allowed: T0:29
+  ClientRecord#20.apiVersion: T0:29
+  ClientRecord#20.client: T0:29
+  ClientRecord#20.packageName: T0:29
+  ClientRecord#20.pid: T0:29
+  ClientRecord#20.uid: T0:29
+  DyingBinder#14.dead: T0:15
+  DyingBinder#14.recipients: T0:15
+  FakeClientApp#9.binder: T0:10
+  FakeClientApp[]#3[3]: T0:4
+  Itr#25.ArrayList$Itr.cursor: T1:9
+  Itr#25.ArrayList$Itr.expectedModCount: T1:9
+  Itr#25.ArrayList$Itr.lastRet: T1:9
+  Itr#25.ArrayList$Itr.this$0: T1:9
+  Object[]#23[0]: T0:63
+  Object[]#24[0]: T0:91
+  SynchronizedRandomAccessList#5.Collections$SynchronizedCollection.c: T0:6
+  SynchronizedRandomAccessList#5.Collections$SynchronizedCollection.mutex: T0:6
+Additional coherence edges involving plain writes:
+  ArrayList#10.AbstractList.modCount: T0:11 -> T0:78
+  ArrayList#10.elementData: T0:11 -> T0:92
+  ArrayList#10.size: T0:11 -> T0:94
+  ArrayList#19.AbstractList.modCount: T0:20 -> T0:50
+  ArrayList#19.elementData: T0:20 -> T0:64
+  ArrayList#19.size: T0:20 -> T0:66
+  ClientRecord#20.allowed: T0:29 -> T0:34
+  ClientRecord#20.apiVersion: T0:29 -> T0:35
+  ClientRecord#20.client: T0:29 -> T0:32
+  ClientRecord#20.packageName: T0:29 -> T0:33
+  ClientRecord#20.pid: T0:29 -> T0:31
+  ClientRecord#20.uid: T0:29 -> T0:30
+  Itr#25.ArrayList$Itr.cursor: T1:9 -> T1:40
+  Itr#25.ArrayList$Itr.expectedModCount: T1:9 -> T1:16
+  Itr#25.ArrayList$Itr.lastRet: T1:9 -> T1:11, T1:9 -> T1:41, T1:11 -> T1:41
+  Itr#25.ArrayList$Itr.this$0: T1:9 -> T1:10
+  NoSuchElementException#26.Throwable.cause: T1:64 -> T1:65
+  NoSuchElementException#26.Throwable.stackTrace: T1:64 -> T1:68, T1:64 -> T1:78, T1:68 -> T1:78
+  NoSuchElementException#26.Throwable.suppressedExceptions: T1:64 -> T1:71
+  Object[]#23[0]: T0:63 -> T0:65
+  Object[]#24[0]: T0:91 -> T0:93
+
+---- FAILURE: jmm(ClientManagerTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ClientManagerTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ClientManagerTest method=jmm status=FAIL millis=48854

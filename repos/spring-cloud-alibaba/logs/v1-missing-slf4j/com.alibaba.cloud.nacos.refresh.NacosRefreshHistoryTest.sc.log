@@ -1,0 +1,12 @@
+Exception in thread "main" java.lang.NoClassDefFoundError: org/slf4j/LoggerFactory
+	at com.alibaba.cloud.nacos.refresh.NacosRefreshHistory.<clinit>(NacosRefreshHistory.java:36)
+	at com.alibaba.cloud.nacos.refresh.RefreshHistoryOps.<clinit>(NacosRefreshHistoryTest.kt:51)
+	at java.base/java.lang.Class.forName0(Native Method)
+	at java.base/java.lang.Class.forName(Class.java:377)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+Caused by: java.lang.ClassNotFoundException: org.slf4j.LoggerFactory
+	at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:641)
+	at java.base/jdk.internal.loader.ClassLoaders$AppClassLoader.loadClass(ClassLoaders.java:188)
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:525)
+	... 5 more
+HUNT_RESULT class=com.alibaba.cloud.nacos.refresh.NacosRefreshHistoryTest method=sc status=CRASH exit=1

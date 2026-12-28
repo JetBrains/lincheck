@@ -1,0 +1,36 @@
+{
+  "finding": "F1",
+  "caption": "ApkChangedObservers with one user service record of app 2 (listener 2); thread 1 removes it while thread 2 creates a second record of app 2 (listener 3).",
+  "threads": [
+    {"id": "T1", "name": "stop(listener2)"},
+    {"id": "T2", "name": "start(p2, listener3)"}
+  ],
+  "state": [
+    {"key": "registry", "label": "registry (folder → observer)", "kind": "text"},
+    {"key": "listeners", "label": "listeners of the p2 observer", "kind": "text"},
+    {"key": "size", "label": "size of that set", "kind": "value"},
+    {"key": "watching", "label": "p2 observer watching", "kind": "value"}
+  ],
+  "initial": {"registry": "(empty)", "listeners": "", "size": 0, "watching": false},
+  "steps": [
+    {"thread": "init", "op": "start(p2, listener2)", "action": "creates the observer of /data/app/p2, starts its watch, puts it into the map and adds listener 2",
+     "src": "ApkChangedObservers.kt:22-27", "set": {"registry": "/data/app/p2 → observer", "listeners": "[2]", "size": 1, "watching": true}, "result": "void"},
+    {"thread": "T1", "op": "stop(listener2)", "action": "starts walking the synchronized map without taking its lock",
+     "src": "ApkChangedObservers.kt:34"},
+    {"thread": "T2", "op": "start(p2, listener3)", "action": "getOrPut finds the existing observer of /data/app/p2",
+     "src": "ApkChangedObservers.kt:22", "reads": "get(/data/app/p2) → the observer"},
+    {"thread": "T2", "op": "start(p2, listener3)", "action": "addListener creates the set entry for listener 3 and is paused before the set counts it",
+     "src": "ApkChangedObservers.kt:27; LinkedHashMap.java:259", "set": {"listeners": "[2] (+3 being added)"}},
+    {"thread": "T1", "op": "stop(listener2)", "action": "removes listener 2 from the set",
+     "src": "ApkChangedObservers.kt:35; HashMap.java:844", "set": {"listeners": "[] (+3 being added)", "size": 0}},
+    {"thread": "T1", "op": "stop(listener2)", "action": "hasListeners() reads size 0 and returns false: the folder is marked for removal",
+     "src": "ApkChangedObservers.kt:37-38", "reads": "size → 0", "mark": "stale"},
+    {"thread": "T1", "op": "stop(listener2)", "action": "removes /data/app/p2 from the map and stops the observer's watch",
+     "src": "ApkChangedObservers.kt:43", "set": {"registry": "(empty)", "watching": false}, "result": "void"},
+    {"thread": "T2", "op": "start(p2, listener3)", "action": "finishes the add: listener 3 is counted, in an observer that is in no registry and does not watch",
+     "src": "HashMap.java:660", "set": {"listeners": "[3]", "size": 1}, "result": "void"},
+    {"thread": "after", "op": "state()", "action": "the registry is empty: listener 3 is not registered for any folder",
+     "mark": "bad", "result": "\"\""}
+  ],
+  "outcome": "Both calls returned, yet the registry is empty and listener 3 sits on a stopped observer. In either order of the two calls the registry ends with /data/app/p2 → [3]."
+}

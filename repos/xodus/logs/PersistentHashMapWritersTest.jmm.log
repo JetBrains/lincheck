@@ -1,0 +1,1177 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| get(2)   |           |
+| -------------------- |
+| get(2)   | remove(2) |
+| get(3)   | remove(2) |
+| -------------------- |
+| get(1)   |           |
+| -------------------- |
+
+
+= Scenario 2 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 3) |           |
+| --------------------- |
+| remove(2) | remove(2) |
+| put(3, 1) | remove(2) |
+| --------------------- |
+| remove(1) |           |
+| --------------------- |
+
+
+Invalid interleaving found, trying to minimize the scenario.
+
+= Scenario 1 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 3) |           |
+| --------------------- |
+| remove(2) | remove(2) |
+| put(3, 1) |           |
+| --------------------- |
+| remove(1) |           |
+| --------------------- |
+
+
+= Scenario 2 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| remove(2) |
+| put(3, 1) |
+| remove(1) |
+| --------- |
+
+
+= Scenario 3 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 3) |           |
+| --------------------- |
+| remove(2) | remove(2) |
+| put(3, 1) |           |
+| --------------------- |
+
+
+= Scenario 4 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| remove(2) |
+| put(3, 1) |
+| --------- |
+
+
+= Scenario 5 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 3) |           |
+| --------------------- |
+| remove(2) | remove(2) |
+| --------------------- |
+
+
+= Scenario 6 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| remove(2) |
+| --------- |
+
+
+= Scenario 7 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| remove(2) |
+| --------- |
+
+
+= Scenario 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| remove(2) | remove(2) |
+| --------------------- |
+
+
+= Scenario 9 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| --------- |
+
+
+= Scenario 10 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 11 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| --------- |
+
+
+= Scenario 12 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 13 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 14 =
+| --------- |
+| Thread 1  |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 15 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| remove(2) |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 16 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| remove(2) |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 17 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| --------- |
+| remove(2) |
+| --------- |
+| remove(2) |
+| --------- |
+
+
+= Scenario 18 =
+| --------- |
+| Thread 1  |
+| --------- |
+| put(2, 3) |
+| --------- |
+| remove(2) |
+| --------- |
+| remove(2) |
+| --------- |
+
+= Invalid execution results =
+| ------------------------------ |
+|    Thread 1     |   Thread 2   |
+| ------------------------------ |
+| put(2, 3): void |              |
+| ------------------------------ |
+| remove(2): 3    | remove(2): 3 |
+| ------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                   Thread 1                                    |                                   Thread 2                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| put(2, 3)                                                                     |                                                                               |
+|   map ➜ PersistentHashMap#1                                                   |                                                                               |
+|   PersistentHashMap#1.writeFinally()                                          |                                                                               |
+|     loop(1 iterations) at PersistentExKt.<unknown method>(PersistentEx.kt:89) |                                                                               |
+|       <iteration 1>                                                           |                                                                               |
+|         write()                                                               |                                                                               |
+|           beginWrite(): MutablePersistentHashMap#11                           |                                                                               |
+|           writeFinally$Lambda()                                               |                                                                               |
+|           mutableMap$iv.endWrite(): true                                      |                                                                               |
+|             baseTree ➜ PersistentHashSet#1                                    |                                                                               |
+|             baseTree.endWrite(MutablePersistentHashMap#11): true              |                                                                               |
+|               root ➜ RootTableNode#1                                          |                                                                               |
+|               tree.getStartingRoot(): RootTableNode#1                         |                                                                               |
+|               tree.getRoot(): RootTableNode#10                                |                                                                               |
+|               root = RootTableNode#10 [W77]                                   |                                                                               |
+|             root ➜ RootTableNode#10                                           |                                                                               |
+|             startingRoot = RootTableNode#10                                   |                                                                               |
+|   result: void                                                                |                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| remove(2): 3                                                                  |                                                                               |
+|                                                                               | remove(2): 3                                                                  |
+|                                                                               |   map ➜ PersistentHashMap#1                                                   |
+|                                                                               |   PersistentHashMap#1.writeFinally()                                          |
+|                                                                               |     loop(1 iterations) at PersistentExKt.<unknown method>(PersistentEx.kt:89) |
+|                                                                               |       <iteration 1>                                                           |
+|                                                                               |         write()                                                               |
+|                                                                               |           beginWrite(): MutablePersistentHashMap#13                           |
+|                                                                               |             access$000(PersistentHashMap#1): PersistentHashSet#1              |
+|                                                                               |             tree.getRoot(): RootTableNode#10                                  |
+|                                                                               |               root ➜ RootTableNode#10 [reads-from W77]                        |
+|                                                                               |             startingRoot = RootTableNode#10                                   |
+|                                                                               |             startingRoot ➜ RootTableNode#10                                   |
+|                                                                               |             root = RootTableNode#10                                           |
+|                                                                               |             baseTree = PersistentHashSet#1                                    |
+|                                                                               |           writeFinally$Lambda()                                               |
+|                                                                               |           mutableMap$iv.endWrite(): true                                      |
+|                                                                               |             baseTree ➜ PersistentHashSet#1                                    |
+|                                                                               |             baseTree.endWrite(MutablePersistentHashMap#13): true              |
+|                                                                               |               root ➜ RootTableNode#10 [reads-from W77]                        |
+|                                                                               |               tree.getStartingRoot(): RootTableNode#10                        |
+|                                                                               |               tree.getRoot(): RootTableNode#12                                |
+|                                                                               |               root = RootTableNode#12                                         |
+|                                                                               |             root ➜ RootTableNode#12                                           |
+|                                                                               |             startingRoot = RootTableNode#12                                   |
+|                                                                               |   result: 3                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                 Thread 1                                                                                  |                                                                               Thread 2                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| put(2, 3)                                                                                                                                                                 |                                                                                                                                                                       |
+|   map ➜ PersistentHashMap#1 at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:22)                                                          |                                                                                                                                                                       |
+|   PersistentHashMap#1.writeFinally() at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:22)                                                 |                                                                                                                                                                       |
+|     loop(1 iterations) at PersistentExKt.<unknown method>(PersistentEx.kt:89)                                                                                             |                                                                                                                                                                       |
+|       <iteration 1> at PersistentExKt.<unknown method>(PersistentEx.kt:89)                                                                                                |                                                                                                                                                                       |
+|         write() at PersistentExKt.<unknown method>(PersistentEx.kt:89)                                                                                                    |                                                                                                                                                                       |
+|           beginWrite(): MutablePersistentHashMap#11 at PersistentExKt.<unknown method>(PersistentEx.kt:83)                                                                |                                                                                                                                                                       |
+|             access$000(PersistentHashMap#1): PersistentHashSet#1 at PersistentHashMap.MutablePersistentHashMap.<init>(PersistentHashMap.java:68)                          |                                                                                                                                                                       |
+|               x0.set ➜ PersistentHashSet#1 at PersistentHashMap.access$000(PersistentHashMap.java:21)                                                                     |                                                                                                                                                                       |
+|             tree.getRoot(): RootTableNode#1 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:87)                                               |                                                                                                                                                                       |
+|               root ➜ RootTableNode#1 at PersistentHashSet.getRoot(PersistentHashSet.java:60)                                                                              |                                                                                                                                                                       |
+|             startingRoot = RootTableNode#1 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:87)                                                |                                                                                                                                                                       |
+|             startingRoot ➜ RootTableNode#1 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:88)                                                |                                                                                                                                                                       |
+|             root = RootTableNode#1 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:88)                                                        |                                                                                                                                                                       |
+|             baseTree = PersistentHashSet#1 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:89)                                                |                                                                                                                                                                       |
+|           writeFinally$Lambda() at PersistentExKt.<unknown method>(PersistentEx.kt:84)                                                                                    |                                                                                                                                                                       |
+|             $this$put$lambda$0.put(2, 3) at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:22)                                             |                                                                                                                                                                       |
+|               key = 2 at PersistentHashMap.Entry.<init>(PersistentHashMap.java:105)                                                                                       |                                                                                                                                                                       |
+|               value = 3 at PersistentHashMap.Entry.<init>(PersistentHashMap.java:106)                                                                                     |                                                                                                                                                                       |
+|               add(Entry#11) at PersistentHashMap.MutablePersistentHashMap.put(PersistentHashMap.java:81)                                                                  |                                                                                                                                                                       |
+|                 root ➜ RootTableNode#1 at PersistentHashSet.MutablePersistentHashSet.add(PersistentHashSet.java:98)                                                       |                                                                                                                                                                       |
+|                 flagged = false at PersistentHashSet.MutablePersistentHashSet.add(PersistentHashSet.java:99)                                                              |                                                                                                                                                                       |
+|                 key ➜ 2 at PersistentHashMap.Entry.hashCode(PersistentHashMap.java:119)                                                                                   |                                                                                                                                                                       |
+|                 actualRoot.insert(Entry#11, 2, 0, MutablePersistentHashMap#11): TableNode#9 at PersistentHashSet.MutablePersistentHashSet.add(PersistentHashSet.java:100) |                                                                                                                                                                       |
+|                   AbstractPersistentHashSet.TableNode.getSubhash(2, 0): 2 at AbstractPersistentHashSet.TableNode.insert(AbstractPersistentHashSet.java:208)               |                                                                                                                                                                       |
+|                   mask ➜ 0 at AbstractPersistentHashSet.TableNode.insert(AbstractPersistentHashSet.java:209)                                                              |                                                                                                                                                                       |
+|                   flag.flag(): true at AbstractPersistentHashSet.TableNode.insert(AbstractPersistentHashSet.java:210)                                                     |                                                                                                                                                                       |
+|                     flagged = true at PersistentHashSet.MutablePersistentHashSet.flag(PersistentHashSet.java:94)                                                          |                                                                                                                                                                       |
+|                   cloneAndAdd(Entry#11, 2): TableNode#9 at AbstractPersistentHashSet.TableNode.insert(AbstractPersistentHashSet.java:211)                                 |                                                                                                                                                                       |
+|                     getPosition(2): 0 at AbstractPersistentHashSet.TableNode.cloneAndAdd(AbstractPersistentHashSet.java:283)                                              |                                                                                                                                                                       |
+|                       mask ➜ 0 at AbstractPersistentHashSet.TableNode.getPosition(AbstractPersistentHashSet.java:327)                                                     |                                                                                                                                                                       |
+|                     table ➜ Array<Object>#1 at AbstractPersistentHashSet.TableNode.cloneAndAdd(AbstractPersistentHashSet.java:284)                                        |                                                                                                                                                                       |
+|                     table ➜ Array<Object>#1 at AbstractPersistentHashSet.TableNode.cloneAndAdd(AbstractPersistentHashSet.java:286)                                        |                                                                                                                                                                       |
+|                     System.arraycopy(Array<Object>#1, 0, Array<Object>#5, 0, 0) at AbstractPersistentHashSet.TableNode.cloneAndAdd(AbstractPersistentHashSet.java:286)    |                                                                                                                                                                       |
+|                     table ➜ Array<Object>#1 at AbstractPersistentHashSet.TableNode.cloneAndAdd(AbstractPersistentHashSet.java:287)                                        |                                                                                                                                                                       |
+|                     System.arraycopy(Array<Object>#1, 0, Array<Object>#5, 1, 0) at AbstractPersistentHashSet.TableNode.cloneAndAdd(AbstractPersistentHashSet.java:287)    |                                                                                                                                                                       |
+|                     Array<Object>#5[0] = Entry#11 at AbstractPersistentHashSet.TableNode.cloneAndAdd(AbstractPersistentHashSet.java:288)                                  |                                                                                                                                                                       |
+|                     mask ➜ 0 at AbstractPersistentHashSet.TableNode.cloneAndAdd(AbstractPersistentHashSet.java:289)                                                       |                                                                                                                                                                       |
+|                     mask = 4 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:179)                                                            |                                                                                                                                                                       |
+|                     table = Array<Object>#5 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:181)                                             |                                                                                                                                                                       |
+|                 flagged ➜ true at PersistentHashSet.MutablePersistentHashSet.add(PersistentHashSet.java:101)                                                              |                                                                                                                                                                       |
+|                 actualRoot.getSize(): 0 at PersistentHashSet.MutablePersistentHashSet.add(PersistentHashSet.java:101)                                                     |                                                                                                                                                                       |
+|                   size ➜ 0 at AbstractPersistentHashSet.RootTableNode.getSize(AbstractPersistentHashSet.java:168)                                                         |                                                                                                                                                                       |
+|                 TableNode#9.asRoot(1): RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.add(PersistentHashSet.java:101)                                     |                                                                                                                                                                       |
+|                   mask ➜ 4 at AbstractPersistentHashSet.TableNode.asRoot(AbstractPersistentHashSet.java:388)                                                              |                                                                                                                                                                       |
+|                   table ➜ Array<Object>#5 at AbstractPersistentHashSet.TableNode.asRoot(AbstractPersistentHashSet.java:388)                                               |                                                                                                                                                                       |
+|                   mask = 4 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:179)                                                              |                                                                                                                                                                       |
+|                   table = Array<Object>#5 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:181)                                               |                                                                                                                                                                       |
+|                   size = 1 at AbstractPersistentHashSet.RootTableNode.<init>(AbstractPersistentHashSet.java:164)                                                          |                                                                                                                                                                       |
+|                 root = RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.add(PersistentHashSet.java:101)                                                     |                                                                                                                                                                       |
+|           mutableMap$iv.endWrite(): true at PersistentExKt.<unknown method>(PersistentEx.kt:85)                                                                           |                                                                                                                                                                       |
+|             baseTree ➜ PersistentHashSet#1 at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)                                             |                                                                                                                                                                       |
+|             baseTree.endWrite(MutablePersistentHashMap#11): true at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)                       |                                                                                                                                                                       |
+|               root ➜ RootTableNode#1 at PersistentHashSet.endWrite(PersistentHashSet.java:51)                                                                             |                                                                                                                                                                       |
+|               tree.getStartingRoot(): RootTableNode#1 at PersistentHashSet.endWrite(PersistentHashSet.java:51)                                                            |                                                                                                                                                                       |
+|                 startingRoot ➜ RootTableNode#1 at PersistentHashSet.MutablePersistentHashSet.getStartingRoot(PersistentHashSet.java:134)                                  |                                                                                                                                                                       |
+|               tree.getRoot(): RootTableNode#10 at PersistentHashSet.endWrite(PersistentHashSet.java:54)                                                                   |                                                                                                                                                                       |
+|                 root ➜ RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)                                                 |                                                                                                                                                                       |
+|               root = RootTableNode#10 [W77] at PersistentHashSet.endWrite(PersistentHashSet.java:54)                                                                      |                                                                                                                                                                       |
+|             root ➜ RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)                                                    |                                                                                                                                                                       |
+|             startingRoot = RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)                                            |                                                                                                                                                                       |
+|   result: void                                                                                                                                                            |                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| remove(2): 3                                                                                                                                                              |                                                                                                                                                                       |
+|   map ➜ PersistentHashMap#1 at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:27)                                                          |                                                                                                                                                                       |
+|   PersistentHashMap#1.writeFinally() at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:27)                                                 |                                                                                                                                                                       |
+|     loop(1 iterations) at PersistentExKt.<unknown method>(PersistentEx.kt:89)                                                                                             |                                                                                                                                                                       |
+|       <iteration 1> at PersistentExKt.<unknown method>(PersistentEx.kt:89)                                                                                                |                                                                                                                                                                       |
+|         write() at PersistentExKt.<unknown method>(PersistentEx.kt:89)                                                                                                    |                                                                                                                                                                       |
+|           beginWrite(): MutablePersistentHashMap#12 at PersistentExKt.<unknown method>(PersistentEx.kt:83)                                                                |                                                                                                                                                                       |
+|             access$000(PersistentHashMap#1): PersistentHashSet#1 at PersistentHashMap.MutablePersistentHashMap.<init>(PersistentHashMap.java:68)                          |                                                                                                                                                                       |
+|               x0.set ➜ PersistentHashSet#1 at PersistentHashMap.access$000(PersistentHashMap.java:21)                                                                     |                                                                                                                                                                       |
+|             tree.getRoot(): RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:87)                                              |                                                                                                                                                                       |
+|               root ➜ RootTableNode#10 at PersistentHashSet.getRoot(PersistentHashSet.java:60)                                                                             |                                                                                                                                                                       |
+|             startingRoot = RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:87)                                               |                                                                                                                                                                       |
+|             startingRoot ➜ RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:88)                                               |                                                                                                                                                                       |
+|             root = RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:88)                                                       |                                                                                                                                                                       |
+|             baseTree = PersistentHashSet#1 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:89)                                                |                                                                                                                                                                       |
+|           writeFinally$Lambda() at PersistentExKt.<unknown method>(PersistentEx.kt:84)                                                                                    |                                                                                                                                                                       |
+|             $this$remove$lambda$1.removeKey(2): 3 at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:27)                                    |                                                                                                                                                                       |
+|               getRoot(): RootTableNode#10 at PersistentHashMap.MutablePersistentHashMap.removeKey(PersistentHashMap.java:85)                                              |                                                                                                                                                                       |
+|                 root ➜ RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)                                                 |                                                                                                                                                                       |
+|               key = 2 at PersistentHashMap.Entry.<init>(PersistentHashMap.java:105)                                                                                       |                                                                                                                                                                       |
+|               value = null at PersistentHashMap.Entry.<init>(PersistentHashMap.java:106)                                                                                  |                                                                                                                                                                       |
+|               startingRoot.getKey(Entry#12, 2, 0): Entry#11 at PersistentHashMap.MutablePersistentHashMap.removeKey(PersistentHashMap.java:85)                            |                                                                                                                                                                       |
+|                 AbstractPersistentHashSet.TableNode.getSubhash(2, 0): 2 at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:255)                 |                                                                                                                                                                       |
+|                 mask ➜ 4 at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:256)                                                                |                                                                                                                                                                       |
+|                 getPosition(2): 0 at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:259)                                                       |                                                                                                                                                                       |
+|                   mask ➜ 4 at AbstractPersistentHashSet.TableNode.getPosition(AbstractPersistentHashSet.java:327)                                                         |                                                                                                                                                                       |
+|                 table ➜ Array<Object>#5 at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:260)                                                 |                                                                                                                                                                       |
+|                 Array<Object>#5[0] ➜ Entry#11 at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:260)                                           |                                                                                                                                                                       |
+|                 target.equals(Entry#12): true at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:266) [recursive call x 2 times]                |                                                                                                                                                                       |
+|                   key ➜ 2 at PersistentHashMap.Entry.equals(PersistentHashMap.java:113)                                                                                   |                                                                                                                                                                       |
+|                   obj.key ➜ 2 at PersistentHashMap.Entry.equals(PersistentHashMap.java:113)                                                                               |                                                                                                                                                                       |
+|               entry.getValue(): 3 at PersistentHashMap.MutablePersistentHashMap.removeKey(PersistentHashMap.java:86)                                                      |                                                                                                                                                                       |
+|                 value ➜ 3 at PersistentHashMap.Entry.getValue(PersistentHashMap.java:128)                                                                                 |                                                                                                                                                                       |
+|               remove(Entry#11): true at PersistentHashMap.MutablePersistentHashMap.removeKey(PersistentHashMap.java:88)                                                   |                                                                                                                                                                       |
+|                 root ➜ RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.remove(PersistentHashSet.java:105)                                                  |                                                                                                                                                                       |
+|                 key ➜ 2 at PersistentHashMap.Entry.hashCode(PersistentHashMap.java:119)                                                                                   |                                                                                                                                                                       |
+|                 actualRoot.remove(Entry#11, 2, 0): TableNode#10 at PersistentHashSet.MutablePersistentHashSet.remove(PersistentHashSet.java:106)                          |                                                                                                                                                                       |
+|                   AbstractPersistentHashSet.TableNode.getSubhash(2, 0): 2 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:235)               |                                                                                                                                                                       |
+|                   mask ➜ 4 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:236)                                                              |                                                                                                                                                                       |
+|                   getPosition(2): 0 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:239)                                                     |                                                                                                                                                                       |
+|                     mask ➜ 4 at AbstractPersistentHashSet.TableNode.getPosition(AbstractPersistentHashSet.java:327)                                                       |                                                                                                                                                                       |
+|                   table ➜ Array<Object>#5 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:240)                                               |                                                                                                                                                                       |
+|                   Array<Object>#5[0] ➜ Entry#11 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:240)                                         |                                                                                                                                                                       |
+|                   target.equals(Entry#11): true at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:249) [recursive call x 2 times]              |                                                                                                                                                                       |
+|                     key ➜ 2 at PersistentHashMap.Entry.equals(PersistentHashMap.java:113)                                                                                 |                                                                                                                                                                       |
+|                     key ➜ 2 at PersistentHashMap.Entry.equals(PersistentHashMap.java:113)                                                                                 |                                                                                                                                                                       |
+|                   cloneAndRemove(2, 0, 0): TableNode#10 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:249)                                 |                                                                                                                                                                       |
+|                     getPosition(32): 1 at AbstractPersistentHashSet.TableNode.cloneAndRemove(AbstractPersistentHashSet.java:305)                                          |                                                                                                                                                                       |
+|                       mask ➜ 4 at AbstractPersistentHashSet.TableNode.getPosition(AbstractPersistentHashSet.java:327)                                                     |                                                                                                                                                                       |
+|                     AbstractPersistentHashSet.EMPTY_TABLE ➜ Array<Object>#1 at AbstractPersistentHashSet.TableNode.cloneAndRemove(AbstractPersistentHashSet.java:307)     |                                                                                                                                                                       |
+|                     mask = 0 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:179)                                                            |                                                                                                                                                                       |
+|                     table = Array<Object>#1 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:181)                                             |                                                                                                                                                                       |
+|                 actualRoot.getSize(): 1 at PersistentHashSet.MutablePersistentHashSet.remove(PersistentHashSet.java:108)                                                  |                                                                                                                                                                       |
+|                   size ➜ 1 at AbstractPersistentHashSet.RootTableNode.getSize(AbstractPersistentHashSet.java:168)                                                         |                                                                                                                                                                       |
+|                 result.asRoot(0): RootTableNode#11 at PersistentHashSet.MutablePersistentHashSet.remove(PersistentHashSet.java:108)                                       |                                                                                                                                                                       |
+|                   mask ➜ 0 at AbstractPersistentHashSet.TableNode.asRoot(AbstractPersistentHashSet.java:388)                                                              |                                                                                                                                                                       |
+|                   table ➜ Array<Object>#1 at AbstractPersistentHashSet.TableNode.asRoot(AbstractPersistentHashSet.java:388)                                               |                                                                                                                                                                       |
+|                   mask = 0 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:179)                                                              |                                                                                                                                                                       |
+|                   table = Array<Object>#1 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:181)                                               |                                                                                                                                                                       |
+|                   size = 0 at AbstractPersistentHashSet.RootTableNode.<init>(AbstractPersistentHashSet.java:164)                                                          |                                                                                                                                                                       |
+|                 root = RootTableNode#11 at PersistentHashSet.MutablePersistentHashSet.remove(PersistentHashSet.java:108)                                                  |                                                                                                                                                                       |
+|           mutableMap$iv.endWrite(): true at PersistentExKt.<unknown method>(PersistentEx.kt:85)                                                                           |                                                                                                                                                                       |
+|             baseTree ➜ PersistentHashSet#1 at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)                                             |                                                                                                                                                                       |
+|             baseTree.endWrite(MutablePersistentHashMap#12): true at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)                       |                                                                                                                                                                       |
+|               root ➜ RootTableNode#10 at PersistentHashSet.endWrite(PersistentHashSet.java:51)                                                                            |                                                                                                                                                                       |
+|               tree.getStartingRoot(): RootTableNode#10 at PersistentHashSet.endWrite(PersistentHashSet.java:51)                                                           |                                                                                                                                                                       |
+|                 startingRoot ➜ RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.getStartingRoot(PersistentHashSet.java:134)                                 |                                                                                                                                                                       |
+|               tree.getRoot(): RootTableNode#11 at PersistentHashSet.endWrite(PersistentHashSet.java:54)                                                                   |                                                                                                                                                                       |
+|                 root ➜ RootTableNode#11 at PersistentHashSet.MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)                                                 |                                                                                                                                                                       |
+|               root = RootTableNode#11 at PersistentHashSet.endWrite(PersistentHashSet.java:54)                                                                            |                                                                                                                                                                       |
+|             root ➜ RootTableNode#11 at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)                                                    |                                                                                                                                                                       |
+|             startingRoot = RootTableNode#11 at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)                                            |                                                                                                                                                                       |
+|   result: 3                                                                                                                                                               |                                                                                                                                                                       |
+|                                                                                                                                                                           | remove(2): 3                                                                                                                                                          |
+|                                                                                                                                                                           |   map ➜ PersistentHashMap#1 at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:27)                                                      |
+|                                                                                                                                                                           |   PersistentHashMap#1.writeFinally() at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:27)                                             |
+|                                                                                                                                                                           |     loop(1 iterations) at PersistentExKt.<unknown method>(PersistentEx.kt:89)                                                                                         |
+|                                                                                                                                                                           |       <iteration 1> at PersistentExKt.<unknown method>(PersistentEx.kt:89)                                                                                            |
+|                                                                                                                                                                           |         write() at PersistentExKt.<unknown method>(PersistentEx.kt:89)                                                                                                |
+|                                                                                                                                                                           |           beginWrite(): MutablePersistentHashMap#13 at PersistentExKt.<unknown method>(PersistentEx.kt:83)                                                            |
+|                                                                                                                                                                           |             access$000(PersistentHashMap#1): PersistentHashSet#1 at PersistentHashMap.MutablePersistentHashMap.<init>(PersistentHashMap.java:68)                      |
+|                                                                                                                                                                           |               x0.set ➜ PersistentHashSet#1 at PersistentHashMap.access$000(PersistentHashMap.java:21)                                                                 |
+|                                                                                                                                                                           |             tree.getRoot(): RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:87)                                          |
+|                                                                                                                                                                           |               root ➜ RootTableNode#10 [reads-from W77] at PersistentHashSet.getRoot(PersistentHashSet.java:60)                                                        |
+|                                                                                                                                                                           |             startingRoot = RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:87)                                           |
+|                                                                                                                                                                           |             startingRoot ➜ RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:88)                                           |
+|                                                                                                                                                                           |             root = RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:88)                                                   |
+|                                                                                                                                                                           |             baseTree = PersistentHashSet#1 at PersistentHashSet.MutablePersistentHashSet.<init>(PersistentHashSet.java:89)                                            |
+|                                                                                                                                                                           |           writeFinally$Lambda() at PersistentExKt.<unknown method>(PersistentEx.kt:84)                                                                                |
+|                                                                                                                                                                           |             $this$remove$lambda$1.removeKey(2): 3 at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:27)                                |
+|                                                                                                                                                                           |               getRoot(): RootTableNode#10 at PersistentHashMap.MutablePersistentHashMap.removeKey(PersistentHashMap.java:85)                                          |
+|                                                                                                                                                                           |                 root ➜ RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)                                             |
+|                                                                                                                                                                           |               key = 2 at PersistentHashMap.Entry.<init>(PersistentHashMap.java:105)                                                                                   |
+|                                                                                                                                                                           |               value = null at PersistentHashMap.Entry.<init>(PersistentHashMap.java:106)                                                                              |
+|                                                                                                                                                                           |               startingRoot.getKey(Entry#13, 2, 0): Entry#11 at PersistentHashMap.MutablePersistentHashMap.removeKey(PersistentHashMap.java:85)                        |
+|                                                                                                                                                                           |                 AbstractPersistentHashSet.TableNode.getSubhash(2, 0): 2 at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:255)             |
+|                                                                                                                                                                           |                 mask ➜ 4 at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:256)                                                            |
+|                                                                                                                                                                           |                 getPosition(2): 0 at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:259)                                                   |
+|                                                                                                                                                                           |                   mask ➜ 4 at AbstractPersistentHashSet.TableNode.getPosition(AbstractPersistentHashSet.java:327)                                                     |
+|                                                                                                                                                                           |                 table ➜ Array<Object>#5 at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:260)                                             |
+|                                                                                                                                                                           |                 Array<Object>#5[0] ➜ Entry#11 at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:260)                                       |
+|                                                                                                                                                                           |                 target.equals(Entry#13): true at AbstractPersistentHashSet.TableNode.getKey(AbstractPersistentHashSet.java:266) [recursive call x 2 times]            |
+|                                                                                                                                                                           |                   key ➜ 2 at PersistentHashMap.Entry.equals(PersistentHashMap.java:113)                                                                               |
+|                                                                                                                                                                           |                   obj.key ➜ 2 at PersistentHashMap.Entry.equals(PersistentHashMap.java:113)                                                                           |
+|                                                                                                                                                                           |               entry.getValue(): 3 at PersistentHashMap.MutablePersistentHashMap.removeKey(PersistentHashMap.java:86)                                                  |
+|                                                                                                                                                                           |                 value ➜ 3 at PersistentHashMap.Entry.getValue(PersistentHashMap.java:128)                                                                             |
+|                                                                                                                                                                           |               remove(Entry#11): true at PersistentHashMap.MutablePersistentHashMap.removeKey(PersistentHashMap.java:88)                                               |
+|                                                                                                                                                                           |                 root ➜ RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.remove(PersistentHashSet.java:105)                                              |
+|                                                                                                                                                                           |                 key ➜ 2 at PersistentHashMap.Entry.hashCode(PersistentHashMap.java:119)                                                                               |
+|                                                                                                                                                                           |                 actualRoot.remove(Entry#11, 2, 0): TableNode#11 at PersistentHashSet.MutablePersistentHashSet.remove(PersistentHashSet.java:106)                      |
+|                                                                                                                                                                           |                   AbstractPersistentHashSet.TableNode.getSubhash(2, 0): 2 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:235)           |
+|                                                                                                                                                                           |                   mask ➜ 4 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:236)                                                          |
+|                                                                                                                                                                           |                   getPosition(2): 0 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:239)                                                 |
+|                                                                                                                                                                           |                     mask ➜ 4 at AbstractPersistentHashSet.TableNode.getPosition(AbstractPersistentHashSet.java:327)                                                   |
+|                                                                                                                                                                           |                   table ➜ Array<Object>#5 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:240)                                           |
+|                                                                                                                                                                           |                   Array<Object>#5[0] ➜ Entry#11 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:240)                                     |
+|                                                                                                                                                                           |                   target.equals(Entry#11): true at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:249) [recursive call x 2 times]          |
+|                                                                                                                                                                           |                     key ➜ 2 at PersistentHashMap.Entry.equals(PersistentHashMap.java:113)                                                                             |
+|                                                                                                                                                                           |                     key ➜ 2 at PersistentHashMap.Entry.equals(PersistentHashMap.java:113)                                                                             |
+|                                                                                                                                                                           |                   cloneAndRemove(2, 0, 0): TableNode#11 at AbstractPersistentHashSet.TableNode.remove(AbstractPersistentHashSet.java:249)                             |
+|                                                                                                                                                                           |                     getPosition(32): 1 at AbstractPersistentHashSet.TableNode.cloneAndRemove(AbstractPersistentHashSet.java:305)                                      |
+|                                                                                                                                                                           |                       mask ➜ 4 at AbstractPersistentHashSet.TableNode.getPosition(AbstractPersistentHashSet.java:327)                                                 |
+|                                                                                                                                                                           |                     AbstractPersistentHashSet.EMPTY_TABLE ➜ Array<Object>#1 at AbstractPersistentHashSet.TableNode.cloneAndRemove(AbstractPersistentHashSet.java:307) |
+|                                                                                                                                                                           |                     mask = 0 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:179)                                                        |
+|                                                                                                                                                                           |                     table = Array<Object>#1 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:181)                                         |
+|                                                                                                                                                                           |                 actualRoot.getSize(): 1 at PersistentHashSet.MutablePersistentHashSet.remove(PersistentHashSet.java:108)                                              |
+|                                                                                                                                                                           |                   size ➜ 1 at AbstractPersistentHashSet.RootTableNode.getSize(AbstractPersistentHashSet.java:168)                                                     |
+|                                                                                                                                                                           |                 result.asRoot(0): RootTableNode#12 at PersistentHashSet.MutablePersistentHashSet.remove(PersistentHashSet.java:108)                                   |
+|                                                                                                                                                                           |                   mask ➜ 0 at AbstractPersistentHashSet.TableNode.asRoot(AbstractPersistentHashSet.java:388)                                                          |
+|                                                                                                                                                                           |                   table ➜ Array<Object>#1 at AbstractPersistentHashSet.TableNode.asRoot(AbstractPersistentHashSet.java:388)                                           |
+|                                                                                                                                                                           |                   mask = 0 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:179)                                                          |
+|                                                                                                                                                                           |                   table = Array<Object>#1 at AbstractPersistentHashSet.TableNode.<init>(AbstractPersistentHashSet.java:181)                                           |
+|                                                                                                                                                                           |                   size = 0 at AbstractPersistentHashSet.RootTableNode.<init>(AbstractPersistentHashSet.java:164)                                                      |
+|                                                                                                                                                                           |                 root = RootTableNode#12 at PersistentHashSet.MutablePersistentHashSet.remove(PersistentHashSet.java:108)                                              |
+|                                                                                                                                                                           |           mutableMap$iv.endWrite(): true at PersistentExKt.<unknown method>(PersistentEx.kt:85)                                                                       |
+|                                                                                                                                                                           |             baseTree ➜ PersistentHashSet#1 at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)                                         |
+|                                                                                                                                                                           |             baseTree.endWrite(MutablePersistentHashMap#13): true at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)                   |
+|                                                                                                                                                                           |               root ➜ RootTableNode#10 [reads-from W77] at PersistentHashSet.endWrite(PersistentHashSet.java:51)                                                       |
+|                                                                                                                                                                           |               tree.getStartingRoot(): RootTableNode#10 at PersistentHashSet.endWrite(PersistentHashSet.java:51)                                                       |
+|                                                                                                                                                                           |                 startingRoot ➜ RootTableNode#10 at PersistentHashSet.MutablePersistentHashSet.getStartingRoot(PersistentHashSet.java:134)                             |
+|                                                                                                                                                                           |               tree.getRoot(): RootTableNode#12 at PersistentHashSet.endWrite(PersistentHashSet.java:54)                                                               |
+|                                                                                                                                                                           |                 root ➜ RootTableNode#12 at PersistentHashSet.MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)                                             |
+|                                                                                                                                                                           |               root = RootTableNode#12 at PersistentHashSet.endWrite(PersistentHashSet.java:54)                                                                        |
+|                                                                                                                                                                           |             root ➜ RootTableNode#12 at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)                                                |
+|                                                                                                                                                                           |             startingRoot = RootTableNode#12 at PersistentHashSet.MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)                                        |
+|                                                                                                                                                                           |   result: 3                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc PersistentHashMapWritersTest#1
+    hb: T-1:0
+  T0:3: Actor Start put(2, 3)
+    hb: T-1:0
+  T0:4: Read^req Plain PersistentHashMapWritersTest#1.map final at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:22)
+    hb: T-1:0
+  T0:5: Read^rsp Plain PersistentHashMapWritersTest#1.map final read=PersistentHashMap#2 at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:22)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Plain PersistentHashMap#2.set final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap.access$000(PersistentHashMap.java:21)
+    hb: T-1:0
+  T0:7: Read^rsp Plain PersistentHashMap#2.set final read=PersistentHashSet#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap.access$000(PersistentHashMap.java:21)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Alloc MutablePersistentHashMap#4
+    hb: T-1:0
+  T0:9: Read^req Volatile PersistentHashSet#3.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.getRoot(PersistentHashSet.java:60)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile PersistentHashSet#3.root read=RootTableNode#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.getRoot(PersistentHashSet.java:60)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Write Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.startingRoot write=RootTableNode#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:87)
+    hb: T-1:0
+  T0:12: Read^req Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.startingRoot at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:88)
+    hb: T-1:0
+  T0:13: Read^rsp Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.startingRoot read=RootTableNode#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:88)
+    rf: T0:11
+    hb: T-1:0
+  T0:14: Write Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.root write=RootTableNode#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:88)
+    hb: T-1:0
+  T0:15: Write Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.baseTree final write=PersistentHashSet#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:89)
+    hb: T-1:0
+  T0:16: Freeze MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.baseTree
+    hb: T-1:0
+  T0:17: Freeze MutablePersistentHashMap#4.PersistentHashMap$MutablePersistentHashMap.this$0
+    hb: T-1:0
+  T0:18: Alloc Entry#6
+    hb: T-1:0
+  T0:19: Write Plain Entry#6.PersistentHashMap$Entry.key final write=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.<init>(PersistentHashMap.java:105)
+    hb: T-1:0
+  T0:20: Write Plain Entry#6.PersistentHashMap$Entry.value final write=Integer#8(3) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.<init>(PersistentHashMap.java:106)
+    hb: T-1:0
+  T0:21: Freeze Entry#6.PersistentHashMap$Entry.key, Entry#6.PersistentHashMap$Entry.value
+    hb: T-1:0
+  T0:22: Read^req Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.add(PersistentHashSet.java:98)
+    hb: T-1:0
+  T0:23: Read^rsp Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.add(PersistentHashSet.java:98)
+    rf: T0:14
+    hb: T-1:0
+  T0:24: Write Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.flagged write=false at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.add(PersistentHashSet.java:99)
+    hb: T-1:0
+  T0:25: Read^req Plain Entry#6.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.hashCode(PersistentHashMap.java:119)
+    hb: T-1:0
+  T0:26: Read^rsp Plain Entry#6.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.hashCode(PersistentHashMap.java:119)
+    rf: T0:19
+    hb: T-1:0
+  T0:27: Read^req Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.insert(AbstractPersistentHashSet.java:209)
+    hb: T-1:0
+  T0:28: Read^rsp Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.mask final read=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.insert(AbstractPersistentHashSet.java:209)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Write Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.flagged write=true at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.flag(PersistentHashSet.java:94)
+    hb: T-1:0
+  T0:30: Read^req Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    hb: T-1:0
+  T0:31: Read^rsp Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.mask final read=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.table final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndAdd(AbstractPersistentHashSet.java:284)
+    hb: T-1:0
+  T0:33: Read^rsp Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.table final read=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndAdd(AbstractPersistentHashSet.java:284)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Alloc Object[]#10
+    hb: T-1:0
+  T0:35: Read^req Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.table final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndAdd(AbstractPersistentHashSet.java:286)
+    hb: T-1:0
+  T0:36: Read^rsp Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.table final read=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndAdd(AbstractPersistentHashSet.java:286)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.table final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndAdd(AbstractPersistentHashSet.java:287)
+    hb: T-1:0
+  T0:38: Read^rsp Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.table final read=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndAdd(AbstractPersistentHashSet.java:287)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Write Plain Object[]#10[0] write=Entry#6 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndAdd(AbstractPersistentHashSet.java:288)
+    hb: T-1:0
+  T0:40: Read^req Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndAdd(AbstractPersistentHashSet.java:289)
+    hb: T-1:0
+  T0:41: Read^rsp Plain RootTableNode#5.AbstractPersistentHashSet$TableNode.mask final read=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndAdd(AbstractPersistentHashSet.java:289)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Alloc TableNode#11
+    hb: T-1:0
+  T0:43: Write Plain TableNode#11.AbstractPersistentHashSet$TableNode.mask final write=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:179)
+    hb: T-1:0
+  T0:44: Write Plain TableNode#11.AbstractPersistentHashSet$TableNode.table final write=Object[]#10 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:181)
+    hb: T-1:0
+  T0:45: Freeze TableNode#11.AbstractPersistentHashSet$TableNode.mask, TableNode#11.AbstractPersistentHashSet$TableNode.table
+    hb: T-1:0
+  T0:46: Read^req Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.flagged at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.add(PersistentHashSet.java:101)
+    hb: T-1:0
+  T0:47: Read^rsp Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.flagged read=true at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.add(PersistentHashSet.java:101)
+    rf: T0:29
+    hb: T-1:0
+  T0:48: Read^req Plain RootTableNode#5.AbstractPersistentHashSet$RootTableNode.size final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$RootTableNode.getSize(AbstractPersistentHashSet.java:168)
+    hb: T-1:0
+  T0:49: Read^rsp Plain RootTableNode#5.AbstractPersistentHashSet$RootTableNode.size final read=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$RootTableNode.getSize(AbstractPersistentHashSet.java:168)
+    rf: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Plain TableNode#11.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    hb: T-1:0
+  T0:51: Read^rsp Plain TableNode#11.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    rf: T0:43
+    hb: T-1:0
+  T0:52: Read^req Plain TableNode#11.AbstractPersistentHashSet$TableNode.table final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    hb: T-1:0
+  T0:53: Read^rsp Plain TableNode#11.AbstractPersistentHashSet$TableNode.table final read=Object[]#10 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    rf: T0:44
+    hb: T-1:0
+  T0:54: Alloc RootTableNode#12
+    hb: T-1:0
+  T0:55: Write Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final write=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:179)
+    hb: T-1:0
+  T0:56: Write Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.table final write=Object[]#10 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:181)
+    hb: T-1:0
+  T0:57: Freeze RootTableNode#12.AbstractPersistentHashSet$TableNode.mask, RootTableNode#12.AbstractPersistentHashSet$TableNode.table
+    hb: T-1:0
+  T0:58: Write Plain RootTableNode#12.AbstractPersistentHashSet$RootTableNode.size final write=1 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$RootTableNode.<init>(AbstractPersistentHashSet.java:164)
+    hb: T-1:0
+  T0:59: Freeze RootTableNode#12.AbstractPersistentHashSet$RootTableNode.size
+    hb: T-1:0
+  T0:60: Write Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.root write=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.add(PersistentHashSet.java:101)
+    hb: T-1:0
+  T0:61: Read^req Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.baseTree final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)
+    hb: T-1:0
+  T0:62: Read^rsp Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.baseTree final read=PersistentHashSet#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)
+    rf: T0:15
+    hb: T-1:0
+  T0:63: Read^req Volatile PersistentHashSet#3.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.endWrite(PersistentHashSet.java:51)
+    hb: T-1:0
+  T0:64: Read^rsp Volatile PersistentHashSet#3.root read=RootTableNode#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.endWrite(PersistentHashSet.java:51)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.startingRoot at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getStartingRoot(PersistentHashSet.java:134)
+    hb: T-1:0
+  T0:66: Read^rsp Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.startingRoot read=RootTableNode#5 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getStartingRoot(PersistentHashSet.java:134)
+    rf: T0:11
+    hb: T-1:0
+  T0:67: Read^req Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)
+    hb: T-1:0
+  T0:68: Read^rsp Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)
+    rf: T0:60
+    hb: T-1:0
+  T0:69: Write Volatile PersistentHashSet#3.root write=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.endWrite(PersistentHashSet.java:54)
+    hb: T-1:0
+  T0:70: Read^req Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)
+    hb: T-1:0
+  T0:71: Read^rsp Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)
+    rf: T0:60
+    hb: T-1:0
+  T0:72: Write Plain MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.startingRoot write=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)
+    hb: T-1:0
+  T0:73: Actor End put(2, 3)
+    hb: T-1:0
+  T0:74: ThreadFinish [0]
+    hb: T-1:0
+  T0:75: ThreadFork [1]
+    hb: T-1:0
+  T0:76: Actor Start remove(2)
+    hb: T-1:0
+  T0:77: Read^req Plain PersistentHashMapWritersTest#1.map final at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:27)
+    hb: T-1:0
+  T0:78: Read^rsp Plain PersistentHashMapWritersTest#1.map final read=PersistentHashMap#2 at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:27)
+    rf: T0:2
+    hb: T-1:0
+  T0:79: Read^req Plain PersistentHashMap#2.set final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap.access$000(PersistentHashMap.java:21)
+    hb: T-1:0
+  T0:80: Read^rsp Plain PersistentHashMap#2.set final read=PersistentHashSet#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap.access$000(PersistentHashMap.java:21)
+    rf: T-1:0
+    hb: T-1:0
+  T0:81: Alloc MutablePersistentHashMap#13
+    hb: T-1:0
+  T0:82: Read^req Volatile PersistentHashSet#3.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.getRoot(PersistentHashSet.java:60)
+    hb: T-1:0
+  T0:83: Read^rsp Volatile PersistentHashSet#3.root read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.getRoot(PersistentHashSet.java:60)
+    rf: T0:69
+    hb: T-1:0
+  T0:84: Write Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.startingRoot write=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:87)
+    hb: T-1:0
+  T0:85: Read^req Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.startingRoot at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:88)
+    hb: T-1:0
+  T0:86: Read^rsp Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.startingRoot read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:88)
+    rf: T0:84
+    hb: T-1:0
+  T0:87: Write Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root write=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:88)
+    hb: T-1:0
+  T0:88: Write Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.baseTree final write=PersistentHashSet#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:89)
+    hb: T-1:0
+  T0:89: Freeze MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.baseTree
+    hb: T-1:0
+  T0:90: Freeze MutablePersistentHashMap#13.PersistentHashMap$MutablePersistentHashMap.this$0
+    hb: T-1:0
+  T0:91: Read^req Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)
+    hb: T-1:0
+  T0:92: Read^rsp Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)
+    rf: T0:87
+    hb: T-1:0
+  T0:93: Alloc Entry#14
+    hb: T-1:0
+  T0:94: Write Plain Entry#14.PersistentHashMap$Entry.key final write=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.<init>(PersistentHashMap.java:105)
+    hb: T-1:0
+  T0:95: Write Plain Entry#14.PersistentHashMap$Entry.value final write=null at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.<init>(PersistentHashMap.java:106)
+    hb: T-1:0
+  T0:96: Freeze Entry#14.PersistentHashMap$Entry.key, Entry#14.PersistentHashMap$Entry.value
+    hb: T-1:0
+  T0:97: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:256)
+    hb: T-1:0
+  T0:98: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:256)
+    rf: T0:55
+    hb: T-1:0
+  T0:99: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    hb: T-1:0
+  T0:100: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    rf: T0:55
+    hb: T-1:0
+  T0:101: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.table final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:260)
+    hb: T-1:0
+  T0:102: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.table final read=Object[]#10 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:260)
+    rf: T0:56
+    hb: T-1:0
+  T0:103: Read^req Plain Object[]#10[0] at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:260)
+    hb: T-1:0
+  T0:104: Read^rsp Plain Object[]#10[0] read=Entry#6 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:260)
+    rf: T0:39
+    hb: T-1:0
+  T0:105: Read^req Plain Entry#6.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    hb: T-1:0
+  T0:106: Read^rsp Plain Entry#6.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    rf: T0:19
+    hb: T-1:0
+  T0:107: Read^req Plain Entry#14.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    hb: T-1:0
+  T0:108: Read^rsp Plain Entry#14.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    rf: T0:94
+    hb: T-1:0
+  T0:109: Read^req Plain Entry#6.PersistentHashMap$Entry.value final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.getValue(PersistentHashMap.java:128)
+    hb: T-1:0
+  T0:110: Read^rsp Plain Entry#6.PersistentHashMap$Entry.value final read=Integer#8(3) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.getValue(PersistentHashMap.java:128)
+    rf: T0:20
+    hb: T-1:0
+  T0:111: Read^req Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.remove(PersistentHashSet.java:105)
+    hb: T-1:0
+  T0:112: Read^rsp Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.remove(PersistentHashSet.java:105)
+    rf: T0:87
+    hb: T-1:0
+  T0:113: Read^req Plain Entry#6.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.hashCode(PersistentHashMap.java:119)
+    hb: T-1:0
+  T0:114: Read^rsp Plain Entry#6.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.hashCode(PersistentHashMap.java:119)
+    rf: T0:19
+    hb: T-1:0
+  T0:115: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:236)
+    hb: T-1:0
+  T0:116: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:236)
+    rf: T0:55
+    hb: T-1:0
+  T0:117: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    hb: T-1:0
+  T0:118: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    rf: T0:55
+    hb: T-1:0
+  T0:119: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.table final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:240)
+    hb: T-1:0
+  T0:120: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.table final read=Object[]#10 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:240)
+    rf: T0:56
+    hb: T-1:0
+  T0:121: Read^req Plain Object[]#10[0] at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:240)
+    hb: T-1:0
+  T0:122: Read^rsp Plain Object[]#10[0] read=Entry#6 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:240)
+    rf: T0:39
+    hb: T-1:0
+  T0:123: Read^req Plain Entry#6.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    hb: T-1:0
+  T0:124: Read^rsp Plain Entry#6.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    rf: T0:19
+    hb: T-1:0
+  T0:125: Read^req Plain Entry#6.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    hb: T-1:0
+  T0:126: Read^rsp Plain Entry#6.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    rf: T0:19
+    hb: T-1:0
+  T0:127: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    hb: T-1:0
+  T0:128: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    rf: T0:55
+    hb: T-1:0
+  T0:129: Read^req Plain AbstractPersistentHashSet.EMPTY_TABLE final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndRemove(AbstractPersistentHashSet.java:307)
+    hb: T-1:0
+  T0:130: Read^rsp Plain AbstractPersistentHashSet.EMPTY_TABLE final read=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndRemove(AbstractPersistentHashSet.java:307)
+    rf: T-1:0
+    hb: T-1:0
+  T0:131: Alloc TableNode#15
+    hb: T-1:0
+  T0:132: Write Plain TableNode#15.AbstractPersistentHashSet$TableNode.mask final write=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:179)
+    hb: T-1:0
+  T0:133: Write Plain TableNode#15.AbstractPersistentHashSet$TableNode.table final write=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:181)
+    hb: T-1:0
+  T0:134: Freeze TableNode#15.AbstractPersistentHashSet$TableNode.mask, TableNode#15.AbstractPersistentHashSet$TableNode.table
+    hb: T-1:0
+  T0:135: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$RootTableNode.size final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$RootTableNode.getSize(AbstractPersistentHashSet.java:168)
+    hb: T-1:0
+  T0:136: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$RootTableNode.size final read=1 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$RootTableNode.getSize(AbstractPersistentHashSet.java:168)
+    rf: T0:58
+    hb: T-1:0
+  T0:137: Read^req Plain TableNode#15.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    hb: T-1:0
+  T0:138: Read^rsp Plain TableNode#15.AbstractPersistentHashSet$TableNode.mask final read=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    rf: T0:132
+    hb: T-1:0
+  T0:139: Read^req Plain TableNode#15.AbstractPersistentHashSet$TableNode.table final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    hb: T-1:0
+  T0:140: Read^rsp Plain TableNode#15.AbstractPersistentHashSet$TableNode.table final read=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    rf: T0:133
+    hb: T-1:0
+  T0:141: Alloc RootTableNode#16
+    hb: T-1:0
+  T0:142: Write Plain RootTableNode#16.AbstractPersistentHashSet$TableNode.mask final write=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:179)
+    hb: T-1:0
+  T0:143: Write Plain RootTableNode#16.AbstractPersistentHashSet$TableNode.table final write=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:181)
+    hb: T-1:0
+  T0:144: Freeze RootTableNode#16.AbstractPersistentHashSet$TableNode.mask, RootTableNode#16.AbstractPersistentHashSet$TableNode.table
+    hb: T-1:0
+  T0:145: Write Plain RootTableNode#16.AbstractPersistentHashSet$RootTableNode.size final write=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$RootTableNode.<init>(AbstractPersistentHashSet.java:164)
+    hb: T-1:0
+  T0:146: Freeze RootTableNode#16.AbstractPersistentHashSet$RootTableNode.size
+    hb: T-1:0
+  T0:147: Write Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root write=RootTableNode#16 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.remove(PersistentHashSet.java:108)
+    hb: T-1:0
+  T0:148: Read^req Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.baseTree final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)
+    hb: T-1:0
+  T0:149: Read^rsp Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.baseTree final read=PersistentHashSet#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)
+    rf: T0:88
+    hb: T-1:0
+  T0:150: Read^req Volatile PersistentHashSet#3.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.endWrite(PersistentHashSet.java:51)
+    hb: T-1:0
+  T0:151: Read^rsp Volatile PersistentHashSet#3.root read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.endWrite(PersistentHashSet.java:51)
+    rf: T0:69
+    hb: T-1:0
+  T0:152: Read^req Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.startingRoot at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getStartingRoot(PersistentHashSet.java:134)
+    hb: T-1:0
+  T0:153: Read^rsp Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.startingRoot read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getStartingRoot(PersistentHashSet.java:134)
+    rf: T0:84
+    hb: T-1:0
+  T0:154: Read^req Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)
+    hb: T-1:0
+  T0:155: Read^rsp Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#16 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)
+    rf: T0:147
+    hb: T-1:0
+  T0:156: Write Volatile PersistentHashSet#3.root write=RootTableNode#16 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.endWrite(PersistentHashSet.java:54)
+    hb: T-1:0
+  T0:157: Read^req Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)
+    hb: T-1:0
+  T0:158: Read^rsp Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#16 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)
+    rf: T0:147
+    hb: T-1:0
+  T0:159: Write Plain MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.startingRoot write=RootTableNode#16 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)
+    hb: T-1:0
+  T0:160: Actor End remove(2)
+    hb: T-1:0
+  T0:161: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:75
+    hb: T-1:0, T0:75
+  T1:2: Actor Start remove(2)
+    hb: T-1:0, T0:75
+  T1:3: Read^req Plain PersistentHashMapWritersTest#1.map final at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:27)
+    hb: T-1:0, T0:75
+  T1:4: Read^rsp Plain PersistentHashMapWritersTest#1.map final read=PersistentHashMap#2 at PersistentHashMapWritersTest.<unknown method>(PersistentHashMapWritersTest.kt:27)
+    rf: T0:2
+    hb: T-1:0, T0:75
+  T1:5: Read^req Plain PersistentHashMap#2.set final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap.access$000(PersistentHashMap.java:21)
+    hb: T-1:0, T0:75
+  T1:6: Read^rsp Plain PersistentHashMap#2.set final read=PersistentHashSet#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap.access$000(PersistentHashMap.java:21)
+    rf: T-1:0
+    hb: T-1:0, T0:75
+  T1:7: Alloc MutablePersistentHashMap#17
+    hb: T-1:0, T0:75
+  T1:8: Read^req Volatile PersistentHashSet#3.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.getRoot(PersistentHashSet.java:60)
+    hb: T-1:0, T0:75
+  T1:9: Read^rsp Volatile PersistentHashSet#3.root read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.getRoot(PersistentHashSet.java:60)
+    rf: T0:69
+    hb: T-1:0, T0:75
+  T1:10: Write Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.startingRoot write=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:87)
+    hb: T-1:0, T0:75
+  T1:11: Read^req Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.startingRoot at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:88)
+    hb: T-1:0, T0:75
+  T1:12: Read^rsp Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.startingRoot read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:88)
+    rf: T1:10
+    hb: T-1:0, T0:75
+  T1:13: Write Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root write=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:88)
+    hb: T-1:0, T0:75
+  T1:14: Write Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.baseTree final write=PersistentHashSet#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.<init>(PersistentHashSet.java:89)
+    hb: T-1:0, T0:75
+  T1:15: Freeze MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.baseTree
+    hb: T-1:0, T0:75
+  T1:16: Freeze MutablePersistentHashMap#17.PersistentHashMap$MutablePersistentHashMap.this$0
+    hb: T-1:0, T0:75
+  T1:17: Read^req Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)
+    hb: T-1:0, T0:75
+  T1:18: Read^rsp Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)
+    rf: T1:13
+    hb: T-1:0, T0:75
+  T1:19: Alloc Entry#18
+    hb: T-1:0, T0:75
+  T1:20: Write Plain Entry#18.PersistentHashMap$Entry.key final write=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.<init>(PersistentHashMap.java:105)
+    hb: T-1:0, T0:75
+  T1:21: Write Plain Entry#18.PersistentHashMap$Entry.value final write=null at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.<init>(PersistentHashMap.java:106)
+    hb: T-1:0, T0:75
+  T1:22: Freeze Entry#18.PersistentHashMap$Entry.key, Entry#18.PersistentHashMap$Entry.value
+    hb: T-1:0, T0:75
+  T1:23: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:256)
+    hb: T-1:0, T0:75
+  T1:24: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:256)
+    rf: T0:55
+    hb: T-1:0, T0:75
+  T1:25: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    hb: T-1:0, T0:75
+  T1:26: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    rf: T0:55
+    hb: T-1:0, T0:75
+  T1:27: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.table final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:260)
+    hb: T-1:0, T0:75
+  T1:28: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.table final read=Object[]#10 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:260)
+    rf: T0:56
+    hb: T-1:0, T0:75
+  T1:29: Read^req Plain Object[]#10[0] at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:260)
+    hb: T-1:0, T0:75
+  T1:30: Read^rsp Plain Object[]#10[0] read=Entry#6 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getKey(AbstractPersistentHashSet.java:260)
+    rf: T0:39
+    hb: T-1:0, T0:75
+  T1:31: Read^req Plain Entry#6.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    hb: T-1:0, T0:75
+  T1:32: Read^rsp Plain Entry#6.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    rf: T0:19
+    hb: T-1:0, T0:75
+  T1:33: Read^req Plain Entry#18.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    hb: T-1:0, T0:75
+  T1:34: Read^rsp Plain Entry#18.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    rf: T1:20
+    hb: T-1:0, T0:75
+  T1:35: Read^req Plain Entry#6.PersistentHashMap$Entry.value final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.getValue(PersistentHashMap.java:128)
+    hb: T-1:0, T0:75
+  T1:36: Read^rsp Plain Entry#6.PersistentHashMap$Entry.value final read=Integer#8(3) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.getValue(PersistentHashMap.java:128)
+    rf: T0:20
+    hb: T-1:0, T0:75
+  T1:37: Read^req Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.remove(PersistentHashSet.java:105)
+    hb: T-1:0, T0:75
+  T1:38: Read^rsp Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.remove(PersistentHashSet.java:105)
+    rf: T1:13
+    hb: T-1:0, T0:75
+  T1:39: Read^req Plain Entry#6.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.hashCode(PersistentHashMap.java:119)
+    hb: T-1:0, T0:75
+  T1:40: Read^rsp Plain Entry#6.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.hashCode(PersistentHashMap.java:119)
+    rf: T0:19
+    hb: T-1:0, T0:75
+  T1:41: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:236)
+    hb: T-1:0, T0:75
+  T1:42: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:236)
+    rf: T0:55
+    hb: T-1:0, T0:75
+  T1:43: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    hb: T-1:0, T0:75
+  T1:44: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    rf: T0:55
+    hb: T-1:0, T0:75
+  T1:45: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.table final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:240)
+    hb: T-1:0, T0:75
+  T1:46: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.table final read=Object[]#10 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:240)
+    rf: T0:56
+    hb: T-1:0, T0:75
+  T1:47: Read^req Plain Object[]#10[0] at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:240)
+    hb: T-1:0, T0:75
+  T1:48: Read^rsp Plain Object[]#10[0] read=Entry#6 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.remove(AbstractPersistentHashSet.java:240)
+    rf: T0:39
+    hb: T-1:0, T0:75
+  T1:49: Read^req Plain Entry#6.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    hb: T-1:0, T0:75
+  T1:50: Read^rsp Plain Entry#6.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    rf: T0:19
+    hb: T-1:0, T0:75
+  T1:51: Read^req Plain Entry#6.PersistentHashMap$Entry.key final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    hb: T-1:0, T0:75
+  T1:52: Read^rsp Plain Entry#6.PersistentHashMap$Entry.key final read=Integer#7(2) at jetbrains/exodus/core/dataStructures/persistent/PersistentHashMap$Entry.equals(PersistentHashMap.java:113)
+    rf: T0:19
+    hb: T-1:0, T0:75
+  T1:53: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    hb: T-1:0, T0:75
+  T1:54: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$TableNode.mask final read=4 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.getPosition(AbstractPersistentHashSet.java:327)
+    rf: T0:55
+    hb: T-1:0, T0:75
+  T1:55: Read^req Plain AbstractPersistentHashSet.EMPTY_TABLE final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndRemove(AbstractPersistentHashSet.java:307)
+    hb: T-1:0, T0:75
+  T1:56: Read^rsp Plain AbstractPersistentHashSet.EMPTY_TABLE final read=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.cloneAndRemove(AbstractPersistentHashSet.java:307)
+    rf: T-1:0
+    hb: T-1:0, T0:75
+  T1:57: Alloc TableNode#19
+    hb: T-1:0, T0:75
+  T1:58: Write Plain TableNode#19.AbstractPersistentHashSet$TableNode.mask final write=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:179)
+    hb: T-1:0, T0:75
+  T1:59: Write Plain TableNode#19.AbstractPersistentHashSet$TableNode.table final write=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:181)
+    hb: T-1:0, T0:75
+  T1:60: Freeze TableNode#19.AbstractPersistentHashSet$TableNode.mask, TableNode#19.AbstractPersistentHashSet$TableNode.table
+    hb: T-1:0, T0:75
+  T1:61: Read^req Plain RootTableNode#12.AbstractPersistentHashSet$RootTableNode.size final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$RootTableNode.getSize(AbstractPersistentHashSet.java:168)
+    hb: T-1:0, T0:75
+  T1:62: Read^rsp Plain RootTableNode#12.AbstractPersistentHashSet$RootTableNode.size final read=1 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$RootTableNode.getSize(AbstractPersistentHashSet.java:168)
+    rf: T0:58
+    hb: T-1:0, T0:75
+  T1:63: Read^req Plain TableNode#19.AbstractPersistentHashSet$TableNode.mask final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    hb: T-1:0, T0:75
+  T1:64: Read^rsp Plain TableNode#19.AbstractPersistentHashSet$TableNode.mask final read=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    rf: T1:58
+    hb: T-1:0, T0:75
+  T1:65: Read^req Plain TableNode#19.AbstractPersistentHashSet$TableNode.table final at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    hb: T-1:0, T0:75
+  T1:66: Read^rsp Plain TableNode#19.AbstractPersistentHashSet$TableNode.table final read=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.asRoot(AbstractPersistentHashSet.java:388)
+    rf: T1:59
+    hb: T-1:0, T0:75
+  T1:67: Alloc RootTableNode#20
+    hb: T-1:0, T0:75
+  T1:68: Write Plain RootTableNode#20.AbstractPersistentHashSet$TableNode.mask final write=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:179)
+    hb: T-1:0, T0:75
+  T1:69: Write Plain RootTableNode#20.AbstractPersistentHashSet$TableNode.table final write=Object[]#9 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$TableNode.<init>(AbstractPersistentHashSet.java:181)
+    hb: T-1:0, T0:75
+  T1:70: Freeze RootTableNode#20.AbstractPersistentHashSet$TableNode.mask, RootTableNode#20.AbstractPersistentHashSet$TableNode.table
+    hb: T-1:0, T0:75
+  T1:71: Write Plain RootTableNode#20.AbstractPersistentHashSet$RootTableNode.size final write=0 at jetbrains/exodus/core/dataStructures/persistent/AbstractPersistentHashSet$RootTableNode.<init>(AbstractPersistentHashSet.java:164)
+    hb: T-1:0, T0:75
+  T1:72: Freeze RootTableNode#20.AbstractPersistentHashSet$RootTableNode.size
+    hb: T-1:0, T0:75
+  T1:73: Write Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root write=RootTableNode#20 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.remove(PersistentHashSet.java:108)
+    hb: T-1:0, T0:75
+  T1:74: Read^req Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.baseTree final at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)
+    hb: T-1:0, T0:75
+  T1:75: Read^rsp Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.baseTree final read=PersistentHashSet#3 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:120)
+    rf: T1:14
+    hb: T-1:0, T0:75
+  T1:76: Read^req Volatile PersistentHashSet#3.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.endWrite(PersistentHashSet.java:51)
+    hb: T-1:0, T0:75
+  T1:77: Read^rsp Volatile PersistentHashSet#3.root read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.endWrite(PersistentHashSet.java:51)
+    rf: T0:69
+    hb: T-1:0, T0:75
+  T1:78: Read^req Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.startingRoot at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getStartingRoot(PersistentHashSet.java:134)
+    hb: T-1:0, T0:75
+  T1:79: Read^rsp Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.startingRoot read=RootTableNode#12 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getStartingRoot(PersistentHashSet.java:134)
+    rf: T1:10
+    hb: T-1:0, T0:75
+  T1:80: Read^req Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)
+    hb: T-1:0, T0:75
+  T1:81: Read^rsp Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#20 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.getRoot(PersistentHashSet.java:130)
+    rf: T1:73
+    hb: T-1:0, T0:75
+  T1:82: Write Volatile PersistentHashSet#3.root write=RootTableNode#20 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet.endWrite(PersistentHashSet.java:54)
+    hb: T-1:0, T0:75
+  T1:83: Read^req Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)
+    hb: T-1:0, T0:75
+  T1:84: Read^rsp Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root read=RootTableNode#20 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)
+    rf: T1:73
+    hb: T-1:0, T0:75
+  T1:85: Write Plain MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.startingRoot write=RootTableNode#20 at jetbrains/exodus/core/dataStructures/persistent/PersistentHashSet$MutablePersistentHashSet.endWrite(PersistentHashSet.java:121)
+    hb: T-1:0, T0:75
+  T1:86: Actor End remove(2)
+    hb: T-1:0, T0:75
+  T1:87: ThreadFinish [1]
+    hb: T-1:0, T0:75
+Coherence (adjacent atomic writes, including initialization):
+  AbstractPersistentHashSet.EMPTY_TABLE: T-1:0
+  Entry#14.PersistentHashMap$Entry.key: T0:93
+  Entry#14.PersistentHashMap$Entry.value: T0:93
+  Entry#18.PersistentHashMap$Entry.key: T1:19
+  Entry#18.PersistentHashMap$Entry.value: T1:19
+  Entry#6.PersistentHashMap$Entry.key: T0:18
+  Entry#6.PersistentHashMap$Entry.value: T0:18
+  MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.baseTree: T0:81
+  MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root: T0:81
+  MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.startingRoot: T0:81
+  MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.baseTree: T1:7
+  MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root: T1:7
+  MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.startingRoot: T1:7
+  MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.baseTree: T0:8
+  MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.flagged: T0:8
+  MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.root: T0:8
+  MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.startingRoot: T0:8
+  Object[]#10[0]: T0:34
+  PersistentHashMap#2.set: T-1:0
+  PersistentHashMapWritersTest#1.map: T0:2
+  PersistentHashSet#3.root: T-1:0 -> T0:69 -> T0:156 -> T1:82
+  RootTableNode#12.AbstractPersistentHashSet$RootTableNode.size: T0:54
+  RootTableNode#12.AbstractPersistentHashSet$TableNode.mask: T0:54
+  RootTableNode#12.AbstractPersistentHashSet$TableNode.table: T0:54
+  RootTableNode#16.AbstractPersistentHashSet$RootTableNode.size: T0:141
+  RootTableNode#16.AbstractPersistentHashSet$TableNode.mask: T0:141
+  RootTableNode#16.AbstractPersistentHashSet$TableNode.table: T0:141
+  RootTableNode#20.AbstractPersistentHashSet$RootTableNode.size: T1:67
+  RootTableNode#20.AbstractPersistentHashSet$TableNode.mask: T1:67
+  RootTableNode#20.AbstractPersistentHashSet$TableNode.table: T1:67
+  RootTableNode#5.AbstractPersistentHashSet$RootTableNode.size: T-1:0
+  RootTableNode#5.AbstractPersistentHashSet$TableNode.mask: T-1:0
+  RootTableNode#5.AbstractPersistentHashSet$TableNode.table: T-1:0
+  TableNode#11.AbstractPersistentHashSet$TableNode.mask: T0:42
+  TableNode#11.AbstractPersistentHashSet$TableNode.table: T0:42
+  TableNode#15.AbstractPersistentHashSet$TableNode.mask: T0:131
+  TableNode#15.AbstractPersistentHashSet$TableNode.table: T0:131
+  TableNode#19.AbstractPersistentHashSet$TableNode.mask: T1:57
+  TableNode#19.AbstractPersistentHashSet$TableNode.table: T1:57
+Additional coherence edges involving plain writes:
+  Entry#14.PersistentHashMap$Entry.key: T0:93 -> T0:94
+  Entry#14.PersistentHashMap$Entry.value: T0:93 -> T0:95
+  Entry#18.PersistentHashMap$Entry.key: T1:19 -> T1:20
+  Entry#18.PersistentHashMap$Entry.value: T1:19 -> T1:21
+  Entry#6.PersistentHashMap$Entry.key: T0:18 -> T0:19
+  Entry#6.PersistentHashMap$Entry.value: T0:18 -> T0:20
+  MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.baseTree: T0:81 -> T0:88
+  MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.root: T0:81 -> T0:87, T0:81 -> T0:147, T0:87 -> T0:147
+  MutablePersistentHashMap#13.PersistentHashSet$MutablePersistentHashSet.startingRoot: T0:81 -> T0:84, T0:81 -> T0:159, T0:84 -> T0:159
+  MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.baseTree: T1:7 -> T1:14
+  MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.root: T1:7 -> T1:13, T1:7 -> T1:73, T1:13 -> T1:73
+  MutablePersistentHashMap#17.PersistentHashSet$MutablePersistentHashSet.startingRoot: T1:7 -> T1:10, T1:7 -> T1:85, T1:10 -> T1:85
+  MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.baseTree: T0:8 -> T0:15
+  MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.flagged: T0:8 -> T0:24, T0:8 -> T0:29, T0:24 -> T0:29
+  MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.root: T0:8 -> T0:14, T0:8 -> T0:60, T0:14 -> T0:60
+  MutablePersistentHashMap#4.PersistentHashSet$MutablePersistentHashSet.startingRoot: T0:8 -> T0:11, T0:8 -> T0:72, T0:11 -> T0:72
+  Object[]#10[0]: T0:34 -> T0:39
+  RootTableNode#12.AbstractPersistentHashSet$RootTableNode.size: T0:54 -> T0:58
+  RootTableNode#12.AbstractPersistentHashSet$TableNode.mask: T0:54 -> T0:55
+  RootTableNode#12.AbstractPersistentHashSet$TableNode.table: T0:54 -> T0:56
+  RootTableNode#16.AbstractPersistentHashSet$RootTableNode.size: T0:141 -> T0:145
+  RootTableNode#16.AbstractPersistentHashSet$TableNode.mask: T0:141 -> T0:142
+  RootTableNode#16.AbstractPersistentHashSet$TableNode.table: T0:141 -> T0:143
+  RootTableNode#20.AbstractPersistentHashSet$RootTableNode.size: T1:67 -> T1:71
+  RootTableNode#20.AbstractPersistentHashSet$TableNode.mask: T1:67 -> T1:68
+  RootTableNode#20.AbstractPersistentHashSet$TableNode.table: T1:67 -> T1:69
+  TableNode#11.AbstractPersistentHashSet$TableNode.mask: T0:42 -> T0:43
+  TableNode#11.AbstractPersistentHashSet$TableNode.table: T0:42 -> T0:44
+  TableNode#15.AbstractPersistentHashSet$TableNode.mask: T0:131 -> T0:132
+  TableNode#15.AbstractPersistentHashSet$TableNode.table: T0:131 -> T0:133
+  TableNode#19.AbstractPersistentHashSet$TableNode.mask: T1:57 -> T1:58
+  TableNode#19.AbstractPersistentHashSet$TableNode.table: T1:57 -> T1:59
+
+---- FAILURE: jmm(PersistentHashMapWritersTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at PersistentHashMapWritersTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=PersistentHashMapWritersTest method=jmm status=FAIL millis=20323

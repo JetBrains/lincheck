@@ -1,0 +1,21 @@
+Java CasAfterPlainPublication
+
+{
+value = 0; slot = 0;
+0:VALUE=value; 0:SLOT=slot;
+1:VALUE=value; 1:SLOT=slot;
+}
+
+Thread0 {
+  VALUE.setVolatile(2);
+  SLOT.set(1);
+}
+
+Thread1 {
+  int r10 = SLOT.get();
+  int r11 = VALUE.getVolatile();
+  int r12 = VALUE.compareAndExchangeRelease(0, 8);
+}
+
+locations [1:r10; 1:r11; 1:r12;]
+exists (1:r10=1 /\ 1:r11=0 /\ 1:r12=0)

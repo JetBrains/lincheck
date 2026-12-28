@@ -1,0 +1,26 @@
+Java PropsRacyCache
+
+{
+c = 0;
+0:C=c;
+1:C=c;
+}
+
+Thread0 {
+  int a = C.get();
+  if (a == 0) {
+    C.set(1);
+  }
+  int b = C.get();
+}
+
+Thread1 {
+  int r1 = C.get();
+  if (r1 == 0) {
+    C.set(1);
+  }
+  int r2 = C.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

@@ -1,0 +1,13 @@
+AArch64 StwmaTickSb-lse
+"SlidingTimeWindowMovingAverages + Meter. P0 = tick, then Meter.getCount(): CAS(lastTick) [CASAL], plain store of currentBucketIndex [STR], volatile load of count.base [LDAR]. P1 = Meter.mark(): volatile load of lastTick [LDAR], weakCompareAndSetRelease(count.base) [CASL], plain load of currentBucketIndex [LDR]"
+{
+lt=0; cbi=0; base=0;
+0:X1=lt; 0:X2=cbi; 0:X3=base; 0:X5=0; 0:X6=1;
+1:X1=lt; 1:X2=cbi; 1:X3=base; 1:X5=0; 1:X6=1;
+}
+ P0                 | P1                 ;
+ CASAL W5,W6,[X1]   | LDAR W7,[X1]       ;
+ MOV W9,#1          | CASL W5,W6,[X3]    ;
+ STR W9,[X2]        | LDR W8,[X2]        ;
+ LDAR W4,[X3]       |                    ;
+exists (1:X7=1 /\ 0:X4=0 /\ 1:X8=0)

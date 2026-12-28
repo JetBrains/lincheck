@@ -1,0 +1,5 @@
+github:metabase/metabase@94ab3cde66ad79d3b88c544d2b00b8b0dc77ed8b
+clojure.java-time:clojure.java-time:1.4.3
+net.cgrand:macrovich:0.2.2
+org.clojure:clojure:1.12.7
+org.quartz-scheduler:quartz:2.3.2

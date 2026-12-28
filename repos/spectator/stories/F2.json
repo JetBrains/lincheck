@@ -1,0 +1,116 @@
+{
+  "finding": "F2",
+  "caption": "A CompositeRegistry with registries r1 and r2 and a counter that was bound to r1 before r2 was added; T1 increments the counter while T2 adds r3 and increments it.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "increment()"
+    },
+    {
+      "id": "T2",
+      "name": "add(r3); increment()"
+    }
+  ],
+  "state": [
+    {
+      "key": "registries",
+      "label": "composite registries",
+      "kind": "text"
+    },
+    {
+      "key": "version",
+      "label": "composite version",
+      "kind": "value"
+    },
+    {
+      "key": "cv",
+      "label": "counter currentVersion",
+      "kind": "value"
+    },
+    {
+      "key": "underlying",
+      "label": "counter underlying",
+      "kind": "text"
+    },
+    {
+      "key": "r3",
+      "label": "r3 count",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "registries": "r1, r2",
+    "version": 2,
+    "cv": 1,
+    "underlying": "r1's counter",
+    "r3": 0
+  },
+  "steps": [
+    {
+      "thread": "T1",
+      "op": "increment()",
+      "action": "get() reads the meter and the version; 1 < 2, so it stores the new version and starts a lookup",
+      "reads": "underlying → r1's counter, version → 2",
+      "src": "SwapMeter.java:120-125",
+      "set": {
+        "cv": 2
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "increment()",
+      "action": "the lookup reads the registries and starts creating a counter in each; T1 is paused inside the lookup",
+      "reads": "registries → r1, r2",
+      "src": "CompositeRegistry.java:210, 220"
+    },
+    {
+      "thread": "T2",
+      "op": "add(r3)",
+      "action": "stores the new registries, then increments the version",
+      "src": "CompositeRegistry.java:98-99",
+      "set": {
+        "registries": "r1, r2, r3",
+        "version": 3
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "increment()",
+      "action": "get() still sees r1's counter; 2 < 3, so it stores version 3 and looks up",
+      "reads": "underlying → r1's counter, version → 3, currentVersion → 2",
+      "src": "SwapMeter.java:120-125",
+      "set": {
+        "cv": 3
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "increment()",
+      "action": "stores a CompositeCounter over r1, r2, r3 and updates all three",
+      "src": "SwapMeter.java:126-127; CompositeCounter.java:30-31",
+      "set": {
+        "underlying": "Composite(r1, r2, r3)",
+        "r3": 1
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "increment()",
+      "action": "finishes its lookup over the old registries and overwrites the newer meter; updates r1 and r2",
+      "src": "SwapMeter.java:126-127",
+      "set": {
+        "underlying": "Composite(r1, r2)"
+      }
+    },
+    {
+      "thread": "after",
+      "op": "increment()",
+      "action": "the meter is not stale and currentVersion equals the version, so there is no lookup: r3 is skipped",
+      "reads": "underlying → Composite(r1, r2), version → 3, currentVersion → 3",
+      "src": "SwapMeter.java:120-124; CompositeMeter.java:78-90",
+      "result": "r1+1 r2+1 r3+0",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "The increment after add(r3) reached r1 and r2 but not r3, and so does every later one until the next add or remove. In any sequential order that increment comes after add(r3) and reaches all three registries."
+}

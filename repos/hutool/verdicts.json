@@ -1,0 +1,291 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "getTask(id), the scheduler's lookup by id, returns another id's task (and with two tasks throws IndexOutOfBoundsException, read from the code)",
+   "title": "TaskTable.getTask(id) and getPattern(id) return another id's task or pattern while a task is removed",
+   "structure": "cn.hutool.cron.TaskTable",
+   "summary": "getTask(String id) reads ids.indexOf(id) with no lock (TaskTable.java:200) and only then takes the read lock to read tasks.get(index) (lines 182-190); remove holds the write lock while it removes the index from tasks, patterns and ids (lines 134-150). A remove of an earlier id between the two steps shifts the lists, so the stale index names the next task. getPattern(String id) is the same code (lines 251-257).",
+   "evidence": "classic re-run by the verifier (verify-logs/FindingTaskTableGetTaskTest.classic.log): FAIL, add(2), add(3), add(4); getTask(3): 4 || remove(2): true; post getTask(4): 4. Trace: thread 2's remove has shifted tasks and is inside ids.remove(0) when thread 1 reads ids.indexOf(\"3\"): 1, waits for the read lock and reads tasks.get(1) = task 4. The agent's sc and jmm FAIL with the same results.",
+   "contract": "TaskTable.java:16-19 '任务表将ID、表达式、任务一一对应 … 任务的添加、移除使用读写锁保证线程安全性' (ids, patterns and tasks correspond one to one; adding and removing are made thread-safe with a read-write lock); exposed by Scheduler.getTask/getPattern (Scheduler.java:338-351) next to deschedule (292-306) on a running scheduler",
+   "upstream": "not found (GitHub issue search; agent's Gitee search); unchanged in 5.x (v5-master 87ec118 = 5.8.48, v5-dev a25dbc6); fixed by a rewrite in 6.x/7.x, not backported: getTask(id) under the read lock (v6-dev f31c63d TaskTable.java:206-214, v7-dev 4b96892 TaskTable.java:152-160)",
+   "repro": [
+    {
+     "class": "FindingTaskTableGetTaskTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTaskTableGetTaskTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTaskTableGetTaskTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingTaskTableGetTaskTest.kt",
+    "HutoolSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingTaskTableGetTaskTest.classic.log",
+    "FindingTaskTableGetTaskTest.classic.log",
+    "FindingTaskTableGetTaskTest.sc.log",
+    "FindingTaskTableGetTaskTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The literal Javadoc promise names adding and removing; the read-locked getTask(int), the one-to-one mapping and the 6.x/7.x fix show that lookups are meant to be safe too. The random TaskTableTest did not reach it; the custom scenario does."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "getValue(), the attribute's value accessor, returns null to a concurrent first caller, a value no annotation attribute has",
+   "title": "CacheableAnnotationAttribute.getValue() returns null to a concurrent first caller: the 'computed' flag is set before the value",
+   "structure": "cn.hutool.core.annotation.CacheableAnnotationAttribute",
+   "summary": "getValue() is double-checked locking over the volatile fields valueInvoked and value (CacheableAnnotationAttribute.java:17-18, 46-56), but under the monitor it stores valueInvoked = true (line 50) before value = ReflectUtil.invoke(annotation, attribute) (line 51). A second caller that reads the flag (line 47) between the two stores skips the block and returns value, still null (line 55).",
+   "evidence": "classic re-run by the verifier (verify-logs/FindingCacheableAttributeNullTest.classic.log, with -Dsun.reflect.inflationThreshold=2147483647): FAIL, getValue(): dflt || getValue(): null; post getValue(): dflt. Trace: thread 1 sets valueInvoked = true, invokes the method, switch; thread 2 reads valueInvoked -> true, value -> null.",
+   "contract": "no Javadoc thread-safety promise; evident contract: AnnotationAttribute.java:9 '表示注解的某个属性，等同于绑定的调用对象的{@link Method}方法' and getValue() '获取注解属性' (lines 59-66); the class's own volatile/synchronized lazy initialisation (CacheableAnnotationAttribute.java:17-18, 46-56); instances shared between threads through AnnotationUtil's static L2_SYNTHESIZED_ANNOTATION_CACHE (AnnotationUtil.java:63) and reached without a lock through SynthesizedAnnotation.getAttributeValue (SynthesizedAnnotationProxy.java:116 -> GenericSynthesizedAnnotation.java:125-128)",
+   "upstream": "not found (GitHub issue search 'CacheableAnnotationAttribute': 0); unchanged at v5-dev a25dbc6 and v7-dev 4b96892 (cn.hutool.v7.core.annotation.attribute.CacheableAnnotationAttribute); the class does not exist on v6-dev",
+   "repro": [
+    {
+     "class": "FindingCacheableAttributeNullTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCacheableAttributeNullTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCacheableAttributeNullTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingCacheableAttributeNullTest.kt",
+    "HutoolSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingCacheableAttributeNullTest.classic.log",
+    "FindingCacheableAttributeNullTest.classic.log",
+    "FindingCacheableAttributeNullTest.sc.log",
+    "FindingCacheableAttributeNullTest.jmm.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647",
+   "lincheck_issues": [],
+   "notes": "F2 and F3 are two findings: same class, but different fields (valueInvoked/value volatile vs defaultValueInvoked/defaultValue plain), methods, mechanisms and fixes (swap lines 50-51 vs volatile or locked default); fixing one leaves the other; one upstream report can carry both. Library reach: the proxy's attribute methods read each attribute first under synchronized(valueCaches) (CacheableSynthesizedAnnotationAttributeProcessor.java:48-63), so the race needs getAttributeValue(String) or direct use of the attribute."
+  },
+  {
+   "key": "F3",
+   "verdict": "REAL-BUG",
+   "class": "BUG-JMM-WEAK",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "a query method returns a wrong false for an attribute at its default value (Arm or compiler reordering only); alias and mirror resolution built on it would pick the wrong value, which the reproducer does not show",
+   "title": "CacheableAnnotationAttribute.isValueEquivalentToDefaultValue() returns false for an attribute at its default value: the cached default is published through two plain fields",
+   "structure": "cn.hutool.core.annotation.CacheableAnnotationAttribute",
+   "summary": "The default value is cached in two plain fields (CacheableAnnotationAttribute.java:20-21): the first caller stores defaultValue (line 61) and then defaultValueInvoked = true (line 62), with no allocation in between; another caller that reads the flag true (line 60) reads defaultValue (line 64) with no happens-before edge to its store and can see null, so equals(value, null) is false. getValue()'s volatile reads between the two plain reads are acquires and do not order the earlier flag read.",
+   "evidence": "jmm re-run by the verifier FAIL (verify-logs/FindingCacheableAttributeDefaultTest.jmm.log): getValue(): dflt; isDefault(): true || isDefault(): false; T1:6 reads defaultValueInvoked = true from T0:38, T1:12 reads defaultValue = null from the allocation T0:3 although T0:37 stored \"dflt\". classic re-run PASS (5000 invocations); agent's sc PASS, exploration exhausted (16 invocations). herd7: JAM21 Sometimes; AArch64 (STR;STR vs LDR;CBZ;LDAR;LDAR;LDR) Sometimes, also with the writer's stores ordered (DMB ISHST) and with the reader's loads ordered (DMB ISHLD, verifier's control); x86-TSO Never.",
+   "contract": "AnnotationAttribute.java:68-73 '该注解属性的值是否等于默认值' (whether the value of this attribute equals the default value); used by AliasedAnnotationAttribute.getValue() on every read (AliasedAnnotationAttribute.java:23-25); thread-safety intent and sharing as F2",
+   "upstream": "not found; unchanged at v5-dev a25dbc6 and v7-dev 4b96892; class absent on v6-dev",
+   "repro": [
+    {
+     "class": "FindingCacheableAttributeDefaultTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingCacheableAttributeDefaultTest",
+     "method": "sc",
+     "expect": "PASS"
+    },
+    {
+     "class": "FindingCacheableAttributeDefaultTest",
+     "method": "classic",
+     "expect": "PASS"
+    }
+   ],
+   "tests": [
+    "FindingCacheableAttributeDefaultTest.kt",
+    "HutoolSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingCacheableAttributeDefaultTest.jmm.log",
+    "FindingCacheableAttributeDefaultTest.jmm.log"
+   ],
+   "litmus": [
+    "herd/CacheableDefaultMp.java.litmus",
+    "herd/CacheableDefaultMp.litmus",
+    "herd/CacheableDefaultMp-writerordered.litmus",
+    "herd/CacheableDefaultMp-readerordered.litmus",
+    "herd/CacheableDefaultMp.x86-litmus"
+   ],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": "-Dsun.reflect.inflationThreshold=2147483647",
+   "lincheck_issues": [],
+   "notes": "Addendum B1 checked: two threads (no relayed visibility), no read-back of an own write, racing events on the library's own fields (not a JDK internal), no fence. The reader is the B1.3 shape (plain reads around volatile reads), but JAM21 allows it too and the writer's unordered plain stores alone suffice. No allocation between the two stores (Method.getDefaultValue allocates before the store at line 61). Not reproducible on x86; no jcstress (not store buffering). Separate from F2 (see F2 notes)."
+  },
+  {
+   "key": "F4",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "a query method, size() (and Setting.size()), returns the impossible value -1 for a moment",
+   "title": "GroupedMap.size() (and Setting.size()) returns -1 while a put runs: the cached count is read after the lock is released",
+   "structure": "cn.hutool.setting.GroupedMap",
+   "summary": "size() recomputes the plain cached count under the write lock but returns this.size after the finally block has unlocked (GroupedMap.java:67-80: unlock at line 77, read at line 79); put stores the marker this.size = -1 under the same lock (line 95). A put between lines 77 and 79 makes size() return -1.",
+   "evidence": "classic re-run by the verifier (verify-logs/FindingGroupedMapSizeTest.classic.log): FAIL, put(2, 1): null; size(): -1 || put(3, 1): null; post size(): 2. Trace: size() counts, writeLock.unlock() -> switch -> thread 2's put -> size -> -1. The agent's sc/jmm and the random GroupedMapTest.classic FAIL too.",
+   "contract": "GroupedMap.java:16-18 '基于分组的Map<br> 此对象方法线程安全' (the methods of this object are thread-safe); size() '总的键值对数' (the total number of key/value pairs, lines 61-65); -1 is an internal marker, not an approximate count",
+   "upstream": "not found (GitHub search 'GroupedMap': #586, #1073, #3905, unrelated); unchanged at v5-dev a25dbc6, v6-dev f31c63d (GroupedMap.java:83-96) and v7-dev 4b96892 (85-98)",
+   "repro": [
+    {
+     "class": "FindingGroupedMapSizeTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingGroupedMapSizeTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingGroupedMapSizeTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingGroupedMapSizeTest.kt",
+    "HutoolSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingGroupedMapSizeTest.classic.log",
+    "FindingGroupedMapSizeTest.classic.log",
+    "FindingGroupedMapSizeTest.sc.log",
+    "FindingGroupedMapSizeTest.jmm.log",
+    "GroupedMapTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The staleness after remove/clear that the agent noted is a separate single-thread bug (F6): another mechanism and fix, no concurrency; F4's scenario has no remove and is unaffected."
+  },
+  {
+   "key": "F5",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "two overlapping get(key, supplier) calls both create the key's value and return different values, one of which is dropped from the cache (in JschSessionPool an SSH session the pool no longer tracks)",
+   "title": "SimpleCache.get(key, supplier) removes the key's lock while another thread holds it, so after a remove or GC two threads create the value of one key",
+   "structure": "cn.hutool.core.lang.SimpleCache",
+   "summary": "get(key, validPredicate, supplier) takes a per-key lock from keyLockMap.computeIfAbsent (SimpleCache.java:105), double-checks under it (line 109), calls the supplier and puts (112-116), and in finally unlocks and removes the lock from keyLockMap (119-120). A thread that took the lock object before the removal locks it afterwards while it is no longer in the map, and the next caller creates a second lock for the key; when the value is gone at both double checks (after remove, clear, or a GC of the default weak map), both threads call the supplier and the later put overwrites the value the other thread returned.",
+   "evidence": "classic re-run by the verifier (verify-logs/FindingSimpleCacheOrphanLockTest.classic.log): FAIL, get(2): 1, remove(2): 1, get(2): 3 || get(2): 2 (supplier returns 1, 2, 3, ...; three calls around one remove). verify-logs/VerifySimpleCacheOrphanLockTraceTest.classic.log (same scenario through get(key, null, supplier), complete trace): T2 creates ReentrantLock#1 and pauses; T1 locks #1, creates 1, unlocks and removes #1; remove(2): 1; T1's second get creates and locks ReentrantLock#2; T2 locks #1; both double checks find nothing; suppliers return 2 (T2) and 3 (T1); T2's put replaces 3. The agent's sc/jmm TIMEOUT (L26).",
+   "contract": "maintainer, PR #3392 comment (looly, 2023-11-20, https://github.com/chinabugotech/hutool/pull/3392): 'keyLock获取后，已经加锁，因此supplier创建对象是线程安全的。或者说，相同的key，不会重复创建对象' (once the key lock is taken, creating the object is thread-safe; the same key never creates its object twice); code comments SimpleCache.java:38, 104, 108; sibling AbstractCache.java:137-138 (IDQGP2: values overwritten repeatedly under concurrency fixed as a bug) and ReentrantCache.java:62 '这样就保证每个key只创建一个value，且互斥'",
+   "upstream": "known in part: PRs #3391/#3392 (2023-11, closed unmerged) reported two locks for one key; the maintainer held that the double check prevents a second creation, conceded it only for null values ('对于SimpleCache来说问题不大'; 6.x added Assert.notNull in put, v6-dev SimpleCache.java:166); the remove/GC case with non-null values was not discussed and refutes that argument. The lock removal is unchanged on v5-master 87ec118, v5-dev a25dbc6, v6-dev f31c63d (SimpleCache.java:140-151) and v7-dev 4b96892 (142-153)",
+   "repro": [
+    {
+     "class": "FindingSimpleCacheOrphanLockTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "VerifySimpleCacheOrphanLockTraceTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingSimpleCacheOrphanLockTest.kt",
+    "VerifySimpleCacheOrphanLockTraceTest.kt",
+    "HutoolSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/FindingSimpleCacheOrphanLockTest.classic.log",
+    "verify-logs/VerifySimpleCacheOrphanLockTraceTest.classic.log",
+    "FindingSimpleCacheOrphanLockTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Not a duplicate of the rejected PR: same mechanism, but the maintainer rejected its consequence for non-null values on an argument this scenario refutes; expect 'minor' as the answer. The agent's trace is incomplete (G1); the step order in explanations/F5.md and stories/F5.json was rewritten from the verifier's complete trace (T2 creates the first lock and is paused before locking it; it is not queued on it). AbstractCache.get(key, isUpdateLastAccess, timeout, supplier) (AbstractCache.java:126-149) has the same removal but is overridden by ReentrantCache; only the deprecated StampedCache reaches it. In-library user: JschSessionPool (global enum singleton, JschSessionPool.java:26, 49, 64, 80, close at 103)."
+  },
+  {
+   "key": "F6",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SINGLE-THREAD",
+   "fp_kind": null,
+   "severity": "medium",
+   "severity_reason": "a query method, size() (and isEmpty(), Setting.size()/isEmpty()), keeps returning the old count after remove or clear until the next put",
+   "title": "GroupedMap.size() and isEmpty() (and Setting's) stay stale after remove or clear, even on one thread",
+   "structure": "cn.hutool.setting.GroupedMap",
+   "summary": "Only put() invalidates the cached count (this.size = -1, GroupedMap.java:95); remove(group, key) (lines 123-135), clear(group) (215-227) and the inherited LinkedHashMap.clear() change the pairs without touching it, and size() recounts only when the count is negative (line 70). After removing the only pair, size() returns 1 and isEmpty() (size() == 0, lines 162-165) returns false.",
+   "evidence": "verifier's test, verify-logs/VerifyGroupedMapStaleSizeTest.classic.log: plain calls on one thread, no Lincheck: put(g,2,1); size()=1; remove(g,2)=1; size()=1 (pairs left {}); the same after clear(g); after clear() size()=1 and isEmpty()=false (groups left []). Lincheck classic, single-thread scenario against a plain map of the pairs: put(2, 1): null, size(): 1, remove(2): 1, size(): 1 -> FAIL.",
+   "contract": "GroupedMap.java:61-65 size(): '总的键值对数' (the total number of key/value pairs); isEmpty() (157-165): '是否为空，如果多个分组同时为空，也按照空处理'; exposed by Setting.size()/isEmpty() (Setting.java:269-270, 628-629) after Setting.remove/clear (684-685, 703-704)",
+   "upstream": "not found; unchanged at v5-dev a25dbc6, v6-dev f31c63d (remove at GroupedMap.java:139) and v7-dev 4b96892 (141)",
+   "repro": [
+    {
+     "class": "VerifyGroupedMapStaleSizeTest",
+     "method": "classic",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "VerifyGroupedMapStaleSizeTest.kt",
+    "HutoolSupport.kt"
+   ],
+   "logs": [
+    "verify-logs/VerifyGroupedMapStaleSizeTest.classic.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Verifier-added entry: the testing agent noted it in RESULT.md (Notes) without a test. Kept separate from F4 (different mechanism and fix, not a concurrency bug). explanations/F6.md and stories/F6.json written by the verifier."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "G1: the classic trace drops every event of the middle frames of a folded chain of same-named nested calls ('[recursive call x N times]'), thread switches included, so the printed interleaving cannot produce the printed results",
+   "defect": "new",
+   "genuine": true,
+   "test": "tests/ToolGapRecursiveTraceTest.kt",
+   "log": "verify-logs/ToolGapRecursiveTraceTest.classic.log",
+   "notes": "Re-run: inc(): 0 || inc(): 0 (correct lost update), trace shows only the innermost read per thread, no write, no switch. Cause: foldRecursion (lincheck_trace/Utils.kt:397-425 in lincheck-src) builds the RecursionNode from the head's children (minus the next call, line 413) and the tail's children (line 421) and never visits the children of the calls in the middle of the chain (detectRecursionChain, lines 439-458, matches class and method name, so overloads count). Needs three or more levels: with two there is no middle call and the printer sorts lines by event number (TraceReporter.kt:44), as the agent's complete two-level log shows; the agent's three-level test is the smallest reproducer. Report-only: verdicts and results are unaffected. Not in data/lincheck-issues.json (L27 covers other report problems). Met in F5; avoided there by calling the two-level entry point (VerifySimpleCacheOrphanLockTraceTest)."
+  },
+  {
+   "title": "G2: sc and jmm time out (120 s) on lock-heavy scenarios (FindingSimpleCacheOrphanLockTest, random TaskTableTest and GroupedMapTest)",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/FindingSimpleCacheOrphanLockTest.kt",
+   "log": "FindingSimpleCacheOrphanLockTest.sc.log",
+   "notes": "Not re-run by the verifier; the agent's logs show TIMEOUT with no report. Consistent with the open part of L26 (lock-based code is slow under the experimental strategy)."
+  }
+ ]
+}

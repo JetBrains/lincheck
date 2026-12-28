@@ -1,0 +1,29 @@
+Java ScArrayClearVsEnqRelease
+
+{
+s = 1; h = 0; t = 1; f = 0;
+0:S=s; 0:H=h; 0:T=t; 0:F=f;
+1:S=s; 1:H=h; 1:T=t; 1:F=f;
+}
+
+Thread0 {
+  S.set(0);
+  int h0 = H.getVolatile();
+  H.setRelease(1);
+  int f0 = F.getVolatile();
+  int h1 = H.getVolatile();
+  int e = S.getVolatile();
+}
+
+Thread1 {
+  int t1 = T.getVolatile();
+  int r = H.getVolatile();
+  if (r == 1) {
+    T.setVolatile(2);
+    S.setVolatile(2);
+    F.setVolatile(1);
+  }
+}
+
+exists
+(1:r=1 /\ 0:f0=1 /\ 0:e=0)

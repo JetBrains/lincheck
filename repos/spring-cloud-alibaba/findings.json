@@ -1,0 +1,245 @@
+{
+ "slug": "spring-cloud-alibaba",
+ "repo": "alibaba/spring-cloud-alibaba",
+ "artifacts": [
+  "com.alibaba.cloud:spring-alibaba-nacos-config:2025.1.0.0",
+  "com.alibaba.cloud:spring-cloud-starter-alibaba-nacos-discovery:2025.1.0.0",
+  "com.alibaba.cloud:spring-cloud-alibaba-commons:2025.1.0.0",
+  "com.alibaba.nacos:nacos-api:3.1.1"
+ ],
+ "jdk": 17,
+ "source": "maven",
+ "commit": "09d0a1a767e21571fd5df83c57326e7b08ce14c6",
+ "inventory": [
+  {
+   "fqn": "com.alibaba.cloud.nacos.refresh.NacosRefreshHistory",
+   "kind": "buffer",
+   "mechanism": "plain LinkedList (addFirst, trim to 20 with removeLast) returned live by getRecords(); per-instance ThreadLocal<DateFormat>; plain MessageDigest; no lock",
+   "tested": "tests/NacosRefreshHistoryTest.kt, tests/FindingRefreshHistoryReadDuringAddTest.kt, tests/FindingRefreshHistoryLostRecordTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.NacosServiceManager",
+   "kind": "lazy init",
+   "mechanism": "volatile NamingService/NamingMaintainService; double-checked locking on NacosServiceManager.class; unlocked check-shutDown-clear in nacosServiceShutDown()",
+   "tested": "tests/NacosServiceManagerTest.kt, tests/FindingServiceManagerGetDuringShutdownTest.kt"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.endpoint.NacosConfigEndpoint",
+   "kind": "other",
+   "mechanism": "puts the live history list into its result map (NacosConfigEndpoint.java:70)",
+   "tested": "tests/FindingRefreshHistoryReadDuringAddTest.kt (reader side of F1: records() iterates getRecords() as the JSON writer does)"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.registry.NacosAutoServiceRegistration",
+   "kind": "state machine",
+   "mechanism": "Spring Cloud AbstractAutoServiceRegistration (AtomicBoolean running); restart() = stop + start",
+   "tested": "no: the shutdown side of F2, whose call chain was read; the rest is Spring Cloud Commons"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.NacosConfigManager",
+   "kind": "lazy init",
+   "mechanism": "static plain INSTANCE and service; double-checked locking on the class, with INSTANCE assigned before createConfigService; unsynchronised static check-then-act on service",
+   "tested": "no: static singleton, needs a ConfigService built by reflection (nacos-client), runs at startup"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.refresh.NacosContextRefresher",
+   "kind": "listeners",
+   "mechanism": "AtomicBoolean CAS for registration; ConcurrentHashMap of listeners; static AtomicLong refresh count",
+   "tested": "no: one CAS; its shared state is the tested history or a JDK atomic"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.refresh.NacosSnapshotConfigManager",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMap; size check-then-evict",
+   "tested": "no: a ConcurrentHashMap; its comment says the size limit should never be reached (\"Theoretically … will never be triggered\")"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.NacosPropertySourceRepository",
+   "kind": "registry",
+   "mechanism": "static ConcurrentHashMap",
+   "tested": "no: delegates to ConcurrentHashMap"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.annotation.NacosAnnotationProcessor",
+   "kind": "listeners",
+   "mechanism": "ConcurrentHashMaps + synchronized(this) double-checked locking",
+   "tested": "no: the gap between getting the config and adding the listener depends on Nacos client internals; startup"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.annotation.AbstractConfigChangeListener",
+   "kind": "listeners",
+   "mechanism": "plain lastContent / target fields",
+   "tested": "no: the Nacos client notifies one listener wrapper at a time",
+   "note": "(and NacosPropertiesKeyListener, NacosConfigRefreshableListener)"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.annotation.CustomDateDeserializer",
+   "kind": "other",
+   "mechanism": "shared SimpleDateFormat",
+   "tested": "no: the race would be inside the JDK class"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.refresh.NacosPropertySourceRefreshListener",
+   "kind": "listeners",
+   "mechanism": "plain HashMap filled at startup",
+   "tested": "no: written only at startup"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.proxy.druid.NacosDruidConfigFilter",
+   "kind": "other",
+   "mechanism": "plain HashSet contains-then-add",
+   "tested": "no: needs Druid and the static NacosConfigManager"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.discovery.NacosWatch",
+   "kind": "state machine",
+   "mechanism": "AtomicBoolean CAS + ConcurrentHashMap of listeners",
+   "tested": "no: SmartLifecycle start/stop run one after the other; CAS-guarded"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.discovery.NacosDiscoveryHeartBeatPublisher",
+   "kind": "scheduler",
+   "mechanism": "real TaskScheduler thread; one AtomicLong.getAndIncrement",
+   "tested": "no: a real scheduler thread and a JDK atomic"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.discovery.ServiceCache",
+   "kind": "cache",
+   "mechanism": "static ConcurrentHashMap + plain static unmodifiable list",
+   "tested": "no: static state; documented as not real-time; the list is published whole"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.loadbalancer.NacosLoadBalancer",
+   "kind": "other",
+   "mechanism": "volatile lastWarnLogTime check-then-set; static ipv6 string set at initialisation",
+   "tested": "no: only the throttling of a warning depends on the race"
+  },
+  {
+   "fqn": "com.alibaba.cloud.sentinel.feign.SentinelContractHolder",
+   "kind": "registry",
+   "mechanism": "static plain HashMap METADATA_MAP; put while Feign clients are built, read on every call (SentinelInvocationHandler.java:102 at the pinned commit)",
+   "tested": "no: static state, Sentinel module not fetched; a read during a put happens only if Feign clients are built lazily"
+  },
+  {
+   "fqn": "com.alibaba.cloud.sentinel.custom.BlockClassRegistry",
+   "kind": "registry",
+   "mechanism": "static ConcurrentHashMaps",
+   "tested": "no: delegates to ConcurrentHashMap"
+  },
+  {
+   "fqn": "com.alibaba.cloud.sentinel.custom.SentinelBeanPostProcessor",
+   "kind": "cache",
+   "mechanism": "ConcurrentHashMap cache at startup",
+   "tested": "no: startup only"
+  },
+  {
+   "fqn": "com.alibaba.cloud.circuitbreaker.sentinel.feign.CircuitBreakerRuleChangeListener",
+   "kind": "listeners",
+   "mechanism": "plain fields (properties, propertiesBackup) written by the RefreshScopeRefreshedEvent handler",
+   "tested": "no: module not fetched; needs Spring Cloud's refresh machinery and a circuit-breaker factory"
+  },
+  {
+   "fqn": "com.alibaba.cloud.stream.binder.rocketmq.integration.inbound.pull.RocketMQMessageSource",
+   "kind": "queue",
+   "mechanism": "synchronized methods",
+   "tested": "no: needs RocketMQ; fully synchronised"
+  },
+  {
+   "fqn": "com.alibaba.cloud.stream.binder.rocketmq.integration.inbound.pull.RocketMQAckCallback",
+   "kind": "state machine",
+   "mechanism": "plain acknowledged checked outside synchronized(messageQueue)",
+   "tested": "no: needs RocketMQ; one thread handles each message"
+  },
+  {
+   "fqn": "com.alibaba.cloud.stream.binder.rocketmq.metrics.InstrumentationManager",
+   "kind": "registry",
+   "mechanism": "static HashMap filled at start",
+   "tested": "no: startup only"
+  },
+  {
+   "fqn": "com.alibaba.cloud.sidecar.SidecarHealthChecker",
+   "kind": "scheduler",
+   "mechanism": "periodic task on Reactor's Schedulers.single()",
+   "tested": "no: one scheduler thread"
+  },
+  {
+   "fqn": "com.alibaba.cloud.scheduling.schedulerx.service.JobSyncService",
+   "kind": "other",
+   "mechanism": "synchronized sync",
+   "tested": "no: needs the Alibaba Cloud SDK; synchronised"
+  }
+ ],
+ "structures": [
+  {
+   "fqn": "com.alibaba.cloud.nacos.refresh.NacosRefreshHistory",
+   "test": "tests/NacosRefreshHistoryTest.kt, tests/FindingRefreshHistoryReadDuringAddTest.kt, tests/FindingRefreshHistoryLostRecordTest.kt",
+   "operations": "addRefreshRecord(id, DEFAULT_GROUP, \"\")/iterate getRecords()/size; 8 random scenarios x 1000 and two custom scenarios",
+   "classic": "FAIL (all three tests; v1 of the lost-record test PASS, 10000 invocations, not exhausted, tool gap)",
+   "sc": "FAIL (tool gaps: replay divergence with the ignored ThreadLocal.get, or Locale NPE with the narrow guarantees; not evidence; lost-record v2 not run)",
+   "jmm": "FAIL (same tool gaps; not evidence; lost-record v2 not run)",
+   "verdict": "CANDIDATE"
+  },
+  {
+   "fqn": "com.alibaba.cloud.nacos.NacosServiceManager",
+   "test": "tests/NacosServiceManagerTest.kt, tests/FindingServiceManagerGetDuringShutdownTest.kt",
+   "operations": "getNamingService()/nacosServiceShutDown() with a stateless fake NamingService; 8 random scenarios x 1000 and one custom scenario",
+   "classic": "FAIL",
+   "sc": "FAIL",
+   "jmm": "FAIL",
+   "verdict": "CANDIDATE"
+  }
+ ],
+ "candidates": [
+  {
+   "key": "F1",
+   "title": "NacosRefreshHistory shares a plain LinkedList between the Nacos config listener and the actuator endpoint: a read during an add throws ConcurrentModificationException, and two concurrent adds leave a record the list does not count",
+   "structure": "com.alibaba.cloud.nacos.refresh.NacosRefreshHistory",
+   "class": "BUG-SC",
+   "test": "tests/FindingRefreshHistoryReadDuringAddTest.kt, tests/FindingRefreshHistoryLostRecordTest.kt",
+   "checkers": {
+    "classic": "FAIL (read during add: add2; add3 || records(): ConcurrentModificationException; size 2. Two adds: add2 || add3; records() [3], size 1)",
+    "sc": "FAIL (tool gap: NPE in Locale.initDefault inside the SimpleDateFormat constructor, or replay divergence; not evidence)",
+    "jmm": "FAIL (same tool gaps; not evidence)"
+   },
+   "explanation": "addRefreshRecord (NacosRefreshHistory.java:71-77) calls addFirst, size() and removeLast on the plain LinkedList records (line 40) without a lock, and getRecords() (lines 79-81) returns the live list. The Nacos notification thread writes it (NacosContextRefresher.java:125) while the web thread's JSON writer iterates it (NacosConfigEndpoint.java:70). JDK 17 LinkedList.linkFirst (lines 130-138) does plain size++ and modCount++: an add between two iterator steps fails the modCount check (lines 892, 968-970), and two adds that read the same size lose one increment, leaving two linked nodes with size 1. Plain interleavings.",
+   "contract": "none written; the maintainers treat the class as shared between threads: issue #652 / PR #668 'fix thread-unsafe in NacosRefreshHistory' (merged 2019-05-27: 'Fixed thread-unsafe may happen ... Specific in NacosRefreshHistory class') fixed only the DateFormat",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found (related: #652/#668 fixed only the DateFormat; #3853 md5 length); same code on the default branch at 9bb0335d",
+   "confidence": "medium"
+  },
+  {
+   "key": "F2",
+   "title": "NacosServiceManager.getNamingService() returns null when nacosServiceShutDown() clears the field between its null check and its return",
+   "structure": "com.alibaba.cloud.nacos.NacosServiceManager",
+   "class": "BUG-SC",
+   "test": "tests/FindingServiceManagerGetDuringShutdownTest.kt",
+   "checkers": {
+    "classic": "FAIL",
+    "sc": "FAIL",
+    "jmm": "FAIL"
+   },
+   "explanation": "getNamingService() (NacosServiceManager.java:44-49) reads the volatile namingService (line 40) at line 45 and again at line 48 outside the class lock of buildNamingService (lines 86-95); nacosServiceShutDown() (lines 115-124) checks it (116), calls shutDown() (117) and sets it to null (118) without the lock. Outcome: get(): service | get(): null || shutdown(): void | get(): service. Callers dereference the result at once (NacosServiceDiscovery.java:58, NacosDiscoveryHealthIndicator.java:62); the shutdown runs from NacosServiceRegistry.close() (lines 118-125) during graceful shutdown (NacosGracefulShutdownDelegate.java:69-72) and restart (NacosAutoServiceRegistration.java:110-117).",
+   "contract": "none written; no documented null result, and the default branch adds throw new IllegalStateException(\"NamingService is not initialized\") for it; the callers assume a service",
+   "herd": "not run (plain interleaving)",
+   "upstream": "not found for the concurrent case (#1981, #2185, #2283: sequential double-shutdown NPEs, fixed; PR #4286 unmerged); on the default branch (9bb0335d, lines 45-57) the same interleaving throws IllegalStateException or returns null (by reading, not run)",
+   "confidence": "medium"
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "Under sc/jmm an ignore() guarantee on ThreadLocal.get whose supplier runs new SimpleDateFormat(...) diverges on replay ('Expected to replay event ... Write(Date::fastTime, t1) but got Write(Date::fastTime, t2)', 'You've caught a bug in Lincheck'): the constructor stores a Date computed from the real clock (initializeDefaultCentury), even for a one-operation scenario. Two reductions passed, so there is no reproducer.",
+   "effect": "false failure",
+   "test": "tests/NacosRefreshHistoryTest.kt (sc, jmm); tests/ToolGapIgnoredSectionClockTest.kt documents two non-reproducing reductions"
+  },
+  {
+   "title": "Under sc/jmm Locale.getDefault() inside an analysed SimpleDateFormat constructor throws NullPointerException in Locale.initDefault (Locale.java:1012): a static read as null (easyexcel G2 family)",
+   "effect": "false failure",
+   "test": "tests/FindingRefreshHistoryReadDuringAddTest.kt (sc, jmm)"
+  },
+  {
+   "title": "classic did not reach a two-thread LinkedList.addFirst lost update in 10000 invocations (not exhausted) when the SimpleDateFormat constructor ran analysed before it; with the constructor ignored it fails in 20 s (L24 (b) family)",
+   "effect": "false pass",
+   "test": "tests/FindingRefreshHistoryLostRecordTest.kt (v1 logs in out/logs/v1-format-ignored/)"
+  }
+ ]
+}

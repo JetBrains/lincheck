@@ -1,0 +1,13 @@
+AArch64 JsonPathSlotPublish-c1
+"As JsonPathSlotPublish for C1-compiled explain(): C1 emits System.arraycopy as an arraycopy stub without a following barrier (c1_LIRGenerator_aarch64.cpp do_ArrayCopy), and the allocation barrier comes before the copy."
+{
+e=0; s=0;
+0:X1=s; 0:X2=e;
+1:X1=s; 1:X2=e;
+0:X5=1; 0:X6=1;
+}
+ P0             | P1                   ;
+ STR W5,[X2]    | LDR W3,[X1]          ;
+ STR W6,[X1]    | EOR W7,W3,W3         ;
+                | LDR W4,[X2,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

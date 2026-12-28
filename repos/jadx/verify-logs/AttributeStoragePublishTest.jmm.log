@@ -1,0 +1,444 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add()    | has()    |
+| ------------------- |
+
+= Invalid execution results =
+| -------------------------------------------- |
+|  Thread 1   |            Thread 2            |
+| -------------------------------------------- |
+| add(): void | has(): NullPointerException #1 |
+| -------------------------------------------- |
+
+---
+The number next to an exception name helps you find its stack trace provided after the interleaving section
+---
+
+The following interleaving leads to the error:
+| ----------------------------------------- |
+| Thread 1 |            Thread 2            |
+| ----------------------------------------- |
+| add()    |                                |
+|          | has(): NullPointerException #1 |
+| ----------------------------------------- |
+
+Exception stack traces:
+#1: java.lang.NullPointerException: Cannot read the array length because "tab" is null
+	at java.base/java.util.IdentityHashMap.containsKey(IdentityHashMap.java:356)
+	at jadx.core.dex.attributes.AttributeStorage.contains(AttributeStorage.java:94)
+	at jadx.core.dex.attributes.AttrNode.contains(AttrNode.java:103)
+	at AttributeStoragePublishTest.has(AttributeStoragePublishTest.kt:21)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                    Thread 1                                                     |                                                                    Thread 2                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add()                                                                                                           |                                                                                                                                                 |
+|   node ➜ InsnNode#1 at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:20)          |                                                                                                                                                 |
+|   type3 ➜ IJadxAttrType$1 at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:20)    |                                                                                                                                                 |
+|   type = IJadxAttrType$1 at TestAttr.<init>(Support.kt:29)                                                      |                                                                                                                                                 |
+|   node.addAttr(TestAttr#1) at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:20)   |                                                                                                                                                 |
+|     initStorage(): AttributeStorage#1 at AttrNode.addAttr(AttrNode.java:29)                                     |                                                                                                                                                 |
+|       storage ➜ AttributeStorage#1 at AttrNode.initStorage(AttrNode.java:82)                                    |                                                                                                                                                 |
+|       AttrNode.EMPTY_ATTR_STORAGE ➜ EmptyAttrStorage#1 at AttrNode.initStorage(AttrNode.java:83)                |                                                                                                                                                 |
+|     storage.add(TestAttr#1) at AttrNode.addAttr(AttrNode.java:29)                                               |                                                                                                                                                 |
+|       writeAttributes(Lambda#1) at AttributeStorage.add(AttributeStorage.java:57)                               |                                                                                                                                                 |
+|         MONITORENTER at AttributeStorage.writeAttributes(AttributeStorage.java:142)                             |                                                                                                                                                 |
+|         attributes ➜ EmptyMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:143)                  |                                                                                                                                                 |
+|         EMPTY_ATTRIBUTES ➜ EmptyMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:143)            |                                                                                                                                                 |
+|         IdentityHashMap.capacity(2): 4 at IdentityHashMap.<init>(IdentityHashMap.java:231)                      |                                                                                                                                                 |
+|         init(4) at IdentityHashMap.<init>(IdentityHashMap.java:231)                                             |                                                                                                                                                 |
+|           table = Array<Object>#1 at IdentityHashMap.init(IdentityHashMap.java:259)                             |                                                                                                                                                 |
+|         attributes = IdentityHashMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:144)           |                                                                                                                                                 |
+|         attributes ➜ IdentityHashMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:146)           |                                                                                                                                                 |
+|         mapConsumer.accept(IdentityHashMap#1) at AttributeStorage.writeAttributes(AttributeStorage.java:146)    |                                                                                                                                                 |
+|           attr.getAttrType(): IJadxAttrType$1 at AttributeStorage.lambda$add$0(AttributeStorage.java:57)        |                                                                                                                                                 |
+|             type ➜ IJadxAttrType$1 at TestAttr.getAttrType(Support.kt:30)                                       |                                                                                                                                                 |
+|           map.put(IJadxAttrType$1, TestAttr#1): null at AttributeStorage.lambda$add$0(AttributeStorage.java:57) |                                                                                                                                                 |
+|             maskNull(IJadxAttrType$1): IJadxAttrType$1 at IdentityHashMap.put(IdentityHashMap.java:425)         |                                                                                                                                                 |
+|             loop(1 iterations) at IdentityHashMap.put(IdentityHashMap.java:428)                                 |                                                                                                                                                 |
+|               <iteration 1> at IdentityHashMap.put(IdentityHashMap.java:428)                                    |                                                                                                                                                 |
+|                 table ➜ Array<Object>#1 at IdentityHashMap.put(IdentityHashMap.java:428)                        |                                                                                                                                                 |
+|                 hash(IJadxAttrType$1, 8): 0 at IdentityHashMap.put(IdentityHashMap.java:430)                    |                                                                                                                                                 |
+|                 loop(1 iterations) at IdentityHashMap.put(IdentityHashMap.java:432)                             |                                                                                                                                                 |
+|                   <iteration 1> at IdentityHashMap.put(IdentityHashMap.java:432)                                |                                                                                                                                                 |
+|                     Array<Object>#1[0] ➜ null at IdentityHashMap.put(IdentityHashMap.java:432)                  |                                                                                                                                                 |
+|                 size ➜ 0 at IdentityHashMap.put(IdentityHashMap.java:442)                                       |                                                                                                                                                 |
+|             modCount ➜ 0 at IdentityHashMap.put(IdentityHashMap.java:448)                                       |                                                                                                                                                 |
+|             modCount = 1 at IdentityHashMap.put(IdentityHashMap.java:448)                                       |                                                                                                                                                 |
+|             Array<Object>#1[0] = IJadxAttrType$1 at IdentityHashMap.put(IdentityHashMap.java:449)               |                                                                                                                                                 |
+|             Array<Object>#1[1] = TestAttr#1 at IdentityHashMap.put(IdentityHashMap.java:450)                    |                                                                                                                                                 |
+|             size = 1 at IdentityHashMap.put(IdentityHashMap.java:451)                                           |                                                                                                                                                 |
+|         attributes ➜ IdentityHashMap#1 at AttributeStorage.writeAttributes(AttributeStorage.java:147)           |                                                                                                                                                 |
+|         attributes.isEmpty(): false at AttributeStorage.writeAttributes(AttributeStorage.java:147)              |                                                                                                                                                 |
+|           size ➜ 1 at IdentityHashMap.isEmpty(IdentityHashMap.java:292)                                         |                                                                                                                                                 |
+|         MONITOREXIT at AttributeStorage.writeAttributes(AttributeStorage.java:150)                              |                                                                                                                                                 |
+|   result: void                                                                                                  |                                                                                                                                                 |
+|                                                                                                                 | has(): NullPointerException #1                                                                                                                  |
+|                                                                                                                 |   node ➜ InsnNode#1 at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:21)                                          |
+|                                                                                                                 |   type3 ➜ IJadxAttrType$1 at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:21)                                    |
+|                                                                                                                 |   node.contains(IJadxAttrType$1): threw NullPointerException at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:21) |
+|                                                                                                                 |     storage ➜ AttributeStorage#1 at AttrNode.contains(AttrNode.java:103)                                                                        |
+|                                                                                                                 |     storage.contains(IJadxAttrType$1): threw NullPointerException at AttrNode.contains(AttrNode.java:103)                                       |
+|                                                                                                                 |       attributes ➜ IdentityHashMap#1 at AttributeStorage.contains(AttributeStorage.java:94)                                                     |
+|                                                                                                                 |       attributes.containsKey(IJadxAttrType$1): threw NullPointerException at AttributeStorage.contains(AttributeStorage.java:94)                |
+|                                                                                                                 |         maskNull(IJadxAttrType$1): IJadxAttrType$1 at IdentityHashMap.containsKey(IdentityHashMap.java:354)                                     |
+|                                                                                                                 |         table ➜ null at IdentityHashMap.containsKey(IdentityHashMap.java:355)                                                                   |
+|                                                                                                                 |   result: NullPointerException #1                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc AttributeStoragePublishTest#1
+    hb: T-1:0
+  T0:3: Alloc InsnNode#2
+    hb: T-1:0
+  T0:4: Alloc #3
+    hb: T-1:0
+  T0:5: Alloc InsnType#4
+    hb: T-1:0
+  T0:6: Alloc EmptyList#5
+    hb: T-1:0
+  T0:7: Alloc AttributeStorage#6
+    hb: T-1:0
+  T0:8: Alloc RegularEnumSet#7
+    hb: T-1:0
+  T0:9: Alloc EmptyMap#8
+    hb: T-1:0
+  T0:10: Alloc AFlag[]#9
+    hb: T-1:0
+  T0:11: Alloc AFlag#10
+    hb: T-1:0
+  T0:12: Alloc AFlag#11
+    hb: T-1:0
+  T0:13: Alloc AFlag#12
+    hb: T-1:0
+  T0:14: Alloc AFlag#13
+    hb: T-1:0
+  T0:15: Alloc AFlag#14
+    hb: T-1:0
+  T0:16: Alloc AFlag#15
+    hb: T-1:0
+  T0:17: Alloc AFlag#16
+    hb: T-1:0
+  T0:18: Alloc AFlag#17
+    hb: T-1:0
+  T0:19: Alloc AFlag#18
+    hb: T-1:0
+  T0:20: Alloc AFlag#19
+    hb: T-1:0
+  T0:21: Alloc AFlag#20
+    hb: T-1:0
+  T0:22: Alloc AFlag#21
+    hb: T-1:0
+  T0:23: Alloc AFlag#22
+    hb: T-1:0
+  T0:24: Alloc AFlag#23
+    hb: T-1:0
+  T0:25: Alloc AFlag#24
+    hb: T-1:0
+  T0:26: Alloc AFlag#25
+    hb: T-1:0
+  T0:27: Alloc AFlag#26
+    hb: T-1:0
+  T0:28: Alloc AFlag#27
+    hb: T-1:0
+  T0:29: Alloc AFlag#28
+    hb: T-1:0
+  T0:30: Alloc AFlag#29
+    hb: T-1:0
+  T0:31: Alloc AFlag#30
+    hb: T-1:0
+  T0:32: Alloc AFlag#31
+    hb: T-1:0
+  T0:33: Alloc AFlag#32
+    hb: T-1:0
+  T0:34: Alloc AFlag#33
+    hb: T-1:0
+  T0:35: Alloc AFlag#34
+    hb: T-1:0
+  T0:36: Alloc AFlag#35
+    hb: T-1:0
+  T0:37: Alloc AFlag#36
+    hb: T-1:0
+  T0:38: Alloc AFlag#37
+    hb: T-1:0
+  T0:39: Alloc AFlag#38
+    hb: T-1:0
+  T0:40: Alloc AFlag#39
+    hb: T-1:0
+  T0:41: Alloc AFlag#40
+    hb: T-1:0
+  T0:42: Alloc AFlag#41
+    hb: T-1:0
+  T0:43: Alloc AFlag#42
+    hb: T-1:0
+  T0:44: Alloc AFlag#43
+    hb: T-1:0
+  T0:45: Alloc AFlag#44
+    hb: T-1:0
+  T0:46: Alloc AFlag#45
+    hb: T-1:0
+  T0:47: Alloc AFlag#46
+    hb: T-1:0
+  T0:48: Alloc AFlag#47
+    hb: T-1:0
+  T0:49: Alloc AFlag#48
+    hb: T-1:0
+  T0:50: Alloc AFlag#49
+    hb: T-1:0
+  T0:51: Alloc AFlag#50
+    hb: T-1:0
+  T0:52: Alloc AFlag#51
+    hb: T-1:0
+  T0:53: Alloc AFlag#52
+    hb: T-1:0
+  T0:54: Alloc AFlag#53
+    hb: T-1:0
+  T0:55: Alloc AFlag#54
+    hb: T-1:0
+  T0:56: Alloc AFlag#55
+    hb: T-1:0
+  T0:57: Alloc AFlag#56
+    hb: T-1:0
+  T0:58: Alloc AFlag#57
+    hb: T-1:0
+  T0:59: Alloc AFlag#58
+    hb: T-1:0
+  T0:60: Alloc AFlag#59
+    hb: T-1:0
+  T0:61: Alloc AFlag#60
+    hb: T-1:0
+  T0:62: Alloc AFlag#61
+    hb: T-1:0
+  T0:63: Alloc AFlag#62
+    hb: T-1:0
+  T0:64: Alloc AFlag#63
+    hb: T-1:0
+  T0:65: Alloc AFlag#64
+    hb: T-1:0
+  T0:66: Alloc AFlag#65
+    hb: T-1:0
+  T0:67: Alloc AFlag#66
+    hb: T-1:0
+  T0:68: Alloc AFlag#67
+    hb: T-1:0
+  T0:69: Alloc AFlag#68
+    hb: T-1:0
+  T0:70: Alloc AFlag#69
+    hb: T-1:0
+  T0:71: Alloc AFlag#70
+    hb: T-1:0
+  T0:72: Alloc AFlag#71
+    hb: T-1:0
+  T0:73: Alloc AFlag#72
+    hb: T-1:0
+  T0:74: ThreadFork [1]
+    hb: T-1:0
+  T0:75: Actor Start add()
+    hb: T-1:0
+  T0:76: Read^req Plain AttributeStoragePublishTest#1.node final at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:20)
+    hb: T-1:0
+  T0:77: Read^rsp Plain AttributeStoragePublishTest#1.node final read=InsnNode#2 at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:78: Read^req Plain AttributeStoragePublishTest#1.type3 final at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:20)
+    hb: T-1:0
+  T0:79: Read^rsp Plain AttributeStoragePublishTest#1.type3 final read=#3 at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:20)
+    rf: T0:2
+    hb: T-1:0
+  T0:80: Alloc TestAttr#73
+    hb: T-1:0
+  T0:81: Write Plain TestAttr#73.type final write=#3 at TestAttr.<init>(Support.kt:29)
+    hb: T-1:0
+  T0:82: Freeze TestAttr#73.type
+    hb: T-1:0
+  T0:83: Read^req Plain InsnNode#2.AttrNode.storage at jadx/core/dex/attributes/AttrNode.initStorage(AttrNode.java:82)
+    hb: T-1:0
+  T0:84: Read^rsp Plain InsnNode#2.AttrNode.storage read=AttributeStorage#6 at jadx/core/dex/attributes/AttrNode.initStorage(AttrNode.java:82)
+    rf: T0:3
+    hb: T-1:0
+  T0:85: Read^req Plain AttrNode.EMPTY_ATTR_STORAGE final at jadx/core/dex/attributes/AttrNode.initStorage(AttrNode.java:83)
+    hb: T-1:0
+  T0:86: Read^rsp Plain AttrNode.EMPTY_ATTR_STORAGE final read=EmptyAttrStorage#74 at jadx/core/dex/attributes/AttrNode.initStorage(AttrNode.java:83)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Alloc AttributeStorage$$Lambda#75
+    hb: T-1:0
+  T0:88: Lock^req AttributeStorage#6
+    hb: T-1:0
+  T0:89: Lock^rsp AttributeStorage#6
+    senders: T0:7
+    hb: T-1:0
+  T0:90: Read^req Plain AttributeStorage#6.attributes at jadx/core/dex/attributes/AttributeStorage.writeAttributes(AttributeStorage.java:143)
+    hb: T-1:0
+  T0:91: Read^rsp Plain AttributeStorage#6.attributes read=EmptyMap#8 at jadx/core/dex/attributes/AttributeStorage.writeAttributes(AttributeStorage.java:143)
+    rf: T0:7
+    hb: T-1:0
+  T0:92: Read^req Plain AttributeStorage.EMPTY_ATTRIBUTES final at jadx/core/dex/attributes/AttributeStorage.writeAttributes(AttributeStorage.java:143)
+    hb: T-1:0
+  T0:93: Read^rsp Plain AttributeStorage.EMPTY_ATTRIBUTES final read=EmptyMap#8 at jadx/core/dex/attributes/AttributeStorage.writeAttributes(AttributeStorage.java:143)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Alloc IdentityHashMap#76
+    hb: T-1:0
+  T0:95: Alloc Object[]#77
+    hb: T-1:0
+  T0:96: Write Plain IdentityHashMap#76.table write=Object[]#77 at java/util/IdentityHashMap.init(IdentityHashMap.java:259)
+    hb: T-1:0
+  T0:97: Write Plain AttributeStorage#6.attributes write=IdentityHashMap#76 at jadx/core/dex/attributes/AttributeStorage.writeAttributes(AttributeStorage.java:144)
+    hb: T-1:0
+  T0:98: Read^req Plain AttributeStorage#6.attributes at jadx/core/dex/attributes/AttributeStorage.writeAttributes(AttributeStorage.java:146)
+    hb: T-1:0
+  T0:99: Read^rsp Plain AttributeStorage#6.attributes read=IdentityHashMap#76 at jadx/core/dex/attributes/AttributeStorage.writeAttributes(AttributeStorage.java:146)
+    rf: T0:97
+    hb: T-1:0
+  T0:100: Read^req Plain TestAttr#73.type final at TestAttr.getAttrType(Support.kt:30)
+    hb: T-1:0
+  T0:101: Read^rsp Plain TestAttr#73.type final read=#3 at TestAttr.getAttrType(Support.kt:30)
+    rf: T0:81
+    hb: T-1:0
+  T0:102: Read^req Plain IdentityHashMap#76.table at java/util/IdentityHashMap.put(IdentityHashMap.java:428)
+    hb: T-1:0
+  T0:103: Read^rsp Plain IdentityHashMap#76.table read=Object[]#77 at java/util/IdentityHashMap.put(IdentityHashMap.java:428)
+    rf: T0:96
+    hb: T-1:0
+  T0:104: Read^req Plain Object[]#77[0] at java/util/IdentityHashMap.put(IdentityHashMap.java:432)
+    hb: T-1:0
+  T0:105: Read^rsp Plain Object[]#77[0] read=null at java/util/IdentityHashMap.put(IdentityHashMap.java:432)
+    rf: T0:95
+    hb: T-1:0
+  T0:106: Read^req Plain IdentityHashMap#76.size at java/util/IdentityHashMap.put(IdentityHashMap.java:442)
+    hb: T-1:0
+  T0:107: Read^rsp Plain IdentityHashMap#76.size read=0 at java/util/IdentityHashMap.put(IdentityHashMap.java:442)
+    rf: T0:94
+    hb: T-1:0
+  T0:108: Read^req Plain IdentityHashMap#76.modCount at java/util/IdentityHashMap.put(IdentityHashMap.java:448)
+    hb: T-1:0
+  T0:109: Read^rsp Plain IdentityHashMap#76.modCount read=0 at java/util/IdentityHashMap.put(IdentityHashMap.java:448)
+    rf: T0:94
+    hb: T-1:0
+  T0:110: Write Plain IdentityHashMap#76.modCount write=1 at java/util/IdentityHashMap.put(IdentityHashMap.java:448)
+    hb: T-1:0
+  T0:111: Write Plain Object[]#77[0] write=#3 at java/util/IdentityHashMap.put(IdentityHashMap.java:449)
+    hb: T-1:0
+  T0:112: Write Plain Object[]#77[1] write=TestAttr#73 at java/util/IdentityHashMap.put(IdentityHashMap.java:450)
+    hb: T-1:0
+  T0:113: Write Plain IdentityHashMap#76.size write=1 at java/util/IdentityHashMap.put(IdentityHashMap.java:451)
+    hb: T-1:0
+  T0:114: Read^req Plain AttributeStorage#6.attributes at jadx/core/dex/attributes/AttributeStorage.writeAttributes(AttributeStorage.java:147)
+    hb: T-1:0
+  T0:115: Read^rsp Plain AttributeStorage#6.attributes read=IdentityHashMap#76 at jadx/core/dex/attributes/AttributeStorage.writeAttributes(AttributeStorage.java:147)
+    rf: T0:97
+    hb: T-1:0
+  T0:116: Read^req Plain IdentityHashMap#76.size at java/util/IdentityHashMap.isEmpty(IdentityHashMap.java:292)
+    hb: T-1:0
+  T0:117: Read^rsp Plain IdentityHashMap#76.size read=1 at java/util/IdentityHashMap.isEmpty(IdentityHashMap.java:292)
+    rf: T0:113
+    hb: T-1:0
+  T0:118: Unlock AttributeStorage#6
+    hb: T-1:0
+  T0:119: Actor End add()
+    hb: T-1:0
+  T0:120: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:74
+    hb: T-1:0, T0:74
+  T1:2: Actor Start has()
+    hb: T-1:0, T0:74
+  T1:3: Read^req Plain AttributeStoragePublishTest#1.node final at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:21)
+    hb: T-1:0, T0:74
+  T1:4: Read^rsp Plain AttributeStoragePublishTest#1.node final read=InsnNode#2 at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:74
+  T1:5: Read^req Plain AttributeStoragePublishTest#1.type3 final at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:21)
+    hb: T-1:0, T0:74
+  T1:6: Read^rsp Plain AttributeStoragePublishTest#1.type3 final read=#3 at AttributeStoragePublishTest.<unknown method>(AttributeStoragePublishTest.kt:21)
+    rf: T0:2
+    hb: T-1:0, T0:74
+  T1:7: Read^req Plain InsnNode#2.AttrNode.storage at jadx/core/dex/attributes/AttrNode.contains(AttrNode.java:103)
+    hb: T-1:0, T0:74
+  T1:8: Read^rsp Plain InsnNode#2.AttrNode.storage read=AttributeStorage#6 at jadx/core/dex/attributes/AttrNode.contains(AttrNode.java:103)
+    rf: T0:3
+    hb: T-1:0, T0:74
+  T1:9: Read^req Plain AttributeStorage#6.attributes at jadx/core/dex/attributes/AttributeStorage.contains(AttributeStorage.java:94)
+    hb: T-1:0, T0:74
+  T1:10: Read^rsp Plain AttributeStorage#6.attributes read=IdentityHashMap#76 at jadx/core/dex/attributes/AttributeStorage.contains(AttributeStorage.java:94)
+    rf: T0:97
+    hb: T-1:0, T0:74
+  T1:11: Read^req Plain IdentityHashMap#76.table at java/util/IdentityHashMap.containsKey(IdentityHashMap.java:355)
+    hb: T-1:0, T0:74
+  T1:12: Read^rsp Plain IdentityHashMap#76.table read=null at java/util/IdentityHashMap.containsKey(IdentityHashMap.java:355)
+    rf: T0:94
+    hb: T-1:0, T0:74
+  T1:13: Actor End has()
+    hb: T-1:0, T0:74
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:74
+Coherence (adjacent atomic writes, including initialization):
+  AttrNode.EMPTY_ATTR_STORAGE: T-1:0
+  AttributeStorage#6.attributes: T0:7
+  AttributeStorage.EMPTY_ATTRIBUTES: T-1:0
+  AttributeStoragePublishTest#1.node: T0:2
+  AttributeStoragePublishTest#1.type3: T0:2
+  IdentityHashMap#76.modCount: T0:94
+  IdentityHashMap#76.size: T0:94
+  IdentityHashMap#76.table: T0:94
+  InsnNode#2.AttrNode.storage: T0:3
+  Object[]#77[0]: T0:95
+  Object[]#77[1]: T0:95
+  TestAttr#73.type: T0:80
+Additional coherence edges involving plain writes:
+  AttributeStorage#6.attributes: T0:7 -> T0:97
+  IdentityHashMap#76.modCount: T0:94 -> T0:110
+  IdentityHashMap#76.size: T0:94 -> T0:113
+  IdentityHashMap#76.table: T0:94 -> T0:96
+  Object[]#77[0]: T0:95 -> T0:111
+  Object[]#77[1]: T0:95 -> T0:112
+  TestAttr#73.type: T0:80 -> T0:81
+
+---- FAILURE: jmm(AttributeStoragePublishTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at AttributeStoragePublishTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=AttributeStoragePublishTest method=jmm status=FAIL millis=16911

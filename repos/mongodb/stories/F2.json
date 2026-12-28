@@ -1,0 +1,35 @@
+{
+  "finding": "F2",
+  "caption": "ConcurrentPool of size 2 with one idle item; T1 gets an item while T2 closes the pool.",
+  "threads": [
+    {"id": "T1", "name": "getter"},
+    {"id": "T2", "name": "closer"}
+  ],
+  "state": [
+    {"key": "closed", "label": "closed", "kind": "value"},
+    {"key": "permits", "label": "permits", "kind": "value"},
+    {"key": "idle", "label": "idle deque", "kind": "array"},
+    {"key": "item", "label": "item 0", "kind": "value"},
+    {"key": "iter", "label": "T2: item from the iterator", "kind": "value"}
+  ],
+  "initial": {"closed": "false", "permits": 2, "idle": [], "item": "—", "iter": "—"},
+  "steps": [
+    {"thread": "init", "op": "get(0); release(0)", "action": "creates item 0 and puts it back into the idle deque",
+     "src": "ConcurrentPool.java:159, 126, 129", "set": {"idle": ["item 0"], "item": "idle, open"}},
+    {"thread": "T1", "op": "get(1)", "action": "under the lock: checks the closed flag and takes a permit",
+     "src": "ConcurrentPool.java:362-364, 379", "reads": "closed → false", "set": {"permits": 1}},
+    {"thread": "T1", "op": "get(1)", "action": "starts pollLast and finds the node that holds item 0",
+     "src": "ConcurrentPool.java:157"},
+    {"thread": "T2", "op": "close()", "action": "sets closed = true under the lock",
+     "src": "ConcurrentPool.java:418-421", "set": {"closed": "true"}},
+    {"thread": "T2", "op": "close()", "action": "creates the iterator; next() returns item 0",
+     "src": "ConcurrentPool.java:244-246", "set": {"iter": "item 0"}},
+    {"thread": "T1", "op": "get(1)", "action": "finishes pollLast: takes item 0 out of the deque and returns it",
+     "src": "ConcurrentPool.java:157, 162", "set": {"idle": [], "item": "held by T1, open"}, "result": "item 0"},
+    {"thread": "T2", "op": "close()", "action": "closes the item its iterator returned, then removes it (already gone)",
+     "src": "ConcurrentPool.java:247-248", "set": {"item": "held by T1, closed"}, "result": "void", "mark": "bad"},
+    {"thread": "after", "op": "heldItem(1)", "action": "the item thread 1 got from the pool is closed",
+     "result": "closed", "mark": "bad"}
+  ],
+  "outcome": "get returned an item and close closed that same item. Sequentially either get comes first and keeps an open item, or close comes first and get throws MongoServerUnavailableException."
+}

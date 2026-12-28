@@ -1,0 +1,665 @@
+WARMUP closeVsRunner=activeThread=false activeTask=false
+== closeVsRunner under JMM
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+exhausted=true completed=17
+values={activeThread=false activeTask=false=6, NullPointerException in close()=6, activeThread=false activeTask=true=2, activeThread=true activeTask=false=2, activeThread=true activeTask=true=1}
+exceptions={}
+
+#Total invocations   = 17         
+    #consistent      = 17    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 212.59
+#Events per event struct (avg) = 343.88
+#Events in exec graph    (max) = 260
+#Events in event struct  (max) = 358
+#Events ratio (struct / graph) = 1.618
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+== closeVsRunner under JMM: first execution with an outcome that is not allowed
+exhausted=false completed=3
+values={activeThread=false activeTask=false=2}
+exceptions={java.lang.IllegalStateException: outcome not allowed: NullPointerException in close()=1}
+failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: outcome not allowed: NullPointerException in close()
+	at TaskQueueCloseLitmusTest$verify$$inlined$litmus$2.invoke(VertxSupport.kt:42)
+	at TaskQueueCloseLitmusTest$verify$$inlined$litmus$2.invoke(VertxSupport.kt:40)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Read^req Plain TaskQueue.LOGGER final at io/vertx/core/impl/TaskQueue.<init>(TaskQueue.java:56)
+    hb: T-1:0
+  T0:3: Read^rsp Plain TaskQueue.LOGGER final read=LoggerAdapter#1 at io/vertx/core/impl/TaskQueue.<init>(TaskQueue.java:56)
+    rf: T-1:0
+    hb: T-1:0
+  T0:4: Alloc TaskQueue#2
+    hb: T-1:0
+  T0:5: Alloc LinkedList#3
+    hb: T-1:0
+  T0:6: Write Plain LinkedList#3.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:7: Write Plain LinkedList#3.size write=0 at java/util/LinkedList.<init>(LinkedList.java:87)
+    hb: T-1:0
+  T0:8: Write Plain TaskQueue#2.tasks final write=LinkedList#3 at io/vertx/core/impl/TaskQueue.<init>(TaskQueue.java:41)
+    hb: T-1:0
+  T0:9: Alloc HashSet#4
+    hb: T-1:0
+  T0:10: Alloc HashMap#5
+    hb: T-1:0
+  T0:11: Write Plain HashMap#5.loadFactor final write=Float#6(0.75) at java/util/HashMap.<init>(HashMap.java:470)
+    hb: T-1:0
+  T0:12: Freeze HashMap#5.loadFactor
+    hb: T-1:0
+  T0:13: Write Plain HashSet#4.map write=HashMap#5 at java/util/HashSet.<init>(HashSet.java:107)
+    hb: T-1:0
+  T0:14: Write Plain TaskQueue#2.continuations final write=HashSet#4 at io/vertx/core/impl/TaskQueue.<init>(TaskQueue.java:42)
+    hb: T-1:0
+  T0:15: Write Plain TaskQueue#2.log final write=LoggerAdapter#1 at io/vertx/core/impl/TaskQueue.<init>(TaskQueue.java:51)
+    hb: T-1:0
+  T0:16: Alloc TaskQueue$$Lambda$196#7
+    hb: T-1:0
+  T0:17: Write Plain TaskQueue#2.runner final write=TaskQueue$$Lambda$196#7 at io/vertx/core/impl/TaskQueue.<init>(TaskQueue.java:52)
+    hb: T-1:0
+  T0:18: Freeze TaskQueue#2.continuations, TaskQueue#2.log, TaskQueue#2.runner, TaskQueue#2.tasks
+    hb: T-1:0
+  T0:19: Alloc CapturingExecutor#8
+    hb: T-1:0
+  T0:20: Alloc TaskQueueCloseLitmusTestKt$$Lambda$197#9
+    hb: T-1:0
+  T0:21: Read^req Plain TaskQueue#2.tasks final at io/vertx/core/impl/TaskQueue.execute(TaskQueue.java:133)
+    hb: T-1:0
+  T0:22: Read^rsp Plain TaskQueue#2.tasks final read=LinkedList#3 at io/vertx/core/impl/TaskQueue.execute(TaskQueue.java:133)
+    rf: T0:8
+    hb: T-1:0
+  T0:23: Lock^req LinkedList#3
+    hb: T-1:0
+  T0:24: Lock^rsp LinkedList#3
+    senders: T0:5
+    hb: T-1:0
+  T0:25: Read^req Plain TaskQueue#2.currentExecutor at io/vertx/core/impl/TaskQueue.execute(TaskQueue.java:134)
+    hb: T-1:0
+  T0:26: Read^rsp Plain TaskQueue#2.currentExecutor read=null at io/vertx/core/impl/TaskQueue.execute(TaskQueue.java:134)
+    rf: T0:4
+    hb: T-1:0
+  T0:27: Write Plain TaskQueue#2.currentExecutor write=CapturingExecutor#8 at io/vertx/core/impl/TaskQueue.execute(TaskQueue.java:135)
+    hb: T-1:0
+  T0:28: Read^req Plain TaskQueue#2.runner final at io/vertx/core/impl/TaskQueue.execute(TaskQueue.java:137)
+    hb: T-1:0
+  T0:29: Read^rsp Plain TaskQueue#2.runner final read=TaskQueue$$Lambda$196#7 at io/vertx/core/impl/TaskQueue.execute(TaskQueue.java:137)
+    rf: T0:17
+    hb: T-1:0
+  T0:30: Write Plain CapturingExecutor#8.runner write=TaskQueue$$Lambda$196#7 at CapturingExecutor.execute(TaskQueueCloseLitmusTest.kt:23)
+    hb: T-1:0
+  T0:31: Read^req Plain TaskQueue#2.tasks final at io/vertx/core/impl/TaskQueue.execute(TaskQueue.java:145)
+    hb: T-1:0
+  T0:32: Read^rsp Plain TaskQueue#2.tasks final read=LinkedList#3 at io/vertx/core/impl/TaskQueue.execute(TaskQueue.java:145)
+    rf: T0:8
+    hb: T-1:0
+  T0:33: Alloc ExecuteTask#10
+    hb: T-1:0
+  T0:34: Write Plain ExecuteTask#10.TaskQueue$ExecuteTask.runnable final write=TaskQueueCloseLitmusTestKt$$Lambda$197#9 at io/vertx/core/impl/TaskQueue$ExecuteTask.<init>(TaskQueue.java:387)
+    hb: T-1:0
+  T0:35: Write Plain ExecuteTask#10.TaskQueue$ExecuteTask.exec final write=CapturingExecutor#8 at io/vertx/core/impl/TaskQueue$ExecuteTask.<init>(TaskQueue.java:388)
+    hb: T-1:0
+  T0:36: Freeze ExecuteTask#10.TaskQueue$ExecuteTask.exec, ExecuteTask#10.TaskQueue$ExecuteTask.runnable
+    hb: T-1:0
+  T0:37: Read^req Plain LinkedList#3.last at java/util/LinkedList.linkLast(LinkedList.java:145)
+    hb: T-1:0
+  T0:38: Read^rsp Plain LinkedList#3.last read=null at java/util/LinkedList.linkLast(LinkedList.java:145)
+    rf: T0:5
+    hb: T-1:0
+  T0:39: Alloc Node#11
+    hb: T-1:0
+  T0:40: Write Plain Node#11.LinkedList$Node.item write=ExecuteTask#10 at java/util/LinkedList$Node.<init>(LinkedList.java:980)
+    hb: T-1:0
+  T0:41: Write Plain Node#11.LinkedList$Node.next write=null at java/util/LinkedList$Node.<init>(LinkedList.java:981)
+    hb: T-1:0
+  T0:42: Write Plain Node#11.LinkedList$Node.prev write=null at java/util/LinkedList$Node.<init>(LinkedList.java:982)
+    hb: T-1:0
+  T0:43: Write Plain LinkedList#3.last write=Node#11 at java/util/LinkedList.linkLast(LinkedList.java:147)
+    hb: T-1:0
+  T0:44: Write Plain LinkedList#3.first write=Node#11 at java/util/LinkedList.linkLast(LinkedList.java:149)
+    hb: T-1:0
+  T0:45: Read^req Plain LinkedList#3.size at java/util/LinkedList.linkLast(LinkedList.java:152)
+    hb: T-1:0
+  T0:46: Read^rsp Plain LinkedList#3.size read=0 at java/util/LinkedList.linkLast(LinkedList.java:152)
+    rf: T0:7
+    hb: T-1:0
+  T0:47: Write Plain LinkedList#3.size write=1 at java/util/LinkedList.linkLast(LinkedList.java:152)
+    hb: T-1:0
+  T0:48: Read^req Plain LinkedList#3.AbstractList.modCount at java/util/LinkedList.linkLast(LinkedList.java:153)
+    hb: T-1:0
+  T0:49: Read^rsp Plain LinkedList#3.AbstractList.modCount read=0 at java/util/LinkedList.linkLast(LinkedList.java:153)
+    rf: T0:6
+    hb: T-1:0
+  T0:50: Write Plain LinkedList#3.AbstractList.modCount write=1 at java/util/LinkedList.linkLast(LinkedList.java:153)
+    hb: T-1:0
+  T0:51: Unlock LinkedList#3
+    hb: T-1:0
+  T0:52: Read^req Plain CapturingExecutor#8.runner at TaskQueueCloseLitmusTestKt.closeVsRunner(TaskQueueCloseLitmusTest.kt:34)
+    hb: T-1:0
+  T0:53: Read^rsp Plain CapturingExecutor#8.runner read=TaskQueue$$Lambda$196#7 at TaskQueueCloseLitmusTestKt.closeVsRunner(TaskQueueCloseLitmusTest.kt:34)
+    rf: T0:30
+    hb: T-1:0
+  T0:54: Alloc TaskQueueCloseLitmusTestKt$$Lambda$198#12
+    hb: T-1:0
+  T0:55: Alloc #13
+    hb: T-1:0
+  T0:56: Freeze #13.Thread.blockerLock, #13.Thread.stackSize, #13.Thread.tid
+    hb: T-1:0
+  T0:57: Freeze #13.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:58: ThreadFork [1]
+    hb: T-1:0
+  T0:59: Read^req Plain TaskQueue#2.tasks final at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:214)
+    hb: T-1:0
+  T0:60: Read^rsp Plain TaskQueue#2.tasks final read=LinkedList#3 at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:214)
+    rf: T0:8
+    hb: T-1:0
+  T0:61: Lock^req LinkedList#3
+    hb: T-1:0
+  T0:62: Lock^rsp LinkedList#3
+    senders: T1:30
+    hb: T-1:0, T1:30
+  T0:63: Read^req Plain TaskQueue#2.closed at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:215)
+    hb: T-1:0, T1:30
+  T0:64: Read^rsp Plain TaskQueue#2.closed read=false at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:215)
+    rf: T0:4
+    hb: T-1:0, T1:30
+  T0:65: Read^req Plain TaskQueue#2.continuations final at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:218)
+    hb: T-1:0, T1:30
+  T0:66: Read^rsp Plain TaskQueue#2.continuations final read=HashSet#4 at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:218)
+    rf: T0:14
+    hb: T-1:0, T1:30
+  T0:67: Read^req Plain HashSet#4.map at java/util/HashSet.size(HashSet.java:183)
+    hb: T-1:0, T1:30
+  T0:68: Read^rsp Plain HashSet#4.map read=HashMap#5 at java/util/HashSet.size(HashSet.java:183)
+    rf: T0:13
+    hb: T-1:0, T1:30
+  T0:69: Read^req Plain HashMap#5.size at java/util/HashMap.size(HashMap.java:525)
+    hb: T-1:0, T1:30
+  T0:70: Read^rsp Plain HashMap#5.size read=0 at java/util/HashMap.size(HashMap.java:525)
+    rf: T0:10
+    hb: T-1:0, T1:30
+  T0:71: Alloc ArrayList#14
+    hb: T-1:0, T1:30
+  T0:72: Write Plain ArrayList#14.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:30
+  T0:73: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:158)
+    hb: T-1:0, T1:30
+  T0:74: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#15 at java/util/ArrayList.<init>(ArrayList.java:158)
+    rf: T-1:0
+    hb: T-1:0, T1:30
+  T0:75: Write Plain ArrayList#14.elementData write=Object[]#15 at java/util/ArrayList.<init>(ArrayList.java:158)
+    hb: T-1:0, T1:30
+  T0:76: Read^req Plain TaskQueue#2.continuations final at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:219)
+    hb: T-1:0, T1:30
+  T0:77: Read^rsp Plain TaskQueue#2.continuations final read=HashSet#4 at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:219)
+    rf: T0:14
+    hb: T-1:0, T1:30
+  T0:78: Read^req Plain HashSet#4.map at java/util/HashSet.size(HashSet.java:183)
+    hb: T-1:0, T1:30
+  T0:79: Read^rsp Plain HashSet#4.map read=HashMap#5 at java/util/HashSet.size(HashSet.java:183)
+    rf: T0:13
+    hb: T-1:0, T1:30
+  T0:80: Read^req Plain HashMap#5.size at java/util/HashMap.size(HashMap.java:525)
+    hb: T-1:0, T1:30
+  T0:81: Read^rsp Plain HashMap#5.size read=0 at java/util/HashMap.size(HashMap.java:525)
+    rf: T0:10
+    hb: T-1:0, T1:30
+  T0:82: Alloc ArrayList#16
+    hb: T-1:0, T1:30
+  T0:83: Write Plain ArrayList#16.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:30
+  T0:84: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:158)
+    hb: T-1:0, T1:30
+  T0:85: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#15 at java/util/ArrayList.<init>(ArrayList.java:158)
+    rf: T-1:0
+    hb: T-1:0, T1:30
+  T0:86: Write Plain ArrayList#16.elementData write=Object[]#15 at java/util/ArrayList.<init>(ArrayList.java:158)
+    hb: T-1:0, T1:30
+  T0:87: Read^req Plain TaskQueue#2.tasks final at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:220)
+    hb: T-1:0, T1:30
+  T0:88: Read^rsp Plain TaskQueue#2.tasks final read=LinkedList#3 at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:220)
+    rf: T0:8
+    hb: T-1:0, T1:30
+  T0:89: Read^req Plain LinkedList#3.size at java/util/LinkedList.isPositionIndex(LinkedList.java:545)
+    hb: T-1:0, T1:30
+  T0:90: Read^rsp Plain LinkedList#3.size read=0 at java/util/LinkedList.isPositionIndex(LinkedList.java:545)
+    rf: T1:22
+    hb: T-1:0, T1:30
+  T0:91: Alloc ListItr#17
+    hb: T-1:0, T1:30
+  T0:92: Read^req Plain ListItr#17.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.<init>(LinkedList.java:879)
+    hb: T-1:0, T1:30
+  T0:93: Read^rsp Plain ListItr#17.LinkedList$ListItr.this$0 final read=LinkedList#3 at java/util/LinkedList$ListItr.<init>(LinkedList.java:879)
+    rf: T0:91
+    hb: T-1:0, T1:30
+  T0:94: Read^req Plain LinkedList#3.AbstractList.modCount at java/util/LinkedList$ListItr.<init>(LinkedList.java:879)
+    hb: T-1:0, T1:30
+  T0:95: Read^rsp Plain LinkedList#3.AbstractList.modCount read=2 at java/util/LinkedList$ListItr.<init>(LinkedList.java:879)
+    rf: T1:25
+    hb: T-1:0, T1:30
+  T0:96: Write Plain ListItr#17.LinkedList$ListItr.expectedModCount write=2 at java/util/LinkedList$ListItr.<init>(LinkedList.java:879)
+    hb: T-1:0, T1:30
+  T0:97: Read^req Plain LinkedList#3.size at java/util/LinkedList$ListItr.<init>(LinkedList.java:883)
+    hb: T-1:0, T1:30
+  T0:98: Read^rsp Plain LinkedList#3.size read=0 at java/util/LinkedList$ListItr.<init>(LinkedList.java:883)
+    rf: T1:22
+    hb: T-1:0, T1:30
+  T0:99: Write Plain ListItr#17.LinkedList$ListItr.next write=null at java/util/LinkedList$ListItr.<init>(LinkedList.java:883)
+    hb: T-1:0, T1:30
+  T0:100: Write Plain ListItr#17.LinkedList$ListItr.nextIndex write=0 at java/util/LinkedList$ListItr.<init>(LinkedList.java:884)
+    hb: T-1:0, T1:30
+  T0:101: Freeze ListItr#17.LinkedList$ListItr.this$0
+    hb: T-1:0, T1:30
+  T0:102: Read^req Plain ListItr#17.LinkedList$ListItr.nextIndex at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:30
+  T0:103: Read^rsp Plain ListItr#17.LinkedList$ListItr.nextIndex read=0 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:100
+    hb: T-1:0, T1:30
+  T0:104: Read^req Plain ListItr#17.LinkedList$ListItr.this$0 final at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:30
+  T0:105: Read^rsp Plain ListItr#17.LinkedList$ListItr.this$0 final read=LinkedList#3 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T0:91
+    hb: T-1:0, T1:30
+  T0:106: Read^req Plain LinkedList#3.size at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    hb: T-1:0, T1:30
+  T0:107: Read^rsp Plain LinkedList#3.size read=0 at java/util/LinkedList$ListItr.hasNext(LinkedList.java:888)
+    rf: T1:22
+    hb: T-1:0, T1:30
+  T0:108: Read^req Plain TaskQueue#2.continuations final at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:230)
+    hb: T-1:0, T1:30
+  T0:109: Read^rsp Plain TaskQueue#2.continuations final read=HashSet#4 at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:230)
+    rf: T0:14
+    hb: T-1:0, T1:30
+  T0:110: Read^req Plain HashSet#4.map at java/util/HashSet.iterator(HashSet.java:174)
+    hb: T-1:0, T1:30
+  T0:111: Read^rsp Plain HashSet#4.map read=HashMap#5 at java/util/HashSet.iterator(HashSet.java:174)
+    rf: T0:13
+    hb: T-1:0, T1:30
+  T0:112: Read^req Plain HashMap#5.AbstractMap.keySet at java/util/HashMap.keySet(HashMap.java:904)
+    hb: T-1:0, T1:30
+  T0:113: Read^rsp Plain HashMap#5.AbstractMap.keySet read=null at java/util/HashMap.keySet(HashMap.java:904)
+    rf: T0:10
+    hb: T-1:0, T1:30
+  T0:114: Alloc KeySet#18
+    hb: T-1:0, T1:30
+  T0:115: Freeze KeySet#18.HashMap$KeySet.this$0
+    hb: T-1:0, T1:30
+  T0:116: Write Plain HashMap#5.AbstractMap.keySet write=KeySet#18 at java/util/HashMap.keySet(HashMap.java:907)
+    hb: T-1:0, T1:30
+  T0:117: Read^req Plain KeySet#18.HashMap$KeySet.this$0 final at java/util/HashMap$KeySet.iterator(HashMap.java:983)
+    hb: T-1:0, T1:30
+  T0:118: Read^rsp Plain KeySet#18.HashMap$KeySet.this$0 final read=HashMap#5 at java/util/HashMap$KeySet.iterator(HashMap.java:983)
+    rf: T0:114
+    hb: T-1:0, T1:30
+  T0:119: Alloc KeyIterator#19
+    hb: T-1:0, T1:30
+  T0:120: Read^req Plain HashMap#5.modCount at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    hb: T-1:0, T1:30
+  T0:121: Read^rsp Plain HashMap#5.modCount read=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    rf: T0:10
+    hb: T-1:0, T1:30
+  T0:122: Write Plain KeyIterator#19.HashMap$HashIterator.expectedModCount write=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1580)
+    hb: T-1:0, T1:30
+  T0:123: Read^req Plain HashMap#5.table at java/util/HashMap$HashIterator.<init>(HashMap.java:1581)
+    hb: T-1:0, T1:30
+  T0:124: Read^rsp Plain HashMap#5.table read=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1581)
+    rf: T0:10
+    hb: T-1:0, T1:30
+  T0:125: Write Plain KeyIterator#19.HashMap$HashIterator.next write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1582)
+    hb: T-1:0, T1:30
+  T0:126: Write Plain KeyIterator#19.HashMap$HashIterator.current write=null at java/util/HashMap$HashIterator.<init>(HashMap.java:1582)
+    hb: T-1:0, T1:30
+  T0:127: Write Plain KeyIterator#19.HashMap$HashIterator.index write=0 at java/util/HashMap$HashIterator.<init>(HashMap.java:1583)
+    hb: T-1:0, T1:30
+  T0:128: Freeze KeyIterator#19.HashMap$HashIterator.this$0
+    hb: T-1:0, T1:30
+  T0:129: Freeze KeyIterator#19.HashMap$KeyIterator.this$0
+    hb: T-1:0, T1:30
+  T0:130: Read^req Plain KeyIterator#19.HashMap$HashIterator.next at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    hb: T-1:0, T1:30
+  T0:131: Read^rsp Plain KeyIterator#19.HashMap$HashIterator.next read=null at java/util/HashMap$HashIterator.hasNext(HashMap.java:1590)
+    rf: T0:125
+    hb: T-1:0, T1:30
+  T0:132: Read^req Plain TaskQueue#2.continuations final at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:234)
+    hb: T-1:0, T1:30
+  T0:133: Read^rsp Plain TaskQueue#2.continuations final read=HashSet#4 at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:234)
+    rf: T0:14
+    hb: T-1:0, T1:30
+  T0:134: Read^req Plain HashSet#4.map at java/util/HashSet.clear(HashSet.java:245)
+    hb: T-1:0, T1:30
+  T0:135: Read^rsp Plain HashSet#4.map read=HashMap#5 at java/util/HashSet.clear(HashSet.java:245)
+    rf: T0:13
+    hb: T-1:0, T1:30
+  T0:136: Read^req Plain HashMap#5.modCount at java/util/HashMap.clear(HashMap.java:858)
+    hb: T-1:0, T1:30
+  T0:137: Read^rsp Plain HashMap#5.modCount read=0 at java/util/HashMap.clear(HashMap.java:858)
+    rf: T0:10
+    hb: T-1:0, T1:30
+  T0:138: Write Plain HashMap#5.modCount write=1 at java/util/HashMap.clear(HashMap.java:858)
+    hb: T-1:0, T1:30
+  T0:139: Read^req Plain HashMap#5.table at java/util/HashMap.clear(HashMap.java:859)
+    hb: T-1:0, T1:30
+  T0:140: Read^rsp Plain HashMap#5.table read=null at java/util/HashMap.clear(HashMap.java:859)
+    rf: T0:10
+    hb: T-1:0, T1:30
+  T0:141: Read^req Plain TaskQueue#2.currentThread at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:235)
+    hb: T-1:0, T1:30
+  T0:142: Read^rsp Plain TaskQueue#2.currentThread read=null at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:235)
+    rf: T1:35
+    hb: T-1:0, T1:30
+  T0:143: Read^req Plain TaskQueue#2.currentTask at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:236)
+    hb: T-1:0, T1:30
+  T0:144: Read^rsp Plain TaskQueue#2.currentTask read=ExecuteTask#10 at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:236)
+    rf: T1:32
+    hb: T-1:0, T1:30
+  T0:145: Read^req Plain TaskQueue#2.currentTask at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:236)
+    hb: T-1:0, T1:30
+  T0:146: Read^rsp Plain TaskQueue#2.currentTask read=null at io/vertx/core/impl/TaskQueue.close(TaskQueue.java:236)
+    rf: T1:36
+    hb: T-1:0, T1:30
+  T0:147: Unlock LinkedList#3
+    hb: T-1:0, T1:30
+  T0:148: ThreadJoin^req [1]
+    hb: T-1:0, T1:30
+  T0:149: ThreadJoin^rsp []
+    senders: T1:49
+    hb: T-1:0, T1:49
+  T0:150: Alloc String#20("outcome not allowed: NullPointerException in close()")
+    hb: T-1:0, T1:49
+  T0:151: Alloc IllegalStateException#21
+    hb: T-1:0, T1:49
+  T0:152: Write Plain IllegalStateException#21.Throwable.cause write=IllegalStateException#21 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:49
+  T0:153: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:49
+  T0:154: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#22 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:49
+  T0:155: Write Plain IllegalStateException#21.Throwable.stackTrace write=StackTraceElement[]#22 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:49
+  T0:156: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:49
+  T0:157: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#23 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:49
+  T0:158: Write Plain IllegalStateException#21.Throwable.suppressedExceptions write=EmptyList#23 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:49
+  T0:159: Lock^req IllegalStateException#21
+    hb: T-1:0, T1:49
+  T0:160: Lock^rsp IllegalStateException#21
+    senders: T0:151
+    hb: T-1:0, T1:49
+  T0:161: Read^req Plain IllegalStateException#21.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:49
+  T0:162: Read^rsp Plain IllegalStateException#21.Throwable.stackTrace read=StackTraceElement[]#22 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:155
+    hb: T-1:0, T1:49
+  T0:163: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:49
+  T0:164: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#22 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:49
+  T0:165: Write Plain IllegalStateException#21.Throwable.stackTrace write=StackTraceElement[]#22 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:49
+  T0:166: Unlock IllegalStateException#21
+    hb: T-1:0, T1:49
+  T0:167: Write Plain IllegalStateException#21.Throwable.detailMessage write=String#20("outcome not allowed: NullPointerException in close()") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:49
+  T0:168: ThreadFinish [0]
+    hb: T-1:0, T1:49
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:58
+    hb: T-1:0, T0:58
+  T1:2: Read^req Plain #13.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    hb: T-1:0, T0:58
+  T1:3: Read^rsp Plain #13.ThreadsKt$thread$thread$1.$block final read=TaskQueueCloseLitmusTestKt$$Lambda$198#12 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:30)
+    rf: T0:55
+    hb: T-1:0, T0:58
+  T1:4: Read^req Plain TaskQueue#2.tasks final at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:62)
+    hb: T-1:0, T0:58
+  T1:5: Read^rsp Plain TaskQueue#2.tasks final read=LinkedList#3 at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:62)
+    rf: T0:8
+    hb: T-1:0, T0:58
+  T1:6: Lock^req LinkedList#3
+    hb: T-1:0, T0:58
+  T1:7: Lock^rsp LinkedList#3
+    senders: T0:51
+    hb: T-1:0, T0:58
+  T1:8: Read^req Plain TaskQueue#2.tasks final at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:63)
+    hb: T-1:0, T0:58
+  T1:9: Read^rsp Plain TaskQueue#2.tasks final read=LinkedList#3 at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:63)
+    rf: T0:8
+    hb: T-1:0, T0:58
+  T1:10: Read^req Plain LinkedList#3.first at java/util/LinkedList.poll(LinkedList.java:677)
+    hb: T-1:0, T0:58
+  T1:11: Read^rsp Plain LinkedList#3.first read=Node#11 at java/util/LinkedList.poll(LinkedList.java:677)
+    rf: T0:44
+    hb: T-1:0, T0:58
+  T1:12: Read^req Plain Node#11.LinkedList$Node.item at java/util/LinkedList.unlinkFirst(LinkedList.java:177)
+    hb: T-1:0, T0:58
+  T1:13: Read^rsp Plain Node#11.LinkedList$Node.item read=ExecuteTask#10 at java/util/LinkedList.unlinkFirst(LinkedList.java:177)
+    rf: T0:40
+    hb: T-1:0, T0:58
+  T1:14: Read^req Plain Node#11.LinkedList$Node.next at java/util/LinkedList.unlinkFirst(LinkedList.java:178)
+    hb: T-1:0, T0:58
+  T1:15: Read^rsp Plain Node#11.LinkedList$Node.next read=null at java/util/LinkedList.unlinkFirst(LinkedList.java:178)
+    rf: T0:41
+    hb: T-1:0, T0:58
+  T1:16: Write Plain Node#11.LinkedList$Node.item write=null at java/util/LinkedList.unlinkFirst(LinkedList.java:179)
+    hb: T-1:0, T0:58
+  T1:17: Write Plain Node#11.LinkedList$Node.next write=null at java/util/LinkedList.unlinkFirst(LinkedList.java:180)
+    hb: T-1:0, T0:58
+  T1:18: Write Plain LinkedList#3.first write=null at java/util/LinkedList.unlinkFirst(LinkedList.java:181)
+    hb: T-1:0, T0:58
+  T1:19: Write Plain LinkedList#3.last write=null at java/util/LinkedList.unlinkFirst(LinkedList.java:183)
+    hb: T-1:0, T0:58
+  T1:20: Read^req Plain LinkedList#3.size at java/util/LinkedList.unlinkFirst(LinkedList.java:186)
+    hb: T-1:0, T0:58
+  T1:21: Read^rsp Plain LinkedList#3.size read=1 at java/util/LinkedList.unlinkFirst(LinkedList.java:186)
+    rf: T0:47
+    hb: T-1:0, T0:58
+  T1:22: Write Plain LinkedList#3.size write=0 at java/util/LinkedList.unlinkFirst(LinkedList.java:186)
+    hb: T-1:0, T0:58
+  T1:23: Read^req Plain LinkedList#3.AbstractList.modCount at java/util/LinkedList.unlinkFirst(LinkedList.java:187)
+    hb: T-1:0, T0:58
+  T1:24: Read^rsp Plain LinkedList#3.AbstractList.modCount read=1 at java/util/LinkedList.unlinkFirst(LinkedList.java:187)
+    rf: T0:50
+    hb: T-1:0, T0:58
+  T1:25: Write Plain LinkedList#3.AbstractList.modCount write=2 at java/util/LinkedList.unlinkFirst(LinkedList.java:187)
+    hb: T-1:0, T0:58
+  T1:26: Read^req Plain ExecuteTask#10.TaskQueue$ExecuteTask.exec final at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:77)
+    hb: T-1:0, T0:58
+  T1:27: Read^rsp Plain ExecuteTask#10.TaskQueue$ExecuteTask.exec final read=CapturingExecutor#8 at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:77)
+    rf: T0:35
+    hb: T-1:0, T0:58
+  T1:28: Read^req Plain TaskQueue#2.currentExecutor at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:77)
+    hb: T-1:0, T0:58
+  T1:29: Read^rsp Plain TaskQueue#2.currentExecutor read=CapturingExecutor#8 at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:77)
+    rf: T0:27
+    hb: T-1:0, T0:58
+  T1:30: Unlock LinkedList#3
+    hb: T-1:0, T0:58
+  T1:31: Write Plain TaskQueue#2.currentThread write=#13 at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:85)
+    hb: T-1:0, T0:58
+  T1:32: Write Plain TaskQueue#2.currentTask write=ExecuteTask#10 at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:86)
+    hb: T-1:0, T0:58
+  T1:33: Read^req Plain ExecuteTask#10.TaskQueue$ExecuteTask.runnable final at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:87)
+    hb: T-1:0, T0:58
+  T1:34: Read^rsp Plain ExecuteTask#10.TaskQueue$ExecuteTask.runnable final read=TaskQueueCloseLitmusTestKt$$Lambda$197#9 at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:87)
+    rf: T0:34
+    hb: T-1:0, T0:58
+  T1:35: Write Plain TaskQueue#2.currentThread write=null at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:94)
+    hb: T-1:0, T0:58
+  T1:36: Write Plain TaskQueue#2.currentTask write=null at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:95)
+    hb: T-1:0, T0:58
+  T1:37: Read^req Plain TaskQueue#2.tasks final at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:62)
+    hb: T-1:0, T0:58
+  T1:38: Read^rsp Plain TaskQueue#2.tasks final read=LinkedList#3 at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:62)
+    rf: T0:8
+    hb: T-1:0, T0:58
+  T1:39: Lock^req LinkedList#3
+    hb: T-1:0, T0:58
+  T1:40: Lock^rsp LinkedList#3
+    senders: T0:147
+    hb: T-1:0, T0:147
+  T1:41: Read^req Plain TaskQueue#2.tasks final at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:63)
+    hb: T-1:0, T0:147
+  T1:42: Read^rsp Plain TaskQueue#2.tasks final read=LinkedList#3 at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:63)
+    rf: T0:8
+    hb: T-1:0, T0:147
+  T1:43: Read^req Plain LinkedList#3.first at java/util/LinkedList.poll(LinkedList.java:677)
+    hb: T-1:0, T0:147
+  T1:44: Read^rsp Plain LinkedList#3.first read=null at java/util/LinkedList.poll(LinkedList.java:677)
+    rf: T1:18
+    hb: T-1:0, T0:147
+  T1:45: Write Plain TaskQueue#2.currentExecutor write=null at io/vertx/core/impl/TaskQueue.run(TaskQueue.java:65)
+    hb: T-1:0, T0:147
+  T1:46: Unlock LinkedList#3
+    hb: T-1:0, T0:147
+  T1:47: Read^req Plain Unit.INSTANCE final at TaskQueueCloseLitmusTestKt.closeVsRunner$lambda$1(TaskQueueCloseLitmusTest.kt:35)
+    hb: T-1:0, T0:147
+  T1:48: Read^rsp Plain Unit.INSTANCE final read=Unit#24 at TaskQueueCloseLitmusTestKt.closeVsRunner$lambda$1(TaskQueueCloseLitmusTest.kt:35)
+    rf: T-1:0
+    hb: T-1:0, T0:147
+  T1:49: ThreadFinish [1]
+    hb: T-1:0, T0:147
+Coherence (adjacent atomic writes, including initialization):
+  #13.ThreadsKt$thread$thread$1.$block: T0:55
+  ArrayList#14.AbstractList.modCount: T0:71
+  ArrayList#14.elementData: T0:71
+  ArrayList#16.AbstractList.modCount: T0:82
+  ArrayList#16.elementData: T0:82
+  ArrayList.EMPTY_ELEMENTDATA: T-1:0
+  CapturingExecutor#8.runner: T0:19
+  ExecuteTask#10.TaskQueue$ExecuteTask.exec: T0:33
+  ExecuteTask#10.TaskQueue$ExecuteTask.runnable: T0:33
+  HashMap#5.AbstractMap.keySet: T0:10
+  HashMap#5.loadFactor: T0:10
+  HashMap#5.modCount: T0:10
+  HashMap#5.size: T0:10
+  HashMap#5.table: T0:10
+  HashSet#4.map: T0:9
+  KeyIterator#19.HashMap$HashIterator.current: T0:119
+  KeyIterator#19.HashMap$HashIterator.expectedModCount: T0:119
+  KeyIterator#19.HashMap$HashIterator.index: T0:119
+  KeyIterator#19.HashMap$HashIterator.next: T0:119
+  KeySet#18.HashMap$KeySet.this$0: T0:114
+  LinkedList#3.AbstractList.modCount: T0:5
+  LinkedList#3.first: T0:5
+  LinkedList#3.last: T0:5
+  LinkedList#3.size: T0:5
+  ListItr#17.LinkedList$ListItr.expectedModCount: T0:91
+  ListItr#17.LinkedList$ListItr.next: T0:91
+  ListItr#17.LinkedList$ListItr.nextIndex: T0:91
+  ListItr#17.LinkedList$ListItr.this$0: T0:91
+  Node#11.LinkedList$Node.item: T0:39
+  Node#11.LinkedList$Node.next: T0:39
+  Node#11.LinkedList$Node.prev: T0:39
+  TaskQueue#2.closed: T0:4
+  TaskQueue#2.continuations: T0:4
+  TaskQueue#2.currentExecutor: T0:4
+  TaskQueue#2.currentTask: T0:4
+  TaskQueue#2.currentThread: T0:4
+  TaskQueue#2.log: T0:4
+  TaskQueue#2.runner: T0:4
+  TaskQueue#2.tasks: T0:4
+  TaskQueue.LOGGER: T-1:0
+Additional coherence edges involving plain writes:
+  ArrayList#14.AbstractList.modCount: T0:71 -> T0:72
+  ArrayList#14.elementData: T0:71 -> T0:75
+  ArrayList#16.AbstractList.modCount: T0:82 -> T0:83
+  ArrayList#16.elementData: T0:82 -> T0:86
+  CapturingExecutor#8.runner: T0:19 -> T0:30
+  ExecuteTask#10.TaskQueue$ExecuteTask.exec: T0:33 -> T0:35
+  ExecuteTask#10.TaskQueue$ExecuteTask.runnable: T0:33 -> T0:34
+  HashMap#5.AbstractMap.keySet: T0:10 -> T0:116
+  HashMap#5.loadFactor: T0:10 -> T0:11
+  HashMap#5.modCount: T0:10 -> T0:138
+  HashSet#4.map: T0:9 -> T0:13
+  IllegalStateException#21.Throwable.cause: T0:151 -> T0:152
+  IllegalStateException#21.Throwable.detailMessage: T0:151 -> T0:167
+  IllegalStateException#21.Throwable.stackTrace: T0:151 -> T0:155, T0:151 -> T0:165, T0:155 -> T0:165
+  IllegalStateException#21.Throwable.suppressedExceptions: T0:151 -> T0:158
+  KeyIterator#19.HashMap$HashIterator.current: T0:119 -> T0:126
+  KeyIterator#19.HashMap$HashIterator.expectedModCount: T0:119 -> T0:122
+  KeyIterator#19.HashMap$HashIterator.index: T0:119 -> T0:127
+  KeyIterator#19.HashMap$HashIterator.next: T0:119 -> T0:125
+  LinkedList#3.AbstractList.modCount: T0:5 -> T0:6, T0:5 -> T0:50, T0:5 -> T1:25, T0:6 -> T0:50, T0:6 -> T1:25, T0:50 -> T1:25
+  LinkedList#3.first: T0:5 -> T0:44, T0:5 -> T1:18, T0:44 -> T1:18
+  LinkedList#3.last: T0:5 -> T0:43, T0:5 -> T1:19, T0:43 -> T1:19
+  LinkedList#3.size: T0:5 -> T0:7, T0:5 -> T0:47, T0:5 -> T1:22, T0:7 -> T0:47, T0:7 -> T1:22, T0:47 -> T1:22
+  ListItr#17.LinkedList$ListItr.expectedModCount: T0:91 -> T0:96
+  ListItr#17.LinkedList$ListItr.next: T0:91 -> T0:99
+  ListItr#17.LinkedList$ListItr.nextIndex: T0:91 -> T0:100
+  Node#11.LinkedList$Node.item: T0:39 -> T0:40, T0:39 -> T1:16, T0:40 -> T1:16
+  Node#11.LinkedList$Node.next: T0:39 -> T0:41, T0:39 -> T1:17, T0:41 -> T1:17
+  Node#11.LinkedList$Node.prev: T0:39 -> T0:42
+  TaskQueue#2.continuations: T0:4 -> T0:14
+  TaskQueue#2.currentExecutor: T0:4 -> T0:27, T0:4 -> T1:45, T0:27 -> T1:45
+  TaskQueue#2.currentTask: T0:4 -> T1:32, T0:4 -> T1:36, T1:32 -> T1:36
+  TaskQueue#2.currentThread: T0:4 -> T1:31, T0:4 -> T1:35, T1:31 -> T1:35
+  TaskQueue#2.log: T0:4 -> T0:15
+  TaskQueue#2.runner: T0:4 -> T0:17
+  TaskQueue#2.tasks: T0:4 -> T0:8
+
+
+PROBLEM: closeVsRunner under JMM: outcomes not allowed: [NullPointerException in close(), activeThread=false activeTask=true, activeThread=true activeTask=false]
+HUNT_PART closeVsRunner JMM outcomes={activeThread=false activeTask=false=6, NullPointerException in close()=6, activeThread=false activeTask=true=2, activeThread=true activeTask=false=2, activeThread=true activeTask=true=1} exhausted=true
+---- FAILURE: jmm(TaskQueueCloseLitmusTest)
+java.lang.IllegalStateException: closeVsRunner under JMM: outcomes not allowed: [NullPointerException in close(), activeThread=false activeTask=true, activeThread=true activeTask=false]
+	at Problems.failIfAny(VertxSupport.kt:16)
+	at TaskQueueCloseLitmusTest.verify(Unknown Source)
+	at TaskQueueCloseLitmusTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=TaskQueueCloseLitmusTest method=jmm status=FAIL millis=6671

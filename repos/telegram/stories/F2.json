@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "A ReferenceList (default constructor) holding listener l0; thread 1 iterates while thread 2 removes l0 and adds it back.",
+  "threads": [
+    {"id": "T1", "name": "iterating thread"},
+    {"id": "T2", "name": "re-registering thread"}
+  ],
+  "state": [
+    {"key": "locked", "label": "isLocked", "kind": "value"},
+    {"key": "items", "label": "items", "kind": "array"},
+    {"key": "toRemove", "label": "itemsToRemove", "kind": "array"},
+    {"key": "toAdd", "label": "itemsToAdd", "kind": "array"}
+  ],
+  "initial": {"locked": false, "items": [], "toRemove": [], "toAdd": []},
+  "steps": [
+    {"thread": "init", "op": "add(l0)", "action": "not locked: adds a reference to l0 to items", "src": "ReferenceList.java:159-160",
+     "set": {"items": ["l0"]}, "result": "true"},
+    {"thread": "T1", "op": "iterate()", "action": "iterator() locks the list: changes are deferred from now on", "src": "ReferenceList.java:236",
+     "set": {"locked": true}},
+    {"thread": "T1", "op": "iterate()", "action": "hasNext() returns l0 and the loop body runs", "src": "ReferenceList.java:260-264",
+     "reads": "items[0] → l0"},
+    {"thread": "T2", "op": "remove(l0)", "action": "finds l0 in items; the list is locked, so the removal is recorded in itemsToRemove",
+     "src": "ReferenceList.java:169-176", "set": {"toRemove": ["l0"]}, "result": "true"},
+    {"thread": "T2", "op": "add(l0)", "action": "indexOf scans items only, finds l0 there and reports it as already present; the pending removal is not cancelled",
+     "src": "ReferenceList.java:150-152", "reads": "indexOf(l0) → 0", "mark": "bad", "result": "false"},
+    {"thread": "T1", "op": "iterate()", "action": "hasNext() finds no more items and unlocks: the pending removal is applied",
+     "src": "ReferenceList.java:270, 107-110", "set": {"locked": false, "items": [], "toRemove": []}, "result": "\"0\""},
+    {"thread": "after", "op": "iterate()", "action": "the next iteration finds no listener", "src": "ReferenceList.java:260",
+     "mark": "bad", "result": "\"\""}
+  ],
+  "outcome": "Thread 2 removed l0 and then added it back, yet add returned false and l0 is not registered. In any order of the operations, remove and add both succeed and l0 is in the list at the end."
+}

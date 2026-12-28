@@ -1,0 +1,115 @@
+{
+  "finding": "F1",
+  "caption": "shadowsocks TrafficMonitor with all totals 0; the listener thread handles one report of ss-local (tx 5, rx 7) while the service's main thread polls, and the main thread polls again after the report.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "main thread (requestUpdate)"
+    },
+    {
+      "id": "T2",
+      "name": "listener thread (acceptInternal)"
+    }
+  ],
+  "state": [
+    {
+      "key": "cur",
+      "label": "current (txTotal, rxTotal)",
+      "kind": "value"
+    },
+    {
+      "key": "dirty",
+      "label": "dirty",
+      "kind": "value"
+    },
+    {
+      "key": "copy",
+      "label": "main thread's copy of current",
+      "kind": "value"
+    },
+    {
+      "key": "out",
+      "label": "out (shown on screen)",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "cur": "0, 0",
+    "dirty": "false",
+    "copy": "-",
+    "out": "0, 0"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "TrafficMonitor(statFile)",
+      "action": "creates the monitor; the listener thread starts and waits for ss-local in accept()",
+      "src": "TrafficMonitor.kt:36-56, LocalSocketListener.kt:58"
+    },
+    {
+      "thread": "T2",
+      "op": "report tx 5, rx 7",
+      "action": "reads the 16-byte report; tx changed, so it stores txTotal = 5 and sets dirty",
+      "src": "TrafficMonitor.kt:40-49",
+      "set": {
+        "cur": "5, 0",
+        "dirty": "true"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "report tx 5, rx 7",
+      "action": "rx changed too: about to store rxTotal",
+      "src": "TrafficMonitor.kt:51",
+      "reads": "rxTotal → 0"
+    },
+    {
+      "thread": "T1",
+      "op": "requestUpdate() at 500",
+      "action": "the clock moved; dirty is set, so it copies current",
+      "src": "TrafficMonitor.kt:65-71",
+      "reads": "dirty → true, txTotal → 5, rxTotal → 0",
+      "set": {
+        "copy": "5, 0"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "report tx 5, rx 7",
+      "action": "stores rxTotal = 7 and sets dirty again, then closes the connection",
+      "src": "TrafficMonitor.kt:52-53",
+      "set": {
+        "cur": "5, 7",
+        "dirty": "true"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "requestUpdate() at 500",
+      "action": "publishes the copy and clears dirty, erasing the listener's second dirty = true",
+      "src": "TrafficMonitor.kt:71-76",
+      "set": {
+        "out": "5, 0",
+        "dirty": "false"
+      },
+      "result": "tx 5, rx 0, updated",
+      "mark": "bad"
+    },
+    {
+      "thread": "T1",
+      "op": "requestUpdate() at 1000",
+      "action": "dirty is false: only resets the rates; out keeps rx 0 although current holds rx 7",
+      "src": "TrafficMonitor.kt:70, 77-85",
+      "reads": "dirty → false",
+      "result": "tx 5, rx 0, updated",
+      "mark": "stale"
+    },
+    {
+      "thread": "T2",
+      "op": "next report tx 5, rx 7",
+      "action": "ss-local repeats the same totals every 500 ms: nothing changed, so dirty stays false (from the code, not from the test)",
+      "src": "TrafficMonitor.kt:47, 51"
+    }
+  ],
+  "outcome": "After the report was handled, the second poll still shows rx 0 although current holds rx 7: the poll's clear erased the listener's second dirty = true, and the screen keeps rx 0 until the traffic changes."
+}

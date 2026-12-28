@@ -1,0 +1,9 @@
+github:team-spotube/spotube@8fbb86ea430c663362832a790f60914e2371fe5b
+androidx.datastore:datastore-preferences-core-jvm:1.3.0
+co.touchlab:kermit-jvm:2.2.0
+io.ktor:ktor-client-core-jvm:3.6.2
+io.ktor:ktor-client-mock-jvm:3.6.2
+org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0
+# lib-first/ (ahead of Lincheck's own kotlinx-coroutines 1.7.3 and the kit's stdlib; downloaded with curl GET):
+https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.jar
+https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.10/kotlin-stdlib-2.4.10.jar

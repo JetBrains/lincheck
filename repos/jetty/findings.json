@@ -1,0 +1,108 @@
+{
+  "slug": "jetty",
+  "repo": "jetty/jetty.project",
+  "artifacts": [
+    "org.eclipse.jetty:jetty-util:12.1.16"
+  ],
+  "jdk": 17,
+  "structures": [
+    {
+      "fqn": "org.eclipse.jetty.util.thread.SerializedInvoker",
+      "test": "tests/SerializedInvokerTest.kt",
+      "operations": "run(id) with plain-field tasks, result() after; 3 custom scenarios",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.eclipse.jetty.util.thread.SerializedInvoker",
+      "test": "tests/SerializedInvokerThreeTest.kt",
+      "operations": "run(id) x3 threads, result() after; 300 executions",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.eclipse.jetty.util.BlockingArrayQueue",
+      "test": "tests/BlockingArrayQueueTest.kt",
+      "operations": "offer/poll/peek/size/remove(Object); 3 custom scenarios (grow, full + wrap-around, remove)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.eclipse.jetty.util.BlockingArrayQueue",
+      "test": "tests/BlockingArrayQueueRandomTest.kt",
+      "operations": "offer/poll/peek/size/remove(Object); 30 random scenarios",
+      "classic": "PASS",
+      "sc": "not run",
+      "jmm": "not run",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "org.eclipse.jetty.util.ConcurrentPool",
+      "test": "tests/ConcurrentPoolTest.kt (version 1, replaced; logs out/logs/ConcurrentPoolTest.v1.*.log)",
+      "operations": "composite acquireRelease/acquireRemove, acquire, create, size",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "WRONG-TEST"
+    },
+    {
+      "fqn": "org.eclipse.jetty.util.ConcurrentPool",
+      "test": "tests/ConcurrentPoolTest.kt",
+      "operations": "create/acquire(slot)/release(slot)/remove(slot)/size; 4 custom scenarios (version 2)",
+      "classic": "FAIL",
+      "sc": "not run",
+      "jmm": "not run",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.eclipse.jetty.util.ConcurrentPool",
+      "test": "tests/FindingConcurrentPoolAcquireSkipsTest.kt",
+      "operations": "custom scenario of F1",
+      "classic": "FAIL",
+      "sc": "not run",
+      "jmm": "not run",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "org.eclipse.jetty.util.IteratingCallback",
+      "test": "tests/IteratingCallbackTest.kt",
+      "operations": "offer(iterate)/complete(succeeded)/fail(failed)/abort, finish() checks the guarantees; 6 custom scenarios",
+      "classic": "PASS",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "ConcurrentPool.acquire() returns null while an idle entry stays in the pool, when another thread removes an entry during the scan",
+      "structure": "org.eclipse.jetty.util.ConcurrentPool",
+      "class": "BUG-SC",
+      "test": "tests/FindingConcurrentPoolAcquireSkipsTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "not run (tool gap: AtomicBiInteger CAS)",
+        "jmm": "not run (tool gap: AtomicBiInteger CAS)"
+      },
+      "explanation": "acquire() (ConcurrentPool.java:184-232) reads entries.size() once and tries that many indexes of the CopyOnWriteArrayList with entries.get(index) (line 194), keeping its index when the list changes. Thread 2 checks index 0 (e1, in use, lines 533-534) and index 1 (e2, just acquired by thread 1 at line 541 and removed: tryRemove CAS line 612, entries.remove(holder) line 264); the removal shifts e3 from index 2 to index 1, index 2 is out of bounds (caught at line 217, size 2 at line 221, index wraps at 228-229), the tries are used up and acquire() returns null (line 232) although e3 was idle throughout. A plain interleaving: CASes, volatile reads and reads of a published COW array.",
+      "contract": "Pool.java:51, Pool.acquire(): \"@return an entry from the pool or null if none is available.\" (relied upon by jetty-client AbstractConnectionPool.acquire: \"@return an idle connection or null if no idle connections are available\")",
+      "herd": "not run (interleaving bug, not a jmm-only candidate)",
+      "upstream": "not found (issue search; acquire() unchanged on jetty-12.1.x on 2026-12-08)",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Event-structure checker records AtomicBiInteger.compareAndSet(long encoded, int hi, int lo) (an overload in a subclass of AtomicLong) as AtomicLong.compareAndSet(encoded, hi): it writes hi (0) instead of encode(hi, lo); ConcurrentPool entries never leave the idle state and a single-threaded second acquire() spins forever in Holder.acquired()",
+      "effect": "hang",
+      "test": "tests/ConcurrentPoolTest.kt (initial part; logs out/logs/ConcurrentPoolTest.v1.sc.log, out/logs/ConcurrentPoolTest.v1.jmm.log)"
+    }
+  ]
+}

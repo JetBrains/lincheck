@@ -1,0 +1,19 @@
+Java LoggerAaiDoubleRead
+
+{
+aai = 0;
+0:A=aai;
+1:A=aai;
+}
+
+Thread0 {
+  A.set(1);
+}
+
+Thread1 {
+  int r1 = A.get();
+  int r2 = A.get();
+}
+
+exists
+(1:r1=1 /\ 1:r2=0)

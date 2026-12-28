@@ -1,0 +1,23 @@
+Java ReleaseStoreCasVolatileReads
+
+{
+bin = 0; val = 0; cnt = 0; tbl = 0;
+0:BIN=bin; 0:VAL=val; 0:CNT=cnt; 0:TBL=tbl;
+1:BIN=bin; 1:VAL=val; 1:CNT=cnt; 1:TBL=tbl;
+}
+
+Thread0 {
+  BIN.setRelease(7);
+  int r01 = CNT.compareAndExchange(0, 1);
+  int r02 = TBL.getVolatile();
+  int r03 = VAL.getVolatile();
+}
+
+Thread1 {
+  VAL.setVolatile(5);
+  int r11 = TBL.getVolatile();
+  int r12 = BIN.getAcquire();
+}
+
+locations [0:r01; 0:r02; 0:r03; 1:r11; 1:r12;]
+exists (0:r01=0 /\ 0:r03=0 /\ 1:r12=0)

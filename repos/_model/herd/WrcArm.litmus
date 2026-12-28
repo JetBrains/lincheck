@@ -1,0 +1,11 @@
+AArch64 WrcArm
+"WRC on AArch64 as HotSpot compiles it: plain store; plain load then STLR; LDAR then plain load"
+{
+0:X0=1; 0:X1=x;
+1:X0=1; 1:X1=x; 1:X2=y;
+2:X1=x; 2:X2=y;
+}
+ P0           | P1           | P2           ;
+ STR W0,[X1]  | LDR W3,[X1]  | LDAR W3,[X2] ;
+              | STLR W0,[X2] | LDR W5,[X1]  ;
+exists (1:X3=1 /\ 2:X3=1 /\ 2:X5=0)

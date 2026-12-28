@@ -1,0 +1,15 @@
+AArch64 MemoryPoolSb-llsc-ldar
+"As MemoryPoolSb-ldaddal-ldar, without LSE: addAndGet = LDAXR/ADD/STLXR loop (no trailing DMB), getAcquire = LDAR"
+{
+h=0; n=0;
+0:X1=h; 0:X2=n; 0:X6=6;
+1:X1=h; 1:X2=n; 1:X6=6;
+}
+ P0                  | P1                  ;
+ LDAXR W7,[X1]       | LDAXR W7,[X2]       ;
+ ADD W8,W7,W6        | ADD W8,W7,W6        ;
+ STLXR W9,W8,[X1]    | STLXR W9,W8,[X2]    ;
+ CBNZ W9,LF0         | CBNZ W9,LF1         ;
+ LDAR W3,[X2]        | LDAR W3,[X1]        ;
+ LF0:                | LF1:                ;
+exists (0:X9=0 /\ 1:X9=0 /\ 0:X3=0 /\ 1:X3=0)

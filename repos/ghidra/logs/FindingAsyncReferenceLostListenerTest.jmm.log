@@ -1,0 +1,1009 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+
+= Scenario 1 / 1 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| addListener(0) | addListener(1) |
+| ------------------------------- |
+| set(2)         |                |
+| ------------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+Ignoring exception on async reference listener: 
+java.lang.NullPointerException: Cannot invoke "ghidra.util.TriConsumer.accept(Object, Object, Object)" because "<local29>" is null
+	at ghidra.async.AsyncReference.invokeListeners(AsyncReference.java:168)
+	at ghidra.async.AsyncReference.set(AsyncReference.java:223)
+	at FindingAsyncReferenceLostListenerTest.set(FindingAsyncReferenceLostListenerTest.kt:20)
+	at org.jetbrains.lincheck.runner.TestThreadExecution2.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Ignoring exception on async reference listener: 
+java.lang.NullPointerException: Cannot invoke "ghidra.util.TriConsumer.accept(Object, Object, Object)" because "<local29>" is null
+	at ghidra.async.AsyncReference.invokeListeners(AsyncReference.java:168)
+	at ghidra.async.AsyncReference.set(AsyncReference.java:223)
+	at FindingAsyncReferenceLostListenerTest.set(FindingAsyncReferenceLostListenerTest.kt:20)
+	at org.jetbrains.lincheck.runner.TestThreadExecution2.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Ignoring exception on async reference listener: 
+java.lang.NullPointerException: Cannot invoke "ghidra.util.TriConsumer.accept(Object, Object, Object)" because "<local29>" is null
+	at ghidra.async.AsyncReference.invokeListeners(AsyncReference.java:168)
+	at ghidra.async.AsyncReference.set(AsyncReference.java:223)
+	at FindingAsyncReferenceLostListenerTest.set(FindingAsyncReferenceLostListenerTest.kt:20)
+	at org.jetbrains.lincheck.runner.TestThreadExecution2.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+= Invalid execution results =
+| ------------------------------------------- |
+|       Thread 1       |       Thread 2       |
+| ------------------------------------------- |
+| addListener(0): void | addListener(1): void |
+| ------------------------------------------- |
+| set(2): [1]          |                      |
+| ------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| addListener(0) |                |
+|                | addListener(1) |
+| ------------------------------- |
+| set(2): [1]    |                |
+| ------------------------------- |
+
+Detailed trace:
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                   Thread 1                                                                                   |                                                                Thread 2                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addListener(0)                                                                                                                                                               |                                                                                                                                        |
+|   ref ➜ AsyncReference#1 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)                                                   |                                                                                                                                        |
+|   listeners ➜ Array<TriConsumer>#1 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)                                         |                                                                                                                                        |
+|   Array<TriConsumer>#1[0] ➜ Lambda#2 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)                                       |                                                                                                                                        |
+|   ref.addChangeListener(Lambda#2) at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)                                          |                                                                                                                                        |
+|     listeners ➜ ArrayList#1 at AsyncReference.addChangeListener(AsyncReference.java:277)                                                                                     |                                                                                                                                        |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                                               |                                                                                                                                        |
+|     c.toArray(): Array<Object>#5 at ArrayList.<init>(ArrayList.java:181)                                                                                                     |                                                                                                                                        |
+|       elementData ➜ Array<Object>#4 at ArrayList.toArray(ArrayList.java:369)                                                                                                 |                                                                                                                                        |
+|       size ➜ 0 at ArrayList.toArray(ArrayList.java:369)                                                                                                                      |                                                                                                                                        |
+|       Arrays.copyOf(Array<Object>#4, 0): Array<Object>#5 at ArrayList.toArray(ArrayList.java:369)                                                                            |                                                                                                                                        |
+|     size = 0 at ArrayList.<init>(ArrayList.java:182)                                                                                                                         |                                                                                                                                        |
+|     ArrayList.EMPTY_ELEMENTDATA ➜ Array<Object>#3 at ArrayList.<init>(ArrayList.java:190)                                                                                    |                                                                                                                                        |
+|     elementData = Array<Object>#3 at ArrayList.<init>(ArrayList.java:190)                                                                                                    |                                                                                                                                        |
+|     copy.add(Lambda#2): true at AsyncReference.addChangeListener(AsyncReference.java:278)                                                                                    |                                                                                                                                        |
+|       modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                                                                      |                                                                                                                                        |
+|       modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                                                                      |                                                                                                                                        |
+|       elementData ➜ Array<Object>#3 at ArrayList.add(ArrayList.java:467)                                                                                                     |                                                                                                                                        |
+|       size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                                                          |                                                                                                                                        |
+|       add(Lambda#2, Array<Object>#3, 0) at ArrayList.add(ArrayList.java:467)                                                                                                 |                                                                                                                                        |
+|         grow(): Array<Object>#6 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                                                              |                                                                                                                                        |
+|           size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                                                     |                                                                                                                                        |
+|           elementData ➜ Array<Object>#3 at ArrayList.grow(ArrayList.java:232)                                                                                                |                                                                                                                                        |
+|           elementData ➜ Array<Object>#3 at ArrayList.grow(ArrayList.java:233)                                                                                                |                                                                                                                                        |
+|           DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.grow(ArrayList.java:233)                                                                          |                                                                                                                                        |
+|           ArraysSupport.newLength(0, 1, 0): 1 at ArrayList.grow(ArrayList.java:234)                                                                                          |                                                                                                                                        |
+|           elementData ➜ Array<Object>#3 at ArrayList.grow(ArrayList.java:237)                                                                                                |                                                                                                                                        |
+|           Arrays.copyOf(Array<Object>#3, 1): Array<Object>#6 at ArrayList.grow(ArrayList.java:237)                                                                           |                                                                                                                                        |
+|           elementData = Array<Object>#6 at ArrayList.grow(ArrayList.java:237)                                                                                                |                                                                                                                                        |
+|         Array<Object>#6[0] = Lambda#2 at ArrayList.add(ArrayList.java:455)                                                                                                   |                                                                                                                                        |
+|         size = 1 at ArrayList.add(ArrayList.java:456)                                                                                                                        |                                                                                                                                        |
+|     MONITORENTER at AsyncReference.addChangeListener(AsyncReference.java:279)                                                                                                |                                                                                                                                        |
+|     listeners = ArrayList#3 at AsyncReference.addChangeListener(AsyncReference.java:280)                                                                                     |                                                                                                                                        |
+|     MONITOREXIT at AsyncReference.addChangeListener(AsyncReference.java:281)                                                                                                 |                                                                                                                                        |
+|   result: void                                                                                                                                                               |                                                                                                                                        |
+|                                                                                                                                                                              | addListener(1)                                                                                                                         |
+|                                                                                                                                                                              |   ref ➜ AsyncReference#1 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)             |
+|                                                                                                                                                                              |   listeners ➜ Array<TriConsumer>#1 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)   |
+|                                                                                                                                                                              |   Array<TriConsumer>#1[1] ➜ Lambda#3 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15) |
+|                                                                                                                                                                              |   ref.addChangeListener(Lambda#3) at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)    |
+|                                                                                                                                                                              |     listeners ➜ ArrayList#3 at AsyncReference.addChangeListener(AsyncReference.java:277)                                               |
+|                                                                                                                                                                              |     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                         |
+|                                                                                                                                                                              |     c.toArray(): Array<Object>#7 at ArrayList.<init>(ArrayList.java:181)                                                               |
+|                                                                                                                                                                              |       elementData ➜ Array<Object>#6 at ArrayList.toArray(ArrayList.java:369)                                                           |
+|                                                                                                                                                                              |       size ➜ 1 at ArrayList.toArray(ArrayList.java:369)                                                                                |
+|                                                                                                                                                                              |       Arrays.copyOf(Array<Object>#6, 1): Array<Object>#7 at ArrayList.toArray(ArrayList.java:369)                                      |
+|                                                                                                                                                                              |     size = 1 at ArrayList.<init>(ArrayList.java:182)                                                                                   |
+|                                                                                                                                                                              |     c.getClass(): ArrayList.class at ArrayList.<init>(ArrayList.java:183)                                                              |
+|                                                                                                                                                                              |     elementData = Array<Object>#7 at ArrayList.<init>(ArrayList.java:184)                                                              |
+|                                                                                                                                                                              |     copy.add(Lambda#3): true at AsyncReference.addChangeListener(AsyncReference.java:278)                                              |
+|                                                                                                                                                                              |       modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                                |
+|                                                                                                                                                                              |       modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                                |
+|                                                                                                                                                                              |       elementData ➜ Array<Object>#7 at ArrayList.add(ArrayList.java:467)                                                               |
+|                                                                                                                                                                              |       size ➜ 1 at ArrayList.add(ArrayList.java:467)                                                                                    |
+|                                                                                                                                                                              |       add(Lambda#3, Array<Object>#7, 1) at ArrayList.add(ArrayList.java:467)                                                           |
+|                                                                                                                                                                              |         grow(): Array<Object>#8 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                        |
+|                                                                                                                                                                              |           size ➜ 1 at ArrayList.grow(ArrayList.java:244)                                                                               |
+|                                                                                                                                                                              |           elementData ➜ Array<Object>#7 at ArrayList.grow(ArrayList.java:232)                                                          |
+|                                                                                                                                                                              |           ArraysSupport.newLength(1, 1, 0): 2 at ArrayList.grow(ArrayList.java:234)                                                    |
+|                                                                                                                                                                              |           elementData ➜ Array<Object>#7 at ArrayList.grow(ArrayList.java:237)                                                          |
+|                                                                                                                                                                              |           Arrays.copyOf(Array<Object>#7, 2): Array<Object>#8 at ArrayList.grow(ArrayList.java:237)                                     |
+|                                                                                                                                                                              |           elementData = Array<Object>#8 at ArrayList.grow(ArrayList.java:237)                                                          |
+|                                                                                                                                                                              |         Array<Object>#8[1] = Lambda#3 at ArrayList.add(ArrayList.java:455)                                                             |
+|                                                                                                                                                                              |         size = 2 at ArrayList.add(ArrayList.java:456)                                                                                  |
+|                                                                                                                                                                              |     MONITORENTER at AsyncReference.addChangeListener(AsyncReference.java:279)                                                          |
+|                                                                                                                                                                              |     listeners = ArrayList#4 at AsyncReference.addChangeListener(AsyncReference.java:280)                                               |
+|                                                                                                                                                                              |     MONITOREXIT at AsyncReference.addChangeListener(AsyncReference.java:281)                                                           |
+|                                                                                                                                                                              |   result: void                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| set(2): [1]                                                                                                                                                                  |                                                                                                                                        |
+|   modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                                                 |                                                                                                                                        |
+|   ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                                                                      |                                                                                                                                        |
+|   elementData = Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                                                                                                      |                                                                                                                                        |
+|   ref ➜ AsyncReference#1 at FindingAsyncReferenceLostListenerTest.set(FindingAsyncReferenceLostListenerTest.kt:20)                                                           |                                                                                                                                        |
+|   ref.set(2, ArrayList#5): true at FindingAsyncReferenceLostListenerTest.set(FindingAsyncReferenceLostListenerTest.kt:20)                                                    |                                                                                                                                        |
+|     modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                                               |                                                                                                                                        |
+|     ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                                                                    |                                                                                                                                        |
+|     elementData = Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                                                                                                    |                                                                                                                                        |
+|     MONITORENTER at AsyncReference.set(AsyncReference.java:210)                                                                                                              |                                                                                                                                        |
+|     val ➜ 0 at AsyncReference.set(AsyncReference.java:211)                                                                                                                   |                                                                                                                                        |
+|     filterAndSet(2, ArrayList#5): true at AsyncReference.set(AsyncReference.java:212)                                                                                        |                                                                                                                                        |
+|       filter ➜ Lambda#1 at AsyncReference.filterAndSet(AsyncReference.java:156)                                                                                              |                                                                                                                                        |
+|       val ➜ 0 at AsyncReference.filterAndSet(AsyncReference.java:156)                                                                                                        |                                                                                                                                        |
+|       filter.filter(0, 2, ArrayList#5): 2 at AsyncReference.filterAndSet(AsyncReference.java:156)                                                                            |                                                                                                                                        |
+|       val ➜ 0 at AsyncReference.filterAndSet(AsyncReference.java:157)                                                                                                        |                                                                                                                                        |
+|       val = 2 at AsyncReference.filterAndSet(AsyncReference.java:160)                                                                                                        |                                                                                                                                        |
+|     val ➜ 2 at AsyncReference.set(AsyncReference.java:215)                                                                                                                   |                                                                                                                                        |
+|     listeners ➜ ArrayList#4 at AsyncReference.set(AsyncReference.java:218)                                                                                                   |                                                                                                                                        |
+|     getAndClearChangePromise(): null at AsyncReference.set(AsyncReference.java:219)                                                                                          |                                                                                                                                        |
+|       changePromise ➜ null at AsyncReference.getAndClearChangePromise(AsyncReference.java:134)                                                                               |                                                                                                                                        |
+|       changePromise = null at AsyncReference.getAndClearChangePromise(AsyncReference.java:135)                                                                               |                                                                                                                                        |
+|     getAndRemoveWaitFor(2): null at AsyncReference.set(AsyncReference.java:220)                                                                                              |                                                                                                                                        |
+|       waitsFor ➜ HashMap#1 at AsyncReference.getAndRemoveWaitFor(AsyncReference.java:140)                                                                                    |                                                                                                                                        |
+|       waitsFor.remove(2): null at AsyncReference.getAndRemoveWaitFor(AsyncReference.java:140)                                                                                |                                                                                                                                        |
+|         hash(2): 2 at HashMap.remove(HashMap.java:797)                                                                                                                       |                                                                                                                                        |
+|         removeNode(2, 2, null, false, true): null at HashMap.remove(HashMap.java:797)                                                                                        |                                                                                                                                        |
+|           table ➜ null at HashMap.removeNode(HashMap.java:814)                                                                                                               |                                                                                                                                        |
+|     getAndRemoveUntils(2): ArrayList#7 at AsyncReference.set(AsyncReference.java:221)                                                                                        |                                                                                                                                        |
+|       modCount = 0 at AbstractList.<init>(AbstractList.java:628)                                                                                                             |                                                                                                                                        |
+|       ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                                                                  |                                                                                                                                        |
+|       elementData = Array<Object>#4 at ArrayList.<init>(ArrayList.java:169)                                                                                                  |                                                                                                                                        |
+|       waitsUntil ➜ ArrayList#2 at AsyncReference.getAndRemoveUntils(AsyncReference.java:145)                                                                                 |                                                                                                                                        |
+|       waitsUntil.iterator(): Itr#1 at AsyncReference.getAndRemoveUntils(AsyncReference.java:145)                                                                             |                                                                                                                                        |
+|         lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                                                             |                                                                                                                                        |
+|         this$0 ➜ ArrayList#2 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                     |                                                                                                                                        |
+|         modCount ➜ 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                             |                                                                                                                                        |
+|         expectedModCount = 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                     |                                                                                                                                        |
+|       loop(1 iterations) at AsyncReference.getAndRemoveUntils(AsyncReference.java:145)                                                                                       |                                                                                                                                        |
+|         <iteration 1> at AsyncReference.getAndRemoveUntils(AsyncReference.java:145)                                                                                          |                                                                                                                                        |
+|           it.hasNext(): false at AsyncReference.getAndRemoveUntils(AsyncReference.java:145)                                                                                  |                                                                                                                                        |
+|             cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                          |                                                                                                                                        |
+|             this$0 ➜ ArrayList#2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                |                                                                                                                                        |
+|             size ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                            |                                                                                                                                        |
+|     MONITOREXIT at AsyncReference.set(AsyncReference.java:222)                                                                                                               |                                                                                                                                        |
+|     invokeListeners(ArrayList#4, 0, 2, ArrayList#5) at AsyncReference.set(AsyncReference.java:223)                                                                           |                                                                                                                                        |
+|       copy.iterator(): Itr#2 at AsyncReference.invokeListeners(AsyncReference.java:166)                                                                                      |                                                                                                                                        |
+|         lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                                                             |                                                                                                                                        |
+|         this$0 ➜ ArrayList#4 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                     |                                                                                                                                        |
+|         modCount ➜ 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                             |                                                                                                                                        |
+|         expectedModCount = 1 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                     |                                                                                                                                        |
+|       loop(3 iterations) at AsyncReference.invokeListeners(AsyncReference.java:166)                                                                                          |                                                                                                                                        |
+|         <iteration 1> at AsyncReference.invokeListeners(AsyncReference.java:166)                                                                                             |                                                                                                                                        |
+|           Itr#2.hasNext(): true at AsyncReference.invokeListeners(AsyncReference.java:166)                                                                                   |                                                                                                                                        |
+|             cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                          |                                                                                                                                        |
+|             this$0 ➜ ArrayList#4 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                |                                                                                                                                        |
+|             size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                            |                                                                                                                                        |
+|           Itr#2.next(): null at AsyncReference.invokeListeners(AsyncReference.java:166)                                                                                      |                                                                                                                                        |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                                                               |                                                                                                                                        |
+|               this$0 ➜ ArrayList#4 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                              |                                                                                                                                        |
+|               modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                                      |                                                                                                                                        |
+|               expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                              |                                                                                                                                        |
+|             cursor ➜ 0 at ArrayList.Itr.next(ArrayList.java:968)                                                                                                             |                                                                                                                                        |
+|             this$0 ➜ ArrayList#4 at ArrayList.Itr.next(ArrayList.java:969)                                                                                                   |                                                                                                                                        |
+|             size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                                                               |                                                                                                                                        |
+|             this$0 ➜ ArrayList#4 at ArrayList.Itr.next(ArrayList.java:971)                                                                                                   |                                                                                                                                        |
+|             elementData ➜ Array<Object>#8 at ArrayList.Itr.next(ArrayList.java:971)                                                                                          |                                                                                                                                        |
+|             cursor = 1 at ArrayList.Itr.next(ArrayList.java:974)                                                                                                             |                                                                                                                                        |
+|             lastRet = 0 at ArrayList.Itr.next(ArrayList.java:975)                                                                                                            |                                                                                                                                        |
+|             Array<Object>#8[0] ➜ null at ArrayList.Itr.next(ArrayList.java:975)                                                                                              |                                                                                                                                        |
+|           TriConsumer.accept(0, 2, ArrayList#5): threw NullPointerException at AsyncReference.invokeListeners(AsyncReference.java:168)                                       |                                                                                                                                        |
+|           Msg.error(AsyncReference#1, "Ignoring exception on async reference listener: ", NullPointerException#1) at AsyncReference.invokeListeners(AsyncReference.java:174) |                                                                                                                                        |
+|             Msg.errorLogger ➜ DefaultErrorLogger#1 at Msg.error(Msg.java:283)                                                                                                |                                                                                                                                        |
+|             errorLogger.error(AsyncReference#1, "Ignoring exception on async reference listener: ", NullPointerException#1) at Msg.error(Msg.java:283)                       |                                                                                                                                        |
+|               err("Ignoring exception on async reference listener: ") at DefaultErrorLogger.error(DefaultErrorLogger.java:61)                                                |                                                                                                                                        |
+|                 System.err ➜ PrintStream#1 at DefaultErrorLogger.err(DefaultErrorLogger.java:31)                                                                             |                                                                                                                                        |
+|                 output(PrintStream#1, "Ignoring exception on async reference listener: ") at DefaultErrorLogger.err(DefaultErrorLogger.java:31)                              |                                                                                                                                        |
+|               System.err ➜ PrintStream#1 at DefaultErrorLogger.error(DefaultErrorLogger.java:63)                                                                             |                                                                                                                                        |
+|               throwable.printStackTrace(PrintStream#1) at DefaultErrorLogger.error(DefaultErrorLogger.java:63)                                                               |                                                                                                                                        |
+|         <iteration 2> at AsyncReference.invokeListeners(AsyncReference.java:166)                                                                                             |                                                                                                                                        |
+|           Itr#2.hasNext(): true at AsyncReference.invokeListeners(AsyncReference.java:166)                                                                                   |                                                                                                                                        |
+|             cursor ➜ 1 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                          |                                                                                                                                        |
+|             this$0 ➜ ArrayList#4 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                |                                                                                                                                        |
+|             size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                            |                                                                                                                                        |
+|           Itr#2.next(): Lambda#3 at AsyncReference.invokeListeners(AsyncReference.java:166)                                                                                  |                                                                                                                                        |
+|             checkForComodification() at ArrayList.Itr.next(ArrayList.java:967)                                                                                               |                                                                                                                                        |
+|               this$0 ➜ ArrayList#4 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                              |                                                                                                                                        |
+|               modCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                                      |                                                                                                                                        |
+|               expectedModCount ➜ 1 at ArrayList.Itr.checkForComodification(ArrayList.java:1012)                                                                              |                                                                                                                                        |
+|             cursor ➜ 1 at ArrayList.Itr.next(ArrayList.java:968)                                                                                                             |                                                                                                                                        |
+|             this$0 ➜ ArrayList#4 at ArrayList.Itr.next(ArrayList.java:969)                                                                                                   |                                                                                                                                        |
+|             size ➜ 2 at ArrayList.Itr.next(ArrayList.java:969)                                                                                                               |                                                                                                                                        |
+|             this$0 ➜ ArrayList#4 at ArrayList.Itr.next(ArrayList.java:971)                                                                                                   |                                                                                                                                        |
+|             elementData ➜ Array<Object>#8 at ArrayList.Itr.next(ArrayList.java:971)                                                                                          |                                                                                                                                        |
+|             cursor = 2 at ArrayList.Itr.next(ArrayList.java:974)                                                                                                             |                                                                                                                                        |
+|             lastRet = 1 at ArrayList.Itr.next(ArrayList.java:975)                                                                                                            |                                                                                                                                        |
+|             Array<Object>#8[1] ➜ Lambda#3 at ArrayList.Itr.next(ArrayList.java:975)                                                                                          |                                                                                                                                        |
+|           listener.accept(0, 2, ArrayList#5) at AsyncReference.invokeListeners(AsyncReference.java:168)                                                                      |                                                                                                                                        |
+|             seen.add(1): true at AsyncReferenceTestKt.recordingListener$lambda$0(AsyncReferenceTest.kt:21) [recursive call x 2 times]                                        |                                                                                                                                        |
+|               modCount ➜ 0 at ArrayList.add(ArrayList.java:466)                                                                                                              |                                                                                                                                        |
+|               modCount = 1 at ArrayList.add(ArrayList.java:466)                                                                                                              |                                                                                                                                        |
+|               elementData ➜ Array<Object>#4 at ArrayList.add(ArrayList.java:467)                                                                                             |                                                                                                                                        |
+|               size ➜ 0 at ArrayList.add(ArrayList.java:467)                                                                                                                  |                                                                                                                                        |
+|               grow(): Array<Object>#9 at ArrayList.add(ArrayList.java:454) [recursive call x 2 times]                                                                        |                                                                                                                                        |
+|                 size ➜ 0 at ArrayList.grow(ArrayList.java:244)                                                                                                               |                                                                                                                                        |
+|                 elementData ➜ Array<Object>#4 at ArrayList.grow(ArrayList.java:232)                                                                                          |                                                                                                                                        |
+|                 elementData ➜ Array<Object>#4 at ArrayList.grow(ArrayList.java:233)                                                                                          |                                                                                                                                        |
+|                 DEFAULTCAPACITY_EMPTY_ELEMENTDATA ➜ Array<Object>#4 at ArrayList.grow(ArrayList.java:233)                                                                    |                                                                                                                                        |
+|                 Math.max(10, 1): 10 at ArrayList.grow(ArrayList.java:239)                                                                                                    |                                                                                                                                        |
+|                 elementData = Array<Object>#9 at ArrayList.grow(ArrayList.java:239)                                                                                          |                                                                                                                                        |
+|               Array<Object>#9[0] = 1 at ArrayList.add(ArrayList.java:455)                                                                                                    |                                                                                                                                        |
+|               size = 1 at ArrayList.add(ArrayList.java:456)                                                                                                                  |                                                                                                                                        |
+|         <iteration 3> at AsyncReference.invokeListeners(AsyncReference.java:166)                                                                                             |                                                                                                                                        |
+|           Itr#2.hasNext(): false at AsyncReference.invokeListeners(AsyncReference.java:166)                                                                                  |                                                                                                                                        |
+|             cursor ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                          |                                                                                                                                        |
+|             this$0 ➜ ArrayList#4 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                |                                                                                                                                        |
+|             size ➜ 2 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                            |                                                                                                                                        |
+|     invokePromise(null, 2) at AsyncReference.set(AsyncReference.java:224)                                                                                                    |                                                                                                                                        |
+|     invokeWaitFor(null) at AsyncReference.set(AsyncReference.java:225)                                                                                                       |                                                                                                                                        |
+|     invokeWaitUntils(ArrayList#7, 2) at AsyncReference.set(AsyncReference.java:226)                                                                                          |                                                                                                                                        |
+|       untils.iterator(): Itr#3 at AsyncReference.invokeWaitUntils(AsyncReference.java:192)                                                                                   |                                                                                                                                        |
+|         lastRet = -1 at ArrayList.Itr.<init>(ArrayList.java:955)                                                                                                             |                                                                                                                                        |
+|         this$0 ➜ ArrayList#7 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                     |                                                                                                                                        |
+|         modCount ➜ 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                             |                                                                                                                                        |
+|         expectedModCount = 0 at ArrayList.Itr.<init>(ArrayList.java:956)                                                                                                     |                                                                                                                                        |
+|       loop(1 iterations) at AsyncReference.invokeWaitUntils(AsyncReference.java:192)                                                                                         |                                                                                                                                        |
+|         <iteration 1> at AsyncReference.invokeWaitUntils(AsyncReference.java:192)                                                                                            |                                                                                                                                        |
+|           Itr#3.hasNext(): false at AsyncReference.invokeWaitUntils(AsyncReference.java:192)                                                                                 |                                                                                                                                        |
+|             cursor ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                          |                                                                                                                                        |
+|             this$0 ➜ ArrayList#7 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                |                                                                                                                                        |
+|             size ➜ 0 at ArrayList.Itr.hasNext(ArrayList.java:962)                                                                                                            |                                                                                                                                        |
+|   result: [1]                                                                                                                                                                |                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingAsyncReferenceLostListenerTest#1
+    hb: T-1:0
+  T0:3: Alloc AsyncReference#2
+    hb: T-1:0
+  T0:4: Alloc TriConsumer[]#3
+    hb: T-1:0
+  T0:5: Alloc ArrayList#4
+    hb: T-1:0
+  T0:6: Alloc HashMap#5
+    hb: T-1:0
+  T0:7: Alloc ArrayList#6
+    hb: T-1:0
+  T0:8: Alloc AsyncReference$$Lambda#7
+    hb: T-1:0
+  T0:9: Alloc AsyncReferenceTestKt$$Lambda#8
+    hb: T-1:0
+  T0:10: Alloc AsyncReferenceTestKt$$Lambda#9
+    hb: T-1:0
+  T0:11: Alloc Object[]#10
+    hb: T-1:0
+  T0:12: ThreadFork [1]
+    hb: T-1:0
+  T0:13: Actor Start addListener(0)
+    hb: T-1:0
+  T0:14: Read^req Plain FindingAsyncReferenceLostListenerTest#1.ref final at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    hb: T-1:0
+  T0:15: Read^rsp Plain FindingAsyncReferenceLostListenerTest#1.ref final read=AsyncReference#2 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:16: Read^req Plain FindingAsyncReferenceLostListenerTest#1.listeners final at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    hb: T-1:0
+  T0:17: Read^rsp Plain FindingAsyncReferenceLostListenerTest#1.listeners final read=TriConsumer[]#3 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    rf: T0:2
+    hb: T-1:0
+  T0:18: Read^req Plain TriConsumer[]#3[0] at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    hb: T-1:0
+  T0:19: Read^rsp Plain TriConsumer[]#3[0] read=AsyncReferenceTestKt$$Lambda#8 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    rf: T0:4
+    hb: T-1:0
+  T0:20: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    hb: T-1:0
+  T0:21: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#4 at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    rf: T0:3
+    hb: T-1:0
+  T0:22: Alloc ArrayList#11
+    hb: T-1:0
+  T0:23: Write Plain ArrayList#11.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0
+  T0:24: Read^req Plain ArrayList#4.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ArrayList#4.elementData read=Object[]#10 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0
+  T0:26: Read^req Plain ArrayList#4.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0
+  T0:27: Read^rsp Plain ArrayList#4.size read=0 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:5
+    hb: T-1:0
+  T0:28: Alloc Object[]#12
+    hb: T-1:0
+  T0:29: Write Plain ArrayList#11.size write=0 at java/util/ArrayList.<init>(ArrayList.java:182)
+    hb: T-1:0
+  T0:30: Read^req Plain ArrayList.EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0
+  T0:31: Read^rsp Plain ArrayList.EMPTY_ELEMENTDATA final read=Object[]#13 at java/util/ArrayList.<init>(ArrayList.java:190)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Write Plain ArrayList#11.elementData write=Object[]#13 at java/util/ArrayList.<init>(ArrayList.java:190)
+    hb: T-1:0
+  T0:33: Read^req Plain ArrayList#11.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:34: Read^rsp Plain ArrayList#11.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:23
+    hb: T-1:0
+  T0:35: Write Plain ArrayList#11.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0
+  T0:36: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:37: Read^rsp Plain ArrayList#11.elementData read=Object[]#13 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:32
+    hb: T-1:0
+  T0:38: Read^req Plain ArrayList#11.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0
+  T0:39: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:29
+    hb: T-1:0
+  T0:40: Read^req Plain ArrayList#11.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0
+  T0:41: Read^rsp Plain ArrayList#11.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:29
+    hb: T-1:0
+  T0:42: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0
+  T0:43: Read^rsp Plain ArrayList#11.elementData read=Object[]#13 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:32
+    hb: T-1:0
+  T0:44: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:45: Read^rsp Plain ArrayList#11.elementData read=Object[]#13 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:32
+    hb: T-1:0
+  T0:46: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0
+  T0:47: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#10 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:49: Read^rsp Plain ArrayList#11.elementData read=Object[]#13 at java/util/ArrayList.grow(ArrayList.java:237)
+    rf: T0:32
+    hb: T-1:0
+  T0:50: Alloc Object[]#14
+    hb: T-1:0
+  T0:51: Write Plain ArrayList#11.elementData write=Object[]#14 at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0
+  T0:52: Write Plain Object[]#14[0] write=AsyncReferenceTestKt$$Lambda#8 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0
+  T0:53: Write Plain ArrayList#11.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0
+  T0:54: Lock^req AsyncReference#2
+    hb: T-1:0
+  T0:55: Lock^rsp AsyncReference#2
+    senders: T0:3
+    hb: T-1:0
+  T0:56: Write Plain AsyncReference#2.listeners write=ArrayList#11 at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:280)
+    hb: T-1:0
+  T0:57: Unlock AsyncReference#2
+    hb: T-1:0
+  T0:58: Actor End addListener(0)
+    hb: T-1:0
+  T0:59: ThreadFinish [0]
+    hb: T-1:0
+  T0:60: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:61: ThreadJoin^rsp []
+    senders: T1:48
+    hb: T-1:0, T1:48
+  T0:62: Actor Start set(2)
+    hb: T-1:0, T1:48
+  T0:63: Alloc ArrayList#15
+    hb: T-1:0, T1:48
+  T0:64: Write Plain ArrayList#15.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:48
+  T0:65: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:48
+  T0:66: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#10 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T1:48
+  T0:67: Write Plain ArrayList#15.elementData write=Object[]#10 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:48
+  T0:68: Read^req Plain FindingAsyncReferenceLostListenerTest#1.ref final at FindingAsyncReferenceLostListenerTest.set(FindingAsyncReferenceLostListenerTest.kt:20)
+    hb: T-1:0, T1:48
+  T0:69: Read^rsp Plain FindingAsyncReferenceLostListenerTest#1.ref final read=AsyncReference#2 at FindingAsyncReferenceLostListenerTest.set(FindingAsyncReferenceLostListenerTest.kt:20)
+    rf: T0:2
+    hb: T-1:0, T1:48
+  T0:70: Alloc ArrayList#16
+    hb: T-1:0, T1:48
+  T0:71: Write Plain ArrayList#16.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:48
+  T0:72: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:48
+  T0:73: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#10 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T1:48
+  T0:74: Write Plain ArrayList#16.elementData write=Object[]#10 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:48
+  T0:75: Lock^req AsyncReference#2
+    hb: T-1:0, T1:48
+  T0:76: Lock^rsp AsyncReference#2
+    senders: T1:46
+    hb: T-1:0, T1:48
+  T0:77: Read^req Plain AsyncReference#2.val at ghidra/async/AsyncReference.set(AsyncReference.java:211)
+    hb: T-1:0, T1:48
+  T0:78: Read^rsp Plain AsyncReference#2.val read=Integer#17(0) at ghidra/async/AsyncReference.set(AsyncReference.java:211)
+    rf: T0:3
+    hb: T-1:0, T1:48
+  T0:79: Read^req Plain AsyncReference#2.filter at ghidra/async/AsyncReference.filterAndSet(AsyncReference.java:156)
+    hb: T-1:0, T1:48
+  T0:80: Read^rsp Plain AsyncReference#2.filter read=AsyncReference$$Lambda#7 at ghidra/async/AsyncReference.filterAndSet(AsyncReference.java:156)
+    rf: T0:3
+    hb: T-1:0, T1:48
+  T0:81: Read^req Plain AsyncReference#2.val at ghidra/async/AsyncReference.filterAndSet(AsyncReference.java:156)
+    hb: T-1:0, T1:48
+  T0:82: Read^rsp Plain AsyncReference#2.val read=Integer#17(0) at ghidra/async/AsyncReference.filterAndSet(AsyncReference.java:156)
+    rf: T0:3
+    hb: T-1:0, T1:48
+  T0:83: Read^req Plain AsyncReference#2.val at ghidra/async/AsyncReference.filterAndSet(AsyncReference.java:157)
+    hb: T-1:0, T1:48
+  T0:84: Read^rsp Plain AsyncReference#2.val read=Integer#17(0) at ghidra/async/AsyncReference.filterAndSet(AsyncReference.java:157)
+    rf: T0:3
+    hb: T-1:0, T1:48
+  T0:85: Write Plain AsyncReference#2.val write=Integer#18(2) at ghidra/async/AsyncReference.filterAndSet(AsyncReference.java:160)
+    hb: T-1:0, T1:48
+  T0:86: Read^req Plain AsyncReference#2.val at ghidra/async/AsyncReference.set(AsyncReference.java:215)
+    hb: T-1:0, T1:48
+  T0:87: Read^rsp Plain AsyncReference#2.val read=Integer#18(2) at ghidra/async/AsyncReference.set(AsyncReference.java:215)
+    rf: T0:85
+    hb: T-1:0, T1:48
+  T0:88: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.set(AsyncReference.java:218)
+    hb: T-1:0, T1:48
+  T0:89: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#19 at ghidra/async/AsyncReference.set(AsyncReference.java:218)
+    rf: T1:45
+    hb: T-1:0, T1:48
+  T0:90: Read^req Plain AsyncReference#2.changePromise at ghidra/async/AsyncReference.getAndClearChangePromise(AsyncReference.java:134)
+    hb: T-1:0, T1:48
+  T0:91: Read^rsp Plain AsyncReference#2.changePromise read=null at ghidra/async/AsyncReference.getAndClearChangePromise(AsyncReference.java:134)
+    rf: T0:3
+    hb: T-1:0, T1:48
+  T0:92: Write Plain AsyncReference#2.changePromise write=null at ghidra/async/AsyncReference.getAndClearChangePromise(AsyncReference.java:135)
+    hb: T-1:0, T1:48
+  T0:93: Read^req Plain AsyncReference#2.waitsFor final at ghidra/async/AsyncReference.getAndRemoveWaitFor(AsyncReference.java:140)
+    hb: T-1:0, T1:48
+  T0:94: Read^rsp Plain AsyncReference#2.waitsFor final read=HashMap#5 at ghidra/async/AsyncReference.getAndRemoveWaitFor(AsyncReference.java:140)
+    rf: T0:3
+    hb: T-1:0, T1:48
+  T0:95: Read^req Plain HashMap#5.table at java/util/HashMap.removeNode(HashMap.java:814)
+    hb: T-1:0, T1:48
+  T0:96: Read^rsp Plain HashMap#5.table read=null at java/util/HashMap.removeNode(HashMap.java:814)
+    rf: T0:6
+    hb: T-1:0, T1:48
+  T0:97: Alloc ArrayList#20
+    hb: T-1:0, T1:48
+  T0:98: Write Plain ArrayList#20.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T1:48
+  T0:99: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:48
+  T0:100: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#10 at java/util/ArrayList.<init>(ArrayList.java:169)
+    rf: T-1:0
+    hb: T-1:0, T1:48
+  T0:101: Write Plain ArrayList#20.elementData write=Object[]#10 at java/util/ArrayList.<init>(ArrayList.java:169)
+    hb: T-1:0, T1:48
+  T0:102: Read^req Plain AsyncReference#2.waitsUntil final at ghidra/async/AsyncReference.getAndRemoveUntils(AsyncReference.java:145)
+    hb: T-1:0, T1:48
+  T0:103: Read^rsp Plain AsyncReference#2.waitsUntil final read=ArrayList#6 at ghidra/async/AsyncReference.getAndRemoveUntils(AsyncReference.java:145)
+    rf: T0:3
+    hb: T-1:0, T1:48
+  T0:104: Alloc Itr#21
+    hb: T-1:0, T1:48
+  T0:105: Write Plain Itr#21.ArrayList$Itr.this$0 final write=ArrayList#6 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0, T1:48
+  T0:106: Write Plain Itr#21.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T1:48
+  T0:107: Read^req Plain Itr#21.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:48
+  T0:108: Read^rsp Plain Itr#21.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:105
+    hb: T-1:0, T1:48
+  T0:109: Read^req Plain ArrayList#6.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:48
+  T0:110: Read^rsp Plain ArrayList#6.AbstractList.modCount read=0 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:7
+    hb: T-1:0, T1:48
+  T0:111: Write Plain Itr#21.ArrayList$Itr.expectedModCount write=0 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:48
+  T0:112: Freeze Itr#21.ArrayList$Itr.this$0
+    hb: T-1:0, T1:48
+  T0:113: Read^req Plain Itr#21.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:114: Read^rsp Plain Itr#21.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:104
+    hb: T-1:0, T1:48
+  T0:115: Read^req Plain Itr#21.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:116: Read^rsp Plain Itr#21.ArrayList$Itr.this$0 final read=ArrayList#6 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:105
+    hb: T-1:0, T1:48
+  T0:117: Read^req Plain ArrayList#6.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:118: Read^rsp Plain ArrayList#6.size read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:7
+    hb: T-1:0, T1:48
+  T0:119: Unlock AsyncReference#2
+    hb: T-1:0, T1:48
+  T0:120: Alloc Itr#22
+    hb: T-1:0, T1:48
+  T0:121: Write Plain Itr#22.ArrayList$Itr.this$0 final write=ArrayList#19 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0, T1:48
+  T0:122: Write Plain Itr#22.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T1:48
+  T0:123: Read^req Plain Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:48
+  T0:124: Read^rsp Plain Itr#22.ArrayList$Itr.this$0 final read=ArrayList#19 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:121
+    hb: T-1:0, T1:48
+  T0:125: Read^req Plain ArrayList#19.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:48
+  T0:126: Read^rsp Plain ArrayList#19.AbstractList.modCount read=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T1:25
+    hb: T-1:0, T1:48
+  T0:127: Write Plain Itr#22.ArrayList$Itr.expectedModCount write=1 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:48
+  T0:128: Freeze Itr#22.ArrayList$Itr.this$0
+    hb: T-1:0, T1:48
+  T0:129: Read^req Plain Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:130: Read^rsp Plain Itr#22.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:120
+    hb: T-1:0, T1:48
+  T0:131: Read^req Plain Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:132: Read^rsp Plain Itr#22.ArrayList$Itr.this$0 final read=ArrayList#19 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:121
+    hb: T-1:0, T1:48
+  T0:133: Read^req Plain ArrayList#19.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:134: Read^rsp Plain ArrayList#19.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:42
+    hb: T-1:0, T1:48
+  T0:135: Read^req Plain Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:48
+  T0:136: Read^rsp Plain Itr#22.ArrayList$Itr.this$0 final read=ArrayList#19 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:121
+    hb: T-1:0, T1:48
+  T0:137: Read^req Plain ArrayList#19.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:48
+  T0:138: Read^rsp Plain ArrayList#19.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T1:25
+    hb: T-1:0, T1:48
+  T0:139: Read^req Plain Itr#22.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:48
+  T0:140: Read^rsp Plain Itr#22.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:127
+    hb: T-1:0, T1:48
+  T0:141: Read^req Plain Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T1:48
+  T0:142: Read^rsp Plain Itr#22.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:120
+    hb: T-1:0, T1:48
+  T0:143: Read^req Plain Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:48
+  T0:144: Read^rsp Plain Itr#22.ArrayList$Itr.this$0 final read=ArrayList#19 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:121
+    hb: T-1:0, T1:48
+  T0:145: Read^req Plain ArrayList#19.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:48
+  T0:146: Read^rsp Plain ArrayList#19.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T1:42
+    hb: T-1:0, T1:48
+  T0:147: Read^req Plain Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:48
+  T0:148: Read^rsp Plain Itr#22.ArrayList$Itr.this$0 final read=ArrayList#19 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:121
+    hb: T-1:0, T1:48
+  T0:149: Read^req Plain ArrayList#19.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:48
+  T0:150: Read^rsp Plain ArrayList#19.elementData read=Object[]#23 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T1:40
+    hb: T-1:0, T1:48
+  T0:151: Write Plain Itr#22.ArrayList$Itr.cursor write=1 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T1:48
+  T0:152: Write Plain Itr#22.ArrayList$Itr.lastRet write=0 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:48
+  T0:153: Read^req Plain Object[]#23[0] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:48
+  T0:154: Read^rsp Plain Object[]#23[0] read=null at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T1:39
+    hb: T-1:0, T1:48
+  T0:155: Read^req Plain Msg.errorLogger at ghidra/util/Msg.error(Msg.java:283)
+    hb: T-1:0, T1:48
+  T0:156: Read^rsp Plain Msg.errorLogger read=DefaultErrorLogger#24 at ghidra/util/Msg.error(Msg.java:283)
+    rf: T-1:0
+    hb: T-1:0, T1:48
+  T0:157: Read^req Plain System.err final at ghidra/util/DefaultErrorLogger.err(DefaultErrorLogger.java:31)
+    hb: T-1:0, T1:48
+  T0:158: Read^rsp Plain System.err final read=PrintStream#25 at ghidra/util/DefaultErrorLogger.err(DefaultErrorLogger.java:31)
+    rf: T-1:0
+    hb: T-1:0, T1:48
+  T0:159: Read^req Plain System.err final at ghidra/util/DefaultErrorLogger.error(DefaultErrorLogger.java:63)
+    hb: T-1:0, T1:48
+  T0:160: Read^rsp Plain System.err final read=PrintStream#25 at ghidra/util/DefaultErrorLogger.error(DefaultErrorLogger.java:63)
+    rf: T-1:0
+    hb: T-1:0, T1:48
+  T0:161: Alloc IdentityHashMap#26
+    hb: T-1:0, T1:48
+  T0:162: Alloc SetFromMap#27
+    hb: T-1:0, T1:48
+  T0:163: Alloc KeySet#28
+    hb: T-1:0, T1:48
+  T0:164: Read^req Plain Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:165: Read^rsp Plain Itr#22.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:151
+    hb: T-1:0, T1:48
+  T0:166: Read^req Plain Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:167: Read^rsp Plain Itr#22.ArrayList$Itr.this$0 final read=ArrayList#19 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:121
+    hb: T-1:0, T1:48
+  T0:168: Read^req Plain ArrayList#19.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:169: Read^rsp Plain ArrayList#19.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:42
+    hb: T-1:0, T1:48
+  T0:170: Read^req Plain Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:48
+  T0:171: Read^rsp Plain Itr#22.ArrayList$Itr.this$0 final read=ArrayList#19 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:121
+    hb: T-1:0, T1:48
+  T0:172: Read^req Plain ArrayList#19.AbstractList.modCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:48
+  T0:173: Read^rsp Plain ArrayList#19.AbstractList.modCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T1:25
+    hb: T-1:0, T1:48
+  T0:174: Read^req Plain Itr#22.ArrayList$Itr.expectedModCount at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    hb: T-1:0, T1:48
+  T0:175: Read^rsp Plain Itr#22.ArrayList$Itr.expectedModCount read=1 at java/util/ArrayList$Itr.checkForComodification(ArrayList.java:1012)
+    rf: T0:127
+    hb: T-1:0, T1:48
+  T0:176: Read^req Plain Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    hb: T-1:0, T1:48
+  T0:177: Read^rsp Plain Itr#22.ArrayList$Itr.cursor read=1 at java/util/ArrayList$Itr.next(ArrayList.java:968)
+    rf: T0:151
+    hb: T-1:0, T1:48
+  T0:178: Read^req Plain Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:48
+  T0:179: Read^rsp Plain Itr#22.ArrayList$Itr.this$0 final read=ArrayList#19 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T0:121
+    hb: T-1:0, T1:48
+  T0:180: Read^req Plain ArrayList#19.size at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    hb: T-1:0, T1:48
+  T0:181: Read^rsp Plain ArrayList#19.size read=2 at java/util/ArrayList$Itr.next(ArrayList.java:969)
+    rf: T1:42
+    hb: T-1:0, T1:48
+  T0:182: Read^req Plain Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:48
+  T0:183: Read^rsp Plain Itr#22.ArrayList$Itr.this$0 final read=ArrayList#19 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T0:121
+    hb: T-1:0, T1:48
+  T0:184: Read^req Plain ArrayList#19.elementData at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    hb: T-1:0, T1:48
+  T0:185: Read^rsp Plain ArrayList#19.elementData read=Object[]#23 at java/util/ArrayList$Itr.next(ArrayList.java:971)
+    rf: T1:40
+    hb: T-1:0, T1:48
+  T0:186: Write Plain Itr#22.ArrayList$Itr.cursor write=2 at java/util/ArrayList$Itr.next(ArrayList.java:974)
+    hb: T-1:0, T1:48
+  T0:187: Write Plain Itr#22.ArrayList$Itr.lastRet write=1 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:48
+  T0:188: Read^req Plain Object[]#23[1] at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    hb: T-1:0, T1:48
+  T0:189: Read^rsp Plain Object[]#23[1] read=AsyncReferenceTestKt$$Lambda#9 at java/util/ArrayList$Itr.next(ArrayList.java:975)
+    rf: T1:41
+    hb: T-1:0, T1:48
+  T0:190: Read^req Plain ArrayList#15.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:48
+  T0:191: Read^rsp Plain ArrayList#15.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T0:64
+    hb: T-1:0, T1:48
+  T0:192: Write Plain ArrayList#15.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T1:48
+  T0:193: Read^req Plain ArrayList#15.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:48
+  T0:194: Read^rsp Plain ArrayList#15.elementData read=Object[]#10 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:67
+    hb: T-1:0, T1:48
+  T0:195: Read^req Plain ArrayList#15.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T1:48
+  T0:196: Read^rsp Plain ArrayList#15.size read=0 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T0:63
+    hb: T-1:0, T1:48
+  T0:197: Read^req Plain ArrayList#15.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T1:48
+  T0:198: Read^rsp Plain ArrayList#15.size read=0 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T0:63
+    hb: T-1:0, T1:48
+  T0:199: Read^req Plain ArrayList#15.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T1:48
+  T0:200: Read^rsp Plain ArrayList#15.elementData read=Object[]#10 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T0:67
+    hb: T-1:0, T1:48
+  T0:201: Read^req Plain ArrayList#15.elementData at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:48
+  T0:202: Read^rsp Plain ArrayList#15.elementData read=Object[]#10 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T0:67
+    hb: T-1:0, T1:48
+  T0:203: Read^req Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final at java/util/ArrayList.grow(ArrayList.java:233)
+    hb: T-1:0, T1:48
+  T0:204: Read^rsp Plain ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA final read=Object[]#10 at java/util/ArrayList.grow(ArrayList.java:233)
+    rf: T-1:0
+    hb: T-1:0, T1:48
+  T0:205: Alloc Object[]#29
+    hb: T-1:0, T1:48
+  T0:206: Write Plain ArrayList#15.elementData write=Object[]#29 at java/util/ArrayList.grow(ArrayList.java:239)
+    hb: T-1:0, T1:48
+  T0:207: Write Plain Object[]#29[0] write=Integer#30(1) at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T1:48
+  T0:208: Write Plain ArrayList#15.size write=1 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T1:48
+  T0:209: Read^req Plain Itr#22.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:210: Read^rsp Plain Itr#22.ArrayList$Itr.cursor read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:186
+    hb: T-1:0, T1:48
+  T0:211: Read^req Plain Itr#22.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:212: Read^rsp Plain Itr#22.ArrayList$Itr.this$0 final read=ArrayList#19 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:121
+    hb: T-1:0, T1:48
+  T0:213: Read^req Plain ArrayList#19.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:214: Read^rsp Plain ArrayList#19.size read=2 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T1:42
+    hb: T-1:0, T1:48
+  T0:215: Alloc Itr#31
+    hb: T-1:0, T1:48
+  T0:216: Write Plain Itr#31.ArrayList$Itr.this$0 final write=ArrayList#20 at java/util/ArrayList$Itr.<init>(ArrayList.java:959)
+    hb: T-1:0, T1:48
+  T0:217: Write Plain Itr#31.ArrayList$Itr.lastRet write=-1 at java/util/ArrayList$Itr.<init>(ArrayList.java:955)
+    hb: T-1:0, T1:48
+  T0:218: Read^req Plain Itr#31.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:48
+  T0:219: Read^rsp Plain Itr#31.ArrayList$Itr.this$0 final read=ArrayList#20 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:216
+    hb: T-1:0, T1:48
+  T0:220: Read^req Plain ArrayList#20.AbstractList.modCount at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:48
+  T0:221: Read^rsp Plain ArrayList#20.AbstractList.modCount read=0 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    rf: T0:98
+    hb: T-1:0, T1:48
+  T0:222: Write Plain Itr#31.ArrayList$Itr.expectedModCount write=0 at java/util/ArrayList$Itr.<init>(ArrayList.java:956)
+    hb: T-1:0, T1:48
+  T0:223: Freeze Itr#31.ArrayList$Itr.this$0
+    hb: T-1:0, T1:48
+  T0:224: Read^req Plain Itr#31.ArrayList$Itr.cursor at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:225: Read^rsp Plain Itr#31.ArrayList$Itr.cursor read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:215
+    hb: T-1:0, T1:48
+  T0:226: Read^req Plain Itr#31.ArrayList$Itr.this$0 final at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:227: Read^rsp Plain Itr#31.ArrayList$Itr.this$0 final read=ArrayList#20 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:216
+    hb: T-1:0, T1:48
+  T0:228: Read^req Plain ArrayList#20.size at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    hb: T-1:0, T1:48
+  T0:229: Read^rsp Plain ArrayList#20.size read=0 at java/util/ArrayList$Itr.hasNext(ArrayList.java:962)
+    rf: T0:97
+    hb: T-1:0, T1:48
+  T0:230: Actor End set(2)
+    hb: T-1:0, T1:48
+  T0:231: ThreadFinish [0]
+    hb: T-1:0, T1:48
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:12
+    hb: T-1:0, T0:12
+  T1:2: Actor Start addListener(1)
+    hb: T-1:0, T0:12
+  T1:3: Read^req Plain FindingAsyncReferenceLostListenerTest#1.ref final at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    hb: T-1:0, T0:12
+  T1:4: Read^rsp Plain FindingAsyncReferenceLostListenerTest#1.ref final read=AsyncReference#2 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:5: Read^req Plain FindingAsyncReferenceLostListenerTest#1.listeners final at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    hb: T-1:0, T0:12
+  T1:6: Read^rsp Plain FindingAsyncReferenceLostListenerTest#1.listeners final read=TriConsumer[]#3 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    rf: T0:2
+    hb: T-1:0, T0:12
+  T1:7: Read^req Plain TriConsumer[]#3[1] at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    hb: T-1:0, T0:12
+  T1:8: Read^rsp Plain TriConsumer[]#3[1] read=AsyncReferenceTestKt$$Lambda#9 at FindingAsyncReferenceLostListenerTest.addListener(FindingAsyncReferenceLostListenerTest.kt:15)
+    rf: T0:4
+    hb: T-1:0, T0:12
+  T1:9: Read^req Plain AsyncReference#2.listeners at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    hb: T-1:0, T0:12
+  T1:10: Read^rsp Plain AsyncReference#2.listeners read=ArrayList#11 at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:277)
+    rf: T0:56
+    hb: T-1:0, T0:12
+  T1:11: Alloc ArrayList#19
+    hb: T-1:0, T0:12
+  T1:12: Write Plain ArrayList#19.AbstractList.modCount write=0 at java/util/AbstractList.<init>(AbstractList.java:628)
+    hb: T-1:0, T0:12
+  T1:13: Read^req Plain ArrayList#11.elementData at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:12
+  T1:14: Read^rsp Plain ArrayList#11.elementData read=Object[]#14 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:51
+    hb: T-1:0, T0:12
+  T1:15: Read^req Plain ArrayList#11.size at java/util/ArrayList.toArray(ArrayList.java:369)
+    hb: T-1:0, T0:12
+  T1:16: Read^rsp Plain ArrayList#11.size read=1 at java/util/ArrayList.toArray(ArrayList.java:369)
+    rf: T0:53
+    hb: T-1:0, T0:12
+  T1:17: Alloc Object[]#32
+    hb: T-1:0, T0:12
+  T1:18: Read^req Plain Object[]#14[0]
+    hb: T-1:0, T0:12
+  T1:19: Read^rsp Plain Object[]#14[0] read=null
+    rf: T0:50
+    hb: T-1:0, T0:12
+  T1:20: Write Plain Object[]#32[0] write=null
+    hb: T-1:0, T0:12
+  T1:21: Write Plain ArrayList#19.size write=1 at java/util/ArrayList.<init>(ArrayList.java:182)
+    hb: T-1:0, T0:12
+  T1:22: Write Plain ArrayList#19.elementData write=Object[]#32 at java/util/ArrayList.<init>(ArrayList.java:184)
+    hb: T-1:0, T0:12
+  T1:23: Read^req Plain ArrayList#19.AbstractList.modCount at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:12
+  T1:24: Read^rsp Plain ArrayList#19.AbstractList.modCount read=0 at java/util/ArrayList.add(ArrayList.java:466)
+    rf: T1:12
+    hb: T-1:0, T0:12
+  T1:25: Write Plain ArrayList#19.AbstractList.modCount write=1 at java/util/ArrayList.add(ArrayList.java:466)
+    hb: T-1:0, T0:12
+  T1:26: Read^req Plain ArrayList#19.elementData at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:12
+  T1:27: Read^rsp Plain ArrayList#19.elementData read=Object[]#32 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:22
+    hb: T-1:0, T0:12
+  T1:28: Read^req Plain ArrayList#19.size at java/util/ArrayList.add(ArrayList.java:467)
+    hb: T-1:0, T0:12
+  T1:29: Read^rsp Plain ArrayList#19.size read=1 at java/util/ArrayList.add(ArrayList.java:467)
+    rf: T1:21
+    hb: T-1:0, T0:12
+  T1:30: Read^req Plain ArrayList#19.size at java/util/ArrayList.grow(ArrayList.java:244)
+    hb: T-1:0, T0:12
+  T1:31: Read^rsp Plain ArrayList#19.size read=1 at java/util/ArrayList.grow(ArrayList.java:244)
+    rf: T1:21
+    hb: T-1:0, T0:12
+  T1:32: Read^req Plain ArrayList#19.elementData at java/util/ArrayList.grow(ArrayList.java:232)
+    hb: T-1:0, T0:12
+  T1:33: Read^rsp Plain ArrayList#19.elementData read=Object[]#32 at java/util/ArrayList.grow(ArrayList.java:232)
+    rf: T1:22
+    hb: T-1:0, T0:12
+  T1:34: Read^req Plain ArrayList#19.elementData at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0, T0:12
+  T1:35: Read^rsp Plain ArrayList#19.elementData read=Object[]#32 at java/util/ArrayList.grow(ArrayList.java:237)
+    rf: T1:22
+    hb: T-1:0, T0:12
+  T1:36: Alloc Object[]#23
+    hb: T-1:0, T0:12
+  T1:37: Read^req Plain Object[]#32[0]
+    hb: T-1:0, T0:12
+  T1:38: Read^rsp Plain Object[]#32[0] read=null
+    rf: T1:20
+    hb: T-1:0, T0:12
+  T1:39: Write Plain Object[]#23[0] write=null
+    hb: T-1:0, T0:12
+  T1:40: Write Plain ArrayList#19.elementData write=Object[]#23 at java/util/ArrayList.grow(ArrayList.java:237)
+    hb: T-1:0, T0:12
+  T1:41: Write Plain Object[]#23[1] write=AsyncReferenceTestKt$$Lambda#9 at java/util/ArrayList.add(ArrayList.java:455)
+    hb: T-1:0, T0:12
+  T1:42: Write Plain ArrayList#19.size write=2 at java/util/ArrayList.add(ArrayList.java:456)
+    hb: T-1:0, T0:12
+  T1:43: Lock^req AsyncReference#2
+    hb: T-1:0, T0:12
+  T1:44: Lock^rsp AsyncReference#2
+    senders: T0:57
+    hb: T-1:0, T0:57
+  T1:45: Write Plain AsyncReference#2.listeners write=ArrayList#19 at ghidra/async/AsyncReference.addChangeListener(AsyncReference.java:280)
+    hb: T-1:0, T0:57
+  T1:46: Unlock AsyncReference#2
+    hb: T-1:0, T0:57
+  T1:47: Actor End addListener(1)
+    hb: T-1:0, T0:57
+  T1:48: ThreadFinish [1]
+    hb: T-1:0, T0:57
+Coherence (adjacent atomic writes, including initialization):
+  ArrayList#11.AbstractList.modCount: T0:22
+  ArrayList#11.elementData: T0:22
+  ArrayList#11.size: T0:22
+  ArrayList#19.AbstractList.modCount: T1:11
+  ArrayList#4.elementData: T0:5
+  ArrayList#4.size: T0:5
+  ArrayList.DEFAULTCAPACITY_EMPTY_ELEMENTDATA: T-1:0
+  ArrayList.EMPTY_ELEMENTDATA: T-1:0
+  AsyncReference#2.listeners: T0:3
+  FindingAsyncReferenceLostListenerTest#1.listeners: T0:2
+  FindingAsyncReferenceLostListenerTest#1.ref: T0:2
+  Object[]#14[0]: T0:50
+  TriConsumer[]#3[0]: T0:4
+  TriConsumer[]#3[1]: T0:4
+Additional coherence edges involving plain writes:
+  ArrayList#11.AbstractList.modCount: T0:22 -> T0:23, T0:22 -> T0:35, T0:23 -> T0:35
+  ArrayList#11.elementData: T0:22 -> T0:32, T0:22 -> T0:51, T0:32 -> T0:51
+  ArrayList#11.size: T0:22 -> T0:29, T0:22 -> T0:53, T0:29 -> T0:53
+  ArrayList#15.AbstractList.modCount: T0:63 -> T0:64, T0:63 -> T0:192, T0:64 -> T0:192
+  ArrayList#15.elementData: T0:63 -> T0:67, T0:63 -> T0:206, T0:67 -> T0:206
+  ArrayList#15.size: T0:63 -> T0:208
+  ArrayList#16.AbstractList.modCount: T0:70 -> T0:71
+  ArrayList#16.elementData: T0:70 -> T0:74
+  ArrayList#19.AbstractList.modCount: T1:11 -> T1:12, T1:11 -> T1:25, T1:12 -> T1:25
+  ArrayList#19.elementData: T1:11 -> T1:22, T1:11 -> T1:40, T1:22 -> T1:40
+  ArrayList#19.size: T1:11 -> T1:21, T1:11 -> T1:42, T1:21 -> T1:42
+  ArrayList#20.AbstractList.modCount: T0:97 -> T0:98
+  ArrayList#20.elementData: T0:97 -> T0:101
+  AsyncReference#2.changePromise: T0:3 -> T0:92
+  AsyncReference#2.listeners: T0:3 -> T0:56, T0:3 -> T1:45, T0:56 -> T1:45
+  AsyncReference#2.val: T0:3 -> T0:85
+  Itr#21.ArrayList$Itr.expectedModCount: T0:104 -> T0:111
+  Itr#21.ArrayList$Itr.lastRet: T0:104 -> T0:106
+  Itr#21.ArrayList$Itr.this$0: T0:104 -> T0:105
+  Itr#22.ArrayList$Itr.cursor: T0:120 -> T0:151, T0:120 -> T0:186, T0:151 -> T0:186
+  Itr#22.ArrayList$Itr.expectedModCount: T0:120 -> T0:127
+  Itr#22.ArrayList$Itr.lastRet: T0:120 -> T0:122, T0:120 -> T0:152, T0:120 -> T0:187, T0:122 -> T0:152, T0:122 -> T0:187, T0:152 -> T0:187
+  Itr#22.ArrayList$Itr.this$0: T0:120 -> T0:121
+  Itr#31.ArrayList$Itr.expectedModCount: T0:215 -> T0:222
+  Itr#31.ArrayList$Itr.lastRet: T0:215 -> T0:217
+  Itr#31.ArrayList$Itr.this$0: T0:215 -> T0:216
+  Object[]#14[0]: T0:50 -> T0:52
+  Object[]#23[0]: T1:36 -> T1:39
+  Object[]#23[1]: T1:36 -> T1:41
+  Object[]#29[0]: T0:205 -> T0:207
+  Object[]#32[0]: T1:17 -> T1:20
+
+---- FAILURE: jmm(FindingAsyncReferenceLostListenerTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingAsyncReferenceLostListenerTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingAsyncReferenceLostListenerTest method=jmm status=FAIL millis=6573

@@ -1,0 +1,19 @@
+Dec 08, 2026 7:20:32 PM org.cache2k.core.Cache2kCoreProviderImpl
+INFO: cache2k starting. version=2.6.1.Final
+cache2k warm-up: StampedHash segmentMaxFill=2 entryCapacity=40
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+headInsert JMM: exhausted=true completed=45
+values={true=45}
+exceptions={}
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+firstInsert JMM: exhausted=true completed=44
+values={true=43, false=1}
+exceptions={}
+
+HUNT_RESULT class=org.cache2k.core.StampedHashLitmusTest method=jmm status=PASS millis=36848

@@ -1,0 +1,20 @@
+AArch64 ChmResizeRemoveFreshNodeVal
+"Ehcache ConcurrentHashMap fork, remove during a resize: P0 = transfer (CASAL transferIndex, STLR node.val in the Node constructor of the copy, STLR nextTab[0] and STLR tab[0]=fwd in setTabAt); P1 = remove (LDR tab[0] = tabAt gets fwd, LDAR transferIndex in helpTransfer, LDR nextTab[0] address-dependent on fwd, monitor enter as CASAL on the node header and LDAR node.val, both address-dependent on the node)"
+{
+ti=0; val=0; nslot=0; oslot=0; hdr=0;
+0:X1=ti; 0:X2=val; 0:X3=nslot; 0:X4=oslot; 0:X5=0; 0:X6=1; 0:X7=20; 0:X8=1;
+1:X1=ti; 1:X2=nslot; 1:X3=oslot; 1:X4=hdr; 1:X5=val; 1:X6=0; 1:X7=1;
+}
+ P0                  | P1                  ;
+ CASAL W5,W6,[X1]    | LDR W10,[X3]        ;
+ STLR W7,[X2]        | LDAR W11,[X1]       ;
+ STLR W8,[X3]        | EOR X12,X10,X10     ;
+ STLR W8,[X4]        | ADD X13,X2,X12      ;
+                     | LDR W14,[X13]       ;
+                     | EOR X15,X14,X14     ;
+                     | ADD X16,X4,X15      ;
+                     | CASAL W6,W7,[X16]   ;
+                     | EOR X17,X14,X14     ;
+                     | ADD X18,X5,X17      ;
+                     | LDAR W19,[X18]      ;
+exists (0:X5=0 /\ 1:X10=1 /\ 1:X11=1 /\ 1:X14=1 /\ 1:X6=0 /\ 1:X19=0)

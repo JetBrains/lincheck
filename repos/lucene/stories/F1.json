@@ -1,0 +1,33 @@
+{
+  "finding": "F1",
+  "caption": "BlockingFloatHeap of capacity 2 that holds one element (5.0); two threads poll it at the same time.",
+  "threads": [
+    {"id": "T1", "name": "poller 1"},
+    {"id": "T2", "name": "poller 2"}
+  ],
+  "state": [
+    {"key": "size", "label": "size", "kind": "value"},
+    {"key": "heap", "label": "heap[0..2] (slot 0 unused)", "kind": "array"},
+    {"key": "lock", "label": "lock held by", "kind": "value"}
+  ],
+  "initial": {"size": 0, "heap": ["0.0", "0.0", "0.0"], "lock": "-"},
+  "steps": [
+    {"thread": "init", "op": "offer(5)", "action": "takes the lock, pushes 5.0 into slot 1 and sets size to 1",
+     "src": "BlockingFloatHeap.java:53-57, 152-153", "set": {"size": 1, "heap": ["0.0", "5.0", "0.0"]}, "result": "5.0"},
+    {"thread": "T2", "op": "poll()", "action": "checks for an empty heap without holding the lock; the check passes",
+     "src": "BlockingFloatHeap.java:105", "reads": "size → 1"},
+    {"thread": "T1", "op": "poll()", "action": "checks size, takes the lock and reads the head",
+     "src": "BlockingFloatHeap.java:105-110", "reads": "size → 1, heap[1] → 5.0", "set": {"lock": "T1"}},
+    {"thread": "T1", "op": "poll()", "action": "moves the last element to the top, decrements size, unlocks",
+     "src": "BlockingFloatHeap.java:111-115", "set": {"size": 0, "lock": "-"}, "result": "5.0"},
+    {"thread": "T2", "op": "poll()", "action": "takes the lock; does not look at size again and reads the head of the now empty heap",
+     "src": "BlockingFloatHeap.java:108-110", "reads": "heap[1] → 5.0 (already returned by T1)", "set": {"lock": "T2"}, "mark": "stale"},
+    {"thread": "T2", "op": "poll()", "action": "copies heap[size] = heap[0], the unused slot, into slot 1 and decrements size from 0 to -1",
+     "src": "BlockingFloatHeap.java:111-112", "set": {"size": -1, "heap": ["0.0", "0.0", "0.0"]}, "mark": "bad"},
+    {"thread": "T2", "op": "poll()", "action": "downHeap(1) changes nothing; unlocks and returns the element T1 already removed",
+     "src": "BlockingFloatHeap.java:113-117", "set": {"lock": "-"}, "result": "5.0"},
+    {"thread": "after", "op": "size()", "action": "takes the lock and reads size",
+     "src": "BlockingFloatHeap.java:143-145", "result": "-1"}
+  ],
+  "outcome": "Both polls returned 5.0 and size() returned -1. In any sequential order the second poll finds the heap empty and throws IllegalStateException, and size() is 0."
+}

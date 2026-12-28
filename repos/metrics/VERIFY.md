@@ -1,0 +1,11 @@
+# Lead verification — dropwizard/metrics, metrics-core 4.2.40
+
+Checked on 2026-11-18 against the agent's `RESULT.md` (a scouting pass), the logs, the sources and the upstream tracker.
+
+| Agent candidate | Lead verdict | What was re-checked |
+|---|---|---|
+| F1 A mark lands in the previous tick's bucket (relaxed model only, store buffering) | Not counted: by design. One event is attributed to the neighbouring one-second bucket; rates are not promised to be linearizable, and upstream closed the report of this race (#3347, "not planned" — checked through the GitHub API). | Log statuses (`classic` PASS, `sc` PASS, `jmm` FAIL). |
+| F2 Two tick bodies overlap; the older one stores a stale index and can reset 899 of 900 buckets | Confirmed: BUG-SC. The CAS on `lastTick` orders the decisions, not the bodies: `currentBucketIndex = …; cleanOldBuckets(…)` (lines 105–108) and `cleanOldBuckets` itself (lines 142–159) run unprotected on plain fields. Scenario A (a stale bucket index: a later mark is not in the one-minute rate) fails under all three checkers; scenario B (a stale `oldestBucketIndex` makes `cleanBucketRange` wipe almost the whole window) under the classic checker. | `SlidingTimeWindowMovingAverages.java` lines 100–110 and 140–160; log statuses. |
+| F3 `SharedMetricRegistries.setDefault(name, registry)` against `tryGetDefault()` | Confirmed: BUG-SC. `setDefault` publishes the name with a CAS and only then calls `add(name, registry)`, ignoring its result (lines 73–75); a `tryGetDefault()` in between runs `getOrCreate(name)` and installs a fresh registry (lines 37–46, 99–102). `setDefault` then returns a registry that is not the default. The manual says the class is "fully thread-safe". | `SharedMetricRegistries.java`; log statuses (all three FAIL). |
+| F4 The mirror of a child registry loses a live metric | Confirmed as an interleaving (all three checkers fail); low severity, and the contract is weak: the feature is undocumented. | Log statuses. |
+| F5 `MetricRegistry.counter(name)` throws "… is already used for a different type of metric" | Confirmed: BUG-SC, known upstream — issue #982, labelled `bug`, closed without a fix (GitHub API). | `MetricRegistry.java` lines 514–530; log statuses (all three FAIL). |

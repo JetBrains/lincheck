@@ -1,0 +1,109 @@
+{
+  "slug": "ghidra",
+  "repo": "NationalSecurityAgency/ghidra",
+  "commit": "89a3e1f6f0cf3749f0e894f9dd4cce771955dde7",
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-JMM-WEAK",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "a query method is wrong for a moment: size() returns 0 right after contains() found the element (isEmpty() and an iterator's start share the read)",
+      "title": "CopyOnWriteWeakSet: contains(x) finds an element a concurrent add(x) just published, then size() returns 0",
+      "structure": "ghidra.util.datastruct.CopyOnWriteWeakSet",
+      "summary": "add() fills a copied WeakHashMap (table slot, then size: plain stores at WeakHashMap.java:470-471) and publishes it with a plain store into the non-volatile field weakHashStorage (CopyOnWriteWeakSet.java:61, WeakSet.java:36). contains() and size() read the field without the lock (lines 96, 91), so a reader can see the new map and its entry but the map's size still 0. Nothing orders the three stores in any HotSpot tier after the last allocation (the Entry).",
+      "evidence": "classic PASS (5000 invocations) and sc PASS (3 executions, exhausted), re-run by the verifier; jmm FAIL re-run (13 executions, true/0 in 3; the printed one is a read-read incoherence on size, but the enumeration of the 13 executions shows the coherent one among the 3). herd7: CowSetSizePublish.java.litmus JAM21 Sometimes; CowSetSizePublish.litmus Arm Sometimes (DMB ISHST of the last allocation, no barrier between the slot, size and publication stores; interpreter put() returns via areturn, G1 post barriers add no fence before the publication); CowSetSizePublish.x86-litmus x86-TSO Never.",
+      "contract": "No 'thread-safe' sentence; WeakDataStructureFactory.java:21 'Factory for creating containers to use in various threading environments'; :31 (the other set) 'Use when all access are on a single thread, such as the Swing thread.'; :50 'Use when iterations outweigh mutations.'; CopyOnWriteWeakSet.java:36-39 'if this structure is only ever used from a single thread, like the Swing thread, then you do not need the overhead of this class'; WeakSet.java:110 'Return the number of objects contained within this data structure'. Upstream commit ee388818b2 (GP-361, 2022) made the readers lock-free and changed the mutators to fill a local copy before storing it.",
+      "upstream": "not found (issue search CopyOnWriteWeakSet / weakHashStorage: 0); unchanged on master 89a3e1f6 and in Ghidra_12.2_build",
+      "checkers": {"classic": "PASS", "sc": "PASS", "jmm": "FAIL"},
+      "repro": [
+        {"class": "FindingCowWeakSetSizeTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "FindingCowWeakSetSizeTest", "method": "sc", "expect": "PASS"},
+        {"class": "FindingCowWeakSetSizeTest", "method": "classic", "expect": "PASS"}
+      ],
+      "tests": ["FindingCowWeakSetSizeTest.kt", "CopyOnWriteWeakSetTest.kt"],
+      "logs": ["FindingCowWeakSetSizeTest.jmm.log", "verify-logs/FindingCowWeakSetSizeTest.jmm.log", "CopyOnWriteWeakSetTest.jmm.log"],
+      "litmus": ["herd/CowSetSizePublish.java.litmus", "herd/CowSetSizePublish.litmus", "herd/CowSetSizePublish.x86-litmus", "herd/CowSetSizeCoRR.java.litmus", "herd/CowSetSizeCoRR.litmus", "herd/CowSetTablePublish.litmus"],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Arm/POWER only, all HotSpot tiers; x86 needs a compiler reordering. The contract is inferred (factory, Javadoc, GP-361 history, HeadlessTimedTaskMonitor iterating on a Timer thread), not stated; the effect is a size inconsistent with the same snapshot's contents, like run 2's F167. The NPE outcome of the jmm histogram (table read as null) is impossible on HotSpot (CowSetTablePublish.litmus Arm Never) and not part of the finding. Not run: whether a concurrent remove() of another element can hide a present element from an iteration (the last copied slot is stored after the last allocation). Fix: make weakHashStorage volatile. Explanation corrected in place."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "an update is lost: a registration that returned normally is dropped and the listener misses every later change",
+      "title": "AsyncReference: two concurrent addChangeListener calls lose one listener",
+      "structure": "ghidra.async.AsyncReference",
+      "summary": "addChangeListener copies the listener list and adds to the copy before it takes the monitor (AsyncReference.java:277-278), and stores the copy under the monitor (279-281). Two concurrent calls copy the same list, and the later store drops the other thread's listener; the next set() notifies only one listener. The same race can undo a concurrent removeChangeListener.",
+      "evidence": "classic FAIL re-run by the verifier (thread 2 copies, enters the monitor and is switched out; thread 1 copies the same list and blocks; thread 2 stores [listener1]; thread 1 stores [listener0]; set(2) returns [0]); sc and jmm FAIL too (agent's logs).",
+      "contract": "AsyncReference.java:30 'An observable reference useful for asynchronous computations'; :40-42 'When the value changes, i.e., is set to a value different than the current value, all change listener are invoked'; every other method synchronized, set() invokes listeners 'without the lock' (:217); the class removes listeners from a java.lang.ref.Cleaner thread (:426, :437; AsyncUtils.java:28). No explicit 'thread-safe' sentence.",
+      "upstream": "not found (issue search AsyncReference: only unrelated #2591; addChangeListener: 0); unchanged on master 89a3e1f6 and in Ghidra_12.2_build",
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "repro": [
+        {"class": "FindingAsyncReferenceLostListenerTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingAsyncReferenceLostListenerTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingAsyncReferenceLostListenerTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "tests": ["FindingAsyncReferenceLostListenerTest.kt", "AsyncReferenceTest.kt"],
+      "logs": ["FindingAsyncReferenceLostListenerTest.classic.log", "verify-logs/FindingAsyncReferenceLostListenerTest.classic.log", "FindingAsyncReferenceLostListenerTest.sc.log", "FindingAsyncReferenceLostListenerTest.jmm.log"],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Used by the debugger (DebuggerTraceManagerServicePlugin.java:1282, JdiEventHandler.java:84). Fix: move lines 277-278 into the synchronized block; that also fixes F3. Explanation: cleaner-thread use added; story: a misleading 'stale' mark removed."
+    },
+    {
+      "key": "F3",
+      "verdict": "REAL-BUG",
+      "class": "BUG-JMM-WEAK",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "a core operation throws: addChangeListener fails with NullPointerException and the listener is not registered",
+      "title": "AsyncReference.addChangeListener throws NullPointerException next to a concurrent removeChangeListener (C2-compiled code on Arm)",
+      "structure": "ghidra.async.AsyncReference",
+      "summary": "removeChangeListener builds new ArrayList<>(listeners), whose constructor stores elementData (ArrayList.java:190), and publishes it with a plain store into listeners (AsyncReference.java:293). addChangeListener reads listeners without the monitor (line 277), can see the new list with elementData still null (ArrayList.java:369), and Arrays.copyOf(null, 0) throws. On Arm this needs C2 code: C1 and the interpreter put a barrier between the two stores.",
+      "evidence": "classic PASS (5000 invocations) and sc PASS (4 executions, exhausted), re-run by the verifier; jmm FAIL re-run (the reader takes listeners from line 293 and elementData from the allocation). herd7: AsyncRefListenersPublish.java.litmus JAM21 Sometimes; Arm Sometimes for C2 code (AsyncRefListenersPublish.litmus, nested lock eliminated; AsyncRefListenersPublish-c2lock.litmus, failing CASAL of the re-entrant fast_lock, aarch64.ad:3840-3861); Arm Never for C1 (AsyncRefListenersPublish-c1.litmus: failing cmpxchgptr issues DMB ISH, macroAssembler_aarch64.cpp:2516-2521, c1_MacroAssembler_aarch64.cpp:100) and for the interpreter (AsyncRefListenersPublish-interp.litmus); x86-TSO Never.",
+      "contract": "As F2: AsyncReference.java:30 'An observable reference useful for asynchronous computations', :40-42 listener pattern; removeChangeListener runs on a Cleaner thread (:426, :437; AsyncUtils.java:28) while other threads call addChangeListener. A registration call fails with an exception that no sequential order produces.",
+      "upstream": "not found (as F2); unchanged on master 89a3e1f6 and in Ghidra_12.2_build",
+      "checkers": {"classic": "PASS", "sc": "PASS", "jmm": "FAIL"},
+      "repro": [
+        {"class": "FindingAsyncReferenceNpeTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "FindingAsyncReferenceNpeTest", "method": "sc", "expect": "PASS"},
+        {"class": "FindingAsyncReferenceNpeTest", "method": "classic", "expect": "PASS"}
+      ],
+      "tests": ["FindingAsyncReferenceNpeTest.kt", "AsyncReferenceTest.kt"],
+      "logs": ["FindingAsyncReferenceNpeTest.jmm.log", "verify-logs/FindingAsyncReferenceNpeTest.jmm.log", "AsyncReferenceTest.jmm.log"],
+      "litmus": ["herd/AsyncRefListenersPublish.java.litmus", "herd/AsyncRefListenersPublish.litmus", "herd/AsyncRefListenersPublish-c2lock.litmus", "herd/AsyncRefListenersPublish-c1.litmus", "herd/AsyncRefListenersPublish-interp.litmus", "herd/AsyncRefListenersPublish.x86-litmus"],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Agent said C1/C2; corrected to C2 only (C1's recursive monitorenter issues DMB ISH after its failing CAS). The window is a few instructions wide. Same root cause as F2 (line 277 outside the monitor); moving lines 277-278 into the synchronized block fixes both, a volatile listeners field fixes only F3. Explanation, story and the Arm litmus comment corrected; two litmus files added."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "Top-level Kotlin set initialised inside an explored execution answers contains() wrongly in a later explore() pass under jmm",
+      "defect": "L20",
+      "genuine": true,
+      "test": "tests/ToolGapStaticSetTest.kt",
+      "log": "verify-logs/ToolGapStaticSetTest.jmm.log",
+      "notes": "Observed once in the agent's out/logs/first-run/FindingCowWeakSetSizeTest.jmm.log (third pass: cowAllowed.contains(\"false/0\") false; the node's key is shown as Object#18 and String.equals gives false), which no JVM can produce. Not reproduced: the verifier's minimal reproducer (top-level set initialised in pass 1, looked up in passes 2 and 3) passes under jmm. L20 (open) is the closest match, L16 (objects created by class initialisers inside tested code, partly fixed) possible; not a regression of a defect listed as fixed."
+    },
+    {
+      "title": "sc and jmm do not finish random scenario 4 of ThreadSafeListenerStorageTest within 120 s",
+      "defect": "L26",
+      "genuine": true,
+      "test": "tests/ThreadSafeListenerStorageTest.kt",
+      "log": "ghidra.util.datastruct.ThreadSafeListenerStorageTest.sc.log",
+      "notes": "Performance limitation of the event-structure checkers on lock-heavy code (a HashSet copy per mutation during iteration); classic passes the same scenarios. Not re-run; not a new defect."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+Java CachedPipelineStaleVolatileTwoWrites
+
+{
+v = 0; c = 0;
+0:V=v; 0:C=c;
+1:V=v; 1:C=c;
+}
+
+Thread0 {
+  V.setVolatile(1);
+  V.setVolatile(2);
+  C.set(1);
+}
+
+Thread1 {
+  int c = C.get();
+  int v1 = V.getVolatile();
+  int v2 = V.getVolatile();
+}
+
+exists
+(1:c=1 /\ 1:v1=1 /\ 1:v2=1)

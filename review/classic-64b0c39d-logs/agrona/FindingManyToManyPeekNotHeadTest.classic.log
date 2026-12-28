@@ -1,0 +1,14 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------ |
+| Thread 1 |   Thread 2    |
+| ------------------------ |
+| offer(1) |               |
+| offer(2) |               |
+| ------------------------ |
+| poll()   | peekIsThree() |
+| offer(3) |               |
+| ------------------------ |
+
+HUNT_RESULT class=FindingManyToManyPeekNotHeadTest method=classic status=PASS millis=56427

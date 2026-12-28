@@ -1,0 +1,250 @@
+{
+  "slug": "droiddeck",
+  "repo": "Droid-Deck/DroidDeck",
+  "source": "upstream",
+  "commit": "0b822d4fd4ed1b4455a499eb2c011499e7ec9b1f",
+  "artifacts": [
+    "github:Droid-Deck/DroidDeck@0b822d4fd4ed1b4455a499eb2c011499e7ec9b1f"
+  ],
+  "jdk": 17,
+  "inventory": [
+    {
+      "fqn": "com.droiddeck.launcher.session.LatestRequestCoordinator",
+      "kind": "other",
+      "mechanism": "synchronized(lock) around plain generation/running/latest/pending fields; latest-request-wins hand-off to a single drain worker",
+      "tested": "tests/LatestRequestCoordinatorTest.kt, tests/LatestRequestProtocolTest.kt"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.hud.FrameStats",
+      "kind": "counter",
+      "mechanism": "@Synchronized ring buffers and counters; @Volatile fps/count read without the lock; lows() computes outside the lock and stores a 250 ms cache under it",
+      "tested": "tests/FrameStatsTest.kt, tests/FindingFrameStatsLowsResetTest.kt"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.hud.GameFrameFeed",
+      "kind": "other",
+      "mechanism": "@Volatile fromGamescope/compositorFrames, plain lastCompositorNs; onCompositorFrame (compositor thread) against poll (main thread)",
+      "tested": "no: poll() reads the native HudFrames ring through JNI; onCompositorFrame alone has a single writer"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.stores.download.DownloadQueue",
+      "kind": "scheduler",
+      "mechanism": "Kotlin object: synchronized(lock) + wait/notifyAll (timed wait in stopForRemoval), AtomicBoolean cancel flags, one Thread per running item",
+      "tested": "no: its initialiser builds an Android Handler(Looper.getMainLooper()); every operation reaches Context, SessionPrefs, StoresState and the download service; timed Object.wait"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.stores.StoreInstalls (discard registry)",
+      "kind": "registry",
+      "mechanism": "synchronized(HashMap) counting map + wait/notifyAll (awaitDiscard), ThreadLocal thread collector, worker threads",
+      "tested": "no: object with Android Context and file deletion threads; one monitor"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.frontend.AutoComponents",
+      "kind": "work queue",
+      "mechanism": "PriorityBlockingQueue + synchronized(jobs) + timed wait(PAUSE_MS), synchronizedSet of keys, @Volatile draining/worker",
+      "tested": "no: object over Android Context, connectivity and power services; timed wait"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.stores.StoreSizes (shared)",
+      "kind": "cache",
+      "mechanism": "request coalescing: ConcurrentHashMap.computeIfAbsent + CompletableFuture, failed results removed before completion",
+      "tested": "no: internal function of an object whose initialiser needs Compose state maps and DownloadQueue (Android Handler); about 20 classes to stub"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.core.Downloader.Cancellation",
+      "kind": "other",
+      "mechanism": "flag-then-check on both sides: AtomicBoolean cancelled + AtomicReference connection/input (all volatile)",
+      "tested": "no: attach() is private and reached only from HTTP downloads; disconnects are handed to a static cached thread pool"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.session.SessionState",
+      "kind": "registry",
+      "mechanism": "Kotlin object: 53 @Volatile fields, synchronized(this) relaunch hand-shake, plain @JvmStatic hdr flags, Compose state",
+      "tested": "no: global singleton with Compose state; the relaunch hand-shake is one monitor"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.input.FakeInputWriter",
+      "kind": "buffer",
+      "mechanism": "memory-mapped event ring shared with the guest, native store fence, synchronized(RING_LOCK) and per-slot monitors",
+      "tested": "no: off-heap memory shared with native code, native fences (not modelled)"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.input.SteamTouchDevice",
+      "kind": "other",
+      "mechanism": "sequence lock over a MappedByteBuffer with plain puts/gets (publish, state()), @Synchronized writers",
+      "tested": "no: off-heap memory shared with a native guest process (not modelled)"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.input.PadBridge",
+      "kind": "state machine",
+      "mechanism": "synchronized methods, static AtomicIntegerArray slot maps, @Volatile active controller, AtomicBoolean post guard",
+      "tested": "no: needs Android InputDevice/KeyEvent/MotionEvent and the native FakeInputWriter"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.input.HeldInput",
+      "kind": "other",
+      "mechanism": "@Synchronized per-key owner bit masks, emit callbacks under the monitor",
+      "tested": "no: one monitor around every method, nothing left to race"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.stores.xbox.XboxLaunchLeases",
+      "kind": "registry",
+      "mechanism": "@Synchronized HashMap of leases, injected clock",
+      "tested": "no: one monitor around every method; begin() draws UUID.randomUUID() (not deterministic)"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.session.GameProfileInventoryCache",
+      "kind": "cache",
+      "mechanism": "synchronized(lock) around the revision check and load()",
+      "tested": "no: trivial memo, load() runs under the lock"
+    },
+    {
+      "fqn": "com.droiddeck.xr.XrActivityVisibility",
+      "kind": "listeners",
+      "mechanism": "@Synchronized IdentityHashMap of visible owners",
+      "tested": "no: trivial, one monitor"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.frontend.AddedGamesCache",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMaps + @Volatile changed flag (set after the map write) + @Synchronized save",
+      "tested": "no: android.util.AtomicFile and the wall clock; the flag is set after the map write, so a save cannot drop an entry (read)"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.stores.SizeCache",
+      "kind": "cache",
+      "mechanism": "@Synchronized HashMap written through to a file",
+      "tested": "no: trivial monitor plus file I/O"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.session.CdpPage",
+      "kind": "future",
+      "mechanism": "AtomicInteger ids, ConcurrentHashMap of CompletableFutures completed by a reader thread, @Volatile closed, AtomicBoolean tornDown",
+      "tested": "no: the constructor connects a LoopbackWebSocket to a live Chrome DevTools endpoint"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.runtime.GuestWorkers",
+      "kind": "pool",
+      "mechanism": "synchronized(slots)/(authorizing), concurrent sets, AtomicBoolean/AtomicInteger, CountDownLatch",
+      "tested": "no: object over Android Binder services and guest processes"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.session.ComponentsManager",
+      "kind": "other",
+      "mechanism": "synchronized(lock) around file operations",
+      "tested": "no: object; every operation is file I/O under one lock"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.session.ShaderPrecompManager",
+      "kind": "scheduler",
+      "mechanism": "synchronized(lock)/(admission), request counter, AtomicBoolean cancel flags, guard threads",
+      "tested": "no: object over Android Context and SessionPrefs; starts its own threads"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.session.SessionSnapshots",
+      "kind": "state machine",
+      "mechanism": "synchronized(lock) + @Volatile hold/saving fields",
+      "tested": "no: object over files and Android"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.audio.PulseAudioComponent / DirectAudioRelayComponent",
+      "kind": "other",
+      "mechanism": "synchronized generation tokens, ReentrantReadWriteLock, synchronized + timed wait(left) on micLock",
+      "tested": "no: supervise native processes; timed waits"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.wayland.WaylandCompositor",
+      "kind": "listeners",
+      "mechanism": "static volatile listener fields, synchronized setters, JNI callbacks",
+      "tested": "no: JNI"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.core.DownloadSource",
+      "kind": "other",
+      "mechanism": "AtomicBoolean probing + AtomicLong cooldown, @Volatile lastGood, probe threads",
+      "tested": "no: network probes and SharedPreferences"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.sync.SyncthingProxy",
+      "kind": "pool",
+      "mechanism": "Semaphore(16) for workers, ConcurrentHashMap-backed set of open sockets",
+      "tested": "no: real server and local sockets"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.stores.gog.GogDownloadManager",
+      "kind": "pool",
+      "mechanism": "fixed thread pool, atomic progress counters, CountDownLatch",
+      "tested": "no: network downloads"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.input.InputRouter / DeckControls",
+      "kind": "other",
+      "mechanism": "synchronized(router) / @Synchronized object around plain routing state",
+      "tested": "no: one monitor each; DeckControls is an object publishing to the native FakeInputWriter"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.core.LogRedactor",
+      "kind": "cache",
+      "mechanism": "ThreadLocal access-ordered LinkedHashMap of Matchers",
+      "tested": "no: thread-confined"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "com.droiddeck.launcher.session.LatestRequestCoordinator",
+      "test": "tests/LatestRequestCoordinatorTest.kt",
+      "operations": "submit(v 2..4) / takeLatest() / isLatest(gen 0..3); 8 random scenarios, 2 threads x 3 ops, 1 before, 1 after; jmm exhausted 8/8 (161 executions), classic 8000 invocations",
+      "classic": "PASS",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.session.LatestRequestCoordinator",
+      "test": "tests/LatestRequestProtocolTest.kt",
+      "operations": "litmus of the app's protocol (SessionActivity.kt:2660-2679): request(2); request(3) || request(4), each draining inline when submit() is true; checks no overlap, last processed == latest, restart afterwards; jmm exhausted (15 executions), classic 2000 invocations",
+      "classic": "PASS",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.hud.FrameStats",
+      "test": "tests/FrameStatsTest.kt",
+      "operations": "add(ms 10..40) / reset() / lows() / count, constant clock; 8 random scenarios, 2 threads x 2 ops, 2 before, 1 after; jmm exhausted 8/8 (45 executions); the random scenarios did not produce the F1 shape",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "com.droiddeck.launcher.hud.FrameStats",
+      "test": "tests/FindingFrameStatsLowsResetTest.kt",
+      "operations": "init add(10), add(20); lows() || reset(); post lows()",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "BY-DESIGN"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "FrameStats.lows() caches the 1%-low figures of frames that a concurrent reset() has just discarded, and serves them for up to 250 ms",
+      "structure": "com.droiddeck.launcher.hud.FrameStats",
+      "class": "BY-DESIGN",
+      "test": "tests/FindingFrameStatsLowsResetTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "lows() (GameFrames.kt:130-148) copies the ring under the monitor (lines 132-136), sorts and computes outside it (137-142), then stores the result as its cache under the monitor again (143-146) without checking whether reset() (lines 70-88, which sets lowsSize = 0 and cachedLows = EMPTY at 79-81) ran in between. In the classic trace the HUD thread copies [10 ms, 20 ms], the frame feed's reset() runs whole, and lows() stores Lows(50, 50, 50) with cachedLowsNs = now; the post-part lows() returns it from the cache (line 133) although the ring is empty: lows(): 50.0/50.0/50.0 || reset(); after: lows(): 50.0/50.0/50.0, where every sequential order ends with 0.0/0.0/0.0. Plain interleaving of monitor-protected code; no access mode involved. In the app reset() runs on the main thread (GameFrameFeed.poll, GameFrames.kt:219-221, from a Choreographer callback) while lows() runs on Dispatchers.IO (DroidDeckHudView.kt:407-409) or the telemetry page (BottomTelemetryPage.kt:310, 339).",
+      "contract": "none found: FrameStats and GameFrameFeed have no KDoc. lows() is a statistic behind an explicit 250 ms cache (LOWS_RECOMPUTE_NS, GameFrames.kt:158), so it already serves figures up to 250 ms old; the race only makes those figures the previous source's. The HUD refreshes every 500 ms (REFRESH_MS, DroidDeckHudView.kt:1354), so the stale value is seen at most by an early refresh. Addendum B4: statistics and approximate caches are by design.",
+      "herd": "not run (plain interleaving)",
+      "upstream": "not found (GitHub issue search 'lows' in Droid-Deck/DroidDeck: 10 hits, all HUD feature or fix PRs such as #2127 and #3660, none about reset or a stale cache); the three tested files are byte-identical at the pinned 851ee9cb and at main 0b822d4f",
+      "confidence": "high (behaviour, all three checkers); high that it is harmless (transient, at most 250 ms of a HUD statistic)"
+    }
+  ],
+  "tool_gaps": []
+}

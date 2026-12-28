@@ -1,0 +1,74 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+SC waiter+setter: exhausted=true completed=17
+values={1=17}
+exceptions={}
+
+#Total invocations   = 23         
+    #consistent      = 17    
+    #inconsistent    = 6
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 6
+    #coher.  phase   = 6
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 144.43
+#Events per event struct (avg) = 169.57
+#Events in exec graph    (max) = 193
+#Events in event struct  (max) = 203
+#Events ratio (struct / graph) = 1.174
+SC waiter+flipper: exhausted=true completed=703
+values={11=703}
+exceptions={}
+
+#Total invocations   = 855         
+    #consistent      = 712    
+    #inconsistent    = 143
+    #blocked         = 0
+#Discarded early     = 111
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 143
+    #coher.  phase   = 143
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 299.77
+#Events per event struct (avg) = 372.84
+#Events in exec graph    (max) = 424
+#Events in event struct  (max) = 516
+#Events ratio (struct / graph) = 1.244
+SC two waiters: exhausted=false completed=1839
+values={2=1839}
+exceptions={}
+
+#Total invocations   = 1999         
+    #consistent      = 1865    
+    #inconsistent    = 134
+    #blocked         = 0
+#Discarded early     = 951
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 134
+    #coher.  phase   = 134
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 447.73
+#Events per event struct (avg) = 537.98
+#Events in exec graph    (max) = 660
+#Events in event struct  (max) = 753
+#Events ratio (struct / graph) = 1.202
+HUNT_RESULT class=BooleanMutexLitmusTest method=sc status=PASS millis=115999

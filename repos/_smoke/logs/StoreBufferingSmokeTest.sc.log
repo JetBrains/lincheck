@@ -1,0 +1,29 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+exhausted=true completed=3
+values={(0, 1)=1, (1, 1)=1, (1, 0)=1}
+exceptions={}
+
+#Total invocations   = 4         
+    #consistent      = 3    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 42.25
+#Events per event struct (avg) = 46.75
+#Events in exec graph    (max) = 45
+#Events in event struct  (max) = 53
+#Events ratio (struct / graph) = 1.107
+HUNT_RESULT class=StoreBufferingSmokeTest method=sc status=PASS millis=1456

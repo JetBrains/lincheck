@@ -1,0 +1,15 @@
+AArch64 SkipListStaleForwardPointer
+"Earlybird SkipListContainer.insert: plain store of the new node's forward pointer, volatile store of maxPoolPointer (STLR), plain store linking the node, volatile store again; reader: plain load of the link, plain load of the node's slot (address dependency), LDAR maxPoolPointer, plain re-load of the slot"
+{
+slot=0; maxp=0; link=0;
+0:X1=slot; 0:X2=maxp; 0:X3=link;
+1:X1=slot; 1:X2=maxp; 1:X3=link;
+}
+ P0               | P1                   ;
+ MOV W5,#1        | LDR W4,[X3]          ;
+ STR W5,[X1]      | EOR W6,W4,W4         ;
+ STLR W5,[X2]     | LDR W7,[X1,W6,SXTW]  ;
+ STR W5,[X3]      | LDAR W8,[X2]         ;
+ MOV W9,#2        | LDR W10,[X1]         ;
+ STLR W9,[X2]     |                      ;
+exists (1:X4=1 /\ 1:X7=0 /\ 1:X8=0 /\ 1:X10=0)

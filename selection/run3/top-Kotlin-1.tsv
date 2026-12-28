@@ -1,0 +1,100 @@
+2dust/v2rayNG	67594	Kotlin	false	A V2Ray client for Android, support Xray core and v2fly core
+topjohnwu/Magisk	64728	Kotlin	false	The Magic Mask for Android
+bannedbook/fanqiang	58969	Kotlin	false	翻墙-科学上网
+JetBrains/kotlin	53791	Kotlin	false	The Kotlin Programming Language. 
+team-spotube/spotube	51313	Kotlin	false	🎧 Open source music streaming app! Available for both desktop & mobile!
+gedoor/legado	47381	Kotlin	false	Legado 3.0 Book Reader with powerful controls & full functions❤️阅读3.0, 阅读是一款可以自定义来源阅读网络内容的工具，为广大网络文学爱好者提供一种方便、快捷舒适的试读体验。
+lysine-dev/okhttp	47134	Kotlin	false	A meticulous HTTP client for the JVM, Android, and GraalVM.
+gkd-kit/gkd	46270	Kotlin	false	基于无障碍，高级选择器，订阅规则的自定义屏幕点击安卓应用 | An Android APP with custom screen tapping based on Accessibility, Advanced Selectors, and Subscription Rules
+android/architecture-samples	45927	Kotlin	false	A collection of samples to discuss and showcase different architectural tools and patterns for Android apps.
+PhilJay/MPAndroidChart	38184	Kotlin	false	A powerful 🚀 Android chart view / graph view library, supporting line- bar- pie- radar- bubble- and candlestick charts as well as scaling, p
+shadowsocks/shadowsocks-android	36889	Kotlin	false	A shadowsocks client for Android
+RikkaApps/Shizuku	36289	Kotlin	false	Using system APIs directly with adb/root privileges from normal apps through a Java process started with app_process.
+JunkFood02/Seal	31547	Kotlin	false	🦭 Video/Audio Downloader for Android, based on yt-dlp
+librepods-org/librepods	31235	Kotlin	false	AirPods liberated from Apple's ecosystem.
+alibaba/p3c	30847	Kotlin	false	Alibaba Java Coding Guidelines pmd implements and IDE plugin
+ReVanced/revanced-manager	30409	Kotlin	false	💊 Application to use ReVanced on Android 
+square/leakcanary	30019	Kotlin	false	A memory leak detection library for Android.
+signalapp/Signal-Android	29782	Kotlin	false	A private messenger for Android.
+pppscn/SmsForwarder	29513	Kotlin	false	短信转发器——监控Android手机短信、来电、APP通知，并根据指定规则转发到其他手机：钉钉群自定义机器人、钉钉企业内机器人、企业微信群机器人、飞书机器人、企业微信应用消息、邮箱、bark、webhook、Telegram机器人、Server酱、PushPlus、手机短信等。包
+mihonapp/mihon	26131	Kotlin	false	Free and open source manga reader for Android
+google-ai-edge/gallery	25712	Kotlin	false	A gallery that showcases on-device ML/GenAI use cases and allows people to try and use models locally.
+CymChad/BaseRecyclerViewAdapterHelper	24546	Kotlin	false	BRVAH:Powerful and flexible RecyclerAdapter
+komi-store/komi-store	24470	Kotlin	false	🩵 A free, open-source app store for developers' releases on GitHub, Codeberg & Forgejo — browse, discover, and install apps with one click. 
+Droid-Deck/DroidDeck	24468	Kotlin	false	DroidDeck brings the SteamOS experience to Android
+MatsuriDayo/NekoBoxForAndroid	23700	Kotlin	true	NekoBox for Android / sing-box / universal proxy toolchain for Android
+android/compose-samples	23602	Kotlin	false	Official Jetpack Compose samples.
+open-ani/animeko	22517	Kotlin	false	集找番、追番、看番的一站式弹幕追番平台，云收藏同步 (Bangumi)，离线缓存，BitTorrent，弹幕云过滤。100% Kotlin/Compose Multiplatform
+android/nowinandroid	22192	Kotlin	false	A fully functional Android app built entirely with Kotlin and Jetpack Compose
+tiann/KernelSU	21790	Kotlin	false	A Kernel based root solution for Android
+google/iosched	21613	Kotlin	true	The Google I/O Android App
+JetBrains/intellij-community	20799	Kotlin	false	IntelliJ IDEA & IntelliJ Platform
+amir1376/ab-download-manager	19833	Kotlin	false	A Download Manager that speeds up your downloads
+JetBrains/compose-multiplatform	19528	Kotlin	false	Compose Multiplatform, a modern UI framework for Kotlin that makes building performant and beautiful user interfaces easy and enjoyable.
+afollestad/material-dialogs	19514	Kotlin	true	😍 A beautiful, fluid, and extensible dialogs API for Kotlin & Android.
+square/picasso	18751	Kotlin	false	A powerful image downloading and caching library for Android
+google/flexbox-layout	18260	Kotlin	true	Flexbox for Android 
+android/sunflower	17718	Kotlin	true	A gardening app illustrating Android development best practices with migrating a View-based app to Jetpack Compose.
+meta/fresco	17171	Kotlin	false	An Android library for managing images and the memory they use.
+mobile-dev-inc/Maestro	16696	Kotlin	false	Painless E2E Automation for Mobile and Web
+iamgio/quarkdown	16435	Kotlin	false	🪐 Markdown with superpowers: from ideas to papers, presentations, websites, books, and knowledge bases.
+nickbutcher/plaid	16149	Kotlin	false	An Android app which provides design news & inspiration as well as being an example of implementing material design.
+MetrolistGroup/Metrolist	16097	Kotlin	false	Material Design YouTube Music client for Android, iOS and desktop
+T8RIN/ImageToolbox	16041	Kotlin	false	🖼️ Image Toolbox is a powerful app for advanced image manipulation. It offers dozens of features, from basic tools like crop and draw to fil
+Kotlin/anko	15750	Kotlin	true	Pleasant Android application development
+mamoe/mirai	14755	Kotlin	false	高效率 QQ 机器人支持库
+shihabal3amri/DiPlay	14649	Kotlin	false	Independent CarPlay receiver for compatible Android head units. Wired and wireless public preview.
+ktorio/ktor	14593	Kotlin	false	Framework for quickly creating connected applications in Kotlin with minimal effort
+maxrave-dev/SimpMusic	14592	Kotlin	false	A cross-platform music app using YouTube Music for backend
+pengchujin/aerial-tv	14586	Kotlin	false	给国产电视的一块干净桌面：参照 tvOS 设计的开源 Android TV 桌面，没有广告，开机自动接管。A tvOS-style launcher for Xiaomi, TCL and other China-market TVs.
+thunderbird/thunderbird-android	14369	Kotlin	false	Thunderbird for Android – Open Source Email App for Android (fka K-9 Mail)
+Kotlin/kotlinx.coroutines	13820	Kotlin	false	Library support for Kotlin coroutines 
+orhanobut/logger	13818	Kotlin	false	✔️ Simple, pretty and powerful logger for android
+JingMatrix/Vector	13553	Kotlin	false	Modern Xposed Framework
+libre-tube/LibreTube	13169	Kotlin	false	An alternative frontend for YouTube, for Android.
+android/uamp	13151	Kotlin	true	A sample audio app for Android
+ankidroid/Anki-Android	12446	Kotlin	false	AnkiDroid: Anki flashcards on Android. Your secret trick to achieve superhuman information retention.
+utkarshdalal/GameNative	12356	Kotlin	false	Native PC gaming with Steam, Epic, GOG and Amazon integrations on Android
+breezy-weather/breezy-weather	12308	Kotlin	false	A feature-rich weather app with good visualizations and more than 50 sources.
+Tamsiree/RxTool	12286	Kotlin	false	Android开发人员不得不收集的工具类集合 | 支付宝支付 | 微信支付（统一下单） | 微信分享 | Zip4j压缩（支持分卷压缩与加密） | 一键集成UCrop选择圆形头像 | 一键集成二维码和条形码的扫描与生成 | 常用Dialog | WebView的封装可播放视频 |
+coil-kt/coil	11980	Kotlin	false	Image loading for Android and Compose Multiplatform.
+YiiGuxing/TranslationPlugin	11870	Kotlin	false	Translation plugin for IntelliJ-based IDEs/Android Studio.
+yairm210/Unciv	11725	Kotlin	false	Open-source Android/Desktop remake of Civ V
+mikepenz/MaterialDrawer	11646	Kotlin	false	The flexible, easy to use, all in one drawer library for your Android project. Now brand new with material 2 design.
+recloudstream/cloudstream	11606	Kotlin	false	Android app for streaming and downloading media.
+deniscerri/ytdlnis	11557	Kotlin	false	Full-featured audio/video downloader for Android using yt-dlp
+wasabeef/recyclerview-animators	11524	Kotlin	false	An Android Animation library which easily add itemanimator to RecyclerView items.
+yujincheng08/BiliRoaming	11509	Kotlin	true	哔哩漫游，解除B站客户端番剧区域限制的Xposed模块，并且提供其他小功能。An Xposed module that unblocks bangumi area limit of BILIBILI with miscellaneous features.
+MorpheApp/morphe-manager	11486	Kotlin	false	Morphe app patcher for Android
+Heapy/awesome-kotlin	11422	Kotlin	false	A curated list of awesome Kotlin related stuff Inspired by awesome-java. 
+Shabinder/SpotiFlyer	11339	Kotlin	false	Kotlin Multiplatform Music Downloader, Supports Spotify /   Gaana / Youtube Music / Jio Saavn / SoundCloud.
+wangzan101/Mika	11302	Kotlin	false	An on-device AI agent for Android that operates apps and the web to get things done for you.
+android/skills	10978	Kotlin	false	
+JakeWharton/timber	10858	Kotlin	false	A logger with a small, extensible API which provides utility on top of Android's normal Log class.
+CYQawa/YunX	10648	Kotlin	false	YunX云析 ✨一个安卓 网盘解析 + 视频平台解析 下载app✨
+AppIntro/AppIntro	10564	Kotlin	false	Make a cool intro for your Android app.
+iSoron/uhabits	10508	Kotlin	false	Loop Habit Tracker, a mobile app for creating and maintaining long-term positive habits
+JetBrains/ideavim	10301	Kotlin	false	IdeaVim – A Vim engine for JetBrains IDEs
+square/moshi	10165	Kotlin	false	A modern JSON library for Kotlin and Java.
+AAswordman/Operit	10143	Kotlin	false	The most powerful AI agent and AI chat software on Android/Operit是一款Android上能力最为强大、发展最久的AI Agent
+InsertKoinIO/koin	10026	Kotlin	false	Koin - pragmatic dependency injection for Kotlin & Kotlin Multiplatform. Koin DSL or Koin Annotations (JSR-330), compile safe with the Koin 
+Ackites/Nrfr	9948	Kotlin	false	🌍 免 Root 的 SIM 卡国家码修改工具 | 解决国际漫游时的兼容性问题，帮助使用海外 SIM 卡获得更好的本地化体验，解锁运营商限制，突破区域限制
+ethereum-lists/chains	9837	Kotlin	false	provides metadata for chains
+bitwarden/android	9774	Kotlin	false	Bitwarden mobile apps (Password Manager and Authenticator) for Android.
+zhanghai/MaterialFiles	9731	Kotlin	false	Material Design file manager for Android
+tidain/YunX-Desktop	9630	Kotlin	false	YunX（云析）的官方 windows 桌面端
+JakeWharton/RxBinding	9554	Kotlin	true	RxJava binding APIs for Android's UI widgets.
+rikkahub/rikkahub	9516	Kotlin	false	RikkaHub is an Android APP that supports for multiple LLM providers.
+vfsfitvnm/ViMusic	9467	Kotlin	true	An Android application for streaming music from YouTube Music
+rukamori/ArchiveTune	9404	Kotlin	false	🌸 The Cutest Music Player With Support Local File and Youtube Music for Android!
+firebase/quickstart-android	9349	Kotlin	false	Firebase Quickstart Samples for Android
+JetBrains/Exposed	9303	Kotlin	false	Kotlin SQL Framework
+subhra74/xdm	9149	Kotlin	false	Fast, reliable download accelerator and video downloader since 2013
+lysine-dev/okio	9051	Kotlin	false	A modern I/O library for Android, Java, and Kotlin Multiplatform.
+KotatsuApp/Kotatsu	9005	Kotlin	true	Manga reader for Android
+florisboard/florisboard	8844	Kotlin	false	An open-source keyboard for Android which respects your privacy. Currently in beta.
+jev-chat/jev-chat-jarvis	8651	Kotlin	false	The chat decision assistant: before you reply, Jev reads the chat, judges intent and risk, and drafts replies you fill in with one tap. You 
+CeuiLiSA/Pixiv-Shaft	8602	Kotlin	false	Pixiv第三方Android客户端
+d4rken-org/sdmaid-se	8472	Kotlin	false	SD Maid 2/SE is Android's most thorough cleaning tool.
+kushagrasinghx/BitChord	8428	Kotlin	false	BitChord - A modern YouTube music client with clean aesthetics inspired from Apple Music
+skydoves/Pokedex	8394	Kotlin	false	🗡️ Pokedex demonstrates modern Android development with Hilt, Material Motion, Coroutines, Flow, Jetpack (Room, ViewModel) based on MVVM arc

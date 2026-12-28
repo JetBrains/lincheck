@@ -1,0 +1,129 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-JMM-WEAK",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a core read of an immutable string (readByte) returns a byte the string never contains (0 instead of '2')",
+   "title": "A lazily materialized TruffleString (lazy fromLong or lazy concat) can show zero bytes to a second thread",
+   "structure": "com.oracle.truffle.api.strings.TruffleString",
+   "summary": "AbstractTruffleString.materializeLazy (AbstractTruffleString.java:1374-1390) fills a fresh byte[] with plain stores (NumberConversion.java:263, TStringOps.java:89; for a lazy concat flatten at :1404) and publishes it with a plain store to LazyLong.bytes (:1495) or data (:296); a second thread that loads the field (:1385/:1388, or :1380 after its own racy flatten) can read the new array's default zeros through Unsafe.getByte (TStringUnsafe.java:198). Unsafe publication through a plain field: the store-store order is missing on the writer once the digit-writing code is JIT-compiled.",
+   "evidence": "sc PASS (13 invocations, exhausted) and classic PASS (5000) while jmm FAILs (readByte(1): 50 || readByte(1): 0; lazy concat readByte(39): 84 || 0), re-run by the verifier. herd7: JAM21 Sometimes; Arm Sometimes for C1/C2/Graal-compiled writer code (also with the allocation barrier written out), Never with the interpreter's StoreStore at the void return of writeToByteArray (templateTable_aarch64.cpp:2202-2206) and Never with a release store (controls). The writer is a @TruffleBoundary, so it is always host code; Truffle-compiled readers keep their address dependency.",
+   "contract": "Implicit: 'Returns true if this string is immutable, i.e. an instance of TruffleString.' (AbstractTruffleString.java:248); 'Represents a primitive String type, which can be reused across languages.' (TruffleString.java:107); only the mutable variant disclaims it: 'This class is not thread-safe' (MutableTruffleString.java:62, truffle/docs/TruffleStrings.md:562); the comments at AbstractTruffleString.java:1377-1378 and 1383-1384 expect 'simultaneously generated arrays'.",
+   "upstream": "not found (oracle/graal issues and PRs: materializeLazy, LazyConcat, LazyLong, TruffleString race/thread); code unchanged on master (2026-12-12) and in 25.6.5.1, the newest release",
+   "repro": [
+    {
+     "class": "FindingTruffleStringLazyLongTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingTruffleStringLazyLongTest",
+     "method": "sc",
+     "expect": "PASS"
+    },
+    {
+     "class": "FindingTruffleStringLazyLongTest",
+     "method": "classic",
+     "expect": "PASS"
+    },
+    {
+     "class": "TruffleStringLazyConcatTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingTruffleStringLazyLongTest.kt",
+    "TruffleStringLazyConcatTest.kt"
+   ],
+   "logs": [
+    "FindingTruffleStringLazyLongTest.jmm.log",
+    "TruffleStringLazyConcatTest.jmm.log",
+    "verify-logs/FindingTruffleStringLazyLongTest.jmm.log",
+    "verify-logs/FindingTruffleStringLazyLongTest.sc.log",
+    "verify-logs/FindingTruffleStringLazyLongTest.classic.log",
+    "verify-logs/TruffleStringLazyConcatTest.jmm.log"
+   ],
+   "litmus": [
+    "herd/TruffleStringLazyPublish.java.litmus",
+    "herd/TruffleStringLazyPublish.litmus",
+    "herd/TruffleStringLazyPublish-interpreter.litmus",
+    "herd/TruffleStringLazyPublish-allocbarrier.litmus",
+    "herd/TruffleStringLazyPublish-allocbarrier-garbage.litmus",
+    "herd/TruffleStringLazyPublish-release.litmus",
+    "herd/TruffleStringLazyPublish-release.java.litmus"
+   ],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Possible only when the code that writes the bytes runs JIT-compiled (C1, C2 or Graal as host JIT, also mixed with an interpreted setBytes); in the bytecode interpreter the void return of TStringOps.writeToByteArray orders the digits (herd Never). That is the normal state of hot string code: GraalJS creates every number-to-string lazily (Strings.fromLong, lazy=true) and concatenates with JSConfig.LazyStrings. Needs a lazy string that two threads hold before its first materialization; handoffs through a lock are safe. The contract is implicit (immutability plus the authors' comments), not a 'thread-safe' sentence. Not checked: Native Image, where all code is compiled. Values derived from the bad read and cached in the string (hash code of a lazy concat, transcoded copies) would keep the wrong content; the reproducer does not show that. Test runs on the fallback runtime (truffle.UseFallbackRuntime=true), which does not matter for this path."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-JMM-WEAK",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "get() hands out the published object without the publisher's prior update to it (observe() = 0 instead of 42): an update is lost for that reader",
+   "title": "AssumedValue is not 'effectively volatile': a reader can get the published object without its prepared state",
+   "structure": "com.oracle.truffle.api.utilities.AssumedValue",
+   "summary": "set() writes the plain field value first (AssumedValue.java:121) and only then swaps the volatile assumption with getAndSet (:124); get() reads the volatile assumption (:94) and returns the plain value (:111). A reader that takes the old assumption and the new value has no happens-before edge to the writer, so after box.x = 42; set(box) it can get box with x = 0, which a volatile field forbids.",
+   "evidence": "sc PASS (4 invocations, exhausted) and classic PASS (184, exhausted) while jmm FAILs (publish() || observe(): 0), re-run by the verifier; control with value made @Volatile passes jmm. herd7: JAM21 Sometimes; Arm Sometimes with the C2/Graal mapping (STLR or SWPAL for getAndSet) and with the template interpreter's mapping on both sides; Never for a reader that sees the new assumption, Never with value volatile (Arm and JAM21), Never with a StoreStore between the two stores (controls). Deoptimization at invalidate() (:125) comes after the getAndSet and cannot order such a reader.",
+   "contract": "Code comments: 'value behaves as volatile by piggybacking on Assumption semantics' (AssumedValue.java:66); 'That makes the value field effectively volatile, making this class thread-safe.' (AssumedValue.java:103); Javadoc of set: 'Set a new value, which will be picked up the next time get is called.' (AssumedValue.java:115).",
+   "upstream": "not found (oracle/graal issues and PRs for AssumedValue: only PR #2722, unrelated); comment added in commit a7050c2853 (2020); code unchanged on master (2026-12-12) and in 25.6.5.1",
+   "repro": [
+    {
+     "class": "FindingAssumedValuePublicationTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingAssumedValuePublicationTest",
+     "method": "sc",
+     "expect": "PASS"
+    },
+    {
+     "class": "FindingAssumedValuePublicationTest",
+     "method": "classic",
+     "expect": "PASS"
+    },
+    {
+     "class": "FindingAssumedValuePublicationFixedTest",
+     "method": "jmm",
+     "expect": "PASS"
+    }
+   ],
+   "tests": [
+    "FindingAssumedValuePublicationTest.kt",
+    "FindingAssumedValuePublicationFixedTest.kt"
+   ],
+   "logs": [
+    "FindingAssumedValuePublicationTest.jmm.log",
+    "verify-logs/FindingAssumedValuePublicationTest.jmm.log",
+    "verify-logs/FindingAssumedValuePublicationTest.sc.log",
+    "verify-logs/FindingAssumedValuePublicationTest.classic.log",
+    "verify-logs/FindingAssumedValuePublicationFixedTest.jmm.log"
+   ],
+   "litmus": [
+    "herd/AssumedValuePublish.java.litmus",
+    "herd/AssumedValuePublish.litmus",
+    "herd/AssumedValuePublish-swpal.litmus",
+    "herd/AssumedValuePublish-interpreter.litmus",
+    "herd/AssumedValuePublish-newAssumption.litmus",
+    "herd/AssumedValuePublish-volatileValue.litmus",
+    "herd/AssumedValuePublish-volatileValue.java.litmus",
+    "herd/AssumedValuePublish-storestore.litmus"
+   ],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "The contract is in implementation comments, not Javadoc (earlier runs accepted the same kind, e.g. 'we piggyback off ... to get volatile write semantics'). Modes: set is a @TruffleBoundary (host code in every case); the reader's run-time race exists in the interpreter, in host-compiled code and in Truffle-compiled code where the AssumedValue is not a PE constant; where it is a PE constant, value is folded at compile time. Unlike F1, the interpreter does not help: no void return or allocation lies between the caller's store and value = newValue. Practical exposure is narrower than the reproducer: an object constructed right before set is usually ordered by HotSpot's allocation/constructor barriers; the race needs state written after construction. Used across threads in practice: GraalJS CompileRegexNode caches compiled regexes in an AssumedValue from a shared @Cached node. Fix: make value volatile (or setRelease/getAcquire); compiled code folds it anyway."
+  }
+ ],
+ "tool_gaps": []
+}

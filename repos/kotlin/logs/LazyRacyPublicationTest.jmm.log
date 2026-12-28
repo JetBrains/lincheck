@@ -1,0 +1,695 @@
+KotlinVersion.CURRENT=2.5.0
+kotlin.Lazy loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.coroutines.SafeContinuation loaded from file:./repos/kotlin/lib-first/kotlin-stdlib-2.5.0.jar, Implementation-Version=2.5.0
+kotlin.reflect.full.KClasses loaded from file:./repos/kotlin/lib-first/kotlin-reflect-2.5.0.jar, Implementation-Version=2.5.0
+org.jetbrains.kotlin.storage.LockBasedStorageManager loaded from file:./repos/kotlin/lib/kotlin-compiler-embeddable-2.5.0.jar, Implementation-Version=2.5.0
+lazy {} is kotlin.SynchronizedLazyImpl, lazy(PUBLICATION) {} is kotlin.SafePublicationLazyImpl
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== relocated SYNCHRONIZED under JMM
+exhausted=true completed=3
+values={V=1, null=1, not published=1}
+exceptions={}
+
+#Total invocations   = 3         
+    #consistent      = 3    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 58.00
+#Events per event struct (avg) = 59.00
+#Events in exec graph    (max) = 68
+#Events in event struct  (max) = 70
+#Events ratio (struct / graph) = 1.017
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== first execution outside the specification, relocated SYNCHRONIZED under JMM
+exhausted=false completed=3
+values={V=2}
+exceptions={java.lang.IllegalStateException: racy Lazy returned null=1}
+failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: racy Lazy returned null
+	at LazyRacyPublicationTestKt.requireLazyAllowed(LazyRacyPublicationTest.kt:48)
+	at LazyRacyPublicationTest.exploreAll$lambda$2(LazyRacyPublicationTest.kt:68)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                    Main Thread                                    |           Thread 1           |           Thread 2           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| LazyRacyPublicationTestKt.racyLazyPublication(0): "null"                          |                              |                              |
+|   seen.element = "unset"                                                          |                              |                              |
+|   thread(block = Lambda#1): Thread#1                                              |                              |                              |
+|   thread(block = Lambda#2): Thread#2                                              |                              |                              |
+|   Thread#1.join()                                                                 |                              |                              |
+|     switch (reason: waiting for Thread 1 to finish)                               |                              |                              |
+|                                                                                   | run()                        |                              |
+|                                                                                   |   Thread#1.$block ➜ Lambda#1 |                              |
+|                                                                                   |   $block.invoke()            |                              |
+|   Thread#2.join()                                                                 |                              |                              |
+|     switch (reason: waiting for Thread 2 to finish)                               |                              |                              |
+|                                                                                   |                              | run()                        |
+|                                                                                   |                              |   Thread#2.$block ➜ Lambda#2 |
+|                                                                                   |                              |   $block.invoke()            |
+|   seen.element ➜ "null"                                                           |                              |                              |
+| LazyRacyPublicationTestKt.requireLazyAllowed("null"): threw IllegalStateException |                              |                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Main Thread                                                                          |                                                                                  Thread 1                                                                                   |                                                                Thread 2                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LazyRacyPublicationTestKt.racyLazyPublication(0): "null" at LazyRacyPublicationTest.<unknown method>(LazyRacyPublicationTest.kt:68)                          |                                                                                                                                                                             |                                                                                                                                        |
+|   seen.element = "unset" at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:25)                                                     |                                                                                                                                                                             |                                                                                                                                        |
+|   thread(block = Lambda#1): Thread#1 at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:26)                                         |                                                                                                                                                                             |                                                                                                                                        |
+|     Thread#1.start() at ThreadsKt.<unknown method>(Thread.kt:44)                                                                                             |                                                                                                                                                                             |                                                                                                                                        |
+|   thread(block = Lambda#2): Thread#2 at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:34)                                         |                                                                                                                                                                             |                                                                                                                                        |
+|     Thread#2.start() at ThreadsKt.<unknown method>(Thread.kt:44)                                                                                             |                                                                                                                                                                             |                                                                                                                                        |
+|   Thread#1.join() at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:41)                                                            |                                                                                                                                                                             |                                                                                                                                        |
+|     switch (reason: waiting for Thread 1 to finish)                                                                                                          |                                                                                                                                                                             |                                                                                                                                        |
+|                                                                                                                                                              | run()                                                                                                                                                                       |                                                                                                                                        |
+|                                                                                                                                                              |   Thread#1.$block ➜ Lambda#1 at ThreadsKt$thread$thread$1.run(Thread.kt:32)                                                                                                 |                                                                                                                                        |
+|                                                                                                                                                              |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:32)                                                                                                            |                                                                                                                                        |
+|                                                                                                                                                              |     RelocatedLazyJvmKt.relocatedSynchronizedLazy(Lambda#3): SynchronizedLazyImpl#1 at LazyRacyPublicationTestKt.racyLazyPublication$lambda$4(LazyRacyPublicationTest.kt:28) |                                                                                                                                        |
+|                                                                                                                                                              |       initializer = Lambda#3 at SynchronizedLazyImpl.<init>(RelocatedLazyJvm.kt:40)                                                                                         |                                                                                                                                        |
+|                                                                                                                                                              |       UNINITIALIZED_VALUE.INSTANCE ➜ UNINITIALIZED_VALUE#1 at SynchronizedLazyImpl.<init>(RelocatedLazyJvm.kt:43)                                                           |                                                                                                                                        |
+|                                                                                                                                                              |       _value = UNINITIALIZED_VALUE#1 at SynchronizedLazyImpl.<init>(RelocatedLazyJvm.kt:43)                                                                                 |                                                                                                                                        |
+|                                                                                                                                                              |       SynchronizedLazyImpl#1.lock = SynchronizedLazyImpl#1 at SynchronizedLazyImpl.<init>(RelocatedLazyJvm.kt:47)                                                           |                                                                                                                                        |
+|                                                                                                                                                              |     arg$1.setLazy(SynchronizedLazyImpl#1) at LazyRacyPublicationTestKt.racyLazyPublication$lambda$4(LazyRacyPublicationTest.kt:27)                                          |                                                                                                                                        |
+|                                                                                                                                                              |       lazy = SynchronizedLazyImpl#1 at LazyHolder.setLazy(LazyRacyPublicationTest.kt:19)                                                                                    |                                                                                                                                        |
+|                                                                                                                                                              |     Unit.INSTANCE ➜ Unit at LazyRacyPublicationTestKt.racyLazyPublication$lambda$4(LazyRacyPublicationTest.kt:33)                                                           |                                                                                                                                        |
+|   Thread#2.join() at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:42)                                                            |                                                                                                                                                                             |                                                                                                                                        |
+|     switch (reason: waiting for Thread 2 to finish)                                                                                                          |                                                                                                                                                                             |                                                                                                                                        |
+|                                                                                                                                                              |                                                                                                                                                                             | run()                                                                                                                                  |
+|                                                                                                                                                              |                                                                                                                                                                             |   Thread#2.$block ➜ Lambda#2 at ThreadsKt$thread$thread$1.run(Thread.kt:32)                                                            |
+|                                                                                                                                                              |                                                                                                                                                                             |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:32)                                                                       |
+|                                                                                                                                                              |                                                                                                                                                                             |     $holder.getLazy(): SynchronizedLazyImpl#1 at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:35) |
+|                                                                                                                                                              |                                                                                                                                                                             |       lazy ➜ SynchronizedLazyImpl#1 at LazyHolder.getLazy(LazyRacyPublicationTest.kt:19)                                               |
+|                                                                                                                                                              |                                                                                                                                                                             |     l.getValue(): null at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:37)                        |
+|                                                                                                                                                              |                                                                                                                                                                             |       _value ➜ null at SynchronizedLazyImpl.getValue(RelocatedLazyJvm.kt:51)                                                           |
+|                                                                                                                                                              |                                                                                                                                                                             |       UNINITIALIZED_VALUE.INSTANCE ➜ UNINITIALIZED_VALUE#1 at SynchronizedLazyImpl.getValue(RelocatedLazyJvm.kt:52)                    |
+|                                                                                                                                                              |                                                                                                                                                                             |     arg$2.element = "null" at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:36)                    |
+|                                                                                                                                                              |                                                                                                                                                                             |     Unit.INSTANCE ➜ Unit at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:40)                      |
+|   seen.element ➜ "null" at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:43)                                                      |                                                                                                                                                                             |                                                                                                                                        |
+| LazyRacyPublicationTestKt.requireLazyAllowed("null"): threw IllegalStateException at LazyRacyPublicationTest.<unknown method>(LazyRacyPublicationTest.kt:68) |                                                                                                                                                                             |                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc LazyHolder#1
+    hb: T-1:0
+  T0:3: Alloc ObjectRef#2
+    hb: T-1:0
+  T0:4: Write Plain ObjectRef#2.Ref$ObjectRef.element write=String#3("unset") at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:25)
+    hb: T-1:0
+  T0:5: Alloc LazyRacyPublicationTestKt$$Lambda#4
+    hb: T-1:0
+  T0:6: Alloc #5
+    hb: T-1:0
+  T0:7: Write Plain #5.ThreadsKt$thread$thread$1.$block final write=LazyRacyPublicationTestKt$$Lambda#4 at kotlin/concurrent/ThreadsKt$thread$thread$1.<init>(Thread.kt:0)
+    hb: T-1:0
+  T0:8: Freeze #5.Thread.blockerLock, #5.Thread.stackSize, #5.Thread.tid
+    hb: T-1:0
+  T0:9: Freeze #5.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:10: ThreadFork [1]
+    hb: T-1:0
+  T0:11: Alloc LazyRacyPublicationTestKt$$Lambda#6
+    hb: T-1:0
+  T0:12: Alloc #7
+    hb: T-1:0
+  T0:13: Write Plain #7.ThreadsKt$thread$thread$1.$block final write=LazyRacyPublicationTestKt$$Lambda#6 at kotlin/concurrent/ThreadsKt$thread$thread$1.<init>(Thread.kt:0)
+    hb: T-1:0
+  T0:14: Freeze #7.Thread.blockerLock, #7.Thread.stackSize, #7.Thread.tid
+    hb: T-1:0
+  T0:15: Freeze #7.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:16: ThreadFork [2]
+    hb: T-1:0
+  T0:17: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:18: ThreadJoin^rsp []
+    senders: T1:15
+    hb: T-1:0, T1:15
+  T0:19: ThreadJoin^req [2]
+    hb: T-1:0, T1:15
+  T0:20: ThreadJoin^rsp []
+    senders: T2:13
+    hb: T-1:0, T1:15, T2:13
+  T0:21: Read^req Plain ObjectRef#2.Ref$ObjectRef.element at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:43)
+    hb: T-1:0, T1:15, T2:13
+  T0:22: Read^rsp Plain ObjectRef#2.Ref$ObjectRef.element read=String#8("null") at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:43)
+    rf: T2:10
+    hb: T-1:0, T1:15, T2:13
+  T0:23: Alloc String#9("racy Lazy returned null")
+    hb: T-1:0, T1:15, T2:13
+  T0:24: Alloc IllegalStateException#10
+    hb: T-1:0, T1:15, T2:13
+  T0:25: Write Plain IllegalStateException#10.Throwable.cause write=IllegalStateException#10 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:15, T2:13
+  T0:26: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:15, T2:13
+  T0:27: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:15, T2:13
+  T0:28: Write Plain IllegalStateException#10.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:15, T2:13
+  T0:29: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:15, T2:13
+  T0:30: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:15, T2:13
+  T0:31: Write Plain IllegalStateException#10.Throwable.suppressedExceptions write=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:15, T2:13
+  T0:32: Lock^req IllegalStateException#10
+    hb: T-1:0, T1:15, T2:13
+  T0:33: Lock^rsp IllegalStateException#10
+    senders: T0:24
+    hb: T-1:0, T1:15, T2:13
+  T0:34: Read^req Plain IllegalStateException#10.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:15, T2:13
+  T0:35: Read^rsp Plain IllegalStateException#10.Throwable.stackTrace read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:28
+    hb: T-1:0, T1:15, T2:13
+  T0:36: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:15, T2:13
+  T0:37: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:15, T2:13
+  T0:38: Write Plain IllegalStateException#10.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:15, T2:13
+  T0:39: Unlock IllegalStateException#10
+    hb: T-1:0, T1:15, T2:13
+  T0:40: Write Plain IllegalStateException#10.Throwable.detailMessage write=String#9("racy Lazy returned null") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:15, T2:13
+  T0:41: ThreadFinish [0]
+    hb: T-1:0, T1:15, T2:13
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:10
+    hb: T-1:0, T0:10
+  T1:2: Read^req Plain #5.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:32)
+    hb: T-1:0, T0:10
+  T1:3: Read^rsp Plain #5.ThreadsKt$thread$thread$1.$block final read=LazyRacyPublicationTestKt$$Lambda#4 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:32)
+    rf: T0:7
+    hb: T-1:0, T0:10
+  T1:4: Alloc LazyRacyPublicationTestKt$$Lambda#13
+    hb: T-1:0, T0:10
+  T1:5: Alloc SynchronizedLazyImpl#14
+    hb: T-1:0, T0:10
+  T1:6: Write Plain SynchronizedLazyImpl#14.initializer write=LazyRacyPublicationTestKt$$Lambda#13 at hunt/relocated/SynchronizedLazyImpl.<init>(RelocatedLazyJvm.kt:40)
+    hb: T-1:0, T0:10
+  T1:7: Read^req Plain UNINITIALIZED_VALUE.INSTANCE final at hunt/relocated/SynchronizedLazyImpl.<init>(RelocatedLazyJvm.kt:43)
+    hb: T-1:0, T0:10
+  T1:8: Read^rsp Plain UNINITIALIZED_VALUE.INSTANCE final read=UNINITIALIZED_VALUE#15 at hunt/relocated/SynchronizedLazyImpl.<init>(RelocatedLazyJvm.kt:43)
+    rf: T-1:0
+    hb: T-1:0, T0:10
+  T1:9: Write Volatile SynchronizedLazyImpl#14._value write=UNINITIALIZED_VALUE#15 at hunt/relocated/SynchronizedLazyImpl.<init>(RelocatedLazyJvm.kt:43)
+    hb: T-1:0, T0:10
+  T1:10: Write Plain SynchronizedLazyImpl#14.lock final write=SynchronizedLazyImpl#14 at hunt/relocated/SynchronizedLazyImpl.<init>(RelocatedLazyJvm.kt:47)
+    hb: T-1:0, T0:10
+  T1:11: Freeze SynchronizedLazyImpl#14.lock
+    hb: T-1:0, T0:10
+  T1:12: Write Plain LazyHolder#1.lazy write=SynchronizedLazyImpl#14 at LazyHolder.setLazy(LazyRacyPublicationTest.kt:19)
+    hb: T-1:0, T0:10
+  T1:13: Read^req Plain Unit.INSTANCE final at LazyRacyPublicationTestKt.racyLazyPublication$lambda$4(LazyRacyPublicationTest.kt:33)
+    hb: T-1:0, T0:10
+  T1:14: Read^rsp Plain Unit.INSTANCE final read=Unit#16 at LazyRacyPublicationTestKt.racyLazyPublication$lambda$4(LazyRacyPublicationTest.kt:33)
+    rf: T-1:0
+    hb: T-1:0, T0:10
+  T1:15: ThreadFinish [1]
+    hb: T-1:0, T0:10
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:16
+    hb: T-1:0, T0:16
+  T2:2: Read^req Plain #7.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:32)
+    hb: T-1:0, T0:16
+  T2:3: Read^rsp Plain #7.ThreadsKt$thread$thread$1.$block final read=LazyRacyPublicationTestKt$$Lambda#6 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:32)
+    rf: T0:13
+    hb: T-1:0, T0:16
+  T2:4: Read^req Plain LazyHolder#1.lazy at LazyHolder.getLazy(LazyRacyPublicationTest.kt:19)
+    hb: T-1:0, T0:16
+  T2:5: Read^rsp Plain LazyHolder#1.lazy read=SynchronizedLazyImpl#14 at LazyHolder.getLazy(LazyRacyPublicationTest.kt:19)
+    rf: T1:12
+    hb: T-1:0, T0:16
+  T2:6: Read^req Volatile SynchronizedLazyImpl#14._value at hunt/relocated/SynchronizedLazyImpl.getValue(RelocatedLazyJvm.kt:51)
+    hb: T-1:0, T0:16
+  T2:7: Read^rsp Volatile SynchronizedLazyImpl#14._value read=null at hunt/relocated/SynchronizedLazyImpl.getValue(RelocatedLazyJvm.kt:51)
+    rf: T1:5
+    hb: T-1:0, T0:16
+  T2:8: Read^req Plain UNINITIALIZED_VALUE.INSTANCE final at hunt/relocated/SynchronizedLazyImpl.getValue(RelocatedLazyJvm.kt:52)
+    hb: T-1:0, T0:16
+  T2:9: Read^rsp Plain UNINITIALIZED_VALUE.INSTANCE final read=UNINITIALIZED_VALUE#15 at hunt/relocated/SynchronizedLazyImpl.getValue(RelocatedLazyJvm.kt:52)
+    rf: T-1:0
+    hb: T-1:0, T0:16
+  T2:10: Write Plain ObjectRef#2.Ref$ObjectRef.element write=String#8("null") at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:36)
+    hb: T-1:0, T0:16
+  T2:11: Read^req Plain Unit.INSTANCE final at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:40)
+    hb: T-1:0, T0:16
+  T2:12: Read^rsp Plain Unit.INSTANCE final read=Unit#16 at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:40)
+    rf: T-1:0
+    hb: T-1:0, T0:16
+  T2:13: ThreadFinish [2]
+    hb: T-1:0, T0:16
+Coherence (adjacent atomic writes, including initialization):
+  #5.ThreadsKt$thread$thread$1.$block: T0:6
+  #7.ThreadsKt$thread$thread$1.$block: T0:12
+  LazyHolder#1.lazy: T0:2
+  ObjectRef#2.Ref$ObjectRef.element: T0:3
+  SynchronizedLazyImpl#14._value: T1:5 -> T1:9
+  SynchronizedLazyImpl#14.initializer: T1:5
+  SynchronizedLazyImpl#14.lock: T1:5
+  UNINITIALIZED_VALUE.INSTANCE: T-1:0
+  Unit.INSTANCE: T-1:0
+Additional coherence edges involving plain writes:
+  #5.ThreadsKt$thread$thread$1.$block: T0:6 -> T0:7
+  #7.ThreadsKt$thread$thread$1.$block: T0:12 -> T0:13
+  IllegalStateException#10.Throwable.cause: T0:24 -> T0:25
+  IllegalStateException#10.Throwable.detailMessage: T0:24 -> T0:40
+  IllegalStateException#10.Throwable.stackTrace: T0:24 -> T0:28, T0:24 -> T0:38, T0:28 -> T0:38
+  IllegalStateException#10.Throwable.suppressedExceptions: T0:24 -> T0:31
+  LazyHolder#1.lazy: T0:2 -> T1:12
+  ObjectRef#2.Ref$ObjectRef.element: T0:3 -> T0:4, T0:3 -> T2:10, T0:4 -> T2:10
+  SynchronizedLazyImpl#14.initializer: T1:5 -> T1:6
+  SynchronizedLazyImpl#14.lock: T1:5 -> T1:10
+
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== relocated PUBLICATION under JMM
+exhausted=true completed=3
+values={V=1, null=1, not published=1}
+exceptions={}
+
+#Total invocations   = 3         
+    #consistent      = 3    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 59.00
+#Events per event struct (avg) = 60.00
+#Events in exec graph    (max) = 67
+#Events in event struct  (max) = 69
+#Events ratio (struct / graph) = 1.017
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== first execution outside the specification, relocated PUBLICATION under JMM
+exhausted=false completed=3
+values={V=2}
+exceptions={java.lang.IllegalStateException: racy Lazy returned null=1}
+failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: racy Lazy returned null
+	at LazyRacyPublicationTestKt.requireLazyAllowed(LazyRacyPublicationTest.kt:48)
+	at LazyRacyPublicationTest.exploreAll$lambda$2(LazyRacyPublicationTest.kt:68)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| ----------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                    Main Thread                                    |           Thread 1           |           Thread 2           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| LazyRacyPublicationTestKt.racyLazyPublication(1): "null"                          |                              |                              |
+|   seen.element = "unset"                                                          |                              |                              |
+|   thread(block = Lambda#1): Thread#1                                              |                              |                              |
+|   thread(block = Lambda#2): Thread#2                                              |                              |                              |
+|   Thread#1.join()                                                                 |                              |                              |
+|     switch (reason: waiting for Thread 1 to finish)                               |                              |                              |
+|                                                                                   | run()                        |                              |
+|                                                                                   |   Thread#1.$block ➜ Lambda#1 |                              |
+|                                                                                   |   $block.invoke()            |                              |
+|   Thread#2.join()                                                                 |                              |                              |
+|     switch (reason: waiting for Thread 2 to finish)                               |                              |                              |
+|                                                                                   |                              | run()                        |
+|                                                                                   |                              |   Thread#2.$block ➜ Lambda#2 |
+|                                                                                   |                              |   $block.invoke()            |
+|   seen.element ➜ "null"                                                           |                              |                              |
+| LazyRacyPublicationTestKt.requireLazyAllowed("null"): threw IllegalStateException |                              |                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Main Thread                                                                          |                                                                                   Thread 1                                                                                    |                                                                 Thread 2                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LazyRacyPublicationTestKt.racyLazyPublication(1): "null" at LazyRacyPublicationTest.<unknown method>(LazyRacyPublicationTest.kt:68)                          |                                                                                                                                                                               |                                                                                                                                           |
+|   seen.element = "unset" at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:25)                                                     |                                                                                                                                                                               |                                                                                                                                           |
+|   thread(block = Lambda#1): Thread#1 at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:26)                                         |                                                                                                                                                                               |                                                                                                                                           |
+|     Thread#1.start() at ThreadsKt.<unknown method>(Thread.kt:44)                                                                                             |                                                                                                                                                                               |                                                                                                                                           |
+|   thread(block = Lambda#2): Thread#2 at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:34)                                         |                                                                                                                                                                               |                                                                                                                                           |
+|     Thread#2.start() at ThreadsKt.<unknown method>(Thread.kt:44)                                                                                             |                                                                                                                                                                               |                                                                                                                                           |
+|   Thread#1.join() at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:41)                                                            |                                                                                                                                                                               |                                                                                                                                           |
+|     switch (reason: waiting for Thread 1 to finish)                                                                                                          |                                                                                                                                                                               |                                                                                                                                           |
+|                                                                                                                                                              | run()                                                                                                                                                                         |                                                                                                                                           |
+|                                                                                                                                                              |   Thread#1.$block ➜ Lambda#1 at ThreadsKt$thread$thread$1.run(Thread.kt:32)                                                                                                   |                                                                                                                                           |
+|                                                                                                                                                              |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:32)                                                                                                              |                                                                                                                                           |
+|                                                                                                                                                              |     RelocatedLazyJvmKt.relocatedPublicationLazy(Lambda#3): SafePublicationLazyImpl#1 at LazyRacyPublicationTestKt.racyLazyPublication$lambda$4(LazyRacyPublicationTest.kt:29) |                                                                                                                                           |
+|                                                                                                                                                              |       initializer = Lambda#3 at SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:80)                                                                              |                                                                                                                                           |
+|                                                                                                                                                              |       UNINITIALIZED_VALUE.INSTANCE ➜ UNINITIALIZED_VALUE#1 at SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:83)                                                |                                                                                                                                           |
+|                                                                                                                                                              |       _value = UNINITIALIZED_VALUE#1 at SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:83)                                                                      |                                                                                                                                           |
+|                                                                                                                                                              |       UNINITIALIZED_VALUE.INSTANCE ➜ UNINITIALIZED_VALUE#1 at SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:88)                                                |                                                                                                                                           |
+|                                                                                                                                                              |       final = UNINITIALIZED_VALUE#1 at SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:88)                                                                       |                                                                                                                                           |
+|                                                                                                                                                              |     arg$1.setLazy(SafePublicationLazyImpl#1) at LazyRacyPublicationTestKt.racyLazyPublication$lambda$4(LazyRacyPublicationTest.kt:27)                                         |                                                                                                                                           |
+|                                                                                                                                                              |       lazy = SafePublicationLazyImpl#1 at LazyHolder.setLazy(LazyRacyPublicationTest.kt:19)                                                                                   |                                                                                                                                           |
+|                                                                                                                                                              |     Unit.INSTANCE ➜ Unit at LazyRacyPublicationTestKt.racyLazyPublication$lambda$4(LazyRacyPublicationTest.kt:33)                                                             |                                                                                                                                           |
+|   Thread#2.join() at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:42)                                                            |                                                                                                                                                                               |                                                                                                                                           |
+|     switch (reason: waiting for Thread 2 to finish)                                                                                                          |                                                                                                                                                                               |                                                                                                                                           |
+|                                                                                                                                                              |                                                                                                                                                                               | run()                                                                                                                                     |
+|                                                                                                                                                              |                                                                                                                                                                               |   Thread#2.$block ➜ Lambda#2 at ThreadsKt$thread$thread$1.run(Thread.kt:32)                                                               |
+|                                                                                                                                                              |                                                                                                                                                                               |   $block.invoke() at ThreadsKt$thread$thread$1.run(Thread.kt:32)                                                                          |
+|                                                                                                                                                              |                                                                                                                                                                               |     $holder.getLazy(): SafePublicationLazyImpl#1 at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:35) |
+|                                                                                                                                                              |                                                                                                                                                                               |       lazy ➜ SafePublicationLazyImpl#1 at LazyHolder.getLazy(LazyRacyPublicationTest.kt:19)                                               |
+|                                                                                                                                                              |                                                                                                                                                                               |     l.getValue(): null at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:37)                           |
+|                                                                                                                                                              |                                                                                                                                                                               |       _value ➜ null at SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:92)                                                   |
+|                                                                                                                                                              |                                                                                                                                                                               |       UNINITIALIZED_VALUE.INSTANCE ➜ UNINITIALIZED_VALUE#1 at SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:93)            |
+|                                                                                                                                                              |                                                                                                                                                                               |     arg$2.element = "null" at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:36)                       |
+|                                                                                                                                                              |                                                                                                                                                                               |     Unit.INSTANCE ➜ Unit at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:40)                         |
+|   seen.element ➜ "null" at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:43)                                                      |                                                                                                                                                                               |                                                                                                                                           |
+| LazyRacyPublicationTestKt.requireLazyAllowed("null"): threw IllegalStateException at LazyRacyPublicationTest.<unknown method>(LazyRacyPublicationTest.kt:68) |                                                                                                                                                                               |                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc LazyHolder#1
+    hb: T-1:0
+  T0:3: Alloc ObjectRef#2
+    hb: T-1:0
+  T0:4: Write Plain ObjectRef#2.Ref$ObjectRef.element write=String#3("unset") at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:25)
+    hb: T-1:0
+  T0:5: Alloc LazyRacyPublicationTestKt$$Lambda#4
+    hb: T-1:0
+  T0:6: Alloc #5
+    hb: T-1:0
+  T0:7: Write Plain #5.ThreadsKt$thread$thread$1.$block final write=LazyRacyPublicationTestKt$$Lambda#4 at kotlin/concurrent/ThreadsKt$thread$thread$1.<init>(Thread.kt:0)
+    hb: T-1:0
+  T0:8: Freeze #5.Thread.blockerLock, #5.Thread.stackSize, #5.Thread.tid
+    hb: T-1:0
+  T0:9: Freeze #5.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:10: ThreadFork [1]
+    hb: T-1:0
+  T0:11: Alloc LazyRacyPublicationTestKt$$Lambda#6
+    hb: T-1:0
+  T0:12: Alloc #7
+    hb: T-1:0
+  T0:13: Write Plain #7.ThreadsKt$thread$thread$1.$block final write=LazyRacyPublicationTestKt$$Lambda#6 at kotlin/concurrent/ThreadsKt$thread$thread$1.<init>(Thread.kt:0)
+    hb: T-1:0
+  T0:14: Freeze #7.Thread.blockerLock, #7.Thread.stackSize, #7.Thread.tid
+    hb: T-1:0
+  T0:15: Freeze #7.ThreadsKt$thread$thread$1.$block
+    hb: T-1:0
+  T0:16: ThreadFork [2]
+    hb: T-1:0
+  T0:17: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:18: ThreadJoin^rsp []
+    senders: T1:17
+    hb: T-1:0, T1:17
+  T0:19: ThreadJoin^req [2]
+    hb: T-1:0, T1:17
+  T0:20: ThreadJoin^rsp []
+    senders: T2:13
+    hb: T-1:0, T1:17, T2:13
+  T0:21: Read^req Plain ObjectRef#2.Ref$ObjectRef.element at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:43)
+    hb: T-1:0, T1:17, T2:13
+  T0:22: Read^rsp Plain ObjectRef#2.Ref$ObjectRef.element read=String#8("null") at LazyRacyPublicationTestKt.racyLazyPublication(LazyRacyPublicationTest.kt:43)
+    rf: T2:10
+    hb: T-1:0, T1:17, T2:13
+  T0:23: Alloc String#9("racy Lazy returned null")
+    hb: T-1:0, T1:17, T2:13
+  T0:24: Alloc IllegalStateException#10
+    hb: T-1:0, T1:17, T2:13
+  T0:25: Write Plain IllegalStateException#10.Throwable.cause write=IllegalStateException#10 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:17, T2:13
+  T0:26: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:17, T2:13
+  T0:27: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:17, T2:13
+  T0:28: Write Plain IllegalStateException#10.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:17, T2:13
+  T0:29: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:17, T2:13
+  T0:30: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:17, T2:13
+  T0:31: Write Plain IllegalStateException#10.Throwable.suppressedExceptions write=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:17, T2:13
+  T0:32: Lock^req IllegalStateException#10
+    hb: T-1:0, T1:17, T2:13
+  T0:33: Lock^rsp IllegalStateException#10
+    senders: T0:24
+    hb: T-1:0, T1:17, T2:13
+  T0:34: Read^req Plain IllegalStateException#10.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:17, T2:13
+  T0:35: Read^rsp Plain IllegalStateException#10.Throwable.stackTrace read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:28
+    hb: T-1:0, T1:17, T2:13
+  T0:36: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:17, T2:13
+  T0:37: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:17, T2:13
+  T0:38: Write Plain IllegalStateException#10.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:17, T2:13
+  T0:39: Unlock IllegalStateException#10
+    hb: T-1:0, T1:17, T2:13
+  T0:40: Write Plain IllegalStateException#10.Throwable.detailMessage write=String#9("racy Lazy returned null") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:17, T2:13
+  T0:41: ThreadFinish [0]
+    hb: T-1:0, T1:17, T2:13
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:10
+    hb: T-1:0, T0:10
+  T1:2: Read^req Plain #5.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:32)
+    hb: T-1:0, T0:10
+  T1:3: Read^rsp Plain #5.ThreadsKt$thread$thread$1.$block final read=LazyRacyPublicationTestKt$$Lambda#4 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:32)
+    rf: T0:7
+    hb: T-1:0, T0:10
+  T1:4: Alloc LazyRacyPublicationTestKt$$Lambda#13
+    hb: T-1:0, T0:10
+  T1:5: Alloc SafePublicationLazyImpl#14
+    hb: T-1:0, T0:10
+  T1:6: Write Volatile SafePublicationLazyImpl#14.initializer write=LazyRacyPublicationTestKt$$Lambda#13 at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:80)
+    hb: T-1:0, T0:10
+  T1:7: Read^req Plain UNINITIALIZED_VALUE.INSTANCE final at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:83)
+    hb: T-1:0, T0:10
+  T1:8: Read^rsp Plain UNINITIALIZED_VALUE.INSTANCE final read=UNINITIALIZED_VALUE#15 at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:83)
+    rf: T-1:0
+    hb: T-1:0, T0:10
+  T1:9: Write Volatile SafePublicationLazyImpl#14._value write=UNINITIALIZED_VALUE#15 at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:83)
+    hb: T-1:0, T0:10
+  T1:10: Read^req Plain UNINITIALIZED_VALUE.INSTANCE final at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:88)
+    hb: T-1:0, T0:10
+  T1:11: Read^rsp Plain UNINITIALIZED_VALUE.INSTANCE final read=UNINITIALIZED_VALUE#15 at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:88)
+    rf: T-1:0
+    hb: T-1:0, T0:10
+  T1:12: Write Plain SafePublicationLazyImpl#14.final final write=UNINITIALIZED_VALUE#15 at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:88)
+    hb: T-1:0, T0:10
+  T1:13: Freeze SafePublicationLazyImpl#14.final
+    hb: T-1:0, T0:10
+  T1:14: Write Plain LazyHolder#1.lazy write=SafePublicationLazyImpl#14 at LazyHolder.setLazy(LazyRacyPublicationTest.kt:19)
+    hb: T-1:0, T0:10
+  T1:15: Read^req Plain Unit.INSTANCE final at LazyRacyPublicationTestKt.racyLazyPublication$lambda$4(LazyRacyPublicationTest.kt:33)
+    hb: T-1:0, T0:10
+  T1:16: Read^rsp Plain Unit.INSTANCE final read=Unit#16 at LazyRacyPublicationTestKt.racyLazyPublication$lambda$4(LazyRacyPublicationTest.kt:33)
+    rf: T-1:0
+    hb: T-1:0, T0:10
+  T1:17: ThreadFinish [1]
+    hb: T-1:0, T0:10
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:16
+    hb: T-1:0, T0:16
+  T2:2: Read^req Plain #7.ThreadsKt$thread$thread$1.$block final at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:32)
+    hb: T-1:0, T0:16
+  T2:3: Read^rsp Plain #7.ThreadsKt$thread$thread$1.$block final read=LazyRacyPublicationTestKt$$Lambda#6 at kotlin/concurrent/ThreadsKt$thread$thread$1.run(Thread.kt:32)
+    rf: T0:13
+    hb: T-1:0, T0:16
+  T2:4: Read^req Plain LazyHolder#1.lazy at LazyHolder.getLazy(LazyRacyPublicationTest.kt:19)
+    hb: T-1:0, T0:16
+  T2:5: Read^rsp Plain LazyHolder#1.lazy read=SafePublicationLazyImpl#14 at LazyHolder.getLazy(LazyRacyPublicationTest.kt:19)
+    rf: T1:14
+    hb: T-1:0, T0:16
+  T2:6: Read^req Volatile SafePublicationLazyImpl#14._value at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:92)
+    hb: T-1:0, T0:16
+  T2:7: Read^rsp Volatile SafePublicationLazyImpl#14._value read=null at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:92)
+    rf: T1:5
+    hb: T-1:0, T0:16
+  T2:8: Read^req Plain UNINITIALIZED_VALUE.INSTANCE final at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:93)
+    hb: T-1:0, T0:16
+  T2:9: Read^rsp Plain UNINITIALIZED_VALUE.INSTANCE final read=UNINITIALIZED_VALUE#15 at hunt/relocated/SafePublicationLazyImpl.<unknown method>(RelocatedLazyJvm.kt:93)
+    rf: T-1:0
+    hb: T-1:0, T0:16
+  T2:10: Write Plain ObjectRef#2.Ref$ObjectRef.element write=String#8("null") at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:36)
+    hb: T-1:0, T0:16
+  T2:11: Read^req Plain Unit.INSTANCE final at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:40)
+    hb: T-1:0, T0:16
+  T2:12: Read^rsp Plain Unit.INSTANCE final read=Unit#16 at LazyRacyPublicationTestKt.racyLazyPublication$lambda$5(LazyRacyPublicationTest.kt:40)
+    rf: T-1:0
+    hb: T-1:0, T0:16
+  T2:13: ThreadFinish [2]
+    hb: T-1:0, T0:16
+Coherence (adjacent atomic writes, including initialization):
+  #5.ThreadsKt$thread$thread$1.$block: T0:6
+  #7.ThreadsKt$thread$thread$1.$block: T0:12
+  LazyHolder#1.lazy: T0:2
+  ObjectRef#2.Ref$ObjectRef.element: T0:3
+  SafePublicationLazyImpl#14._value: T1:5 -> T1:9
+  SafePublicationLazyImpl#14.final: T1:5
+  SafePublicationLazyImpl#14.initializer: T1:5 -> T1:6
+  UNINITIALIZED_VALUE.INSTANCE: T-1:0
+  Unit.INSTANCE: T-1:0
+Additional coherence edges involving plain writes:
+  #5.ThreadsKt$thread$thread$1.$block: T0:6 -> T0:7
+  #7.ThreadsKt$thread$thread$1.$block: T0:12 -> T0:13
+  IllegalStateException#10.Throwable.cause: T0:24 -> T0:25
+  IllegalStateException#10.Throwable.detailMessage: T0:24 -> T0:40
+  IllegalStateException#10.Throwable.stackTrace: T0:24 -> T0:28, T0:24 -> T0:38, T0:28 -> T0:38
+  IllegalStateException#10.Throwable.suppressedExceptions: T0:24 -> T0:31
+  LazyHolder#1.lazy: T0:2 -> T1:14
+  ObjectRef#2.Ref$ObjectRef.element: T0:3 -> T0:4, T0:3 -> T2:10, T0:4 -> T2:10
+  SafePublicationLazyImpl#14.final: T1:5 -> T1:12
+
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== shipped SYNCHRONIZED under JMM
+exhausted=true completed=2
+values={V=1, not published=1}
+exceptions={}
+
+#Total invocations   = 2         
+    #consistent      = 2    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 44.00
+#Events per event struct (avg) = 44.50
+#Events in exec graph    (max) = 44
+#Events in event struct  (max) = 45
+#Events ratio (struct / graph) = 1.011
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== shipped PUBLICATION under JMM
+exhausted=true completed=2
+values={V=1, not published=1}
+exceptions={}
+
+#Total invocations   = 2         
+    #consistent      = 2    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 46.00
+#Events per event struct (avg) = 46.50
+#Events in exec graph    (max) = 46
+#Events in event struct  (max) = 47
+#Events ratio (struct / graph) = 1.011
+---- FAILURE: jmm(LazyRacyPublicationTest)
+java.lang.IllegalStateException: outcomes outside the specification under JMM: [relocated SYNCHRONIZED: [null] [] failure=false, relocated PUBLICATION: [null] [] failure=false]
+	at LazyRacyPublicationTest.exploreAll(Unknown Source)
+	at LazyRacyPublicationTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=LazyRacyPublicationTest method=jmm status=FAIL millis=5856

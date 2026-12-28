@@ -1,0 +1,117 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------------- |
+|   Thread 1   |    Thread 2    |
+| ----------------------------- |
+| resize(2)    |                |
+| otherTakes() |                |
+| request(0)   |                |
+| ----------------------------- |
+| request(1)   | otherReturns() |
+| available()  | available()    |
+| ----------------------------- |
+| request(3)   |                |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 8 =
+| ------------------------ |
+|  Thread 1   |  Thread 2  |
+| ------------------------ |
+| resize(2)   |            |
+| request(0)  |            |
+| ------------------------ |
+| resize(1)   | request(2) |
+| available() | recycle(2) |
+| ------------------------ |
+| available() |            |
+| ------------------------ |
+
+
+= Scenario 3 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| request(0)     |                |
+| ------------------------------- |
+| otherTakes()   | otherReturns() |
+| otherReturns() | otherTakes()   |
+| ------------------------------- |
+| request(3)     |                |
+| ------------------------------- |
+
+
+= Scenario 4 / 8 =
+| -------------------------- |
+|   Thread 1   |  Thread 2   |
+| -------------------------- |
+| otherTakes() |             |
+| -------------------------- |
+| available()  | available() |
+| available()  | available() |
+| -------------------------- |
+| request(3)   |             |
+| -------------------------- |
+
+
+= Scenario 5 / 8 =
+| ---------------------------- |
+|    Thread 1    |  Thread 2   |
+| ---------------------------- |
+| available()    |             |
+| ---------------------------- |
+| otherTakes()   | available() |
+| otherReturns() | request(2)  |
+| ---------------------------- |
+| available()    |             |
+| ---------------------------- |
+
+
+= Scenario 6 / 8 =
+| ---------------------------- |
+|  Thread 1   |    Thread 2    |
+| ---------------------------- |
+| request(0)  |                |
+| ---------------------------- |
+| available() | resize(1)      |
+| available() | otherReturns() |
+| ---------------------------- |
+| recycle(3)  |                |
+| ---------------------------- |
+
+
+= Scenario 7 / 8 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| resize(1)      |              |
+| ----------------------------- |
+| resize(1)      | otherTakes() |
+| resize(2)      | request(2)   |
+| ----------------------------- |
+| otherReturns() |              |
+| ----------------------------- |
+
+
+= Scenario 8 / 8 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| recycle(0)     |                |
+| ------------------------------- |
+| otherReturns() | resize(2)      |
+| otherTakes()   | otherReturns() |
+| ------------------------------- |
+| recycle(3)     |                |
+| ------------------------------- |
+
+
+= No failure found: 8 scenarios, 3542 invocations (fewest in one scenario: 42); exploration exhausted in 1 of 8 scenarios =
+HUNT_RESULT class=org.apache.flink.runtime.io.network.buffer.LocalBufferPoolTest method=classic status=PASS millis=28775

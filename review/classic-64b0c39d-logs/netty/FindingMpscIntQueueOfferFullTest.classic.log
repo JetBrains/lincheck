@@ -1,0 +1,14 @@
+NETTY_ENV hasUnsafe=true hasVarHandle=false javaVersion=17 fixedMpsc=io.netty.util.internal.shaded.org.jctools.queues.MpscArrayQueue fixedMpmc=io.netty.util.internal.shaded.org.jctools.queues.MpmcArrayQueue
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| offer(1) |          |
+| ------------------- |
+| poll()   | offer(2) |
+| poll()   | offer(3) |
+| ------------------- |
+
+HUNT_RESULT class=FindingMpscIntQueueOfferFullTest method=classic status=PASS millis=90527

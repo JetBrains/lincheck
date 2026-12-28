@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "shadowsocks TrafficMonitor with session totals 0 for a profile that holds tx 100, rx 200; the service stops (persistStats on the main thread) while the listener thread handles the last report of ss-local (tx 5, rx 7).",
+  "threads": [
+    {"id": "T1", "name": "main thread (ProxyInstance.shutdown)"},
+    {"id": "T2", "name": "listener thread (acceptInternal)"}
+  ],
+  "state": [
+    {"key": "cur", "label": "current (txTotal, rxTotal)", "kind": "value"},
+    {"key": "prof", "label": "profile being updated (tx, rx)", "kind": "value"},
+    {"key": "db", "label": "profile in the database (tx, rx)", "kind": "value"}
+  ],
+  "initial": {"cur": "0, 0", "prof": "-", "db": "100, 200"},
+  "steps": [
+    {"thread": "init", "op": "TrafficMonitor(statFile)", "action": "creates the monitor; the listener thread starts and waits for ss-local in accept()",
+     "src": "TrafficMonitor.kt:36-56, LocalSocketListener.kt:58"},
+    {"thread": "T1", "op": "shutdown()", "action": "thread.shutdown(scope) returns without waiting for the listener; persistStats marks the stats persisted and loads the profile",
+     "src": "ProxyInstance.kt:140-141, TrafficMonitor.kt:92-97", "set": {"prof": "100, 200"}},
+    {"thread": "T2", "op": "report tx 5, rx 7", "action": "accepts the connection, reads the report, stores txTotal = 5 and sets dirty",
+     "src": "TrafficMonitor.kt:40-49", "set": {"cur": "5, 0"}},
+    {"thread": "T1", "op": "persistStats(id)", "action": "adds current.txTotal to the profile",
+     "src": "TrafficMonitor.kt:98", "reads": "txTotal → 5", "set": {"prof": "105, 200"}},
+    {"thread": "T1", "op": "persistStats(id)", "action": "adds current.rxTotal, still 0, and saves the profile",
+     "src": "TrafficMonitor.kt:99-100", "reads": "rxTotal → 0", "set": {"db": "105, 200"}, "mark": "bad"},
+    {"thread": "T2", "op": "report tx 5, rx 7", "action": "stores rxTotal = 7, too late: the monitor is dropped and nothing persists it",
+     "src": "TrafficMonitor.kt:52-53, ProxyInstance.kt:143", "set": {"cur": "5, 7"}}
+  ],
+  "outcome": "The database holds tx 105, rx 200: half of the last report. Persisting the report as a whole gives 105, 207, and persisting before it gives 100, 200."
+}

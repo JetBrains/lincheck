@@ -1,0 +1,27 @@
+{
+  "finding": "F1",
+  "caption": "Dispatcher with maxRequests = 1, an idle callback that records runningCallsCount(), and an executor that only records the calls it gets; one thread enqueues two GET calls and then runs each submitted call itself, as an executor thread would.",
+  "threads": [
+    {"id": "T1", "name": "test thread (enqueues, then runs the calls)"}
+  ],
+  "state": [
+    {"key": "ready", "label": "readyAsyncCalls", "kind": "array"},
+    {"key": "running", "label": "runningAsyncCalls", "kind": "array"},
+    {"key": "becameIdle", "label": "becameIdle (inside the lock)", "kind": "value"},
+    {"key": "submitted", "label": "calls given to the executor", "kind": "array"},
+    {"key": "seen", "label": "idle callbacks (running calls each saw)", "kind": "array"}
+  ],
+  "initial": {"ready": [], "running": [], "becameIdle": "-", "submitted": [], "seen": []},
+  "steps": [
+    {"thread": "T1", "op": "enqueue(GET a.test/1)", "action": "call 1 is added to the ready calls, promoted to the running calls and submitted", "src": "Dispatcher.kt:196, 230-234, 259", "set": {"running": ["call 1"], "submitted": ["call 1"]}},
+    {"thread": "T1", "op": "enqueue(GET b.test/2)", "action": "call 2 is added to the ready calls; one call already runs and maxRequests is 1, so the promotion loop stops", "src": "Dispatcher.kt:196, 227", "set": {"ready": ["call 2"]}},
+    {"thread": "T1", "op": "run call 1", "action": "AsyncCall.run: the interceptor answers 200, onResponse runs, then Dispatcher.finished(call 1)", "src": "RealCall.kt:582-584, 605"},
+    {"thread": "T1", "op": "run call 1", "action": "inside the lock, promoteAndExecute removes call 1 from the running calls", "src": "Dispatcher.kt:190-193", "set": {"running": []}},
+    {"thread": "T1", "op": "run call 1", "action": "still inside the lock: a call finished and no call is running, so the dispatcher is taken to be idle and the idle callback is chosen", "src": "Dispatcher.kt:206-210", "reads": "runningAsyncCalls → empty", "set": {"becameIdle": true}},
+    {"thread": "T1", "op": "run call 1", "action": "still inside the lock: the promotion loop moves call 2 into the free slot", "src": "Dispatcher.kt:222-235", "set": {"ready": [], "running": ["call 2"]}},
+    {"thread": "T1", "op": "run call 1", "action": "after the lock, call 2 is submitted to the executor", "src": "Dispatcher.kt:259", "set": {"submitted": ["call 1", "call 2"]}},
+    {"thread": "T1", "op": "run call 1", "action": "the idle callback chosen in the lock runs; runningCallsCount() returns 1 because call 2 is running", "src": "Dispatcher.kt:267, 296", "reads": "runningCallsCount() → 1", "set": {"seen": [1]}, "mark": "bad"},
+    {"thread": "T1", "op": "run call 2", "action": "call 2 finishes; it is removed, nothing waits, the dispatcher is idle and the callback runs again", "src": "Dispatcher.kt:192, 206-210, 267", "reads": "runningCallsCount() → 0", "set": {"running": [], "becameIdle": true, "seen": [1, 0]}}
+  ],
+  "outcome": "The idle callback ran twice, the first time while call 2 was running (it saw 1 running call). The number of running calls went from 1 to 1 when call 1 ended and returned to zero only when call 2 ended, the only moment the callback is documented for. The same happens with maxRequestsPerHost = 1 and two calls to one host."
+}

@@ -1,0 +1,232 @@
+{
+  "slug": "kestra",
+  "repo": "kestra-io/kestra",
+  "source": "mixed",
+  "commit": "a7e1237dce6388208ba10146fd3d91dfa4c29a68",
+  "artifacts": [
+    "github:kestra-io/kestra@a7e1237dce6388208ba10146fd3d91dfa4c29a68",
+    "io.kestra:core:1.3.50",
+    "io.kestra:model:1.3.50"
+  ],
+  "artifacts_note": "The tested classes (WorkerLoop, AbstractWorkerCallable, AbstractService, ServiceLifecycleGuard) are compiled from the pinned commit; the core/model classes they use come from release 1.3.50, the newest a JDK 21 can load (2.x classes are Java 25). Three files are hand-delomboked on their class declaration line (line numbers kept); no stubs.",
+  "jdk": 21,
+  "inventory": [
+    {
+      "fqn": "io.kestra.worker.processors.internals.AbstractWorkerCallable",
+      "kind": "state machine",
+      "mechanism": "volatile killRequested + volatile killedState + volatile currentThread + CountDownLatch (AbstractWorkerCallable.java:29, 32, 49, 54, 72-91, 122-135)",
+      "tested": "tests/WorkerCallableKillTest.kt, tests/FindingKilledJobReportsFailedTest.kt"
+    },
+    {
+      "fqn": "io.kestra.worker.processors.AbstractWorkerJobProcessor",
+      "kind": "state machine",
+      "mechanism": "Dekker hand-off: AtomicReference currentWorkerCallable against AtomicReference pendingInterruptState + AtomicBoolean pendingTimeoutKill (AbstractWorkerJobProcessor.java:79-88, 134-148)",
+      "tested": "no: callJob calls State.Type.isTerminatedInError() (line 97), missing in core 1.3.50; hand-off read, correct under SC; used for the reachability of F1"
+    },
+    {
+      "fqn": "io.kestra.core.server.AbstractService",
+      "kind": "state machine",
+      "mechanism": "AtomicReference state with updateAndGet, AtomicBoolean stopped (AbstractService.java:29-31, 43-52, 131-151)",
+      "tested": "tests/ServiceLifecycleTest.kt, tests/ServiceLifecycleSmallTest.kt"
+    },
+    {
+      "fqn": "io.kestra.core.server.ServiceLifecycleGuard",
+      "kind": "state machine",
+      "mechanism": "CAS on AtomicReference<Phase>, AtomicBoolean stopRequested, timed CountDownLatch.await (ServiceLifecycleGuard.java:42-101)",
+      "tested": "tests/ServiceLifecycleTest.kt, tests/ServiceLifecycleSmallTest.kt"
+    },
+    {
+      "fqn": "io.kestra.worker.WorkerLoop",
+      "kind": "other",
+      "mechanism": "ReentrantLock + Condition, AtomicBoolean running/paused, CountDownLatch (WorkerLoop.java:25-31, 88-107, 142-227)",
+      "tested": "tests/WorkerLoopTest.kt, tests/WorkerLoopSmallTest.kt"
+    },
+    {
+      "fqn": "io.kestra.queue.AbstractSubscriber",
+      "kind": "other",
+      "mechanism": "ReentrantLock + Condition, AtomicBoolean, CountDownLatch",
+      "tested": "no: same pause/resume/stop protocol as WorkerLoop; needs a queue backend"
+    },
+    {
+      "fqn": "io.kestra.scheduler.TriggerSchedulingLoop",
+      "kind": "scheduler",
+      "mechanism": "ReentrantLock + two Conditions, AtomicBoolean, CountDownLatch, LinkedBlockingQueue, CompletableFuture, volatile",
+      "tested": "no: setAssignments racing the loop's start would lose the reset, but DefaultScheduler calls it only on stopped loops or on the loop thread (read); needs trigger repositories and queues"
+    },
+    {
+      "fqn": "io.kestra.scheduler.DefaultScheduler",
+      "kind": "scheduler",
+      "mechanism": "CopyOnWriteArrayList, CompletableFuture, AtomicInteger, volatile",
+      "tested": "no: drives scheduling loops on real threads with repositories"
+    },
+    {
+      "fqn": "io.kestra.core.vnodes.internals.DefaultVNodesAssigner",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMap, AtomicBoolean, volatile",
+      "tested": "no: onAssignmentRequest always revokes before it assigns (read); needs the liveness service"
+    },
+    {
+      "fqn": "io.kestra.controller.grpc.services.WorkerStreamContext",
+      "kind": "counter",
+      "mechanism": "synchronized, ConcurrentHashMap, AtomicInteger, volatile",
+      "tested": "no: releasing all in-flight buckets racing trackInFlight/completeJob can leak or double-release a slot, but only on a context unregisterWorker already removed (read); its operations call Instant.now(), which breaks sc/jmm replay"
+    },
+    {
+      "fqn": "io.kestra.controller.grpc.services.WorkerJobDispatcher",
+      "kind": "scheduler",
+      "mechanism": "ConcurrentHashMap, ReentrantLock, AtomicBoolean, synchronized, volatile",
+      "tested": "no: needs gRPC stream observers and dispatch queue subscriptions"
+    },
+    {
+      "fqn": "io.kestra.controller.grpc.services.SinglePoolCapacityPolicy",
+      "kind": "counter",
+      "mechanism": "CAS loop on AtomicInteger (bounded increment), updateAndGet decrement",
+      "tested": "no: correct by reading"
+    },
+    {
+      "fqn": "io.kestra.controller.grpc.services.StickyJobVNodeSubscriber",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMap, volatile",
+      "tested": "no: queue subscriptions per vnode"
+    },
+    {
+      "fqn": "io.kestra.controller.GrpcChannelManager",
+      "kind": "state machine",
+      "mechanism": "AtomicBoolean, AtomicReference, volatile",
+      "tested": "no: real gRPC channels"
+    },
+    {
+      "fqn": "io.kestra.worker.fetchers.WorkerJobFetcher",
+      "kind": "queue",
+      "mechanism": "ConcurrentLinkedQueue, atomics, CountDownLatch, synchronized, volatile",
+      "tested": "no: gRPC stream client, needs a controller"
+    },
+    {
+      "fqn": "io.kestra.worker.senders.GrpcWorkerIOSender",
+      "kind": "buffer",
+      "mechanism": "LinkedBlockingQueue, AtomicBoolean/AtomicInteger, synchronized, volatile",
+      "tested": "no: gRPC stream"
+    },
+    {
+      "fqn": "io.kestra.worker.WorkerJobExecutor",
+      "kind": "pool",
+      "mechanism": "AtomicBoolean, AtomicInteger counters, AtomicReference per consumer",
+      "tested": "no: the counters are metrics (no exactness promised); consumers run on real threads"
+    },
+    {
+      "fqn": "io.kestra.worker.services.ExecutionKilledManager",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMaps and cache maps (asMap().remove)",
+      "tested": "no: a kill puts the execution in killedExecutions and then scans runningJobs; a job registers in runningJobs and then checks isExecutionKilled (WorkerTaskProcessor): a Dekker over concurrent maps, correct under SC (read)"
+    },
+    {
+      "fqn": "io.kestra.core.server.ServiceLivenessManager",
+      "kind": "state machine",
+      "mechanism": "ReentrantLock",
+      "tested": "no: needs the service-instance repository and a clock"
+    },
+    {
+      "fqn": "io.kestra.core.docs.JsonSchemaCache",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMap.computeIfAbsent, AtomicLong registry hash",
+      "tested": "no: correct by reading (the map's bin lock)"
+    },
+    {
+      "fqn": "io.kestra.core.utils.QueueCache",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMap, synchronized, volatile",
+      "tested": "no: not used in the open-source code"
+    },
+    {
+      "fqn": "io.kestra.core.runners.RunContextLogger",
+      "kind": "lazy init",
+      "mechanism": "double-checked locking on a volatile field",
+      "tested": "no: correct pattern"
+    },
+    {
+      "fqn": "io.kestra.core.services.IgnoreExecutionService",
+      "kind": "other",
+      "mechanism": "synchronized setters publishing immutable lists in volatile fields",
+      "tested": "no: correct by reading"
+    },
+    {
+      "fqn": "io.kestra.core.notification.AsyncOperationAggregator",
+      "kind": "state machine",
+      "mechanism": "synchronized start/stop, volatile fields",
+      "tested": "no: needs the lock service and a broadcast queue"
+    },
+    {
+      "fqn": "io.kestra.core.async.AsyncEventStreamingService",
+      "kind": "listeners",
+      "mechanism": "synchronized + ConcurrentHashMap of Reactor FluxSinks",
+      "tested": "no: needs Reactor sinks; the add/remove check-then-act is under one lock"
+    },
+    {
+      "fqn": "io.kestra.core.plugins.DefaultPluginRegistry",
+      "kind": "registry",
+      "mechanism": "ReentrantLock, ConcurrentHashMap, AtomicBoolean, synchronized",
+      "tested": "no: loads plugins from the file system and class loaders"
+    },
+    {
+      "fqn": "io.kestra.core.plugins.PluginInstallJobRegistry",
+      "kind": "registry",
+      "mechanism": "ConcurrentHashMaps, synchronized, volatile executors",
+      "tested": "no: runs jobs on real executors"
+    },
+    {
+      "fqn": "io.kestra.core.scheduler.SchedulerClock",
+      "kind": "other",
+      "mechanism": "volatile Clock, synchronized singleton",
+      "tested": "no: static singleton"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "io.kestra.worker.processors.internals.AbstractWorkerCallable",
+      "test": "tests/WorkerCallableKillTest.kt, tests/FindingKilledJobReportsFailedTest.kt",
+      "operations": "kill(KILLED), kill(null) (timeout kill), call() in a non-parallel group; custom scenarios: kill || timeoutKill then call; timeoutKill || call; kill || call; 10000 invocations each",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "io.kestra.core.server.AbstractService",
+      "test": "tests/ServiceLifecycleTest.kt, tests/ServiceLifecycleSmallTest.kt",
+      "operations": "start (guardedStart creating one resource), stop, check; with ServiceLifecycleGuard. ServiceLifecycleTest: 3 custom + 6 random scenarios x 1000; ServiceLifecycleSmallTest: start || stop and start || [stop, start], post check, x 100",
+      "classic": "FAIL (ServiceLifecycleTest, random scenario: non-linearizable but harmless, see RESULT.md Notes); not run (Small)",
+      "sc": "TIMEOUT (ServiceLifecycleTest); not run (Small)",
+      "jmm": "TIMEOUT (ServiceLifecycleTest); PASS (ServiceLifecycleSmallTest, 2 x 100 invocations, not exhausted)",
+      "verdict": "BY-DESIGN"
+    },
+    {
+      "fqn": "io.kestra.worker.WorkerLoop",
+      "test": "tests/WorkerLoopTest.kt, tests/WorkerLoopSmallTest.kt",
+      "operations": "litmus: run || stop(30s) then read cleanup; run || resume, stop(30s); the loop pauses itself after every iteration. WorkerLoopTest x 3000 (classic x 2000); WorkerLoopSmallTest x 200",
+      "classic": "PASS (WorkerLoopTest, 2 x 2000)",
+      "sc": "TIMEOUT (WorkerLoopTest); not run (Small)",
+      "jmm": "TIMEOUT (WorkerLoopTest); PASS (WorkerLoopSmallTest, 179 + 179 completed executions, not exhausted)",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "A worker job killed while it starts reports FAILED instead of KILLED",
+      "structure": "io.kestra.worker.processors.internals.AbstractWorkerCallable",
+      "class": "BUG-SC",
+      "test": "tests/FindingKilledJobReportsFailedTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "kill(state) writes the volatile flag killRequested (AbstractWorkerCallable.java:123) before the volatile field killedState (line 127); call() reads killRequested (line 78) and then killedState (line 79) and maps a missing state to FAILED (line 79). A thread switch between lines 123 and 127 makes call() return FAILED for kill(KILLED) || call(), where only KILLED or SUCCESS are sequential results. In the worker the kill reaches a starting job through AbstractWorkerJobProcessor's hand-off (callJob publishes the callable at line 80 and reads pendingInterruptState at line 83; interrupt writes it at line 135 and reads the callable at line 136), and WorkerTaskProcessor stores the returned state in the attempt (lines 399, 410); a CANCELLED fail-fast interrupt becomes FAILED the same way.",
+      "contract": "AbstractWorkerCallable.java:117-121: 'If {@code state} is non-null, the job is marked to eventually report that state as its outcome instead of the one {@link #doCall()} would otherwise produce.' AbstractWorkerJobProcessor.java:129-133: 'Interrupts the currently running job, marking it to report {@code state} as its outcome.' The comment at AbstractWorkerCallable.java:124-125 names the outcome to avoid: 'make a KILLED job report FAILED'.",
+      "herd": "not run (interleaving bug)",
+      "upstream": "not found (related: #16147 merged 2026-05-20 added the guard in call(); #19537 merged 2026-09-18 is the only PR text mentioning killedState); release io.kestra:worker:2.1.0 has the same write and read order (class-file inspection), 1.3.50 has different code without the guard",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": []
+}

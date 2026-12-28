@@ -1,0 +1,46 @@
+{
+  "slug": "commons-pool",
+  "repo": "apache/commons-pool",
+  "artifacts": ["org.apache.commons:commons-pool2:2.13.1"],
+  "jdk": 17,
+  "notes": "No relaxed-order accesses in the library (volatile fields, atomics, monitors, locks only), so classic is the meaningful checker. sc/jmm cannot run the pools: java.time.Instant objects (DefaultPooledObject, Instant.now() in borrowObject/create) break the event-structure replay (tool gap T1). 16 of 18 hunt-* calls used.",
+  "structures": [
+    {"fqn": "org.apache.commons.pool2.impl.GenericKeyedObjectPool", "test": "tests/FindingKeyedReturnInvalidateTest.kt",
+     "operations": "borrow; returnObject ∥ invalidateObject of the same object; borrow, borrow (custom); plus forcedInterleaving (plain JUnit, two real threads)",
+     "classic": "FAIL", "sc": "FAIL", "jmm": "FAIL", "verdict": "CANDIDATE"},
+    {"fqn": "org.apache.commons.pool2.impl.GenericKeyedObjectPool", "test": "tests/GenericKeyedObjectPoolTest.kt",
+     "operations": "borrow, returnObject, invalidateObject, addObject, clear(key), getNumIdle(key); 4 random x 300 (first version 8 x 1000 timed out)",
+     "classic": "PASS", "sc": "not run", "jmm": "not run", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.commons.pool2.impl.GenericObjectPool", "test": "tests/GenericObjectPoolTest.kt",
+     "operations": "borrow, returnObject, invalidateObject, addObject, clear, getNumIdle; 8 random x 1000",
+     "classic": "PASS", "sc": "not run", "jmm": "not run", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.commons.pool2.impl.GenericObjectPool", "test": "tests/ControlPoolReturnInvalidateTest.kt",
+     "operations": "the F1 scenario on the non-keyed pool (custom)",
+     "classic": "PASS", "sc": "not run", "jmm": "FAIL", "verdict": "NO-FINDING"},
+    {"fqn": "org.apache.commons.pool2.impl.LinkedBlockingDeque", "test": "tests/LinkedBlockingDequeTest.kt",
+     "operations": "offerFirst/Last, pollFirst/Last, peekFirst/Last, removeFirstOccurrence, size; capacity 2; 8 random x 1000, 3 operations per thread",
+     "classic": "PASS", "sc": "TIMEOUT", "jmm": "TIMEOUT", "verdict": "NO-FINDING"}
+  ],
+  "candidates": [
+    {"key": "F1",
+     "title": "GenericKeyedObjectPool: returnObject and invalidateObject of the same borrowed object both destroy it; the key's count drops to -1 and the pool then exceeds maxTotalPerKey",
+     "structure": "org.apache.commons.pool2.impl.GenericKeyedObjectPool", "class": "BUG-SC",
+     "test": "tests/FindingKeyedReturnInvalidateTest.kt",
+     "checkers": {"classic": "FAIL", "sc": "FAIL (tool gap T1, not the bug)", "jmm": "FAIL (tool gap T1, not the bug)"},
+     "explanation": "returnObject (GenericKeyedObjectPool.java:1586-1660) does not hold the object's monitor across the return: after deallocate() (line 1628, state IDLE) it calls destroy(key, p, always = true) (line 1637) when maxIdlePerKey <= idle size (line 1635). invalidateObject takes the monitor and destroys unless the state is INVALID (lines 1447-1449); between the return's deallocate() and its toDestroy.invalidate() (line 983) the check passes. destroy with always = true (lines 972-990) then runs twice: factory.destroyObject twice, createCount and numTotal decremented twice (lines 988, 990). With createCount -1, create admits an extra object (lines 845-847), and deregister drops the key's deque while an object of it is borrowed (lines 933-946). Classic: borrow ok, then borrow OVERFLOW (maxTotalPerKey = 1) instead of NoSuchElementException. Forced two-thread JUnit run on the real JVM: 2 destroyObject calls for one object, createdCount 3, second live object for a key capped at 1, and returnObject of a borrowed object throws 'Returned object not currently part of this pool'. GenericObjectPool got the fix for the same race (POOL-419: returnObject inside synchronized (p), GenericObjectPool.java:1028) and its twin test passes.",
+     "contract": "'This class is intended to be thread-safe.' (GenericKeyedObjectPool.java:82); maxTotalPerKey is 'the limit on the number of object instances allocated by the pool (checked out or idle), per key' (GenericKeyedObjectPool.java:1243-1244); returnObject throws IllegalStateException only for an object 'in any state other than allocated (i.e. borrowed)' (KeyedObjectPool.java:316-318). Concurrent return+invalidate of one object is not explicitly allowed or forbidden; for POOL-419 the maintainer wrote 'we don't explicitly disallow this anywhere, so we need to address these kinds of issues when they are reported'.",
+     "herd": "not run (interleaving bug)",
+     "upstream": "not found; POOL-419 (fixed in 2.13.0) covers GenericObjectPool only; GenericKeyedObjectPool.returnObject unchanged on POOL_2_X and master as of 2026-12-08",
+     "confidence": "high"}
+  ],
+  "tool_gaps": [
+    {"title": "T1: java.time.Instant objects (DefaultPooledObject.createInstant = Clock.systemUTC().instant(), Instant.now() in borrowObject/create) get a new identity on every replay of the event-structure checker ('Expected to replay event ... Write(DefaultPooledObject::createInstant, 44) but got ... 113)'), in the single-threaded initial part; only System.nanoTime/currentTimeMillis are made deterministic (defect L15)",
+     "effect": "false failure", "test": "tests/FindingKeyedReturnInvalidateTest.kt, tests/ControlPoolReturnInvalidateTest.kt (sc/jmm)"},
+    {"title": "T2: JDK class initialisation (java.time.ZoneId tables, KeyValueHolder) running inside the first explored execution breaks the replay (defect L16); worked around by warmUpPools() before the checker starts",
+     "effect": "false failure", "test": "tests/PoolFixtures.kt (warmUpPools)"},
+    {"title": "classic passed the F1 scenario before loopIterationsBeforeThreadSwitch/loopBound were raised to 300 (and before the warm-up); likely defect L24b (one-invocation exploration), not shown because that run logged no invocation count",
+     "effect": "false pass", "test": "tests/FindingKeyedReturnInvalidateTest.kt"},
+    {"title": "LinkedBlockingDeque (one ReentrantLock, 3 operations per thread): sc and jmm time out at 120 s in the first random scenario",
+     "effect": "hang", "test": "tests/LinkedBlockingDequeTest.kt"}
+  ]
+}

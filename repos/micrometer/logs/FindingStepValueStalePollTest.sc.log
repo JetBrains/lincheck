@@ -1,0 +1,421 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| add(5)   |          |
+| tick()   |          |
+| ------------------- |
+| poll()   | poll()   |
+| ------------------- |
+
+= Invalid execution results =
+| ------------------------ |
+|   Thread 1   | Thread 2  |
+| ------------------------ |
+| add(5): void |           |
+| tick(): void |           |
+| ------------------------ |
+| poll(): 5    | poll(): 0 |
+| ------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------ |
+|                  Thread 1                   |             Thread 2             |
+| ------------------------------------------------------------------------------ |
+| add(5)                                      |                                  |
+| tick()                                      |                                  |
+| ------------------------------------------------------------------------------ |
+| poll(): 5                                   |                                  |
+|   switch                                    |                                  |
+|                                             | poll(): 0                        |
+|                                             |   switch                         |
+|   value ➜ StepLong#1                        |                                  |
+|   value.poll(): 5                           |                                  |
+|     switch                                  |                                  |
+|                                             |   switch                         |
+|     clock ➜ ManualClock#1                   |                                  |
+|     clock.wallTime(): 1                     |                                  |
+|       switch                                |                                  |
+|                                             |   value ➜ StepLong#1             |
+|                                             |   value.poll(): 0                |
+|                                             |     switch                       |
+|       now ➜ AtomicLong#1                    |                                  |
+|       switch                                |                                  |
+|                                             |     clock ➜ ManualClock#1        |
+|                                             |     clock.wallTime(): 1          |
+|                                             |       switch                     |
+|       switch                                |                                  |
+|                                             |       now ➜ AtomicLong#1         |
+|                                             |       switch                     |
+|       now.get(): 1                          |                                  |
+|     rollCount(1)                            |                                  |
+|       stepMillis ➜ 1                        |                                  |
+|       switch                                |                                  |
+|                                             |       switch                     |
+|       lastInitPos ➜ AtomicLong#2            |                                  |
+|       switch                                |                                  |
+|                                             |       now.get(): 1               |
+|                                             |     rollCount(1)                 |
+|                                             |       stepMillis ➜ 1             |
+|                                             |       switch                     |
+|       switch                                |                                  |
+|                                             |       lastInitPos ➜ AtomicLong#2 |
+|                                             |       switch                     |
+|       lastInitPos.get(): 0                  |                                  |
+|       lastInitPos ➜ AtomicLong#2            |                                  |
+|       lastInitPos.compareAndSet(0, 1): true |                                  |
+|       valueSupplier(): Lambda#3             |                                  |
+|         current ➜ LongAdder#1               |                                  |
+|         switch                              |                                  |
+|                                             |       switch                     |
+|       Lambda#3.get(): 5                     |                                  |
+|         switch                              |                                  |
+|                                             |       lastInitPos.get(): 1       |
+|                                             |     previous ➜ 0                 |
+|                                             |   switch                         |
+|         cells ➜ null                        |                                  |
+|         getAndSetBase(0): 5                 |                                  |
+|       previous = 5                          |                                  |
+|     previous ➜ 5                            |                                  |
+|   result: 5                                 |                                  |
+|                                             |   result: 0                      |
+| ------------------------------------------------------------------------------ |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                  Thread 1                                                   |                                            Thread 2                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(5)                                                                                                      |                                                                                                 |
+|   value ➜ StepLong#1 at FindingStepValueStalePollTest.add(FindingStepValueStalePollTest.kt:17)              |                                                                                                 |
+|   value.getCurrent(): LongAdder#1 at FindingStepValueStalePollTest.add(FindingStepValueStalePollTest.kt:17) |                                                                                                 |
+|     current ➜ LongAdder#1 at StepLong.getCurrent(StepLong.java:42)                                          |                                                                                                 |
+|   LongAdder#1.add(5) at FindingStepValueStalePollTest.add(FindingStepValueStalePollTest.kt:17)              |                                                                                                 |
+|     cells ➜ null at LongAdder.add(LongAdder.java:87)                                                        |                                                                                                 |
+|     base ➜ 0 at LongAdder.add(LongAdder.java:87)                                                            |                                                                                                 |
+|     casBase(0, 5): true at LongAdder.add(LongAdder.java:87)                                                 |                                                                                                 |
+|       Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.casBase(Striped64.java:181)                    |                                                                                                 |
+|       base.weakCompareAndSetRelease(0, 5): true at Striped64.casBase(Striped64.java:181)                    |                                                                                                 |
+|   result: void                                                                                              |                                                                                                 |
+| tick()                                                                                                      |                                                                                                 |
+|   clock ➜ ManualClock#1 at FindingStepValueStalePollTest.tick(FindingStepValueStalePollTest.kt:19)          |                                                                                                 |
+|   clock.advance(1) at FindingStepValueStalePollTest.tick(FindingStepValueStalePollTest.kt:19)               |                                                                                                 |
+|     now ➜ AtomicLong#1 at ManualClock.advance(Support.kt:20)                                                |                                                                                                 |
+|     now.addAndGet(1): 1 at ManualClock.advance(Support.kt:20)                                               |                                                                                                 |
+|   result: void                                                                                              |                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| poll(): 5                                                                                                   |                                                                                                 |
+|   switch                                                                                                    |                                                                                                 |
+|                                                                                                             | poll(): 0                                                                                       |
+|                                                                                                             |   switch                                                                                        |
+|   value ➜ StepLong#1 at FindingStepValueStalePollTest.poll(FindingStepValueStalePollTest.kt:18)             |                                                                                                 |
+|   value.poll(): 5 at FindingStepValueStalePollTest.poll(FindingStepValueStalePollTest.kt:18)                |                                                                                                 |
+|     switch                                                                                                  |                                                                                                 |
+|                                                                                                             |   switch                                                                                        |
+|     clock ➜ ManualClock#1 at StepValue.poll(StepValue.java:85)                                              |                                                                                                 |
+|     clock.wallTime(): 1 at StepValue.poll(StepValue.java:85)                                                |                                                                                                 |
+|       switch                                                                                                |                                                                                                 |
+|                                                                                                             |   value ➜ StepLong#1 at FindingStepValueStalePollTest.poll(FindingStepValueStalePollTest.kt:18) |
+|                                                                                                             |   value.poll(): 0 at FindingStepValueStalePollTest.poll(FindingStepValueStalePollTest.kt:18)    |
+|                                                                                                             |     switch                                                                                      |
+|       now ➜ AtomicLong#1 at ManualClock.wallTime(Support.kt:18)                                             |                                                                                                 |
+|       switch                                                                                                |                                                                                                 |
+|                                                                                                             |     clock ➜ ManualClock#1 at StepValue.poll(StepValue.java:85)                                  |
+|                                                                                                             |     clock.wallTime(): 1 at StepValue.poll(StepValue.java:85)                                    |
+|                                                                                                             |       switch                                                                                    |
+|       switch                                                                                                |                                                                                                 |
+|                                                                                                             |       now ➜ AtomicLong#1 at ManualClock.wallTime(Support.kt:18)                                 |
+|                                                                                                             |       switch                                                                                    |
+|       now.get(): 1 at ManualClock.wallTime(Support.kt:18)                                                   |                                                                                                 |
+|     rollCount(1) at StepValue.poll(StepValue.java:85)                                                       |                                                                                                 |
+|       stepMillis ➜ 1 at StepValue.rollCount(StepValue.java:69)                                              |                                                                                                 |
+|       switch                                                                                                |                                                                                                 |
+|                                                                                                             |       switch                                                                                    |
+|       lastInitPos ➜ AtomicLong#2 at StepValue.rollCount(StepValue.java:70)                                  |                                                                                                 |
+|       switch                                                                                                |                                                                                                 |
+|                                                                                                             |       now.get(): 1 at ManualClock.wallTime(Support.kt:18)                                       |
+|                                                                                                             |     rollCount(1) at StepValue.poll(StepValue.java:85)                                           |
+|                                                                                                             |       stepMillis ➜ 1 at StepValue.rollCount(StepValue.java:69)                                  |
+|                                                                                                             |       switch                                                                                    |
+|       switch                                                                                                |                                                                                                 |
+|                                                                                                             |       lastInitPos ➜ AtomicLong#2 at StepValue.rollCount(StepValue.java:70)                      |
+|                                                                                                             |       switch                                                                                    |
+|       lastInitPos.get(): 0 at StepValue.rollCount(StepValue.java:70)                                        |                                                                                                 |
+|       lastInitPos ➜ AtomicLong#2 at StepValue.rollCount(StepValue.java:71)                                  |                                                                                                 |
+|       lastInitPos.compareAndSet(0, 1): true at StepValue.rollCount(StepValue.java:71)                       |                                                                                                 |
+|       valueSupplier(): Lambda#3 at StepValue.rollCount(StepValue.java:72)                                   |                                                                                                 |
+|         current ➜ LongAdder#1 at StepLong.valueSupplier(StepLong.java:33)                                   |                                                                                                 |
+|         switch                                                                                              |                                                                                                 |
+|                                                                                                             |       switch                                                                                    |
+|       Lambda#3.get(): 5 at StepValue.rollCount(StepValue.java:72)                                           |                                                                                                 |
+|         switch                                                                                              |                                                                                                 |
+|                                                                                                             |       lastInitPos.get(): 1 at StepValue.rollCount(StepValue.java:70)                            |
+|                                                                                                             |     previous ➜ 0 at StepValue.poll(StepValue.java:86)                                           |
+|                                                                                                             |   switch                                                                                        |
+|         cells ➜ null at LongAdder.sumThenReset(LongAdder.java:159)                                          |                                                                                                 |
+|         getAndSetBase(0): 5 at LongAdder.sumThenReset(LongAdder.java:160)                                   |                                                                                                 |
+|           Striped64.BASE ➜ FieldInstanceReadWrite#1 at Striped64.getAndSetBase(Striped64.java:185)          |                                                                                                 |
+|           base.getAndSet(0): 5 at Striped64.getAndSetBase(Striped64.java:185)                               |                                                                                                 |
+|       previous = 5 at StepValue.rollCount(StepValue.java:77)                                                |                                                                                                 |
+|     previous ➜ 5 at StepValue.poll(StepValue.java:86)                                                       |                                                                                                 |
+|   result: 5                                                                                                 |                                                                                                 |
+|                                                                                                             |   result: 0                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingStepValueStalePollTest#1
+    hb: T-1:0
+  T0:3: Actor Start add(5)
+    hb: T-1:0
+  T0:4: Read^req Volatile FindingStepValueStalePollTest#1.value final at FindingStepValueStalePollTest.add(FindingStepValueStalePollTest.kt:17)
+    hb: T-1:0
+  T0:5: Read^rsp Volatile FindingStepValueStalePollTest#1.value final read=StepLong#2 at FindingStepValueStalePollTest.add(FindingStepValueStalePollTest.kt:17)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile StepLong#2.current final at io/micrometer/core/instrument/step/StepLong.getCurrent(StepLong.java:42)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile StepLong#2.current final read=LongAdder#3 at io/micrometer/core/instrument/step/StepLong.getCurrent(StepLong.java:42)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile LongAdder#3.Striped64.cells at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile LongAdder#3.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile LongAdder#3.Striped64.base at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile LongAdder#3.Striped64.base read=0 at java/util/concurrent/atomic/LongAdder.add(LongAdder.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile Striped64.BASE final at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile Striped64.BASE final read=FieldInstanceReadWrite#4 at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Volatile LongAdder#3.Striped64.base compareAndSet(0, 5) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:15: Read^rsp Volatile LongAdder#3.Striped64.base read=0 compareAndSet(0, 5) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Write Volatile LongAdder#3.Striped64.base write=5 compareAndSet(0, 5) at java/util/concurrent/atomic/Striped64.casBase(Striped64.java:181)
+    hb: T-1:0
+  T0:17: Actor End add(5)
+    hb: T-1:0
+  T0:18: Actor Start tick()
+    hb: T-1:0
+  T0:19: Read^req Volatile FindingStepValueStalePollTest#1.clock final at FindingStepValueStalePollTest.tick(FindingStepValueStalePollTest.kt:19)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile FindingStepValueStalePollTest#1.clock final read=ManualClock#5 at FindingStepValueStalePollTest.tick(FindingStepValueStalePollTest.kt:19)
+    rf: T0:2
+    hb: T-1:0
+  T0:21: Read^req Volatile ManualClock#5.now final at ManualClock.advance(Support.kt:20)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile ManualClock#5.now final read=AtomicLong#6 at ManualClock.advance(Support.kt:20)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile AtomicLong#6.value fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:20)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile AtomicLong#6.value read=0 fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:20)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Write Volatile AtomicLong#6.value write=1 fetchAndAdd(1, Post) at ManualClock.advance(Support.kt:20)
+    hb: T-1:0
+  T0:26: Actor End tick()
+    hb: T-1:0
+  T0:27: ThreadFinish [0]
+    hb: T-1:0
+  T0:28: ThreadFork [1]
+    hb: T-1:0
+  T0:29: Actor Start poll()
+    hb: T-1:0
+  T0:30: Read^req Volatile FindingStepValueStalePollTest#1.value final at FindingStepValueStalePollTest.poll(FindingStepValueStalePollTest.kt:18)
+    hb: T-1:0
+  T0:31: Read^rsp Volatile FindingStepValueStalePollTest#1.value final read=StepLong#2 at FindingStepValueStalePollTest.poll(FindingStepValueStalePollTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:32: Read^req Volatile StepLong#2.StepValue.clock final at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:85)
+    hb: T-1:0
+  T0:33: Read^rsp Volatile StepLong#2.StepValue.clock final read=ManualClock#5 at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Volatile ManualClock#5.now final at ManualClock.wallTime(Support.kt:18)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile ManualClock#5.now final read=AtomicLong#6 at ManualClock.wallTime(Support.kt:18)
+    rf: T-1:0
+    hb: T-1:0
+  T0:36: Read^req Volatile AtomicLong#6.value at ManualClock.wallTime(Support.kt:18)
+    hb: T-1:0
+  T0:37: Read^rsp Volatile AtomicLong#6.value read=1 at ManualClock.wallTime(Support.kt:18)
+    rf: T0:25
+    hb: T-1:0
+  T0:38: Read^req Volatile StepLong#2.StepValue.stepMillis final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:69)
+    hb: T-1:0
+  T0:39: Read^rsp Volatile StepLong#2.StepValue.stepMillis final read=1 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:69)
+    rf: T-1:0
+    hb: T-1:0
+  T0:40: Read^req Volatile StepLong#2.StepValue.lastInitPos final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile StepLong#2.StepValue.lastInitPos final read=AtomicLong#7 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Volatile AtomicLong#7.value at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    hb: T-1:0
+  T0:43: Read^rsp Volatile AtomicLong#7.value read=0 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Volatile StepLong#2.StepValue.lastInitPos final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile StepLong#2.StepValue.lastInitPos final read=AtomicLong#7 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Volatile AtomicLong#7.value compareAndSet(0, 1) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    hb: T-1:0
+  T0:47: Read^rsp Volatile AtomicLong#7.value read=0 compareAndSet(0, 1) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Write Volatile AtomicLong#7.value write=1 compareAndSet(0, 1) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:71)
+    hb: T-1:0
+  T0:49: Read^req Volatile StepLong#2.current final at io/micrometer/core/instrument/step/StepLong.valueSupplier(StepLong.java:33)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile StepLong#2.current final read=LongAdder#3 at io/micrometer/core/instrument/step/StepLong.valueSupplier(StepLong.java:33)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Alloc StepLong$$Lambda$180#8
+    hb: T-1:0
+  T0:52: Read^req Volatile LongAdder#3.Striped64.cells at java/util/concurrent/atomic/LongAdder.sumThenReset(LongAdder.java:159)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile LongAdder#3.Striped64.cells read=null at java/util/concurrent/atomic/LongAdder.sumThenReset(LongAdder.java:159)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Read^req Volatile Striped64.BASE final at java/util/concurrent/atomic/Striped64.getAndSetBase(Striped64.java:185)
+    hb: T-1:0
+  T0:55: Read^rsp Volatile Striped64.BASE final read=FieldInstanceReadWrite#4 at java/util/concurrent/atomic/Striped64.getAndSetBase(Striped64.java:185)
+    rf: T-1:0
+    hb: T-1:0
+  T0:56: Read^req Volatile LongAdder#3.Striped64.base getAndSet(0) at java/util/concurrent/atomic/Striped64.getAndSetBase(Striped64.java:185)
+    hb: T-1:0
+  T0:57: Read^rsp Volatile LongAdder#3.Striped64.base read=5 getAndSet(0) at java/util/concurrent/atomic/Striped64.getAndSetBase(Striped64.java:185)
+    rf: T0:16
+    hb: T-1:0
+  T0:58: Write Volatile LongAdder#3.Striped64.base write=0 getAndSet(0) at java/util/concurrent/atomic/Striped64.getAndSetBase(Striped64.java:185)
+    hb: T-1:0
+  T0:59: Write Volatile StepLong#2.StepValue.previous write=Long#9(5) at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:77)
+    hb: T-1:0
+  T0:60: Read^req Volatile StepLong#2.StepValue.previous at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:86)
+    hb: T-1:0
+  T0:61: Read^rsp Volatile StepLong#2.StepValue.previous read=Long#9(5) at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:86)
+    rf: T0:59
+    hb: T-1:0
+  T0:62: Actor End poll()
+    hb: T-1:0
+  T0:63: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:28
+    hb: T-1:0, T0:28
+  T1:2: Actor Start poll()
+    hb: T-1:0, T0:28
+  T1:3: Read^req Volatile FindingStepValueStalePollTest#1.value final at FindingStepValueStalePollTest.poll(FindingStepValueStalePollTest.kt:18)
+    hb: T-1:0, T0:28
+  T1:4: Read^rsp Volatile FindingStepValueStalePollTest#1.value final read=StepLong#2 at FindingStepValueStalePollTest.poll(FindingStepValueStalePollTest.kt:18)
+    rf: T0:2
+    hb: T-1:0, T0:28
+  T1:5: Read^req Volatile StepLong#2.StepValue.clock final at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:85)
+    hb: T-1:0, T0:28
+  T1:6: Read^rsp Volatile StepLong#2.StepValue.clock final read=ManualClock#5 at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:85)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T1:7: Read^req Volatile ManualClock#5.now final at ManualClock.wallTime(Support.kt:18)
+    hb: T-1:0, T0:28
+  T1:8: Read^rsp Volatile ManualClock#5.now final read=AtomicLong#6 at ManualClock.wallTime(Support.kt:18)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T1:9: Read^req Volatile AtomicLong#6.value at ManualClock.wallTime(Support.kt:18)
+    hb: T-1:0, T0:28
+  T1:10: Read^rsp Volatile AtomicLong#6.value read=1 at ManualClock.wallTime(Support.kt:18)
+    rf: T0:25
+    hb: T-1:0, T0:28
+  T1:11: Read^req Volatile StepLong#2.StepValue.stepMillis final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:69)
+    hb: T-1:0, T0:28
+  T1:12: Read^rsp Volatile StepLong#2.StepValue.stepMillis final read=1 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:69)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T1:13: Read^req Volatile StepLong#2.StepValue.lastInitPos final at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    hb: T-1:0, T0:28
+  T1:14: Read^rsp Volatile StepLong#2.StepValue.lastInitPos final read=AtomicLong#7 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    rf: T-1:0
+    hb: T-1:0, T0:28
+  T1:15: Read^req Volatile AtomicLong#7.value at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    hb: T-1:0, T0:28
+  T1:16: Read^rsp Volatile AtomicLong#7.value read=1 at io/micrometer/core/instrument/step/StepValue.rollCount(StepValue.java:70)
+    rf: T0:48
+    hb: T-1:0, T0:48
+  T1:17: Read^req Volatile StepLong#2.StepValue.previous at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:86)
+    hb: T-1:0, T0:48
+  T1:18: Read^rsp Volatile StepLong#2.StepValue.previous read=Long#10(0) at io/micrometer/core/instrument/step/StepValue.poll(StepValue.java:86)
+    rf: T-1:0
+    hb: T-1:0, T0:48
+  T1:19: Actor End poll()
+    hb: T-1:0, T0:48
+  T1:20: ThreadFinish [1]
+    hb: T-1:0, T0:48
+Coherence (adjacent atomic writes, including initialization):
+  AtomicLong#6.value: T-1:0 -> T0:25
+  AtomicLong#7.value: T-1:0 -> T0:48
+  FindingStepValueStalePollTest#1.clock: T0:2
+  FindingStepValueStalePollTest#1.value: T0:2
+  LongAdder#3.Striped64.base: T-1:0 -> T0:16 -> T0:58
+  LongAdder#3.Striped64.cells: T-1:0
+  ManualClock#5.now: T-1:0
+  StepLong#2.StepValue.clock: T-1:0
+  StepLong#2.StepValue.lastInitPos: T-1:0
+  StepLong#2.StepValue.previous: T-1:0 -> T0:59
+  StepLong#2.StepValue.stepMillis: T-1:0
+  StepLong#2.current: T-1:0
+  Striped64.BASE: T-1:0
+
+---- FAILURE: sc(FindingStepValueStalePollTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingStepValueStalePollTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingStepValueStalePollTest method=sc status=FAIL millis=9710

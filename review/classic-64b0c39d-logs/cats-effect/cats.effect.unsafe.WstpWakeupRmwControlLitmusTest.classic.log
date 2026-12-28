@@ -1,0 +1,2 @@
+== wakeupProgramWithRmw on real threads: {notified=true pending=true=10, notified=true pending=false=517, notified=false pending=true=4473}
+HUNT_RESULT class=cats.effect.unsafe.WstpWakeupRmwControlLitmusTest method=classic status=PASS millis=17080

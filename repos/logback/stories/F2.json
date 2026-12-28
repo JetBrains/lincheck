@@ -1,0 +1,111 @@
+{
+  "finding": "F2",
+  "caption": "A COWArrayList holding 2 whose cached array is up to date; thread 1 clears it while thread 2 reads the array.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "clearing"
+    },
+    {
+      "id": "T2",
+      "name": "reading"
+    }
+  ],
+  "state": [
+    {
+      "key": "list",
+      "label": "underlying list",
+      "kind": "array"
+    },
+    {
+      "key": "fresh",
+      "label": "fresh flag",
+      "kind": "value"
+    },
+    {
+      "key": "ourCopy",
+      "label": "cached array (ourCopy)",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "list": [],
+    "fresh": "false",
+    "ourCopy": "null"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "add(2)",
+      "action": "adds 2, then clears the flag",
+      "src": "COWArrayList.java:152-153",
+      "set": {
+        "list": [
+          2
+        ]
+      },
+      "result": "true"
+    },
+    {
+      "thread": "init",
+      "op": "asTypedArray()",
+      "action": "the flag is clear: copies the list and sets the flag",
+      "src": "COWArrayList.java:112-113",
+      "set": {
+        "ourCopy": "[2]",
+        "fresh": "true"
+      },
+      "result": "[2]"
+    },
+    {
+      "thread": "T1",
+      "op": "clear()",
+      "action": "markAsStale() clears the flag before the list is emptied; T1 is paused here",
+      "src": "COWArrayList.java:199",
+      "set": {
+        "fresh": "false"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "asTypedArray()",
+      "action": "the flag is clear: copies the list, which still holds 2, and sets the flag",
+      "src": "COWArrayList.java:102, 112-113",
+      "reads": "fresh → false; list → [2]",
+      "set": {
+        "ourCopy": "[2]",
+        "fresh": "true"
+      },
+      "result": "[2]"
+    },
+    {
+      "thread": "T1",
+      "op": "clear()",
+      "action": "resumes and empties the underlying list; nothing clears the flag any more",
+      "src": "COWArrayList.java:200",
+      "set": {
+        "list": []
+      },
+      "mark": "stale",
+      "result": "void"
+    },
+    {
+      "thread": "after",
+      "op": "asTypedArray()",
+      "action": "trusts the flag and returns the old copy",
+      "src": "COWArrayList.java:102, 138",
+      "reads": "fresh → true; ourCopy → [2]",
+      "mark": "bad",
+      "result": "[2]"
+    },
+    {
+      "thread": "after",
+      "op": "size()",
+      "action": "asks the underlying list",
+      "src": "COWArrayList.java:83",
+      "reads": "list → []",
+      "result": "0"
+    }
+  ],
+  "outcome": "After clear() had returned, asTypedArray() returned [2] while size() returned 0. In every sequential order the later asTypedArray() comes after clear() and must return an empty array; the stale copy stays until the list changes again."
+}

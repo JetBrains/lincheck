@@ -1,0 +1,1208 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+
+= Scenario 1 / 1 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| accept(2) | accept(3) |
+| --------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+= Invalid execution results =
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| accept(2): NEUTRAL | accept(3): NEUTRAL |
+| --------------------------------------- |
+
+The following interleaving leads to the error:
+| --------------------------------------- |
+|      Thread 1      |      Thread 2      |
+| --------------------------------------- |
+| accept(2): NEUTRAL |                    |
+|                    | accept(3): NEUTRAL |
+| --------------------------------------- |
+
+Detailed trace:
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                            Thread 1                                                             |                                                            Thread 2                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| accept(2): NEUTRAL                                                                                                              |                                                                                                                                 |
+|   Tags.of("uri", "/u2"): Tags#1 at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:23)                        |                                                                                                                                 |
+|     Tag.of("uri", "/u2"): ImmutableTag#1 at Tags.of(Tags.java:356)                                                              |                                                                                                                                 |
+|       key = "uri" at ImmutableTag.<init>(ImmutableTag.java:38)                                                                  |                                                                                                                                 |
+|       value = "/u2" at ImmutableTag.<init>(ImmutableTag.java:39)                                                                |                                                                                                                                 |
+|     Array<Tag>#1[0] = ImmutableTag#1 at Tags.of(Tags.java:356)                                                                  |                                                                                                                                 |
+|     sortedSet = Array<Tag>#1 at Tags.<init>(Tags.java:59)                                                                       |                                                                                                                                 |
+|     length = 1 at Tags.<init>(Tags.java:60)                                                                                     |                                                                                                                                 |
+|   Meter$Type.COUNTER ➜ COUNTER at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:23)                         |                                                                                                                                 |
+|   name = "http.client.requests" at Meter.Id.<init>(Meter.java:200)                                                              |                                                                                                                                 |
+|   tags = Tags#1 at Meter.Id.<init>(Meter.java:201)                                                                              |                                                                                                                                 |
+|   baseUnit = null at Meter.Id.<init>(Meter.java:202)                                                                            |                                                                                                                                 |
+|   description = null at Meter.Id.<init>(Meter.java:203)                                                                         |                                                                                                                                 |
+|   type = COUNTER at Meter.Id.<init>(Meter.java:204)                                                                             |                                                                                                                                 |
+|   syntheticAssociation = null at Meter.Id.<init>(Meter.java:205)                                                                |                                                                                                                                 |
+|   filter ➜ MaximumAllowableTagsMeterFilter#1 at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:24)           |                                                                                                                                 |
+|   filter.accept(Id#1): NEUTRAL at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:24)                         |                                                                                                                                 |
+|     meterNamePrefix ➜ "http.client.requests" at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:85) |                                                                                                                                 |
+|     id.getName(): "http.client.requests" at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)     |                                                                                                                                 |
+|       name ➜ "http.client.requests" at Meter.Id.getName(Meter.java:275)                                                         |                                                                                                                                 |
+|     meterNamePrefix ➜ "http.client.requests" at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88) |                                                                                                                                 |
+|     tagKey ➜ "uri" at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)                           |                                                                                                                                 |
+|     id.getTag("uri"): "/u2" at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)                  |                                                                                                                                 |
+|       tags ➜ Tags#1 at Meter.Id.getTag(Meter.java:304)                                                                          |                                                                                                                                 |
+|       tags.iterator(): ArrayIterator#1 at Meter.Id.getTag(Meter.java:304)                                                       |                                                                                                                                 |
+|         currentIndex = 0 at Tags.ArrayIterator.<init>(Tags.java:240)                                                            |                                                                                                                                 |
+|       loop(1 iterations) at Meter.Id.getTag(Meter.java:304)                                                                     |                                                                                                                                 |
+|         <iteration 1> at Meter.Id.getTag(Meter.java:304)                                                                        |                                                                                                                                 |
+|           ArrayIterator#1.hasNext(): true at Meter.Id.getTag(Meter.java:304)                                                    |                                                                                                                                 |
+|             currentIndex ➜ 0 at Tags.ArrayIterator.hasNext(Tags.java:244)                                                       |                                                                                                                                 |
+|             this$0 ➜ Tags#1 at Tags.ArrayIterator.hasNext(Tags.java:244)                                                        |                                                                                                                                 |
+|             Tags.access$100(Tags#1): 1 at Tags.ArrayIterator.hasNext(Tags.java:244)                                             |                                                                                                                                 |
+|               x0.length ➜ 1 at Tags.access$100(Tags.java:36)                                                                    |                                                                                                                                 |
+|           ArrayIterator#1.next(): ImmutableTag#1 at Meter.Id.getTag(Meter.java:304)                                             |                                                                                                                                 |
+|             next(): ImmutableTag#1 at Tags.ArrayIterator.next(Tags.java:238)                                                    |                                                                                                                                 |
+|               this$0 ➜ Tags#1 at Tags.ArrayIterator.next(Tags.java:249)                                                         |                                                                                                                                 |
+|               Tags.access$200(Tags#1): Array<Tag>#1 at Tags.ArrayIterator.next(Tags.java:249)                                   |                                                                                                                                 |
+|                 x0.sortedSet ➜ Array<Tag>#1 at Tags.access$200(Tags.java:36)                                                    |                                                                                                                                 |
+|               currentIndex ➜ 0 at Tags.ArrayIterator.next(Tags.java:249)                                                        |                                                                                                                                 |
+|               currentIndex = 1 at Tags.ArrayIterator.next(Tags.java:249)                                                        |                                                                                                                                 |
+|               Array<Tag>#1[0] ➜ ImmutableTag#1 at Tags.ArrayIterator.next(Tags.java:249)                                        |                                                                                                                                 |
+|           tag.getKey(): "uri" at Meter.Id.getTag(Meter.java:305)                                                                |                                                                                                                                 |
+|             key ➜ "uri" at ImmutableTag.getKey(ImmutableTag.java:44)                                                            |                                                                                                                                 |
+|       tag.getValue(): "/u2" at Meter.Id.getTag(Meter.java:306)                                                                  |                                                                                                                                 |
+|         value ➜ "/u2" at ImmutableTag.getValue(ImmutableTag.java:49)                                                            |                                                                                                                                 |
+|     observedTagValues ➜ KeySetView#1 at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:89)         |                                                                                                                                 |
+|     observedTagValues.contains("/u2"): false at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:89) |                                                                                                                                 |
+|       map ➜ ConcurrentHashMap#1 at ConcurrentHashMap.KeySetView.contains(ConcurrentHashMap.java:4615)                           |                                                                                                                                 |
+|       map.containsKey("/u2"): false at ConcurrentHashMap.KeySetView.contains(ConcurrentHashMap.java:4615)                       |                                                                                                                                 |
+|         get("/u2"): null at ConcurrentHashMap.containsKey(ConcurrentHashMap.java:964)                                           |                                                                                                                                 |
+|           spread(48844): 48844 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                             |                                                                                                                                 |
+|           table ➜ null at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                                     |                                                                                                                                 |
+|     observedTagValues ➜ KeySetView#1 at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)         |                                                                                                                                 |
+|     observedTagValues.size(): 0 at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)              |                                                                                                                                 |
+|       map ➜ ConcurrentHashMap#1 at ConcurrentHashMap.CollectionView.size(ConcurrentHashMap.java:4437)                           |                                                                                                                                 |
+|       map.size(): 0 at ConcurrentHashMap.CollectionView.size(ConcurrentHashMap.java:4437)                                       |                                                                                                                                 |
+|         sumCount(): 0 at ConcurrentHashMap.size(ConcurrentHashMap.java:910)                                                     |                                                                                                                                 |
+|           counterCells ➜ null at ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)                                        |                                                                                                                                 |
+|           baseCount ➜ 0 at ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)                                              |                                                                                                                                 |
+|     maximumTagValues ➜ 1 at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)                     |                                                                                                                                 |
+|     observedTagValues ➜ KeySetView#1 at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:93)         |                                                                                                                                 |
+|     observedTagValues.add("/u2"): true at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:93)       |                                                                                                                                 |
+|       value ➜ true at ConcurrentHashMap.KeySetView.add(ConcurrentHashMap.java:4650)                                             |                                                                                                                                 |
+|       map ➜ ConcurrentHashMap#1 at ConcurrentHashMap.KeySetView.add(ConcurrentHashMap.java:4652)                                |                                                                                                                                 |
+|       map.putVal("/u2", true, true): null at ConcurrentHashMap.KeySetView.add(ConcurrentHashMap.java:4652)                      |                                                                                                                                 |
+|         spread(48844): 48844 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                           |                                                                                                                                 |
+|         table ➜ null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                                   |                                                                                                                                 |
+|         loop(2 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                             |                                                                                                                                 |
+|           <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                |                                                                                                                                 |
+|             initTable(): Array<Node>#4 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1017)                                 |                                                                                                                                 |
+|               loop(1 iterations) at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                    |                                                                                                                                 |
+|                 <iteration 1> at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                       |                                                                                                                                 |
+|                   table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)                                      |                                                                                                                                 |
+|                   sizeCtl ➜ 0 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)                                       |                                                                                                                                 |
+|                   U ➜ Unsafe#1 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                      |                                                                                                                                 |
+|                   SIZECTL ➜ 20 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)                                      |                                                                                                                                 |
+|                   sizeCtl.compareAndSetInt(0, -1): true at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)             |                                                                                                                                 |
+|               table ➜ null at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)                                          |                                                                                                                                 |
+|               table = Array<Node>#4 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)                                 |                                                                                                                                 |
+|               sizeCtl = 12 at ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)                                          |                                                                                                                                 |
+|           <iteration 2> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                |                                                                                                                                 |
+|             tabAt(Array<Node>#4, 12): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                             |                                                                                                                                 |
+|               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                             |                                                                                                                                 |
+|               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                               |                                                                                                                                 |
+|               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                               |                                                                                                                                 |
+|               tab[12].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                        |                                                                                                                                 |
+|             hash = 48844 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                           |                                                                                                                                 |
+|             key = "/u2" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                            |                                                                                                                                 |
+|             val = true at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                             |                                                                                                                                 |
+|             casTabAt(Array<Node>#4, 12, null, Node#15): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)           |                                                                                                                                 |
+|               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                          |                                                                                                                                 |
+|               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                            |                                                                                                                                 |
+|               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                            |                                                                                                                                 |
+|               tab[12].compareAndSetReference(null, Node#15): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)     |                                                                                                                                 |
+|         addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                 |                                                                                                                                 |
+|           counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                        |                                                                                                                                 |
+|           U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                               |                                                                                                                                 |
+|           BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                             |                                                                                                                                 |
+|           baseCount ➜ 0 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                              |                                                                                                                                 |
+|           baseCount.compareAndSetLong(0, 1): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                    |                                                                                                                                 |
+|           loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                         |                                                                                                                                 |
+|             <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                            |                                                                                                                                 |
+|               sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                           |                                                                                                                                 |
+|     MeterFilterReply.NEUTRAL ➜ NEUTRAL at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:95)       |                                                                                                                                 |
+|   NEUTRAL.name(): "NEUTRAL" at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:24)                            |                                                                                                                                 |
+|   result: NEUTRAL                                                                                                               |                                                                                                                                 |
+|                                                                                                                                 | accept(3): NEUTRAL                                                                                                              |
+|                                                                                                                                 |   Tags.of("uri", "/u3"): Tags#2 at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:23)                        |
+|                                                                                                                                 |     Tag.of("uri", "/u3"): ImmutableTag#2 at Tags.of(Tags.java:356)                                                              |
+|                                                                                                                                 |       key = "uri" at ImmutableTag.<init>(ImmutableTag.java:38)                                                                  |
+|                                                                                                                                 |       value = "/u3" at ImmutableTag.<init>(ImmutableTag.java:39)                                                                |
+|                                                                                                                                 |     Array<Tag>#2[0] = ImmutableTag#2 at Tags.of(Tags.java:356)                                                                  |
+|                                                                                                                                 |     sortedSet = Array<Tag>#2 at Tags.<init>(Tags.java:59)                                                                       |
+|                                                                                                                                 |     length = 1 at Tags.<init>(Tags.java:60)                                                                                     |
+|                                                                                                                                 |   Meter$Type.COUNTER ➜ COUNTER at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:23)                         |
+|                                                                                                                                 |   name = "http.client.requests" at Meter.Id.<init>(Meter.java:200)                                                              |
+|                                                                                                                                 |   tags = Tags#2 at Meter.Id.<init>(Meter.java:201)                                                                              |
+|                                                                                                                                 |   baseUnit = null at Meter.Id.<init>(Meter.java:202)                                                                            |
+|                                                                                                                                 |   description = null at Meter.Id.<init>(Meter.java:203)                                                                         |
+|                                                                                                                                 |   type = COUNTER at Meter.Id.<init>(Meter.java:204)                                                                             |
+|                                                                                                                                 |   syntheticAssociation = null at Meter.Id.<init>(Meter.java:205)                                                                |
+|                                                                                                                                 |   filter ➜ MaximumAllowableTagsMeterFilter#1 at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:24)           |
+|                                                                                                                                 |   filter.accept(Id#2): NEUTRAL at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:24)                         |
+|                                                                                                                                 |     meterNamePrefix ➜ "http.client.requests" at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:85) |
+|                                                                                                                                 |     id.getName(): "http.client.requests" at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)     |
+|                                                                                                                                 |       name ➜ "http.client.requests" at Meter.Id.getName(Meter.java:275)                                                         |
+|                                                                                                                                 |     meterNamePrefix ➜ "http.client.requests" at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88) |
+|                                                                                                                                 |     tagKey ➜ "uri" at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)                           |
+|                                                                                                                                 |     id.getTag("uri"): "/u3" at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)                  |
+|                                                                                                                                 |       tags ➜ Tags#2 at Meter.Id.getTag(Meter.java:304)                                                                          |
+|                                                                                                                                 |       tags.iterator(): ArrayIterator#2 at Meter.Id.getTag(Meter.java:304)                                                       |
+|                                                                                                                                 |         currentIndex = 0 at Tags.ArrayIterator.<init>(Tags.java:240)                                                            |
+|                                                                                                                                 |       loop(1 iterations) at Meter.Id.getTag(Meter.java:304)                                                                     |
+|                                                                                                                                 |         <iteration 1> at Meter.Id.getTag(Meter.java:304)                                                                        |
+|                                                                                                                                 |           ArrayIterator#2.hasNext(): true at Meter.Id.getTag(Meter.java:304)                                                    |
+|                                                                                                                                 |             currentIndex ➜ 0 at Tags.ArrayIterator.hasNext(Tags.java:244)                                                       |
+|                                                                                                                                 |             this$0 ➜ Tags#2 at Tags.ArrayIterator.hasNext(Tags.java:244)                                                        |
+|                                                                                                                                 |             Tags.access$100(Tags#2): 1 at Tags.ArrayIterator.hasNext(Tags.java:244)                                             |
+|                                                                                                                                 |               x0.length ➜ 1 at Tags.access$100(Tags.java:36)                                                                    |
+|                                                                                                                                 |           ArrayIterator#2.next(): ImmutableTag#2 at Meter.Id.getTag(Meter.java:304)                                             |
+|                                                                                                                                 |             next(): ImmutableTag#2 at Tags.ArrayIterator.next(Tags.java:238)                                                    |
+|                                                                                                                                 |               this$0 ➜ Tags#2 at Tags.ArrayIterator.next(Tags.java:249)                                                         |
+|                                                                                                                                 |               Tags.access$200(Tags#2): Array<Tag>#2 at Tags.ArrayIterator.next(Tags.java:249)                                   |
+|                                                                                                                                 |                 x0.sortedSet ➜ Array<Tag>#2 at Tags.access$200(Tags.java:36)                                                    |
+|                                                                                                                                 |               currentIndex ➜ 0 at Tags.ArrayIterator.next(Tags.java:249)                                                        |
+|                                                                                                                                 |               currentIndex = 1 at Tags.ArrayIterator.next(Tags.java:249)                                                        |
+|                                                                                                                                 |               Array<Tag>#2[0] ➜ ImmutableTag#2 at Tags.ArrayIterator.next(Tags.java:249)                                        |
+|                                                                                                                                 |           tag.getKey(): "uri" at Meter.Id.getTag(Meter.java:305)                                                                |
+|                                                                                                                                 |             key ➜ "uri" at ImmutableTag.getKey(ImmutableTag.java:44)                                                            |
+|                                                                                                                                 |       tag.getValue(): "/u3" at Meter.Id.getTag(Meter.java:306)                                                                  |
+|                                                                                                                                 |         value ➜ "/u3" at ImmutableTag.getValue(ImmutableTag.java:49)                                                            |
+|                                                                                                                                 |     observedTagValues ➜ KeySetView#1 at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:89)         |
+|                                                                                                                                 |     observedTagValues.contains("/u3"): false at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:89) |
+|                                                                                                                                 |       map ➜ ConcurrentHashMap#1 at ConcurrentHashMap.KeySetView.contains(ConcurrentHashMap.java:4615)                           |
+|                                                                                                                                 |       map.containsKey("/u3"): false at ConcurrentHashMap.KeySetView.contains(ConcurrentHashMap.java:4615)                       |
+|                                                                                                                                 |         get("/u3"): null at ConcurrentHashMap.containsKey(ConcurrentHashMap.java:964)                                           |
+|                                                                                                                                 |           spread(48845): 48845 at ConcurrentHashMap.get(ConcurrentHashMap.java:936)                                             |
+|                                                                                                                                 |           table ➜ Array<Node>#4 at ConcurrentHashMap.get(ConcurrentHashMap.java:937)                                            |
+|                                                                                                                                 |           tabAt(Array<Node>#4, 13): null at ConcurrentHashMap.get(ConcurrentHashMap.java:938)                                   |
+|                                                                                                                                 |             ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                               |
+|                                                                                                                                 |             ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                 |
+|                                                                                                                                 |             ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                                 |
+|                                                                                                                                 |             tab[13].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                          |
+|                                                                                                                                 |     observedTagValues ➜ KeySetView#1 at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)         |
+|                                                                                                                                 |     observedTagValues.size(): 0 at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)              |
+|                                                                                                                                 |       map ➜ ConcurrentHashMap#1 at ConcurrentHashMap.CollectionView.size(ConcurrentHashMap.java:4437)                           |
+|                                                                                                                                 |       map.size(): 0 at ConcurrentHashMap.CollectionView.size(ConcurrentHashMap.java:4437)                                       |
+|                                                                                                                                 |         sumCount(): 0 at ConcurrentHashMap.size(ConcurrentHashMap.java:910)                                                     |
+|                                                                                                                                 |           counterCells ➜ null at ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)                                        |
+|                                                                                                                                 |           baseCount ➜ 0 at ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)                                              |
+|                                                                                                                                 |     maximumTagValues ➜ 1 at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)                     |
+|                                                                                                                                 |     observedTagValues ➜ KeySetView#1 at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:93)         |
+|                                                                                                                                 |     observedTagValues.add("/u3"): true at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:93)       |
+|                                                                                                                                 |       value ➜ true at ConcurrentHashMap.KeySetView.add(ConcurrentHashMap.java:4650)                                             |
+|                                                                                                                                 |       map ➜ ConcurrentHashMap#1 at ConcurrentHashMap.KeySetView.add(ConcurrentHashMap.java:4652)                                |
+|                                                                                                                                 |       map.putVal("/u3", true, true): null at ConcurrentHashMap.KeySetView.add(ConcurrentHashMap.java:4652)                      |
+|                                                                                                                                 |         spread(48845): 48845 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1012)                                           |
+|                                                                                                                                 |         table ➜ Array<Node>#4 at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)                                          |
+|                                                                                                                                 |         loop(1 iterations) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                             |
+|                                                                                                                                 |           <iteration 1> at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1016)                                                |
+|                                                                                                                                 |             tabAt(Array<Node>#4, 13): null at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1018)                             |
+|                                                                                                                                 |               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                             |
+|                                                                                                                                 |               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                               |
+|                                                                                                                                 |               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                               |
+|                                                                                                                                 |               tab[13].getReferenceAcquire(): null at ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)                        |
+|                                                                                                                                 |             hash = 48845 at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:632)                                           |
+|                                                                                                                                 |             key = "/u3" at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:633)                                            |
+|                                                                                                                                 |             val = true at ConcurrentHashMap.Node.<init>(ConcurrentHashMap.java:634)                                             |
+|                                                                                                                                 |             casTabAt(Array<Node>#4, 13, null, Node#16): true at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1019)           |
+|                                                                                                                                 |               ConcurrentHashMap.U ➜ Unsafe#1 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                          |
+|                                                                                                                                 |               ConcurrentHashMap.ASHIFT ➜ 2 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                            |
+|                                                                                                                                 |               ConcurrentHashMap.ABASE ➜ 16 at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)                            |
+|                                                                                                                                 |               tab[13].compareAndSetReference(null, Node#16): true at ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)     |
+|                                                                                                                                 |         addCount(1, 0) at ConcurrentHashMap.putVal(ConcurrentHashMap.java:1075)                                                 |
+|                                                                                                                                 |           counterCells ➜ null at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                        |
+|                                                                                                                                 |           U ➜ Unsafe#1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                               |
+|                                                                                                                                 |           BASECOUNT ➜ 24 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                             |
+|                                                                                                                                 |           baseCount ➜ 1 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)                                              |
+|                                                                                                                                 |           baseCount.compareAndSetLong(1, 2): true at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)                    |
+|                                                                                                                                 |           loop(1 iterations) at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                         |
+|                                                                                                                                 |             <iteration 1> at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                            |
+|                                                                                                                                 |               sizeCtl ➜ 12 at ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)                                           |
+|                                                                                                                                 |     MeterFilterReply.NEUTRAL ➜ NEUTRAL at MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:95)       |
+|                                                                                                                                 |   NEUTRAL.name(): "NEUTRAL" at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:24)                            |
+|                                                                                                                                 |   result: NEUTRAL                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingMaxTagsOvershootTest#1
+    hb: T-1:0
+  T0:3: Alloc MaximumAllowableTagsMeterFilter#2
+    hb: T-1:0
+  T0:4: Alloc Jdk14Logger#3
+    hb: T-1:0
+  T0:5: Alloc AtomicBoolean#4
+    hb: T-1:0
+  T0:6: Alloc MaximumAllowableTagsMeterFilter$$Lambda#5
+    hb: T-1:0
+  T0:7: Alloc KeySetView#6
+    hb: T-1:0
+  T0:8: Alloc Logger#7
+    hb: T-1:0
+  T0:9: Alloc ConcurrentHashMap#8
+    hb: T-1:0
+  T0:10: Alloc ConfigurationData#9
+    hb: T-1:0
+  T0:11: Alloc LogManager#10
+    hb: T-1:0
+  T0:12: Alloc LoggerBundle#11
+    hb: T-1:0
+  T0:13: Alloc RootLogger#12
+    hb: T-1:0
+  T0:14: Alloc Level#13
+    hb: T-1:0
+  T0:15: Alloc CopyOnWriteArrayList#14
+    hb: T-1:0
+  T0:16: Alloc Properties#15
+    hb: T-1:0
+  T0:17: Alloc SystemLoggerContext#16
+    hb: T-1:0
+  T0:18: Alloc LoggerContext#17
+    hb: T-1:0
+  T0:19: Alloc ReentrantLock#18
+    hb: T-1:0
+  T0:20: Alloc CopyOnWriteArrayList#19
+    hb: T-1:0
+  T0:21: Alloc SynchronizedMap#20
+    hb: T-1:0
+  T0:22: Alloc ReferenceQueue#21
+    hb: T-1:0
+  T0:23: Alloc ConfigurationData#22
+    hb: T-1:0
+  T0:24: Alloc ArrayList#23
+    hb: T-1:0
+  T0:25: Alloc Object#24
+    hb: T-1:0
+  T0:26: Alloc Object[]#25
+    hb: T-1:0
+  T0:27: Alloc ConcurrentHashMap#26
+    hb: T-1:0
+  T0:28: Alloc ConcurrentHashMap#27
+    hb: T-1:0
+  T0:29: Alloc LogNode#28
+    hb: T-1:0
+  T0:30: Alloc ConcurrentHashMap#29
+    hb: T-1:0
+  T0:31: Alloc LogNode#30
+    hb: T-1:0
+  T0:32: Alloc NonfairSync#31
+    hb: T-1:0
+  T0:33: Alloc Object#32
+    hb: T-1:0
+  T0:34: Alloc Object[]#33
+    hb: T-1:0
+  T0:35: Alloc IdentityHashMap#34
+    hb: T-1:0
+  T0:36: Alloc SynchronizedCollection#35
+    hb: T-1:0
+  T0:37: Alloc Lock#36
+    hb: T-1:0
+  T0:38: Alloc Level#37
+    hb: T-1:0
+  T0:39: Alloc CopyOnWriteArrayList#38
+    hb: T-1:0
+  T0:40: Alloc Object[]#39
+    hb: T-1:0
+  T0:41: Alloc Node[]#40
+    hb: T-1:0
+  T0:42: Alloc EntrySetView#41
+    hb: T-1:0
+  T0:43: Alloc Node[]#42
+    hb: T-1:0
+  T0:44: Alloc KeySetView#43
+    hb: T-1:0
+  T0:45: Alloc HashMap#44
+    hb: T-1:0
+  T0:46: Alloc LoggerWeakRef#45
+    hb: T-1:0
+  T0:47: Alloc Node[]#46
+    hb: T-1:0
+  T0:48: Alloc KeySetView#47
+    hb: T-1:0
+  T0:49: Alloc HashMap#48
+    hb: T-1:0
+  T0:50: Alloc LoggerWeakRef#49
+    hb: T-1:0
+  T0:51: Alloc Object[]#50
+    hb: T-1:0
+  T0:52: Alloc Values#51
+    hb: T-1:0
+  T0:53: Alloc Object#52
+    hb: T-1:0
+  T0:54: Alloc Object[]#53
+    hb: T-1:0
+  T0:55: Alloc LoggerWeakRef#54
+    hb: T-1:0
+  T0:56: Alloc LoggerWeakRef#55
+    hb: T-1:0
+  T0:57: Alloc Node#56
+    hb: T-1:0
+  T0:58: Alloc Node#57
+    hb: T-1:0
+  T0:59: Alloc Node#58
+    hb: T-1:0
+  T0:60: Alloc Node#59
+    hb: T-1:0
+  T0:61: Alloc Node#60
+    hb: T-1:0
+  T0:62: Alloc Node#61
+    hb: T-1:0
+  T0:63: Alloc Node#62
+    hb: T-1:0
+  T0:64: Alloc Node[]#63
+    hb: T-1:0
+  T0:65: Alloc Node#64
+    hb: T-1:0
+  T0:66: Alloc Node#65
+    hb: T-1:0
+  T0:67: Alloc Node#66
+    hb: T-1:0
+  T0:68: Alloc Node[]#67
+    hb: T-1:0
+  T0:69: Alloc WeakReference#68
+    hb: T-1:0
+  T0:70: Alloc Logger#69
+    hb: T-1:0
+  T0:71: Alloc WeakReference#70
+    hb: T-1:0
+  T0:72: Alloc Node#71
+    hb: T-1:0
+  T0:73: Alloc Node#72
+    hb: T-1:0
+  T0:74: Alloc Node#73
+    hb: T-1:0
+  T0:75: Alloc LoggerWeakRef#74
+    hb: T-1:0
+  T0:76: Alloc Node#75
+    hb: T-1:0
+  T0:77: Alloc LoggerWeakRef#76
+    hb: T-1:0
+  T0:78: Alloc LoggerWeakRef#77
+    hb: T-1:0
+  T0:79: Alloc Node#78
+    hb: T-1:0
+  T0:80: Alloc Node#79
+    hb: T-1:0
+  T0:81: Alloc Null#80
+    hb: T-1:0
+  T0:82: Alloc ConfigurationData#81
+    hb: T-1:0
+  T0:83: Alloc Node#82
+    hb: T-1:0
+  T0:84: Alloc LogNode#83
+    hb: T-1:0
+  T0:85: Alloc LogNode#84
+    hb: T-1:0
+  T0:86: Alloc LogNode#85
+    hb: T-1:0
+  T0:87: Alloc LogNode#86
+    hb: T-1:0
+  T0:88: Alloc Lock#87
+    hb: T-1:0
+  T0:89: Alloc CopyOnWriteArrayList#88
+    hb: T-1:0
+  T0:90: Alloc LogNode#89
+    hb: T-1:0
+  T0:91: Alloc HashMap#90
+    hb: T-1:0
+  T0:92: Alloc Object#91
+    hb: T-1:0
+  T0:93: Alloc Object[]#92
+    hb: T-1:0
+  T0:94: Alloc HashMap#93
+    hb: T-1:0
+  T0:95: Alloc LogNode#94
+    hb: T-1:0
+  T0:96: Alloc Node[]#95
+    hb: T-1:0
+  T0:97: Alloc Node[]#96
+    hb: T-1:0
+  T0:98: Alloc HashMap#97
+    hb: T-1:0
+  T0:99: Alloc LogNode#98
+    hb: T-1:0
+  T0:100: Alloc Node#99
+    hb: T-1:0
+  T0:101: Alloc Node#100
+    hb: T-1:0
+  T0:102: Alloc Node[]#101
+    hb: T-1:0
+  T0:103: Alloc HashMap#102
+    hb: T-1:0
+  T0:104: Alloc LogNode#103
+    hb: T-1:0
+  T0:105: Alloc Node#104
+    hb: T-1:0
+  T0:106: Alloc Node[]#105
+    hb: T-1:0
+  T0:107: Alloc HashMap#106
+    hb: T-1:0
+  T0:108: Alloc Node#107
+    hb: T-1:0
+  T0:109: Alloc Node[]#108
+    hb: T-1:0
+  T0:110: Alloc Node#109
+    hb: T-1:0
+  T0:111: ThreadFork [1]
+    hb: T-1:0
+  T0:112: Actor Start accept(2)
+    hb: T-1:0
+  T0:113: Alloc Tag[]#110
+    hb: T-1:0
+  T0:114: Alloc ImmutableTag#111
+    hb: T-1:0
+  T0:115: Write Plain ImmutableTag#111.key final write=String#112("uri") at io/micrometer/core/instrument/ImmutableTag.<init>(ImmutableTag.java:38)
+    hb: T-1:0
+  T0:116: Write Plain ImmutableTag#111.value final write=String#113("/u2") at io/micrometer/core/instrument/ImmutableTag.<init>(ImmutableTag.java:39)
+    hb: T-1:0
+  T0:117: Freeze ImmutableTag#111.key, ImmutableTag#111.value
+    hb: T-1:0
+  T0:118: Write Plain Tag[]#110[0] write=ImmutableTag#111 at io/micrometer/core/instrument/Tags.of(Tags.java:356)
+    hb: T-1:0
+  T0:119: Alloc Tags#114
+    hb: T-1:0
+  T0:120: Write Plain Tags#114.sortedSet final write=Tag[]#110 at io/micrometer/core/instrument/Tags.<init>(Tags.java:59)
+    hb: T-1:0
+  T0:121: Write Plain Tags#114.length final write=1 at io/micrometer/core/instrument/Tags.<init>(Tags.java:60)
+    hb: T-1:0
+  T0:122: Freeze Tags#114.length, Tags#114.sortedSet
+    hb: T-1:0
+  T0:123: Read^req Plain Meter$Type.COUNTER final at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:23)
+    hb: T-1:0
+  T0:124: Read^rsp Plain Meter$Type.COUNTER final read=Type#115 at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:125: Alloc Id#116
+    hb: T-1:0
+  T0:126: Write Plain Id#116.Meter$Id.name final write=String#117("http.client.requests") at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:200)
+    hb: T-1:0
+  T0:127: Write Plain Id#116.Meter$Id.tags final write=Tags#114 at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:201)
+    hb: T-1:0
+  T0:128: Write Plain Id#116.Meter$Id.baseUnit final write=null at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:202)
+    hb: T-1:0
+  T0:129: Write Plain Id#116.Meter$Id.description final write=null at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:203)
+    hb: T-1:0
+  T0:130: Write Plain Id#116.Meter$Id.type final write=Type#115 at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:204)
+    hb: T-1:0
+  T0:131: Write Plain Id#116.Meter$Id.syntheticAssociation final write=null at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:205)
+    hb: T-1:0
+  T0:132: Freeze Id#116.Meter$Id.baseUnit, Id#116.Meter$Id.description, Id#116.Meter$Id.name, Id#116.Meter$Id.syntheticAssociation, Id#116.Meter$Id.tags, Id#116.Meter$Id.type
+    hb: T-1:0
+  T0:133: Read^req Plain FindingMaxTagsOvershootTest#1.filter final at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:24)
+    hb: T-1:0
+  T0:134: Read^rsp Plain FindingMaxTagsOvershootTest#1.filter final read=MaximumAllowableTagsMeterFilter#2 at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:135: Read^req Plain MaximumAllowableTagsMeterFilter#2.meterNamePrefix final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:85)
+    hb: T-1:0
+  T0:136: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.meterNamePrefix final read=String#117("http.client.requests") at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:85)
+    rf: T0:3
+    hb: T-1:0
+  T0:137: Read^req Plain Id#116.Meter$Id.name final at io/micrometer/core/instrument/Meter$Id.getName(Meter.java:275)
+    hb: T-1:0
+  T0:138: Read^rsp Plain Id#116.Meter$Id.name final read=String#117("http.client.requests") at io/micrometer/core/instrument/Meter$Id.getName(Meter.java:275)
+    rf: T0:126
+    hb: T-1:0
+  T0:139: Read^req Plain MaximumAllowableTagsMeterFilter#2.meterNamePrefix final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)
+    hb: T-1:0
+  T0:140: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.meterNamePrefix final read=String#117("http.client.requests") at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)
+    rf: T0:3
+    hb: T-1:0
+  T0:141: Read^req Plain MaximumAllowableTagsMeterFilter#2.tagKey final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)
+    hb: T-1:0
+  T0:142: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.tagKey final read=String#112("uri") at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)
+    rf: T0:3
+    hb: T-1:0
+  T0:143: Read^req Plain Id#116.Meter$Id.tags final at io/micrometer/core/instrument/Meter$Id.getTag(Meter.java:304)
+    hb: T-1:0
+  T0:144: Read^rsp Plain Id#116.Meter$Id.tags final read=Tags#114 at io/micrometer/core/instrument/Meter$Id.getTag(Meter.java:304)
+    rf: T0:127
+    hb: T-1:0
+  T0:145: Alloc ArrayIterator#118
+    hb: T-1:0
+  T0:146: Write Plain ArrayIterator#118.Tags$ArrayIterator.this$0 final write=Tags#114 at io/micrometer/core/instrument/Tags$ArrayIterator.<init>(Tags.java:238)
+    hb: T-1:0
+  T0:147: Write Plain ArrayIterator#118.Tags$ArrayIterator.currentIndex write=0 at io/micrometer/core/instrument/Tags$ArrayIterator.<init>(Tags.java:240)
+    hb: T-1:0
+  T0:148: Freeze ArrayIterator#118.Tags$ArrayIterator.this$0
+    hb: T-1:0
+  T0:149: Read^req Plain ArrayIterator#118.Tags$ArrayIterator.currentIndex at io/micrometer/core/instrument/Tags$ArrayIterator.hasNext(Tags.java:244)
+    hb: T-1:0
+  T0:150: Read^rsp Plain ArrayIterator#118.Tags$ArrayIterator.currentIndex read=0 at io/micrometer/core/instrument/Tags$ArrayIterator.hasNext(Tags.java:244)
+    rf: T0:147
+    hb: T-1:0
+  T0:151: Read^req Plain ArrayIterator#118.Tags$ArrayIterator.this$0 final at io/micrometer/core/instrument/Tags$ArrayIterator.hasNext(Tags.java:244)
+    hb: T-1:0
+  T0:152: Read^rsp Plain ArrayIterator#118.Tags$ArrayIterator.this$0 final read=Tags#114 at io/micrometer/core/instrument/Tags$ArrayIterator.hasNext(Tags.java:244)
+    rf: T0:146
+    hb: T-1:0
+  T0:153: Read^req Plain Tags#114.length final at io/micrometer/core/instrument/Tags.access$100(Tags.java:36)
+    hb: T-1:0
+  T0:154: Read^rsp Plain Tags#114.length final read=1 at io/micrometer/core/instrument/Tags.access$100(Tags.java:36)
+    rf: T0:121
+    hb: T-1:0
+  T0:155: Read^req Plain ArrayIterator#118.Tags$ArrayIterator.this$0 final at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    hb: T-1:0
+  T0:156: Read^rsp Plain ArrayIterator#118.Tags$ArrayIterator.this$0 final read=Tags#114 at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    rf: T0:146
+    hb: T-1:0
+  T0:157: Read^req Plain Tags#114.sortedSet final at io/micrometer/core/instrument/Tags.access$200(Tags.java:36)
+    hb: T-1:0
+  T0:158: Read^rsp Plain Tags#114.sortedSet final read=Tag[]#110 at io/micrometer/core/instrument/Tags.access$200(Tags.java:36)
+    rf: T0:120
+    hb: T-1:0
+  T0:159: Read^req Plain ArrayIterator#118.Tags$ArrayIterator.currentIndex at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    hb: T-1:0
+  T0:160: Read^rsp Plain ArrayIterator#118.Tags$ArrayIterator.currentIndex read=0 at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    rf: T0:147
+    hb: T-1:0
+  T0:161: Write Plain ArrayIterator#118.Tags$ArrayIterator.currentIndex write=1 at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    hb: T-1:0
+  T0:162: Read^req Plain Tag[]#110[0] at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    hb: T-1:0
+  T0:163: Read^rsp Plain Tag[]#110[0] read=ImmutableTag#111 at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    rf: T0:118
+    hb: T-1:0
+  T0:164: Read^req Plain ImmutableTag#111.key final at io/micrometer/core/instrument/ImmutableTag.getKey(ImmutableTag.java:44)
+    hb: T-1:0
+  T0:165: Read^rsp Plain ImmutableTag#111.key final read=String#112("uri") at io/micrometer/core/instrument/ImmutableTag.getKey(ImmutableTag.java:44)
+    rf: T0:115
+    hb: T-1:0
+  T0:166: Read^req Plain ImmutableTag#111.value final at io/micrometer/core/instrument/ImmutableTag.getValue(ImmutableTag.java:49)
+    hb: T-1:0
+  T0:167: Read^rsp Plain ImmutableTag#111.value final read=String#113("/u2") at io/micrometer/core/instrument/ImmutableTag.getValue(ImmutableTag.java:49)
+    rf: T0:116
+    hb: T-1:0
+  T0:168: Read^req Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:89)
+    hb: T-1:0
+  T0:169: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final read=KeySetView#6 at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:89)
+    rf: T0:3
+    hb: T-1:0
+  T0:170: Read^req Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final at java/util/concurrent/ConcurrentHashMap$KeySetView.contains(ConcurrentHashMap.java:4615)
+    hb: T-1:0
+  T0:171: Read^rsp Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final read=ConcurrentHashMap#8 at java/util/concurrent/ConcurrentHashMap$KeySetView.contains(ConcurrentHashMap.java:4615)
+    rf: T0:7
+    hb: T-1:0
+  T0:172: Read^req Volatile ConcurrentHashMap#8.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:173: Read^rsp Volatile ConcurrentHashMap#8.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:9
+    hb: T-1:0
+  T0:174: Read^req Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)
+    hb: T-1:0
+  T0:175: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final read=KeySetView#6 at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)
+    rf: T0:3
+    hb: T-1:0
+  T0:176: Read^req Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final at java/util/concurrent/ConcurrentHashMap$CollectionView.size(ConcurrentHashMap.java:4437)
+    hb: T-1:0
+  T0:177: Read^rsp Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final read=ConcurrentHashMap#8 at java/util/concurrent/ConcurrentHashMap$CollectionView.size(ConcurrentHashMap.java:4437)
+    rf: T0:7
+    hb: T-1:0
+  T0:178: Read^req Volatile ConcurrentHashMap#8.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0
+  T0:179: Read^rsp Volatile ConcurrentHashMap#8.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T0:9
+    hb: T-1:0
+  T0:180: Read^req Volatile ConcurrentHashMap#8.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0
+  T0:181: Read^rsp Volatile ConcurrentHashMap#8.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T0:9
+    hb: T-1:0
+  T0:182: Read^req Plain MaximumAllowableTagsMeterFilter#2.maximumTagValues final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)
+    hb: T-1:0
+  T0:183: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.maximumTagValues final read=1 at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)
+    rf: T0:3
+    hb: T-1:0
+  T0:184: Read^req Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:93)
+    hb: T-1:0
+  T0:185: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final read=KeySetView#6 at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:93)
+    rf: T0:3
+    hb: T-1:0
+  T0:186: Read^req Plain KeySetView#6.ConcurrentHashMap$KeySetView.value final at java/util/concurrent/ConcurrentHashMap$KeySetView.add(ConcurrentHashMap.java:4650)
+    hb: T-1:0
+  T0:187: Read^rsp Plain KeySetView#6.ConcurrentHashMap$KeySetView.value final read=Boolean#119(true) at java/util/concurrent/ConcurrentHashMap$KeySetView.add(ConcurrentHashMap.java:4650)
+    rf: T0:7
+    hb: T-1:0
+  T0:188: Read^req Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final at java/util/concurrent/ConcurrentHashMap$KeySetView.add(ConcurrentHashMap.java:4652)
+    hb: T-1:0
+  T0:189: Read^rsp Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final read=ConcurrentHashMap#8 at java/util/concurrent/ConcurrentHashMap$KeySetView.add(ConcurrentHashMap.java:4652)
+    rf: T0:7
+    hb: T-1:0
+  T0:190: Read^req Volatile ConcurrentHashMap#8.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:191: Read^rsp Volatile ConcurrentHashMap#8.table read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:9
+    hb: T-1:0
+  T0:192: Read^req Volatile ConcurrentHashMap#8.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:193: Read^rsp Volatile ConcurrentHashMap#8.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T0:9
+    hb: T-1:0
+  T0:194: Read^req Volatile ConcurrentHashMap#8.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:195: Read^rsp Volatile ConcurrentHashMap#8.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T0:9
+    hb: T-1:0
+  T0:196: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:197: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#120 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:198: Read^req Plain ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:199: Read^rsp Plain ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:200: Read^req Volatile ConcurrentHashMap#8.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:201: Read^rsp Volatile ConcurrentHashMap#8.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T0:9
+    hb: T-1:0
+  T0:202: Write Volatile ConcurrentHashMap#8.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:203: Read^req Volatile ConcurrentHashMap#8.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:204: Read^rsp Volatile ConcurrentHashMap#8.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T0:9
+    hb: T-1:0
+  T0:205: Alloc Node[]#121
+    hb: T-1:0
+  T0:206: Write Volatile ConcurrentHashMap#8.table write=Node[]#121 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:207: Write Volatile ConcurrentHashMap#8.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:208: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:209: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#120 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:210: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:211: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:212: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:213: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:214: Read^req Acquire Node[]#121[12] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:215: Read^rsp Acquire Node[]#121[12] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:205
+    hb: T-1:0
+  T0:216: Alloc Node#122
+    hb: T-1:0
+  T0:217: Write Plain Node#122.ConcurrentHashMap$Node.hash final write=48844 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:218: Write Plain Node#122.ConcurrentHashMap$Node.key final write=String#113("/u2") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:219: Write Volatile Node#122.ConcurrentHashMap$Node.val write=Boolean#119(true) at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:220: Freeze Node#122.ConcurrentHashMap$Node.hash, Node#122.ConcurrentHashMap$Node.key
+    hb: T-1:0
+  T0:221: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:222: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#120 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:223: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:224: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:225: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:226: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:227: Read^req Volatile Node[]#121[12] compareAndSet(null, Node#122) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:228: Read^rsp Volatile Node[]#121[12] read=null compareAndSet(null, Node#122) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:205
+    hb: T-1:0
+  T0:229: Write Volatile Node[]#121[12] write=Node#122 compareAndSet(null, Node#122) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:230: Read^req Volatile ConcurrentHashMap#8.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:231: Read^rsp Volatile ConcurrentHashMap#8.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:9
+    hb: T-1:0
+  T0:232: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:233: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#120 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:234: Read^req Plain ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:235: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:236: Read^req Volatile ConcurrentHashMap#8.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:237: Read^rsp Volatile ConcurrentHashMap#8.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:9
+    hb: T-1:0
+  T0:238: Read^req Volatile ConcurrentHashMap#8.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:239: Read^rsp Volatile ConcurrentHashMap#8.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:9
+    hb: T-1:0
+  T0:240: Write Volatile ConcurrentHashMap#8.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:241: Read^req Volatile ConcurrentHashMap#8.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:242: Read^rsp Volatile ConcurrentHashMap#8.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:207
+    hb: T-1:0
+  T0:243: Read^req Plain MeterFilterReply.NEUTRAL final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:95)
+    hb: T-1:0
+  T0:244: Read^rsp Plain MeterFilterReply.NEUTRAL final read=MeterFilterReply#123 at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:95)
+    rf: T-1:0
+    hb: T-1:0
+  T0:245: Actor End accept(2)
+    hb: T-1:0
+  T0:246: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:111
+    hb: T-1:0, T0:111
+  T1:2: Actor Start accept(3)
+    hb: T-1:0, T0:111
+  T1:3: Alloc Tag[]#124
+    hb: T-1:0, T0:111
+  T1:4: Alloc ImmutableTag#125
+    hb: T-1:0, T0:111
+  T1:5: Write Plain ImmutableTag#125.key final write=String#112("uri") at io/micrometer/core/instrument/ImmutableTag.<init>(ImmutableTag.java:38)
+    hb: T-1:0, T0:111
+  T1:6: Write Plain ImmutableTag#125.value final write=String#126("/u3") at io/micrometer/core/instrument/ImmutableTag.<init>(ImmutableTag.java:39)
+    hb: T-1:0, T0:111
+  T1:7: Freeze ImmutableTag#125.key, ImmutableTag#125.value
+    hb: T-1:0, T0:111
+  T1:8: Write Plain Tag[]#124[0] write=ImmutableTag#125 at io/micrometer/core/instrument/Tags.of(Tags.java:356)
+    hb: T-1:0, T0:111
+  T1:9: Alloc Tags#127
+    hb: T-1:0, T0:111
+  T1:10: Write Plain Tags#127.sortedSet final write=Tag[]#124 at io/micrometer/core/instrument/Tags.<init>(Tags.java:59)
+    hb: T-1:0, T0:111
+  T1:11: Write Plain Tags#127.length final write=1 at io/micrometer/core/instrument/Tags.<init>(Tags.java:60)
+    hb: T-1:0, T0:111
+  T1:12: Freeze Tags#127.length, Tags#127.sortedSet
+    hb: T-1:0, T0:111
+  T1:13: Read^req Plain Meter$Type.COUNTER final at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:23)
+    hb: T-1:0, T0:111
+  T1:14: Read^rsp Plain Meter$Type.COUNTER final read=Type#115 at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:23)
+    rf: T-1:0
+    hb: T-1:0, T0:111
+  T1:15: Alloc Id#128
+    hb: T-1:0, T0:111
+  T1:16: Write Plain Id#128.Meter$Id.name final write=String#117("http.client.requests") at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:200)
+    hb: T-1:0, T0:111
+  T1:17: Write Plain Id#128.Meter$Id.tags final write=Tags#127 at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:201)
+    hb: T-1:0, T0:111
+  T1:18: Write Plain Id#128.Meter$Id.baseUnit final write=null at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:202)
+    hb: T-1:0, T0:111
+  T1:19: Write Plain Id#128.Meter$Id.description final write=null at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:203)
+    hb: T-1:0, T0:111
+  T1:20: Write Plain Id#128.Meter$Id.type final write=Type#115 at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:204)
+    hb: T-1:0, T0:111
+  T1:21: Write Plain Id#128.Meter$Id.syntheticAssociation final write=null at io/micrometer/core/instrument/Meter$Id.<init>(Meter.java:205)
+    hb: T-1:0, T0:111
+  T1:22: Freeze Id#128.Meter$Id.baseUnit, Id#128.Meter$Id.description, Id#128.Meter$Id.name, Id#128.Meter$Id.syntheticAssociation, Id#128.Meter$Id.tags, Id#128.Meter$Id.type
+    hb: T-1:0, T0:111
+  T1:23: Read^req Plain FindingMaxTagsOvershootTest#1.filter final at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:24)
+    hb: T-1:0, T0:111
+  T1:24: Read^rsp Plain FindingMaxTagsOvershootTest#1.filter final read=MaximumAllowableTagsMeterFilter#2 at FindingMaxTagsOvershootTest.accept(FindingMaxTagsOvershootTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:111
+  T1:25: Read^req Plain MaximumAllowableTagsMeterFilter#2.meterNamePrefix final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:85)
+    hb: T-1:0, T0:111
+  T1:26: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.meterNamePrefix final read=String#117("http.client.requests") at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:85)
+    rf: T0:3
+    hb: T-1:0, T0:111
+  T1:27: Read^req Plain Id#128.Meter$Id.name final at io/micrometer/core/instrument/Meter$Id.getName(Meter.java:275)
+    hb: T-1:0, T0:111
+  T1:28: Read^rsp Plain Id#128.Meter$Id.name final read=String#117("http.client.requests") at io/micrometer/core/instrument/Meter$Id.getName(Meter.java:275)
+    rf: T1:16
+    hb: T-1:0, T0:111
+  T1:29: Read^req Plain MaximumAllowableTagsMeterFilter#2.meterNamePrefix final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)
+    hb: T-1:0, T0:111
+  T1:30: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.meterNamePrefix final read=String#117("http.client.requests") at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)
+    rf: T0:3
+    hb: T-1:0, T0:111
+  T1:31: Read^req Plain MaximumAllowableTagsMeterFilter#2.tagKey final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)
+    hb: T-1:0, T0:111
+  T1:32: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.tagKey final read=String#112("uri") at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:88)
+    rf: T0:3
+    hb: T-1:0, T0:111
+  T1:33: Read^req Plain Id#128.Meter$Id.tags final at io/micrometer/core/instrument/Meter$Id.getTag(Meter.java:304)
+    hb: T-1:0, T0:111
+  T1:34: Read^rsp Plain Id#128.Meter$Id.tags final read=Tags#127 at io/micrometer/core/instrument/Meter$Id.getTag(Meter.java:304)
+    rf: T1:17
+    hb: T-1:0, T0:111
+  T1:35: Alloc ArrayIterator#129
+    hb: T-1:0, T0:111
+  T1:36: Write Plain ArrayIterator#129.Tags$ArrayIterator.this$0 final write=Tags#127 at io/micrometer/core/instrument/Tags$ArrayIterator.<init>(Tags.java:238)
+    hb: T-1:0, T0:111
+  T1:37: Write Plain ArrayIterator#129.Tags$ArrayIterator.currentIndex write=0 at io/micrometer/core/instrument/Tags$ArrayIterator.<init>(Tags.java:240)
+    hb: T-1:0, T0:111
+  T1:38: Freeze ArrayIterator#129.Tags$ArrayIterator.this$0
+    hb: T-1:0, T0:111
+  T1:39: Read^req Plain ArrayIterator#129.Tags$ArrayIterator.currentIndex at io/micrometer/core/instrument/Tags$ArrayIterator.hasNext(Tags.java:244)
+    hb: T-1:0, T0:111
+  T1:40: Read^rsp Plain ArrayIterator#129.Tags$ArrayIterator.currentIndex read=0 at io/micrometer/core/instrument/Tags$ArrayIterator.hasNext(Tags.java:244)
+    rf: T1:37
+    hb: T-1:0, T0:111
+  T1:41: Read^req Plain ArrayIterator#129.Tags$ArrayIterator.this$0 final at io/micrometer/core/instrument/Tags$ArrayIterator.hasNext(Tags.java:244)
+    hb: T-1:0, T0:111
+  T1:42: Read^rsp Plain ArrayIterator#129.Tags$ArrayIterator.this$0 final read=Tags#127 at io/micrometer/core/instrument/Tags$ArrayIterator.hasNext(Tags.java:244)
+    rf: T1:36
+    hb: T-1:0, T0:111
+  T1:43: Read^req Plain Tags#127.length final at io/micrometer/core/instrument/Tags.access$100(Tags.java:36)
+    hb: T-1:0, T0:111
+  T1:44: Read^rsp Plain Tags#127.length final read=1 at io/micrometer/core/instrument/Tags.access$100(Tags.java:36)
+    rf: T1:11
+    hb: T-1:0, T0:111
+  T1:45: Read^req Plain ArrayIterator#129.Tags$ArrayIterator.this$0 final at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    hb: T-1:0, T0:111
+  T1:46: Read^rsp Plain ArrayIterator#129.Tags$ArrayIterator.this$0 final read=Tags#127 at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    rf: T1:36
+    hb: T-1:0, T0:111
+  T1:47: Read^req Plain Tags#127.sortedSet final at io/micrometer/core/instrument/Tags.access$200(Tags.java:36)
+    hb: T-1:0, T0:111
+  T1:48: Read^rsp Plain Tags#127.sortedSet final read=Tag[]#124 at io/micrometer/core/instrument/Tags.access$200(Tags.java:36)
+    rf: T1:10
+    hb: T-1:0, T0:111
+  T1:49: Read^req Plain ArrayIterator#129.Tags$ArrayIterator.currentIndex at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    hb: T-1:0, T0:111
+  T1:50: Read^rsp Plain ArrayIterator#129.Tags$ArrayIterator.currentIndex read=0 at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    rf: T1:37
+    hb: T-1:0, T0:111
+  T1:51: Write Plain ArrayIterator#129.Tags$ArrayIterator.currentIndex write=1 at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    hb: T-1:0, T0:111
+  T1:52: Read^req Plain Tag[]#124[0] at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    hb: T-1:0, T0:111
+  T1:53: Read^rsp Plain Tag[]#124[0] read=ImmutableTag#125 at io/micrometer/core/instrument/Tags$ArrayIterator.next(Tags.java:249)
+    rf: T1:8
+    hb: T-1:0, T0:111
+  T1:54: Read^req Plain ImmutableTag#125.key final at io/micrometer/core/instrument/ImmutableTag.getKey(ImmutableTag.java:44)
+    hb: T-1:0, T0:111
+  T1:55: Read^rsp Plain ImmutableTag#125.key final read=String#112("uri") at io/micrometer/core/instrument/ImmutableTag.getKey(ImmutableTag.java:44)
+    rf: T1:5
+    hb: T-1:0, T0:111
+  T1:56: Read^req Plain ImmutableTag#125.value final at io/micrometer/core/instrument/ImmutableTag.getValue(ImmutableTag.java:49)
+    hb: T-1:0, T0:111
+  T1:57: Read^rsp Plain ImmutableTag#125.value final read=String#126("/u3") at io/micrometer/core/instrument/ImmutableTag.getValue(ImmutableTag.java:49)
+    rf: T1:6
+    hb: T-1:0, T0:111
+  T1:58: Read^req Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:89)
+    hb: T-1:0, T0:111
+  T1:59: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final read=KeySetView#6 at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:89)
+    rf: T0:3
+    hb: T-1:0, T0:111
+  T1:60: Read^req Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final at java/util/concurrent/ConcurrentHashMap$KeySetView.contains(ConcurrentHashMap.java:4615)
+    hb: T-1:0, T0:111
+  T1:61: Read^rsp Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final read=ConcurrentHashMap#8 at java/util/concurrent/ConcurrentHashMap$KeySetView.contains(ConcurrentHashMap.java:4615)
+    rf: T0:7
+    hb: T-1:0, T0:111
+  T1:62: Read^req Volatile ConcurrentHashMap#8.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T0:111
+  T1:63: Read^rsp Volatile ConcurrentHashMap#8.table read=Node[]#121 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:206
+    hb: T-1:0, T0:206
+  T1:64: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:206
+  T1:65: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#120 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:66: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:206
+  T1:67: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:68: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:206
+  T1:69: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:70: Read^req Acquire Node[]#121[13] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:206
+  T1:71: Read^rsp Acquire Node[]#121[13] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:205
+    hb: T-1:0, T0:206
+  T1:72: Read^req Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)
+    hb: T-1:0, T0:206
+  T1:73: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final read=KeySetView#6 at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)
+    rf: T0:3
+    hb: T-1:0, T0:206
+  T1:74: Read^req Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final at java/util/concurrent/ConcurrentHashMap$CollectionView.size(ConcurrentHashMap.java:4437)
+    hb: T-1:0, T0:206
+  T1:75: Read^rsp Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final read=ConcurrentHashMap#8 at java/util/concurrent/ConcurrentHashMap$CollectionView.size(ConcurrentHashMap.java:4437)
+    rf: T0:7
+    hb: T-1:0, T0:206
+  T1:76: Read^req Volatile ConcurrentHashMap#8.counterCells at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    hb: T-1:0, T0:206
+  T1:77: Read^rsp Volatile ConcurrentHashMap#8.counterCells read=null at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2571)
+    rf: T0:9
+    hb: T-1:0, T0:206
+  T1:78: Read^req Volatile ConcurrentHashMap#8.baseCount at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    hb: T-1:0, T0:206
+  T1:79: Read^rsp Volatile ConcurrentHashMap#8.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.sumCount(ConcurrentHashMap.java:2572)
+    rf: T0:9
+    hb: T-1:0, T0:206
+  T1:80: Read^req Plain MaximumAllowableTagsMeterFilter#2.maximumTagValues final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)
+    hb: T-1:0, T0:206
+  T1:81: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.maximumTagValues final read=1 at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:90)
+    rf: T0:3
+    hb: T-1:0, T0:206
+  T1:82: Read^req Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:93)
+    hb: T-1:0, T0:206
+  T1:83: Read^rsp Plain MaximumAllowableTagsMeterFilter#2.observedTagValues final read=KeySetView#6 at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:93)
+    rf: T0:3
+    hb: T-1:0, T0:206
+  T1:84: Read^req Plain KeySetView#6.ConcurrentHashMap$KeySetView.value final at java/util/concurrent/ConcurrentHashMap$KeySetView.add(ConcurrentHashMap.java:4650)
+    hb: T-1:0, T0:206
+  T1:85: Read^rsp Plain KeySetView#6.ConcurrentHashMap$KeySetView.value final read=Boolean#119(true) at java/util/concurrent/ConcurrentHashMap$KeySetView.add(ConcurrentHashMap.java:4650)
+    rf: T0:7
+    hb: T-1:0, T0:206
+  T1:86: Read^req Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final at java/util/concurrent/ConcurrentHashMap$KeySetView.add(ConcurrentHashMap.java:4652)
+    hb: T-1:0, T0:206
+  T1:87: Read^rsp Plain KeySetView#6.ConcurrentHashMap$CollectionView.map final read=ConcurrentHashMap#8 at java/util/concurrent/ConcurrentHashMap$KeySetView.add(ConcurrentHashMap.java:4652)
+    rf: T0:7
+    hb: T-1:0, T0:206
+  T1:88: Read^req Volatile ConcurrentHashMap#8.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0, T0:206
+  T1:89: Read^rsp Volatile ConcurrentHashMap#8.table read=Node[]#121 at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:206
+    hb: T-1:0, T0:206
+  T1:90: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:206
+  T1:91: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#120 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:92: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:206
+  T1:93: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:94: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:206
+  T1:95: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:96: Read^req Acquire Node[]#121[13] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:206
+  T1:97: Read^rsp Acquire Node[]#121[13] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:205
+    hb: T-1:0, T0:206
+  T1:98: Alloc Node#130
+    hb: T-1:0, T0:206
+  T1:99: Write Plain Node#130.ConcurrentHashMap$Node.hash final write=48845 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0, T0:206
+  T1:100: Write Plain Node#130.ConcurrentHashMap$Node.key final write=String#126("/u3") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0, T0:206
+  T1:101: Write Volatile Node#130.ConcurrentHashMap$Node.val write=Boolean#119(true) at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0, T0:206
+  T1:102: Freeze Node#130.ConcurrentHashMap$Node.hash, Node#130.ConcurrentHashMap$Node.key
+    hb: T-1:0, T0:206
+  T1:103: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:206
+  T1:104: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#120 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:105: Read^req Plain ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:206
+  T1:106: Read^rsp Plain ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:107: Read^req Plain ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:206
+  T1:108: Read^rsp Plain ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:109: Read^req Volatile Node[]#121[13] compareAndSet(null, Node#130) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:206
+  T1:110: Read^rsp Volatile Node[]#121[13] read=null compareAndSet(null, Node#130) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:205
+    hb: T-1:0, T0:206
+  T1:111: Write Volatile Node[]#121[13] write=Node#130 compareAndSet(null, Node#130) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0, T0:206
+  T1:112: Read^req Volatile ConcurrentHashMap#8.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:206
+  T1:113: Read^rsp Volatile ConcurrentHashMap#8.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:9
+    hb: T-1:0, T0:206
+  T1:114: Read^req Plain ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:206
+  T1:115: Read^rsp Plain ConcurrentHashMap.U final read=Unsafe#120 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:116: Read^req Plain ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:206
+  T1:117: Read^rsp Plain ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0, T0:206
+  T1:118: Read^req Volatile ConcurrentHashMap#8.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0, T0:206
+  T1:119: Read^rsp Volatile ConcurrentHashMap#8.baseCount read=1 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:240
+    hb: T-1:0, T0:240
+  T1:120: Read^req Volatile ConcurrentHashMap#8.baseCount compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:240
+  T1:121: Read^rsp Volatile ConcurrentHashMap#8.baseCount read=1 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:240
+    hb: T-1:0, T0:240
+  T1:122: Write Volatile ConcurrentHashMap#8.baseCount write=2 compareAndSet(1, 2) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0, T0:240
+  T1:123: Read^req Volatile ConcurrentHashMap#8.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0, T0:240
+  T1:124: Read^rsp Volatile ConcurrentHashMap#8.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:207
+    hb: T-1:0, T0:240
+  T1:125: Read^req Plain MeterFilterReply.NEUTRAL final at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:95)
+    hb: T-1:0, T0:240
+  T1:126: Read^rsp Plain MeterFilterReply.NEUTRAL final read=MeterFilterReply#123 at org/springframework/boot/micrometer/metrics/MaximumAllowableTagsMeterFilter.accept(MaximumAllowableTagsMeterFilter.java:95)
+    rf: T-1:0
+    hb: T-1:0, T0:240
+  T1:127: Actor End accept(3)
+    hb: T-1:0, T0:240
+  T1:128: ThreadFinish [1]
+    hb: T-1:0, T0:240
+Coherence (adjacent atomic writes, including initialization):
+  ArrayIterator#118.Tags$ArrayIterator.currentIndex: T0:145
+  ArrayIterator#118.Tags$ArrayIterator.this$0: T0:145
+  ArrayIterator#129.Tags$ArrayIterator.currentIndex: T1:35
+  ArrayIterator#129.Tags$ArrayIterator.this$0: T1:35
+  ConcurrentHashMap#8.baseCount: T0:9 -> T0:240 -> T1:122
+  ConcurrentHashMap#8.counterCells: T0:9
+  ConcurrentHashMap#8.sizeCtl: T0:9 -> T0:202 -> T0:207
+  ConcurrentHashMap#8.table: T0:9 -> T0:206
+  ConcurrentHashMap.ABASE: T-1:0
+  ConcurrentHashMap.ASHIFT: T-1:0
+  ConcurrentHashMap.BASECOUNT: T-1:0
+  ConcurrentHashMap.SIZECTL: T-1:0
+  ConcurrentHashMap.U: T-1:0
+  FindingMaxTagsOvershootTest#1.filter: T0:2
+  Id#116.Meter$Id.baseUnit: T0:125
+  Id#116.Meter$Id.description: T0:125
+  Id#116.Meter$Id.name: T0:125
+  Id#116.Meter$Id.syntheticAssociation: T0:125
+  Id#116.Meter$Id.tags: T0:125
+  Id#116.Meter$Id.type: T0:125
+  Id#128.Meter$Id.baseUnit: T1:15
+  Id#128.Meter$Id.description: T1:15
+  Id#128.Meter$Id.name: T1:15
+  Id#128.Meter$Id.syntheticAssociation: T1:15
+  Id#128.Meter$Id.tags: T1:15
+  Id#128.Meter$Id.type: T1:15
+  ImmutableTag#111.key: T0:114
+  ImmutableTag#111.value: T0:114
+  ImmutableTag#125.key: T1:4
+  ImmutableTag#125.value: T1:4
+  KeySetView#6.ConcurrentHashMap$CollectionView.map: T0:7
+  KeySetView#6.ConcurrentHashMap$KeySetView.value: T0:7
+  MaximumAllowableTagsMeterFilter#2.maximumTagValues: T0:3
+  MaximumAllowableTagsMeterFilter#2.meterNamePrefix: T0:3
+  MaximumAllowableTagsMeterFilter#2.observedTagValues: T0:3
+  MaximumAllowableTagsMeterFilter#2.tagKey: T0:3
+  Meter$Type.COUNTER: T-1:0
+  MeterFilterReply.NEUTRAL: T-1:0
+  Node#122.ConcurrentHashMap$Node.hash: T0:216
+  Node#122.ConcurrentHashMap$Node.key: T0:216
+  Node#122.ConcurrentHashMap$Node.val: T0:216 -> T0:219
+  Node#130.ConcurrentHashMap$Node.val: T1:98 -> T1:101
+  Node[]#121[12]: T0:205 -> T0:229
+  Node[]#121[13]: T0:205 -> T1:111
+  Tag[]#110[0]: T0:113
+  Tag[]#124[0]: T1:3
+  Tags#114.length: T0:119
+  Tags#114.sortedSet: T0:119
+  Tags#127.length: T1:9
+  Tags#127.sortedSet: T1:9
+Additional coherence edges involving plain writes:
+  ArrayIterator#118.Tags$ArrayIterator.currentIndex: T0:145 -> T0:147, T0:145 -> T0:161, T0:147 -> T0:161
+  ArrayIterator#118.Tags$ArrayIterator.this$0: T0:145 -> T0:146
+  ArrayIterator#129.Tags$ArrayIterator.currentIndex: T1:35 -> T1:37, T1:35 -> T1:51, T1:37 -> T1:51
+  ArrayIterator#129.Tags$ArrayIterator.this$0: T1:35 -> T1:36
+  Id#116.Meter$Id.baseUnit: T0:125 -> T0:128
+  Id#116.Meter$Id.description: T0:125 -> T0:129
+  Id#116.Meter$Id.name: T0:125 -> T0:126
+  Id#116.Meter$Id.syntheticAssociation: T0:125 -> T0:131
+  Id#116.Meter$Id.tags: T0:125 -> T0:127
+  Id#116.Meter$Id.type: T0:125 -> T0:130
+  Id#128.Meter$Id.baseUnit: T1:15 -> T1:18
+  Id#128.Meter$Id.description: T1:15 -> T1:19
+  Id#128.Meter$Id.name: T1:15 -> T1:16
+  Id#128.Meter$Id.syntheticAssociation: T1:15 -> T1:21
+  Id#128.Meter$Id.tags: T1:15 -> T1:17
+  Id#128.Meter$Id.type: T1:15 -> T1:20
+  ImmutableTag#111.key: T0:114 -> T0:115
+  ImmutableTag#111.value: T0:114 -> T0:116
+  ImmutableTag#125.key: T1:4 -> T1:5
+  ImmutableTag#125.value: T1:4 -> T1:6
+  Node#122.ConcurrentHashMap$Node.hash: T0:216 -> T0:217
+  Node#122.ConcurrentHashMap$Node.key: T0:216 -> T0:218
+  Node#130.ConcurrentHashMap$Node.hash: T1:98 -> T1:99
+  Node#130.ConcurrentHashMap$Node.key: T1:98 -> T1:100
+  Tag[]#110[0]: T0:113 -> T0:118
+  Tag[]#124[0]: T1:3 -> T1:8
+  Tags#114.length: T0:119 -> T0:121
+  Tags#114.sortedSet: T0:119 -> T0:120
+  Tags#127.length: T1:9 -> T1:11
+  Tags#127.sortedSet: T1:9 -> T1:10
+
+---- FAILURE: jmm(FindingMaxTagsOvershootTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingMaxTagsOvershootTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingMaxTagsOvershootTest method=jmm status=FAIL millis=10525

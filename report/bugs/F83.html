@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F83 HdrHistogram/HdrHistogram · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=hdrhistogram">HdrHistogram/HdrHistogram</a>
+  <span class="pager">
+    <a href="F56.html" id="prev" title="Previous (F56) — key ←">←&nbsp;F56</a>
+    <a href="F30.html" id="next" title="Next (F30) — key →">F30&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F83</span>HdrHistogram: after a shift, a value just above the range is silently counted as 0</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=sequential">Sequential logic error</a>
+    <a class="tag" href="../index.html#model=single-thread">Single thread</a>
+    
+    
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/HdrHistogram/HdrHistogram">HdrHistogram/HdrHistogram</a> <span class="muted">★ 2,319 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">org.hdrhistogram:HdrHistogram:2.2.2</dd>
+      <dt>Class</dt>
+      <dd class="mono small">org.HdrHistogram.AbstractHistogram.normalizeIndex</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker NONE">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">not run</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker NONE">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">not run</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingRecordAboveRangeAfterShiftTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingRecordAboveRangeAfterShiftTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingRecordAboveRangeAfterShiftTest.kt</button>
+    
+    <button role="tab" data-pane="test1" class="test-tab">HdrSupport.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/hdrhistogram/logs/FindingRecordAboveRangeAfterShiftTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>org.junit.ComparisonFailure: expected:&lt;[ArrayIndexOutOfBoundsException; total=1 countAt0=0]&gt; but was:&lt;[no exception; total=2 countAt0=1]&gt;</pre></div>
+    
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/hdrhistogram/FindingRecordAboveRangeAfterShiftTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><pre class='lc-pre'>org.junit.ComparisonFailure: expected:&lt;[ArrayIndexOutOfBoundsException; total=1 countAt0=0]&gt; but was:&lt;[no exception; total=2 countAt0=1]&gt;</pre></div>
+    
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/hdrhistogram/tests/FindingRecordAboveRangeAfterShiftTest.kt</span><a class="raw" href="../../repos/hdrhistogram/tests/FindingRecordAboveRangeAfterShiftTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// HdrHistogram 2.2.2 — sequential: after shiftValuesLeft, recordValue of a value just above the trackable range</span>
+<span class="c1">// is accepted and counted at value 0 (AbstractHistogram.normalizeIndex accepts an index equal to the array length</span>
+<span class="c1">// once the normalizing offset is non-zero, and wraps it to the first slot).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.Histogram</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Assert.assertEquals</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingRecordAboveRangeAfterShiftTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">recordSixteen</span><span class="p">(</span><span class="n">shiftFirst</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">histogram</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Histogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span><span class="w">        </span><span class="c1">// counts for 0, 1, 2-3, 4-7, 8-15; auto-resize off</span>
+<span class="w">        </span><span class="n">histogram</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">shiftFirst</span><span class="p">)</span><span class="w"> </span><span class="n">histogram</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="c1">// the recorded 1 becomes 2; highestTrackableValue stays 15</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">histogram</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">16L</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"no exception"</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">ArrayIndexOutOfBoundsException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="s">"ArrayIndexOutOfBoundsException"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"</span><span class="si">$</span><span class="n">outcome</span><span class="s">; total=</span><span class="si">${</span><span class="n">histogram</span><span class="p">.</span><span class="na">totalCount</span><span class="si">}</span><span class="s"> countAt0=</span><span class="si">${</span><span class="n">histogram</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">0L</span><span class="p">)</span><span class="si">}</span><span class="s">"</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// One thread, no checker: the method names only follow the convention of the kit (bin/hunt-run &lt;class&gt; &lt;method&gt;).</span>
+<span class="w">    </span><span class="c1">// Expected to FAIL: the value above the range is counted at 0 instead of being rejected.</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">assertEquals</span><span class="p">(</span><span class="s">"ArrayIndexOutOfBoundsException; total=1 countAt0=0"</span><span class="p">,</span><span class="w"> </span><span class="n">recordSixteen</span><span class="p">(</span><span class="n">shiftFirst</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">))</span>
+
+<span class="w">    </span><span class="c1">// Control, expected to PASS: without the shift the same value is rejected.</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">control</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">assertEquals</span><span class="p">(</span><span class="s">"ArrayIndexOutOfBoundsException; total=1 countAt0=0"</span><span class="p">,</span><span class="w"> </span><span class="n">recordSixteen</span><span class="p">(</span><span class="n">shiftFirst</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">))</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+  <div class="pane" id="test1" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/hdrhistogram/tests/HdrSupport.kt</span><a class="raw" href="../../repos/hdrhistogram/tests/HdrSupport.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// HdrHistogram 2.2.2 — helpers shared by the tests: comparable descriptions of a histogram, and a warm-up</span>
+<span class="c1">// that runs every scenario once on the plain JVM before a model checker is attached.</span>
+<span class="c1">// The warm-up also prints what the sequential runs produce (HDR_PROBE lines, in every log).</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.AbstractHistogram</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.ConcurrentHistogram</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.Histogram</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.Recorder</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.SingleWriterRecorder</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.HdrHistogram.packedarray.ConcurrentPackedLongArray</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.nio.ByteBuffer</span>
+
+<span class="cm">/** Total count, counts of the values 0, 1, 2, 4, 8 and the recorded maximum of a histogram that covers 0..15. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractHistogram</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StringBuilder</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">"n="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getTotalCount</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c0="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">0L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c1="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">1L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c2="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">2L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c4="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">4L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c8="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">8L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" max="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getMaxValue</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+
+<span class="cm">/** Total count, counts of the values 1, 2, 4 and the recorded maximum of an interval histogram that covers 0..7. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">describeInterval</span><span class="p">(</span><span class="n">h</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractHistogram</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">StringBuilder</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">"n="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getTotalCount</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c1="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">1L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c2="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">2L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" c4="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">4L</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" max="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getMaxValue</span><span class="p">())</span>
+<span class="w">    </span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+
+<span class="cm">/** Encodes the histogram and decodes the bytes again, as a histogram log writer and a log reader do. */</span>
+<span class="kd">fun</span><span class="w"> </span><span class="nf">encodeAndDecode</span><span class="p">(</span><span class="n">h</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractHistogram</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">buffer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ByteBuffer</span><span class="p">.</span><span class="na">allocate</span><span class="p">(</span><span class="n">h</span><span class="p">.</span><span class="na">getNeededByteBufferCapacity</span><span class="p">())</span>
+<span class="w">    </span><span class="n">h</span><span class="p">.</span><span class="na">encodeIntoByteBuffer</span><span class="p">(</span><span class="n">buffer</span><span class="p">)</span>
+<span class="w">    </span><span class="n">buffer</span><span class="p">.</span><span class="na">rewind</span><span class="p">()</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">decoded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Histogram</span><span class="p">.</span><span class="na">decodeFromByteBuffer</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span><span class="w"> </span><span class="m">0L</span><span class="p">)</span>
+<span class="w">        </span><span class="n">StringBuilder</span><span class="p">().</span><span class="na">append</span><span class="p">(</span><span class="s">"decoded n="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">decoded</span><span class="p">.</span><span class="na">getTotalCount</span><span class="p">())</span>
+<span class="w">            </span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="s">" max="</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="n">decoded</span><span class="p">.</span><span class="na">getMaxValue</span><span class="p">()).</span><span class="na">toString</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">e</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">simpleName</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">object</span><span class="w"> </span><span class="nc">HdrWarmUp</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">init</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"packed array, publication scenario run sequentially"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentPackedLongArray</span><span class="p">(</span><span class="m">256</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">257L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">128</span><span class="p">,</span><span class="w"> </span><span class="m">1L</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">initial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">afterIncrement0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">136</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"physicalLength "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">initial</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">afterIncrement0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                </span><span class="s">", get(0)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" get(128)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">128</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" get(136)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">136</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"packed array, last-leaf scenario run sequentially"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentPackedLongArray</span><span class="p">(</span><span class="m">256</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">257L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">128</span><span class="p">,</span><span class="w"> </span><span class="m">1L</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">initial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="m">0</span><span class="p">,</span><span class="w"> </span><span class="m">256L</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">afterAdd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">136</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"physicalLength "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">initial</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">afterAdd</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">", get(0)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"packed array, expand scenario run sequentially"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentPackedLongArray</span><span class="p">(</span><span class="m">64</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">initial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">a</span><span class="p">.</span><span class="na">increment</span><span class="p">(</span><span class="m">8</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"physicalLength "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">initial</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">getPhysicalLength</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">", get(0)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" get(8)="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="m">8</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"packed array, get(1000) of 64"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">ConcurrentPackedLongArray</span><span class="p">(</span><span class="m">64</span><span class="p">).</span><span class="na">get</span><span class="p">(</span><span class="m">1000</span><span class="p">).</span><span class="na">toString</span><span class="p">()</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">e</span><span class="p">.</span><span class="na">toString</span><span class="p">()</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(1,15,0): record(1) x2, record(0), shiftValuesLeft(1)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">0L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(1,15,0): record(1) x2, shiftValuesLeft(1), record(0)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">0L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(1,15,0): record(1), record(4), shiftValuesLeft(1)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">            </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(1,15,0): record(1), shiftValuesLeft(1), record(4)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(0): record(4), record(8)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">initial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getHighestTrackableValue</span><span class="p">()</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">afterFour</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getHighestTrackableValue</span><span class="p">()</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">8L</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"highestTrackableValue "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">initial</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">afterFour</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" -&gt; "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getHighestTrackableValue</span><span class="p">()</span><span class="w"> </span><span class="o">+</span>
+<span class="w">                </span><span class="s">", "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">", "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">encodeAndDecode</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(0): record(8), record(4)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">8L</span><span class="p">);</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"highestTrackableValue "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getHighestTrackableValue</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">", "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">describeCounts</span><span class="p">(</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">", "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">encodeAndDecode</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"Recorder(1,7,0): record(1), record(4), interval, record(2), interval"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">recorder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Recorder</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">7L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="nv">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">()</span>
+<span class="w">            </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">describeInterval</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">2L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"["</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"] ["</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">describeInterval</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"]"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"SingleWriterRecorder(1,7,0): record(1), record(4), interval, record(2), interval"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">recorder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SingleWriterRecorder</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">7L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="nv">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">()</span>
+<span class="w">            </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">);</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">4L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">describeInterval</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="n">recorder</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">2L</span><span class="p">)</span>
+<span class="w">            </span><span class="n">spare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recorder</span><span class="p">.</span><span class="na">getIntervalHistogram</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"["</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"] ["</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">describeInterval</span><span class="p">(</span><span class="n">spare</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"]"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// Sequential behaviour seen while reading AbstractHistogram.normalizeIndex (see RESULT.md, Notes).</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"Histogram(1,15,0): record(1), recordValue(16)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">recordBeyondRange</span><span class="p">(</span><span class="n">Histogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="m">16L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"Histogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(16)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">recordBeyondRange</span><span class="p">(</span><span class="n">Histogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="m">16L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"ConcurrentHistogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(16)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">recordBeyondRange</span><span class="p">(</span><span class="n">ConcurrentHistogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="m">16L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"Histogram(1,15,0): record(1), shiftValuesLeft(1), recordValue(32)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">recordBeyondRange</span><span class="p">(</span><span class="n">Histogram</span><span class="p">(</span><span class="m">1L</span><span class="p">,</span><span class="w"> </span><span class="m">15L</span><span class="p">,</span><span class="w"> </span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="m">32L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">probe</span><span class="p">(</span><span class="s">"auto-resizing Histogram(0): record(1), shiftValuesLeft(1), recordValue(4)"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">recordBeyondRange</span><span class="p">(</span><span class="n">Histogram</span><span class="p">(</span><span class="m">0</span><span class="p">),</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="m">4L</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">fun</span><span class="w"> </span><span class="nf">ensure</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">recordBeyondRange</span><span class="p">(</span><span class="n">h</span><span class="p">:</span><span class="w"> </span><span class="n">AbstractHistogram</span><span class="p">,</span><span class="w"> </span><span class="n">shiftFirst</span><span class="p">:</span><span class="w"> </span><span class="kt">Boolean</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">):</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="m">1L</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">shiftFirst</span><span class="p">)</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">shiftValuesLeft</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">h</span><span class="p">.</span><span class="na">recordValue</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+<span class="w">            </span><span class="s">"no exception"</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">e</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">simpleName</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">outcome</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"; n="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getTotalCount</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" c0="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getCountAtValue</span><span class="p">(</span><span class="m">0L</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" max="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getMaxValue</span><span class="p">()</span><span class="w"> </span><span class="o">+</span>
+<span class="w">            </span><span class="s">" highestTrackableValue="</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">getHighestTrackableValue</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">inline</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">probe</span><span class="p">(</span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">body</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="p">:</span><span class="w"> </span><span class="n">Throwable</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="s">"FAILED: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">println</span><span class="p">(</span><span class="s">"HDR_PROBE "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">": "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">outcome</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F83</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+org.apache.kafka:kafka-clients:4.4.0
+org.apache.kafka:kafka-server-common:4.4.0

@@ -1,0 +1,52 @@
+== stealVsOwner under JMM
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+exhausted=true completed=92
+values={cb1=1 cb2=1 left=0=60, cb1=1 cb2=2 left=0=19, cb1=2 cb2=1 left=0=11, cb1=2 cb2=2 left=0=2}
+exceptions={}
+
+#Total invocations   = 96         
+    #consistent      = 92    
+    #inconsistent    = 4
+    #blocked         = 0
+#Discarded early     = 12
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 4
+    #coher.  phase   = 4
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 269.01
+#Events per event struct (avg) = 319.24
+#Events in exec graph    (max) = 292
+#Events in event struct  (max) = 405
+#Events ratio (struct / graph) = 1.187
+HUNT_PART stealVsOwner JMM outcomes=[cb1=1 cb2=1 left=0, cb1=1 cb2=2 left=0, cb1=2 cb2=1 left=0, cb1=2 cb2=2 left=0] exhausted=true
+== cancelVsOwner under JMM
+exhausted=true completed=24
+values={cb1=1 cb2=1 left=0=6, cb1=0 cb2=1 left=0=18}
+exceptions={}
+
+#Total invocations   = 24         
+    #consistent      = 24    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 10
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 262.83
+#Events per event struct (avg) = 397.46
+#Events in exec graph    (max) = 281
+#Events in event struct  (max) = 465
+#Events ratio (struct / graph) = 1.512
+HUNT_PART cancelVsOwner JMM outcomes=[cb1=0 cb2=1 left=0, cb1=1 cb2=1 left=0] exhausted=true
+HUNT_RESULT class=cats.effect.unsafe.TimerHeapLitmusTest method=jmm status=PASS millis=4801

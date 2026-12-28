@@ -1,0 +1,27 @@
+Java HzManyToOneOfferFull
+
+{
+h = 0; s0 = 1; s1 = 0; c = 0; t = 1;
+0:H=h; 0:S0=s0; 0:S1=s1;
+1:H=h; 1:S1=s1; 1:C=c; 1:T=t;
+}
+
+Thread0 {
+  S0.setRelease(0);
+  H.setRelease(1);
+  int a = H.getVolatile();
+  int b = S1.getVolatile();
+}
+
+Thread1 {
+  int c0 = C.getVolatile();
+  int t0 = T.getVolatile();
+  int x = T.compareAndExchange(1, 2);
+  S1.setRelease(1);
+  int c1 = C.getVolatile();
+  int t1 = T.getVolatile();
+  int d = H.getVolatile();
+}
+
+exists
+(0:a=1 /\ 0:b=0 /\ 1:x=1 /\ 1:t1=2 /\ 1:d=0)

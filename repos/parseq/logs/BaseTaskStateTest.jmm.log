@@ -1,0 +1,131 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 10 =
+| ---------------------------- |
+|   Thread 1    |   Thread 2   |
+| ---------------------------- |
+| contextRun()  | cancel()     |
+| cancel()      | contextRun() |
+| ---------------------------- |
+| getPriority() |              |
+| ---------------------------- |
+
+
+= Scenario 2 / 10 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| setPriority(2) | contextRun()  |
+| getPriority()  | getPriority() |
+| ------------------------------ |
+| getPriority()  |               |
+| ------------------------------ |
+
+
+= Scenario 3 / 10 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| getPriority() |               |
+| ----------------------------- |
+| getPriority() | getPriority() |
+| cancel()      | cancel()      |
+| ----------------------------- |
+| cancel()      |               |
+| ----------------------------- |
+
+
+= Scenario 4 / 10 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| contextRun()   |               |
+| ------------------------------ |
+| getPriority()  | getPriority() |
+| contextRun()   | contextRun()  |
+| ------------------------------ |
+| setPriority(2) |               |
+| ------------------------------ |
+
+
+= Scenario 5 / 10 =
+| ----------------------------- |
+|    Thread 1    |   Thread 2   |
+| ----------------------------- |
+| getPriority()  |              |
+| ----------------------------- |
+| contextRun()   | cancel()     |
+| setPriority(3) | contextRun() |
+| ----------------------------- |
+| contextRun()   |              |
+| ----------------------------- |
+
+
+= Scenario 6 / 10 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| cancel()       |                |
+| ------------------------------- |
+| setPriority(3) | cancel()       |
+| getPriority()  | setPriority(3) |
+| ------------------------------- |
+| cancel()       |                |
+| ------------------------------- |
+
+
+= Scenario 7 / 10 =
+| ------------------------------ |
+|    Thread 1    |   Thread 2    |
+| ------------------------------ |
+| getPriority()  |               |
+| ------------------------------ |
+| contextRun()   | cancel()      |
+| cancel()       | getPriority() |
+| ------------------------------ |
+| setPriority(2) |               |
+| ------------------------------ |
+
+
+= Scenario 8 / 10 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| cancel()      |               |
+| ----------------------------- |
+| contextRun()  | contextRun()  |
+| getPriority() | getPriority() |
+| ----------------------------- |
+| contextRun()  |               |
+| ----------------------------- |
+
+
+= Scenario 9 / 10 =
+| ------------------------------- |
+|    Thread 1    |    Thread 2    |
+| ------------------------------- |
+| cancel()       |                |
+| ------------------------------- |
+| getPriority()  | cancel()       |
+| setPriority(3) | setPriority(2) |
+| ------------------------------- |
+| getPriority()  |                |
+| ------------------------------- |
+
+
+= Scenario 10 / 10 =
+| ------------------------------ |
+|   Thread 1    |    Thread 2    |
+| ------------------------------ |
+| contextRun()  |                |
+| ------------------------------ |
+| getPriority() | cancel()       |
+| contextRun()  | setPriority(3) |
+| ------------------------------ |
+| cancel()      |                |
+| ------------------------------ |
+
+HUNT_RESULT class=BaseTaskStateTest method=jmm status=PASS millis=42803

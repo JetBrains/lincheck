@@ -1,0 +1,283 @@
+{
+  "slug": "jenkins",
+  "repo": "jenkinsci/jenkins",
+  "source": "maven",
+  "commit": "348ba99fc0820e84d093a5433da053b5951c2b51",
+  "artifacts": [
+    "org.jenkins-ci.main:jenkins-core:2.594"
+  ],
+  "jdk": 21,
+  "inventory": [
+    {
+      "fqn": "hudson.util.KeyedDataStorage",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMap of SoftReference or Loading placeholder; putIfAbsent/replace to claim a key; Loading: synchronized + wait/notifyAll",
+      "tested": "tests/KeyedDataStorageTest.kt, tests/FindingKeyedDataStorageDuplicateTest.kt (F1)"
+    },
+    {
+      "fqn": "hudson.model.FingerprintMap",
+      "kind": "cache",
+      "mechanism": "subclass of KeyedDataStorage; create saves the new Fingerprint, load reads the fingerprint storage",
+      "tested": "no: its logic is KeyedDataStorage's (F1); load/create need Jenkins' FingerprintStorage"
+    },
+    {
+      "fqn": "hudson.util.CopyOnWriteList",
+      "kind": "listeners, other (list)",
+      "mechanism": "volatile List field; synchronized copy-and-swap in add/addAll/remove; unlocked clear/replaceBy",
+      "tested": "tests/CopyOnWriteListTest.kt, tests/FindingCopyOnWriteListClearTest.kt (F2)"
+    },
+    {
+      "fqn": "hudson.util.PersistedList, hudson.util.DescribableList (Jenkins.CloudList, ...)",
+      "kind": "other (list)",
+      "mechanism": "delegate to CopyOnWriteList, then save the owner; PersistedList.replace is an unlocked read-copy-replaceBy",
+      "tested": "no: inherit F2; need Saveable/Describable owners"
+    },
+    {
+      "fqn": "hudson.util.CopyOnWriteMap (Hash, Tree)",
+      "kind": "map",
+      "mechanism": "volatile core + volatile read-only view, written one after the other by synchronized writers",
+      "tested": "tests/CopyOnWriteMapTest.kt, tests/FindingCopyOnWriteMapViewTest.kt (F3, F4)"
+    },
+    {
+      "fqn": "jenkins.model.lazy.AbstractLazyLoadRunMap (+ BuildReference, BuildReferenceMapAdapter)",
+      "kind": "map, lazy init",
+      "mechanism": "CopyOnWriteMap.Tree index; volatile BuildReference.holder; double-checked load under synchronized (this)",
+      "tested": "no: storing a build initialises the Jenkins class (ExtensionList.lookup) and uses soft references; its index is F3's map"
+    },
+    {
+      "fqn": "jenkins.util.AtmostOneTaskExecutor",
+      "kind": "scheduler",
+      "mechanism": "synchronized pending/inprogress CompletableFutures; next batch scheduled in a finally block",
+      "tested": "tests/AtmostOneTaskExecutorTest.kt"
+    },
+    {
+      "fqn": "hudson.util.SequentialExecutionQueue",
+      "kind": "scheduler",
+      "mechanism": "synchronized HashMap of entries with a queued flag; resubmits in finally",
+      "tested": "no: the coalescing pattern of AtmostOneTaskExecutor, all state under one monitor (budget)"
+    },
+    {
+      "fqn": "hudson.util.OneShotEvent",
+      "kind": "lock",
+      "mechanism": "synchronized + wait/notifyAll on a boolean",
+      "tested": "no: one monitor, nothing to race; block(long) is a timed wait"
+    },
+    {
+      "fqn": "hudson.util.RingBufferLogHandler",
+      "kind": "buffer",
+      "mechanism": "synchronized ring array; the list view's get/size each synchronized",
+      "tested": "no: every access under one monitor; the view after clear() is a client-side race (RESULT.md Notes)"
+    },
+    {
+      "fqn": "hudson.model.queue.Latch",
+      "kind": "lock",
+      "mechanism": "synchronized + wait/notifyAll, abort cause",
+      "tested": "no: package-private, one monitor"
+    },
+    {
+      "fqn": "hudson.model.queue.FutureImpl",
+      "kind": "future",
+      "mechanism": "remoting's AsyncFutureImpl + synchronized executor set",
+      "tested": "no: cancel needs Jenkins.get().getQueue()"
+    },
+    {
+      "fqn": "hudson.model.Queue",
+      "kind": "queue, scheduler",
+      "mechanism": "ReentrantLock + Condition, volatile Snapshot, ConcurrentHashMap",
+      "tested": "no: needs a running Jenkins (nodes, executors, persistence)"
+    },
+    {
+      "fqn": "hudson.model.ResourceController",
+      "kind": "lock",
+      "mechanism": "synchronized + wait/notifyAll over a union of ResourceLists",
+      "tested": "no: one monitor; budget"
+    },
+    {
+      "fqn": "hudson.slaves.WorkspaceList",
+      "kind": "lock",
+      "mechanism": "synchronized + notifyAll, AtomicBoolean lease release",
+      "tested": "no: works on remoting FilePaths; budget"
+    },
+    {
+      "fqn": "hudson.slaves.NodeProvisioner",
+      "kind": "scheduler",
+      "mechanism": "ReentrantLock, AtomicReference, volatile fields",
+      "tested": "no: needs Jenkins, labels and clouds"
+    },
+    {
+      "fqn": "hudson.model.Executor",
+      "kind": "state machine",
+      "mechanism": "ReentrantReadWriteLock; is a Thread",
+      "tested": "no: needs a Computer"
+    },
+    {
+      "fqn": "hudson.model.Computer",
+      "kind": "state machine",
+      "mechanism": "synchronized, wait, volatile fields, CopyOnWriteArrayList",
+      "tested": "no: needs Jenkins nodes and channels"
+    },
+    {
+      "fqn": "jenkins.model.queue.ItemDeletion",
+      "kind": "registry",
+      "mechanism": "ReentrantReadWriteLock over a HashSet",
+      "tested": "no: extension singleton (needs Jenkins); short locked sections"
+    },
+    {
+      "fqn": "hudson.ExtensionList",
+      "kind": "registry, lazy init",
+      "mechanism": "volatile list, double-checked load under a global load lock",
+      "tested": "no: needs Jenkins and plugin loading; correct volatile DCL"
+    },
+    {
+      "fqn": "hudson.model.Actionable",
+      "kind": "lazy init",
+      "mechanism": "volatile CopyOnWriteArrayList, double-checked under synchronized (this)",
+      "tested": "no: correct volatile DCL"
+    },
+    {
+      "fqn": "hudson.util.ConsistentHash",
+      "kind": "map",
+      "mechanism": "immutable table rebuilt under synchronized, published through a volatile field",
+      "tested": "no: copy-on-write of an immutable object under one monitor"
+    },
+    {
+      "fqn": "jenkins.model.dashboard.RecentRuns",
+      "kind": "cache",
+      "mechanism": "ConcurrentSkipListMap + ConcurrentSkipListSet changed together under a lock, read without it; AtomicBoolean; own seeder thread",
+      "tested": "no: needs Job/Run objects of a running Jenkins, starts a thread; over budget"
+    },
+    {
+      "fqn": "jenkins.util.Timer",
+      "kind": "lazy init",
+      "mechanism": "static synchronized getter of a static executor",
+      "tested": "no: static singleton"
+    },
+    {
+      "fqn": "jenkins.security.apitoken.ApiTokenStore",
+      "kind": "registry",
+      "mechanism": "synchronized methods",
+      "tested": "no: one monitor"
+    },
+    {
+      "fqn": "hudson.model.User (AllUsers)",
+      "kind": "registry",
+      "mechanism": "static ConcurrentHashMap + synchronized, volatile fields",
+      "tested": "no: static state, needs Jenkins"
+    },
+    {
+      "fqn": "hudson.util.CachingClassLoader, jenkins.util.ResourceBundleUtil, hudson.model.UserIdMapper",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMap",
+      "tested": "no: delegate to a JDK concurrent map"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "hudson.util.KeyedDataStorage",
+      "test": "tests/KeyedDataStorageTest.kt",
+      "operations": "get/getOrCreate",
+      "classic": "FAIL",
+      "sc": "TIMEOUT",
+      "jmm": "TIMEOUT",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "hudson.util.CopyOnWriteList",
+      "test": "tests/CopyOnWriteListTest.kt",
+      "operations": "add/remove/clear/replaceBy/snapshot",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "hudson.util.CopyOnWriteMap$Tree",
+      "test": "tests/CopyOnWriteMapTest.kt",
+      "operations": "put/remove/get/keys",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "jenkins.util.AtmostOneTaskExecutor",
+      "test": "tests/AtmostOneTaskExecutorTest.kt",
+      "operations": "submit/runOne; check (post)",
+      "classic": "not run",
+      "sc": "not run",
+      "jmm": "PASS",
+      "verdict": "NO-FINDING"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "KeyedDataStorage keeps two data objects for one key after a get() races with a getOrCreate()",
+      "structure": "hudson.util.KeyedDataStorage",
+      "class": "BUG-SC",
+      "test": "tests/FindingKeyedDataStorageDuplicateTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "get() installs its Loading placeholder, load() returns null, it publishes null through the placeholder (KeyedDataStorage.java:173) and then runs the unconditional core.remove(key) (line 180). A getOrCreate() that read the null replaces the placeholder (line 153), creates the object and caches it with core.put (line 178) in between; the remove drops that entry, and the next get() loads a second object from disk (FingerprintMap.create saves the new Fingerprint, Fingerprint.java:865). Ordinary interleaving over a ConcurrentHashMap and monitors.",
+      "contract": "KeyedDataStorage.java:49-52: \"care has to be taken to ensure that there's only one data object in memory for any given key. That means load and create operation needs to be synchronized. This class implements this logic\"; lines 191-194: \"This ensures that there's only up to one data object for any key.\"; FingerprintMap.java:40-41: \"no two Fingerprint objects lie around for the same hash code\"",
+      "herd": "not run",
+      "upstream": "related: issue #27695 / open unmerged PR #27696 (2026-11-05) report other defects of the class; the PR's switch to core.replace(key, l, ...)/core.remove(key, l) would also fix this race; not on master",
+      "confidence": "high"
+    },
+    {
+      "key": "F2",
+      "title": "CopyOnWriteList.clear() and replaceBy() do not take the lock, so a concurrent add() undoes them",
+      "structure": "hudson.util.CopyOnWriteList",
+      "class": "BUG-SC",
+      "test": "tests/FindingCopyOnWriteListClearTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "add() is synchronized and does n = new ArrayList<>(core); n.add(e); core = n (CopyOnWriteList.java:69-73) on the volatile core (line 55); clear() (lines 142-144) and replaceBy() (124-140) write core without the monitor. A clear() between add's read (line 70) and write (line 72) is overwritten by a copy of the old list: add(2); add(3) || clear() ends with [2, 3]; the random test shows add(2) || replaceBy(3) ending with [2].",
+      "contract": "CopyOnWriteList.java:46-50: \"List-like implementation that has copy-on-write semantics. This class is suitable where highly concurrent access is needed, yet the write operation is relatively uncommon.\" (all other writers are synchronized)",
+      "herd": "not run",
+      "upstream": "not found",
+      "confidence": "high"
+    },
+    {
+      "key": "F3",
+      "title": "CopyOnWriteMap: a reader finds a new key with get() and then misses it in keySet()",
+      "structure": "hudson.util.CopyOnWriteMap$Tree",
+      "class": "BUG-SC",
+      "test": "tests/FindingCopyOnWriteMapViewTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "update(m) writes the volatile core and then the volatile view (CopyOnWriteMap.java:78-81); get() reads core (114-115), keySet()/values()/entrySet() and Tree's navigation methods read view (154-172). Between the two stores a reader sees the new core and the old view: put(2, 5) || get(2): 5, keys(): []. Reachable through Jenkins.items (Jenkins.java:492) and the build index of AbstractLazyLoadRunMap (getByNumber reads core, newestBuild reads view).",
+      "contract": "CopyOnWriteMap.java:47-51: \"Map that has copy-on-write semantics. This class is suitable where highly concurrent access is needed\"; no statement that the views may lag behind get()",
+      "herd": "not run",
+      "upstream": "not found",
+      "confidence": "medium"
+    },
+    {
+      "key": "F4",
+      "title": "keySet() of a CopyOnWriteMap returns null under jmm (JDK Collections.UnmodifiableMap racy lazy init)",
+      "structure": "hudson.util.CopyOnWriteMap$Tree",
+      "class": "JMM-SPEC-ONLY",
+      "test": "tests/CopyOnWriteMapTest.kt",
+      "checkers": {
+        "classic": "not run",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "Two threads call keySet() on the shared view, JDK 21 Collections.UnmodifiableMap.keySet(): if (keySet==null) keySet = unmodifiableSet(m.keySet()); return keySet; (Collections.java:1677-1679). The second thread's first plain read sees the other thread's set and its second plain read sees the initial null: CoRR on a plain field of JDK code, not Jenkins code.",
+      "contract": "none found (a null keySet() would break Map's contract, but no hardware shows it)",
+      "herd": "herd/UnmodifiableMapKeySetCorr.java.litmus: JAM21 Sometimes; herd/UnmodifiableMapKeySetCorr.litmus: Arm Never",
+      "upstream": "not checked (JDK behaviour)",
+      "confidence": "high"
+    }
+  ],
+  "tool_gaps": []
+}

@@ -1,0 +1,128 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "a config-change notification is lost: the listener keeps the old content while the cache (and the server) hold the new version, and no later check calls it until the server's content changes again",
+      "title": "CacheData.checkListenerMd5 racing a config update notifies a listener with the old content but records the new MD5, so the listener is never told about the new content",
+      "structure": "com.alibaba.nacos.client.config.impl.CacheData",
+      "summary": "checkListenerMd5 (CacheData.java:441-447) reads the volatile md5 for the comparison (443), then content and md5 again as arguments of safeNotifyListener (444, left to right), without configLock, which the class's own comment requires for reads (163-165). A setConfigContentAndKey of another thread between the content read and the second md5 read makes the listener receive the old content (567) while lastCallMd5 is set to the new MD5 (577); every later check finds the MD5s equal and never calls the listener. In the client, refreshContentAndCheck on the config task thread (ClientWorker.java:1214, 1226; no cache lock) races addTenantListenersWithContent on the application thread (235-238, under synchronized (cache), which the task thread never takes).",
+      "evidence": "classic model checker on real memory, re-run by the verifier (verify-logs/com.alibaba.nacos.client.config.impl.FindingCacheDataMixedVersionTest.classic.log, FAIL): store(A); checkListenerMd5() || delete(); checkAndReport(): listener=A cache=null. Trace: md5 -> \"7fc56270e7a70fa81a5935b72eacbe29\" (md5 of A), lastCallMd5 -> \"\", content -> \"A\", switch, delete(), md5 -> \"\", safeNotifyListener(\"data\", \"group\", \"A\", null, \"\", null, wrap). Sequentially the report is listener=null or listener=none. The agent's sc and jmm runs FAIL with the same result.",
+      "contract": "CacheData.java:163-165 'Lock for atomic content/md5/encryptedDataKey updates and consistent snapshot reads. All three fields must be updated and read under this lock to prevent mixed-version reads (e.g., content A with md5/key from version B).'; ConfigService.java:113-114 (addListener) 'after the server modified the configuration, the client will use the incoming listener callback.'",
+      "upstream": "not found: issue/PR search checkListenerMd5 (#16102 failover callbacks after a disconnect, #15727 empty YAML document, #14960 inNotifying race: different bugs), getConfigAndSignListener race: none; develop HEAD 87d8e1e2 (2026-12-11) has a CacheData.java identical to 3.3.1",
+      "repro": [
+        {"class": "com.alibaba.nacos.client.config.impl.FindingCacheDataMixedVersionTest", "method": "classic", "expect": "FAIL"},
+        {"class": "com.alibaba.nacos.client.config.impl.FindingCacheDataMixedVersionTest", "method": "sc", "expect": "FAIL"},
+        {"class": "com.alibaba.nacos.client.config.impl.FindingCacheDataMixedVersionTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "tests": ["FindingCacheDataMixedVersionTest.kt"],
+      "logs": [
+        "verify-logs/com.alibaba.nacos.client.config.impl.FindingCacheDataMixedVersionTest.classic.log",
+        "com.alibaba.nacos.client.config.impl.FindingCacheDataMixedVersionTest.classic.log",
+        "com.alibaba.nacos.client.config.impl.FindingCacheDataMixedVersionTest.sc.log",
+        "com.alibaba.nacos.client.config.impl.FindingCacheDataMixedVersionTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Client paths checked in the 3.3.1 sources: refreshContentAndCheck runs on the per-task single-thread executor nacos.client.config.listener.task-<id> (ClientWorker.java:1181-1190), called from checkListenCache (1326, 1337) without any CacheData lock; addTenantListenersWithContent is called by NacosConfigService.getConfigAndSignListener (229-234) on the caller's thread and holds only synchronized (cache). The listen executor that runs executeConfigListen waits for the task futures (1371-1377), so it is not a third writer. Permanent loss needs the application thread's version to be the newer one (the config changed twice: the task fetched Y, the application fetched the current X): after the race the cache holds X and the listener's lastCallMd5 is md5(X) but it received Y; the next listen round sends md5(X) (1413-1416), the server reports no change, the cache is marked consistent (1348-1352), and every later checkListenerMd5 (1085-1086) finds equal MD5s; a server push for X re-stores X and also finds them equal. If the application thread's version is the older one, the next round reports a change and the listener is called again (no loss). The test's delete() stands for that newer version. Test fixtures (CacheData.initSnapshot=false, a no-op notify-block monitor, the filter list emptied by reflection, all before the run) do not touch the racing fields. explanations/F1.md corrected: the loss condition, line numbers of the listen round."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "medium",
+      "severity_reason": "get returns null for a future completed with a response, but the only caller in the repository that reads the response is the admin endpoint GET /v3/admin/cs/metrics/ip, which then fails with a server error (NullPointerException wrapped in NacosException); the two push paths ignore the response: an auxiliary operation throws",
+      "title": "DefaultRequestFuture.get returns null for a future completed with a response, because setResponse sets the volatile isDone before the plain response",
+      "structure": "com.alibaba.nacos.api.remote.DefaultRequestFuture",
+      "summary": "setResponse writes isDone = true (volatile, DefaultRequestFuture.java:91) before this.response (plain, 92), outside the monitor. get() returns response right after its while (!isDone) wait() loop (135-141) and get(timeout) ends with if (isDone) return response (163-164), so a reader that runs between lines 91 and 92 (enters get after the flag, or wakes from its timed wait) returns null.",
+      "evidence": "classic model checker on real memory, re-run by the verifier (verify-logs/FindingDefaultRequestFutureGetNowTest.classic.log, FAIL): setResponse() || getNow(): null; afterwards getNow(): r1. Trace: isDone = true, switch, getNow(): null, response = HealthCheckResponse#1. Sequentially get(0) throws TimeoutException or returns r1. The agent's sc and jmm runs FAIL with the same result.",
+      "contract": "RequestFuture.java:44-51 (get(long)) 'get response with a given timeouts. ... @return return response if done.'; RequestFuture.java:36-42 (get()) 'get response without timeouts. @return return response if done.'",
+      "upstream": "not found: issue/PR search DefaultRequestFuture (#10155/#10156 timeout message, #13539 cancel of the timeout task, #15530 jraft upgrade), setResponse isDone: none; develop HEAD 87d8e1e2 has an identical DefaultRequestFuture.java",
+      "repro": [
+        {"class": "FindingDefaultRequestFutureGetNowTest", "method": "classic", "expect": "FAIL"},
+        {"class": "FindingDefaultRequestFutureGetNowTest", "method": "sc", "expect": "FAIL"},
+        {"class": "FindingDefaultRequestFutureGetNowTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "tests": ["FindingDefaultRequestFutureGetNowTest.kt"],
+      "logs": [
+        "verify-logs/FindingDefaultRequestFutureGetNowTest.classic.log",
+        "FindingDefaultRequestFutureGetNowTest.classic.log",
+        "FindingDefaultRequestFutureGetNowTest.sc.log",
+        "FindingDefaultRequestFutureGetNowTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Callers searched in a sparse clone of all src/main Java files of alibaba/nacos at 87d8e1e2 (3097 files): DefaultRequestFuture is used only by the server's core GrpcConnection (sendRequestInner 147-166, request 169-179, requestFuture 182-184), completed by RpcAckCallbackSynchronizer.ackNotify (77) on the gRPC thread. request() is called at ConnectionManager.loadSingle (307) and RpcPushService.pushWithoutAck (104), which ignore the result, and at MetricsControllerV3.getClientMetrics (config module, 236-239), which calls request1.getMetrics() on it: NullPointerException, caught and rethrown as NacosException SERVER_ERROR (240-246). No server code calls requestFuture(); the client's RpcClient uses its own gRPC-backed RequestFuture, not this class. The test uses get(0), which skips both wait loops; the server's get(1000)/get(3000) reaches the same final read when the reader enters after line 91 (loop condition false). setFailResult also leaves response null (104-107), so a failed ack already returns null; the race makes a successful ack look like a failure. Fix: write response and isSuccess before isDone. The blocking get() variant (FindingDefaultRequestFutureTest) could not report the failure because of tool gap 1 below. explanations/F2.md corrected: the real callers and the tool-gap sentence."
+    },
+    {
+      "key": "F3",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "a fuzzy watcher whose registration returned true is silently dropped and never receives any notification (permanent notification loss); a notification racing a registration throws ConcurrentModificationException and misses the remaining watchers until the periodic re-sync",
+      "title": "ConfigFuzzyWatchContext keeps fuzzy watchers in an unsynchronized HashSet: of two concurrent registrations one is lost, and a notification during a registration throws ConcurrentModificationException",
+      "structure": "com.alibaba.nacos.client.config.impl.ConfigFuzzyWatchContext",
+      "summary": "configFuzzyWatcherWrappers is a plain HashSet (ConfigFuzzyWatchContext.java:119); addWatcher adds to it without a lock (316-325), called unlocked by ConfigFuzzyWatchGroupKeyHolder.registerFuzzyWatcher (182) on the application thread, while the NotifyCenter publisher thread iterates the live set in notifyWatcher (138-149, 171-177) and the fuzzy-watcher executor in syncFuzzyWatchers (479-503). Two concurrent adds that both see an empty table in HashMap.putVal/resize lose one entry (JDK 17 HashMap.java:626-627, 676-678, 700-703); an add during an iteration makes the iterator throw ConcurrentModificationException (1597). One root cause and one fix (a concurrent set), so one finding.",
+      "evidence": "classic model checker on real memory, re-run by the verifier: verify-logs/com.alibaba.nacos.client.config.impl.FindingFuzzyWatchLostWatcherTest.classic.log (FAIL: addWatcher1(): true || addWatcher2(): true; registered(): w1=true w2=false; trace: T1 resize reads table null, threshold 0, switch, T2's whole add, T1 writes threshold 12 and its own table, stores w1, size 2) and verify-logs/com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest.classic.log (FAIL: addWatcher1(); addWatcher2(): true || notifyAdded(): ConcurrentModificationException; notified(): w1=false w2=false; stack HashMap.java:1597 <- ConfigFuzzyWatchContext.java:174). The agent's sc and jmm runs of both tests FAIL the same way.",
+      "contract": "ConfigService.java:285-287 (fuzzyWatch) 'Add a fuzzy listener to the configuration. After the server modifies the configuration matching the specified fixed group name, the client will utilize the incoming fuzzy listener callback.' and 292 '@param watcher The fuzzy watcher to be added.'; no explicit thread-safety sentence: concurrent use is evident (application threads register and cancel, the NotifyCenter publisher thread notifies, the fuzzy-watcher executor re-syncs; the same class keeps its keys in a ConcurrentHashSet, line 80; removal locks the context, ConfigFuzzyWatchGroupKeyHolder.java:290; the naming twin registers under the context's monitor, NamingFuzzyWatchServiceListHolder.java:155)",
+      "upstream": "not found: issue/PR search ConfigFuzzyWatchContext (#15228 init-future wakeups, #13956 UUID filter), configFuzzyWatcherWrappers, fuzzy ConcurrentModificationException, fuzzyWatch thread safe: none; develop HEAD 87d8e1e2 has identical ConfigFuzzyWatchContext.java and ConfigFuzzyWatchGroupKeyHolder.java",
+      "repro": [
+        {"class": "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchLostWatcherTest", "method": "classic", "expect": "FAIL"},
+        {"class": "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchLostWatcherTest", "method": "sc", "expect": "FAIL"},
+        {"class": "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchLostWatcherTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest", "method": "classic", "expect": "FAIL"},
+        {"class": "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest", "method": "sc", "expect": "FAIL"},
+        {"class": "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest", "method": "jmm", "expect": "FAIL"}
+      ],
+      "checkers": {"classic": "FAIL", "sc": "FAIL", "jmm": "FAIL"},
+      "tests": ["FindingFuzzyWatchLostWatcherTest.kt", "FindingFuzzyWatchNotifyCmeTest.kt"],
+      "logs": [
+        "verify-logs/com.alibaba.nacos.client.config.impl.FindingFuzzyWatchLostWatcherTest.classic.log",
+        "verify-logs/com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest.classic.log",
+        "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchLostWatcherTest.classic.log",
+        "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchLostWatcherTest.sc.log",
+        "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchLostWatcherTest.jmm.log",
+        "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest.classic.log",
+        "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest.sc.log",
+        "com.alibaba.nacos.client.config.impl.FindingFuzzyWatchNotifyCmeTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "One finding, two shapes: both come from the one unsynchronized set and one fix removes both, but the fix must cover the iterations (a concurrent set such as the ConcurrentHashSet already used for receivedGroupKeys, a CopyOnWriteArraySet, or iteration over a snapshot taken under the lock); locking only the add, as the naming twin does, fixes the lost registration but leaves the ConcurrentModificationException. The agent's caller analysis holds: registerFuzzyWatcher calls addWatcher with no lock (ConfigFuzzyWatchGroupKeyHolder.java:172-195); removeFuzzyWatcher holds the context's monitor (290-297), which excludes nothing because neither the add nor any iteration takes it. Correction: not only events for all watchers iterate the live set; a uuid-specific notification iterates it in the filtering loop (line 143), which is the path of the init events registerFuzzyWatcher itself publishes (183-193), so a second registration racing the delivery of the first watcher's init events hits the CME. Effects: the CME is caught and logged by the publisher (DefaultPublisher.java:214-217) and the missed watchers normally get the change from syncFuzzyWatchers' diff (479-503) within the next fuzzy-listen round; the lost watcher is never in the set, so the re-sync does not find it either, cancelFuzzyWatch cannot remove it, and the set's size stays 2 with one element. The watcher wrappers are created once outside the run (random UUIDs) and act only as keys; the classic traces are plain HashMap interleavings. explanations/F3.md corrected (live-set iteration for uuid events, the two effects, the single fix)."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "The linearizability verifier hangs when an operation of the sequential specification blocks without suspending: a found failure of a wait()-based get() is never reported, and all three checkers time out",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapWaitSpecHangTest.kt (agent's tests/ToolGapWaitFailureHangTest.kt, control tests/ToolGapWaitInOperationTest.kt)",
+      "log": "verify-logs/ToolGapWaitSpecHangTest.classicDump.log",
+      "notes": "The agent's diagnosis (the checkers hang while replaying a failing execution that blocks in Object.wait()) is wrong: the failing execution does not wait at all (its get() sees the flag and returns null). The hang is in the verifier. The watchdog dump after 40 s shows the main thread in EarlyFlagWaitBox.get -> Object.wait, called from ToolGapWaitSpecHangTest.get <- Actor.executeActor (Actor.kt:87) <- LTS.invoke (LTS.kt:196) <- LTS$State.nextByRequest (LTS.kt:87-92) <- AbstractLTSVerifier.verify (AbstractLTSVerifier.kt:36) <- Strategy.verify (Strategy.kt:202), with both Lincheck test threads idle: the result get(): null matches no order with set() first, so the verifier also tries get() first on a fresh specification instance (by default the test class itself), and that get() waits forever for a set() that never comes. The same scenario with a non-blocking sequential specification (verify-logs/ToolGapWaitSpecHangTest.classicNonBlockingSpec.log) FAILs in 3 s with set() || get(): null, get(): x. The control box passes because the verifier tries set() first and matches. Lincheck models blocking in the specification only for suspend operations (partial operations, LTS.kt:41-45); for a plain blocking operation there is no timeout and no message. Not in data/lincheck-issues.json (L14 is blocking JDK queues inside litmus programs, L29 is trace collection). Inferred, not run: a correct result can hang the same way when the verifier tries the blocking operation first (e.g. get() in the first thread). Workaround: an explicit non-blocking sequentialSpecification."
+    },
+    {
+      "title": "Classic checker: a ReentrantLock allocated and used before the run makes a contended lock() really park in AbstractQueuedSynchronizer.acquire while the holder is suspended, reported as 'The execution has hung'",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapOutsideLockTest.kt (control tests/ToolGapOutsideLockControlTest.kt)",
+      "log": "verify-logs/ToolGapOutsideLockTest.classic.log",
+      "notes": "Re-run: ToolGapOutsideLockTest.classic FAILs with 'The execution has hung' in 33 s (same as the agent's 34 s); the dump shows thread 0 in the real Unsafe.park <- LockSupport.park (LockSupport.java:211) <- AbstractQueuedSynchronizer.acquire (715) <- ReentrantLock.lock, with no Lincheck Injections frame (the instrumented park was bypassed), and thread 1, the lock holder, parked by the scheduler in Injections.beforeReadArray at the counter read. The control, identical except that the lock is a field of the test instance (allocated in every invocation), PASSes under classic (1000 invocations, verify-logs/ToolGapOutsideLockControlTest.classic.log); the agent's jmm run of the original passes (the experimental checker models ReentrantLock at the API level, modelsLockApi is true only in EventStructureStrategy.kt:95, false in ManagedStrategy.kt:145). Comparison with L16: not a regression; L16's catalogued symptoms are experimental-checker crashes and replay errors for objects the tracker never registered, and that part stays fixed here (jmm passes). This is an unfixed remainder of the same family (an object allocated and used before the run) in the classic checker, which L16's fix (the experimental change) did not address. No earlier Lincheck build is on the machine to show it ever worked. Root cause inside Lincheck not determined (why Injections.inAnalyzedCode() is false at that park)."
+    }
+  ]
+}

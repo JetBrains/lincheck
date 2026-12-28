@@ -1,0 +1,82 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "low",
+      "severity_reason": "Only OpenTelemetry gauge callbacks read FreshSnapshot.fresh(): a sweep gauge is left out of one export and reported again for up to two intervals; no decision of the tick depends on it.",
+      "title": "FreshSnapshot.keepFresh() brings back a value that a concurrent fresh() already reported stale (and can re-stamp a newer set() with an older time)",
+      "structure": "com.comet.opik.domain.ailabels.FreshSnapshot",
+      "summary": "keepFresh() reads the clock once (FreshSnapshot.java:50) and judges freshness against that earlier time inside latest.updateAndGet (line 51). If the clock passes the end of the freshness window in between and another thread's fresh() reports the value stale, keepFresh() still re-stamps it with its earlier time, so the next fresh() returns it again; the same early read lets keepFresh() replace a concurrent set() with the same value stamped earlier. update() avoids this by reading the clock inside the update function (lines 40-42).",
+      "evidence": "classic re-run FAIL: set(1); advance(2) then keepFresh() || advance(1), fresh(): null, then fresh(): 1 (switch inside updateAndGet after clock.instant() returned 2); FreshSnapshotTest classic re-run FAIL: set(1) then keepFresh() || advance(1), set(2), then advance(2), fresh(): null.",
+      "contract": "FreshSnapshot.java:46-47: \"Takes the latest value again now, if it is still fresh ... A stale value stays stale, so a pod that becomes leader again doesn't revive an old one.\" (also the upstream unit test FreshSnapshotTest.keepFreshDoesNotReviveAStaleValue, lines 83-91)",
+      "upstream": "not found (class added by the pinned commit, PR #10323, merged 2026-12-11; main is still 25d8c05d)",
+      "repro": [
+        {"class": "com.comet.opik.domain.ailabels.FindingFreshSnapshotKeepFreshTest", "method": "classic", "expect": "FAIL"},
+        {"class": "com.comet.opik.domain.ailabels.FindingFreshSnapshotKeepFreshTest", "method": "sc", "expect": "FAIL"},
+        {"class": "com.comet.opik.domain.ailabels.FindingFreshSnapshotKeepFreshTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "com.comet.opik.domain.ailabels.FreshSnapshotTest", "method": "classic", "expect": "FAIL"}
+      ],
+      "tests": ["FindingFreshSnapshotKeepFreshTest.kt", "FreshSnapshotTest.kt"],
+      "logs": [
+        "verify-logs/com.comet.opik.domain.ailabels.FindingFreshSnapshotKeepFreshTest.classic.log",
+        "verify-logs/com.comet.opik.domain.ailabels.FreshSnapshotTest.classic.log",
+        "com.comet.opik.domain.ailabels.FindingFreshSnapshotKeepFreshTest.sc.log",
+        "com.comet.opik.domain.ailabels.FindingFreshSnapshotKeepFreshTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Callers (AiLabelsTickService at the commit): keepFresh() only on lastSweep at the start of tick() (line 315), on the tick's thread; fresh() in the sweep gauges' OpenTelemetry callbacks (lines 246-253, 679) on the metric reader's thread, so the first effect is reachable. lastSweep.set() runs inside the same tick() (line 672), so the second effect (set racing keepFresh) is not reachable from Opik's callers. The revived value is the one the ticking leader was keeping fresh; the documented re-election case is not affected. sc/jmm results are the scout's, not re-run. Explanation and story reviewed and corrected (threads, downstream effect)."
+    },
+    {
+      "key": "F2",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "Resource leak: for the two DatasetItemVersionDAO query paths the unclosed QueryResponse keeps its pooled ClickHouse connection, which the pool never reclaims (the helper's Javadoc: the pool defaults to ten and is shared by every v2 caller).",
+      "title": "AsyncUtils.usingClickHouseFuture never closes the ClickHouse response when the cancel lands while the chain is being subscribed",
+      "structure": "com.comet.opik.utils.AsyncUtils",
+      "summary": "Mono.fromFuture(supplier, true) sends the query at subscription (reactor-core 3.8.5 Mono.java:681), but MonoUsingWhen.ResourceSubscriber hands its subscription downstream (MonoUsingWhen.java:223) before requesting the future's Mono (line 224). A cancel in between only sets MonoCompletionStage's cancelled flag (MonoCompletionStage.java:150; suppressCancel leaves the future alone), so the request returns at once (lines 137-139) and future.handle(this) (line 145) is never registered: the response the future accepts later reaches neither the discard handler nor usingWhen's cleanup and is never closed.",
+      "evidence": "classic re-run FAIL: subscribe() || cancel(), then complete(): true, closes(): 0 (trace: cancelled = true at MonoCompletionStage.java:150, then no dependent on the future); plain JUnit without Lincheck (zipWithFailedSibling, re-run): Mono.zip(Mono.error(..), query) gives querySent=true handlersOnFuture=0 responseAccepted=true closes=0.",
+      "contract": "AsyncUtils.java:65-68: \"Runs consume over a ClickHouse v2 client response and closes that response exactly once, whatever happens to the subscriber. Callers must not close it themselves\"; lines 81-82: \"It never arrives. Cancellation lands before the future completes. Suppressing the cancel keeps the future able to accept the value, and the discard handler closes it when it turns up.\"",
+      "upstream": "not found (PRs #8606 merged 2026-09-29 and #8613 closed introduced the helper and cover only cancel-after-request and cancel-after-delivery; AsyncUtils.java unchanged since 2026-12-10; main is the pinned commit)",
+      "repro": [
+        {"class": "com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest", "method": "classic", "expect": "FAIL"},
+        {"class": "com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest", "method": "sc", "expect": "FAIL"},
+        {"class": "com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest", "method": "zipWithFailedSibling", "expect": "PASS"},
+        {"class": "com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest", "method": "cancelInOnSubscribe", "expect": "PASS"}
+      ],
+      "tests": ["FindingUsingClickHouseFutureLeakTest.kt", "UsingClickHouseFutureTest.kt"],
+      "logs": [
+        "verify-logs/com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest.classic.log",
+        "verify-logs/com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest.zipWithFailedSibling.log",
+        "com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest.cancelInOnSubscribe.log",
+        "com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest.sc.log",
+        "com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest.jmm.log"
+      ],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "zipWithFailedSibling and cancelInOnSubscribe PASS when the leak reproduces. Only the query call sites leak a connection: client-v2 0.10.0 closes an insert's HTTP response before completing the future (Client.java:1422-1426, 1624-1626) and InsertResponse.close() is empty (InsertResponse.java:20-21); a QueryResponse keeps its ClassicHttpResponse until close() (QueryResponse.java:68-70), and HttpClient 5.6.3 releases a connection early only for a non-streaming entity (MainClientExec.java:170-172) - the HTTP framing of ClickHouse's answers to these INSERT ... SELECT statements was not checked against a server; the project documents query responses as holding their connection (AsyncUtils.java:70-76). The pool never reclaims a leased connection: httpcore5 5.4.3 LaxConnPool/StrictConnPool closeIdle/closeExpired walk only available entries, client-v2 only calls closeExpired() (HttpAPIClientHelper.java:488-496), and no finalizer/Cleaner exists in the three jars. Practical trigger: applyDelta's insertAdded.zipWith(insertEdited).zipWith(copyUnchanged) (DatasetItemVersionDAO.java:4818-4834): an insert failing (synchronously, or on the async client's chc-operation thread) before copyUnchanged's ResourceSubscriber.onSubscribe reaches line 224 cancels the copy query, which is still sent. Client disconnects do not cancel (DatasetsResource.java:783-788 blocks); no Reactor timeout on these paths. Explanation corrected (insert sites lose nothing, pool behaviour, applyDelta trigger)."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "ClickHouseAppenderTest scenario 1 is reported as 'The execution has hung' under sc/jmm (thread 2 at LinkedBlockingQueue.drainTo:706 takeLock.lock(), nobody holds the lock): the experimental strategy is too slow on this lock-and-Reactor code and one execution exceeds the 30-s invocation timeout",
+      "defect": "L26",
+      "genuine": true,
+      "test": "tests/ClickHouseAppenderTest.kt; reductions tests/ToolGapAppenderHangTest.kt (ToolGapAppenderLongTimeoutTest, ToolGapAppenderSmallTest), tests/ToolGapAppenderNoLogbackTest.kt, tests/ToolGapLbqReactorHangTest.kt",
+      "log": "out/logs/com.comet.opik.infrastructure.log.ClickHouseAppenderTest.sc.log; out/verify-logs/com.comet.opik.infrastructure.log.ToolGapAppenderLongTimeoutTest.sc.log",
+      "notes": "False hang: on a real JVM the scenario never blocks. With a 240-s invocation timeout the same setup gives no hang report within 360 s (the scout's report came ~92 s into the JVM with the default 30 s), so the long invocation finishes: slowness, not a spin. Reductions under sc: no logback -> TIMEOUT 150 s, no report; one append fewer -> TIMEOUT 150 s, no report; the appender's logic plus its Reactor pipeline without any opik class or logback -> PASS (141 invocations, exhausted, 61 s). Not reduced further. Not conductor's the experimental change regression (ManagedStrategy.kt:1905-1912, TRY_LOCK branch): LinkedBlockingQueue uses only lock/unlock/signal and no thread holds takeLock. Not L14 (offer/drainTo never block). Likely hot spot, read but not profiled: per lock request, EventStructure.chooseResponse (EventStructure.kt:1156-1162) runs canAppendLockResponse, a full consistency check of a rebuilt execution, for each candidate response (lines 1297-1307). The classic TIMEOUT at 150 s was not diagnosed (no report; L24 (b) gives false passes, not timeouts). The appender has no verdict."
+    }
+  ]
+}

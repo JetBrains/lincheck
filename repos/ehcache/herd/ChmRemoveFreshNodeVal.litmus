@@ -1,0 +1,18 @@
+AArch64 ChmRemoveFreshNodeVal
+"Ehcache ConcurrentHashMap fork: P1 = putIfAbsent into an empty bin (STLR node.val in the Node constructor, then CASAL slot null->node); P0 = remove (LDAR table, LDR slot = tabAt, monitor enter on the node as CASAL on its header, address-dependent; LDR slot again; LDAR node.val, address-dependent on the node)"
+{
+tbl=1; slot=0; val=0; hdr=0;
+0:X1=tbl; 0:X2=slot; 0:X3=val; 0:X4=hdr; 0:X6=0; 0:X7=1;
+1:X1=tbl; 1:X2=slot; 1:X3=val; 1:X5=0; 1:X6=1; 1:X7=3;
+}
+ P0                  | P1                  ;
+ LDAR W9,[X1]        | STLR W7,[X3]        ;
+ LDR W10,[X2]        | CASAL W5,W6,[X2]    ;
+ EOR X11,X10,X10     |                     ;
+ ADD X12,X4,X11      |                     ;
+ CASAL W6,W7,[X12]   |                     ;
+ LDR W13,[X2]        |                     ;
+ EOR X14,X10,X10     |                     ;
+ ADD X15,X3,X14      |                     ;
+ LDAR W16,[X15]      |                     ;
+exists (1:X5=0 /\ 0:X10=1 /\ 0:X6=0 /\ 0:X13=1 /\ 0:X16=0)

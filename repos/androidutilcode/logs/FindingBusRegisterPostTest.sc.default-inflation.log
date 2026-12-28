@@ -1,0 +1,2117 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------- |
+|  Thread 1   |  Thread 2   |
+| ------------------------- |
+| registerA() | registerB() |
+|             | post()      |
+| ------------------------- |
+
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1405)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:196)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:567)
+		at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:549)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1553)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+		at java.base/java.util.AbstractCollection.<init>(AbstractCollection.java:68)
+		at java.base/java.util.AbstractList.<init>(AbstractList.java:78)
+		at java.base/java.util.ArrayList.<init>(ArrayList.java:168)
+		at java.base/jdk.internal.reflect.Label.<init>(Label.java:55)
+		at java.base/jdk.internal.reflect.MethodAccessorGenerator.emitInvoke(MethodAccessorGenerator.java:457)
+		at java.base/jdk.internal.reflect.MethodAccessorGenerator.generate(MethodAccessorGenerator.java:381)
+		at java.base/jdk.internal.reflect.MethodAccessorGenerator.generateMethod(MethodAccessorGenerator.java:75)
+		at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:63)
+		at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+		at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+		at BusReflect.post(Support.kt:94)
+		at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:25)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [1, 91] Read^rsp(BusUtils@5::mTag_BusInfoListMap, 8) but got ActorLabel(spanKind=End, threadId=1, actor=post())
+	java.lang.IllegalStateException: Expected to replay event with label [1, 91] Read^rsp(BusUtils@5::mTag_BusInfoListMap, 8) but got ActorLabel(spanKind=End, threadId=1, actor=post())
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1626)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:660)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [1, 92] Read^req(ConcurrentHashMap@8::table) but got ThreadFinish
+	java.lang.IllegalStateException: Expected to replay event with label [1, 92] Read^req(ConcurrentHashMap@8::table) but got ThreadFinish
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1094)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1106)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1380)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:630)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+Wow! You've caught a bug in Lincheck.
+We kindly ask to provide an issue here: https://github.com/JetBrains/lincheck/issues,
+attaching a stack trace printed below and the code that causes the error.
+
+Exception stacktrace:
+java.lang.IllegalStateException: Check failed.
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent(EventStructure.kt:1405)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureObjectTracker.createObjectEntry(EventStructureObjectTracker.kt:196)
+	at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerObject(ObjectTracker.kt:567)
+	at org.jetbrains.lincheck.strategy.managed.BaseObjectTracker.registerNewObject(ObjectTracker.kt:549)
+	at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.afterObjectConstructor(ManagedStrategy.kt:1553)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:98)
+	at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1036)
+	at java.base/java.util.AbstractCollection.<init>(AbstractCollection.java:68)
+	at java.base/java.util.AbstractList.<init>(AbstractList.java:78)
+	at java.base/java.util.ArrayList.<init>(ArrayList.java:168)
+	at java.base/jdk.internal.reflect.Label.<init>(Label.java:55)
+	at java.base/jdk.internal.reflect.MethodAccessorGenerator.emitInvoke(MethodAccessorGenerator.java:457)
+	at java.base/jdk.internal.reflect.MethodAccessorGenerator.generate(MethodAccessorGenerator.java:381)
+	at java.base/jdk.internal.reflect.MethodAccessorGenerator.generateMethod(MethodAccessorGenerator.java:75)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:63)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at BusReflect.post(Support.kt:94)
+	at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:25)
+	at org.jetbrains.lincheck.runner.TestThreadExecution1.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$12(ActiveThreadPoolExecutor.kt:195)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingBusRegisterPostTest#1
+    hb: T-1:0
+  T0:3: Alloc BusUtils#2
+    hb: T-1:0
+  T0:4: Alloc BusReceiver#3
+    hb: T-1:0
+  T0:5: Alloc BusReceiver#4
+    hb: T-1:0
+  T0:6: Alloc ConcurrentHashMap#5
+    hb: T-1:0
+  T0:7: Alloc ConcurrentHashMap#6
+    hb: T-1:0
+  T0:8: Alloc ConcurrentHashMap#7
+    hb: T-1:0
+  T0:9: Alloc ConcurrentHashMap#8
+    hb: T-1:0
+  T0:10: Alloc AtomicInteger#9
+    hb: T-1:0
+  T0:11: Alloc AtomicInteger#10
+    hb: T-1:0
+  T0:12: Alloc Node[]#11
+    hb: T-1:0
+  T0:13: Alloc Node#12
+    hb: T-1:0
+  T0:14: Alloc CopyOnWriteArrayList#13
+    hb: T-1:0
+  T0:15: Alloc Object#14
+    hb: T-1:0
+  T0:16: Alloc Object[]#15
+    hb: T-1:0
+  T0:17: Alloc BusInfo#16
+    hb: T-1:0
+  T0:18: Alloc Method#17
+    hb: T-1:0
+  T0:19: Alloc CopyOnWriteArrayList#18
+    hb: T-1:0
+  T0:20: Alloc Object#19
+    hb: T-1:0
+  T0:21: Alloc Object[]#20
+    hb: T-1:0
+  T0:22: ThreadFork [1]
+    hb: T-1:0
+  T0:23: Actor Start registerA()
+    hb: T-1:0
+  T0:24: Read^req Plain (as Volatile) BusReflect.INSTANCE final at FindingBusRegisterPostTest.registerA(FindingBusRegisterPostTest.kt:18)
+    hb: T-1:0
+  T0:25: Read^rsp Plain (as Volatile) BusReflect.INSTANCE final read=BusReflect#21 at FindingBusRegisterPostTest.registerA(FindingBusRegisterPostTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Read^req Plain (as Volatile) FindingBusRegisterPostTest#1.bus final at FindingBusRegisterPostTest.registerA(FindingBusRegisterPostTest.kt:18)
+    hb: T-1:0
+  T0:27: Read^rsp Plain (as Volatile) FindingBusRegisterPostTest#1.bus final read=BusUtils#2 at FindingBusRegisterPostTest.registerA(FindingBusRegisterPostTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:28: Read^req Plain (as Volatile) FindingBusRegisterPostTest#1.a final at FindingBusRegisterPostTest.registerA(FindingBusRegisterPostTest.kt:18)
+    hb: T-1:0
+  T0:29: Read^rsp Plain (as Volatile) FindingBusRegisterPostTest#1.a final read=BusReceiver#3 at FindingBusRegisterPostTest.registerA(FindingBusRegisterPostTest.kt:18)
+    rf: T0:2
+    hb: T-1:0
+  T0:30: Read^req Plain (as Volatile) BusReflect.registerInner final at BusReflect.<unknown method>(Support.kt:92)
+    hb: T-1:0
+  T0:31: Read^rsp Plain (as Volatile) BusReflect.registerInner final read=Method#22 at BusReflect.<unknown method>(Support.kt:92)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Alloc Object[]#23
+    hb: T-1:0
+  T0:33: Write Plain (as Volatile) Object[]#23[0] write=BusReceiver#3 at BusReflect.<unknown method>(Support.kt:92)
+    hb: T-1:0
+  T0:34: Read^req Plain (as Volatile) BusUtils#2.mClassName_BusesMap final at com/blankj/utilcode/util/BusUtils.registerInner(BusUtils.java:113)
+    hb: T-1:0
+  T0:35: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_BusesMap final read=ConcurrentHashMap#6 at com/blankj/utilcode/util/BusUtils.registerInner(BusUtils.java:113)
+    rf: T0:3
+    hb: T-1:0
+  T0:36: Lock^req ConcurrentHashMap#6
+    hb: T-1:0
+  T0:37: Lock^rsp ConcurrentHashMap#6
+    senders: T0:7
+    hb: T-1:0
+  T0:38: Read^req Plain (as Volatile) BusUtils#2.mClassName_BusesMap final at com/blankj/utilcode/util/BusUtils.registerInner(BusUtils.java:114)
+    hb: T-1:0
+  T0:39: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_BusesMap final read=ConcurrentHashMap#6 at com/blankj/utilcode/util/BusUtils.registerInner(BusUtils.java:114)
+    rf: T0:3
+    hb: T-1:0
+  T0:40: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile ConcurrentHashMap#6.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:7
+    hb: T-1:0
+  T0:42: Alloc CopyOnWriteArraySet#24
+    hb: T-1:0
+  T0:43: Alloc CopyOnWriteArrayList#25
+    hb: T-1:0
+  T0:44: Alloc Object#26
+    hb: T-1:0
+  T0:45: Write Plain (as Volatile) CopyOnWriteArrayList#25.lock final write=Object#26 at java/util/concurrent/CopyOnWriteArrayList.<init>(CopyOnWriteArrayList.java:102)
+    hb: T-1:0
+  T0:46: Alloc Object[]#27
+    hb: T-1:0
+  T0:47: Write Volatile CopyOnWriteArrayList#25.array write=Object[]#27 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:48: Write Plain (as Volatile) CopyOnWriteArraySet#24.al final write=CopyOnWriteArrayList#25 at java/util/concurrent/CopyOnWriteArraySet.<init>(CopyOnWriteArraySet.java:115)
+    hb: T-1:0
+  T0:49: Read^req Plain (as Volatile) BusUtils#2.mClassName_BusesMap final at com/blankj/utilcode/util/BusUtils.registerInner(BusUtils.java:117)
+    hb: T-1:0
+  T0:50: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_BusesMap final read=ConcurrentHashMap#6 at com/blankj/utilcode/util/BusUtils.registerInner(BusUtils.java:117)
+    rf: T0:3
+    hb: T-1:0
+  T0:51: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile ConcurrentHashMap#6.table read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:7
+    hb: T-1:0
+  T0:53: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile ConcurrentHashMap#6.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T0:7
+    hb: T-1:0
+  T0:55: Read^req Volatile ConcurrentHashMap#6.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile ConcurrentHashMap#6.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T0:7
+    hb: T-1:0
+  T0:57: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:58: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Read^req Plain (as Volatile) ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:60: Read^rsp Plain (as Volatile) ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:61: Read^req Volatile ConcurrentHashMap#6.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:62: Read^rsp Volatile ConcurrentHashMap#6.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T0:7
+    hb: T-1:0
+  T0:63: Write Volatile ConcurrentHashMap#6.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:64: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:65: Read^rsp Volatile ConcurrentHashMap#6.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T0:7
+    hb: T-1:0
+  T0:66: Alloc Node[]#29
+    hb: T-1:0
+  T0:67: Write Volatile ConcurrentHashMap#6.table write=Node[]#29 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:68: Write Volatile ConcurrentHashMap#6.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:69: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:70: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:71: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:72: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:73: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:74: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:75: Read^req Acquire (as Volatile) Node[]#29[5] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:76: Read^rsp Acquire (as Volatile) Node[]#29[5] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:66
+    hb: T-1:0
+  T0:77: Alloc Node#30
+    hb: T-1:0
+  T0:78: Write Plain (as Volatile) Node#30.ConcurrentHashMap$Node.hash final write=1995080325 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:79: Write Plain (as Volatile) Node#30.ConcurrentHashMap$Node.key final write=String#31("BusReceiver") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:80: Write Volatile Node#30.ConcurrentHashMap$Node.val write=CopyOnWriteArraySet#24 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:81: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:82: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:83: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:84: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:85: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:86: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:87: Read^req Volatile Node[]#29[5] compareAndSet(null, Node#30) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:88: Read^rsp Volatile Node[]#29[5] read=null compareAndSet(null, Node#30) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:66
+    hb: T-1:0
+  T0:89: Write Volatile Node[]#29[5] write=Node#30 compareAndSet(null, Node#30) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:90: Read^req Volatile ConcurrentHashMap#6.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:91: Read^rsp Volatile ConcurrentHashMap#6.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:7
+    hb: T-1:0
+  T0:92: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:93: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:94: Read^req Plain (as Volatile) ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:95: Read^rsp Plain (as Volatile) ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:96: Read^req Volatile ConcurrentHashMap#6.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:97: Read^rsp Volatile ConcurrentHashMap#6.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:7
+    hb: T-1:0
+  T0:98: Read^req Volatile ConcurrentHashMap#6.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:99: Read^rsp Volatile ConcurrentHashMap#6.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:7
+    hb: T-1:0
+  T0:100: Write Volatile ConcurrentHashMap#6.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:101: Read^req Volatile ConcurrentHashMap#6.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:102: Read^rsp Volatile ConcurrentHashMap#6.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:68
+    hb: T-1:0
+  T0:103: Read^req Plain (as Volatile) CopyOnWriteArraySet#24.al final at java/util/concurrent/CopyOnWriteArraySet.contains(CopyOnWriteArraySet.java:164)
+    hb: T-1:0
+  T0:104: Read^rsp Plain (as Volatile) CopyOnWriteArraySet#24.al final read=CopyOnWriteArrayList#25 at java/util/concurrent/CopyOnWriteArraySet.contains(CopyOnWriteArraySet.java:164)
+    rf: T0:48
+    hb: T-1:0
+  T0:105: Read^req Volatile CopyOnWriteArrayList#25.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:106: Read^rsp Volatile CopyOnWriteArrayList#25.array read=Object[]#27 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:47
+    hb: T-1:0
+  T0:107: Read^req Plain (as Volatile) CopyOnWriteArraySet#24.al final at java/util/concurrent/CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268)
+    hb: T-1:0
+  T0:108: Read^rsp Plain (as Volatile) CopyOnWriteArraySet#24.al final read=CopyOnWriteArrayList#25 at java/util/concurrent/CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268)
+    rf: T0:48
+    hb: T-1:0
+  T0:109: Read^req Volatile CopyOnWriteArrayList#25.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:110: Read^rsp Volatile CopyOnWriteArrayList#25.array read=Object[]#27 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:47
+    hb: T-1:0
+  T0:111: Read^req Plain (as Volatile) CopyOnWriteArrayList#25.lock final at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)
+    hb: T-1:0
+  T0:112: Read^rsp Plain (as Volatile) CopyOnWriteArrayList#25.lock final read=Object#26 at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)
+    rf: T0:45
+    hb: T-1:0
+  T0:113: Lock^req Object#26
+    hb: T-1:0
+  T0:114: Lock^rsp Object#26
+    senders: T0:44
+    hb: T-1:0
+  T0:115: Read^req Volatile CopyOnWriteArrayList#25.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:116: Read^rsp Volatile CopyOnWriteArrayList#25.array read=Object[]#27 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:47
+    hb: T-1:0
+  T0:117: Alloc Object[]#32
+    hb: T-1:0
+  T0:118: Write Plain (as Volatile) Object[]#32[0] write=BusReceiver#3 at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:611)
+    hb: T-1:0
+  T0:119: Write Volatile CopyOnWriteArrayList#25.array write=Object[]#32 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:120: Unlock Object#26
+    hb: T-1:0
+  T0:121: Unlock ConcurrentHashMap#6
+    hb: T-1:0
+  T0:122: Read^req Plain (as Volatile) BusUtils#2.mClassName_TagsMap final at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:134)
+    hb: T-1:0
+  T0:123: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_TagsMap final read=ConcurrentHashMap#7 at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:134)
+    rf: T0:3
+    hb: T-1:0
+  T0:124: Read^req Volatile ConcurrentHashMap#7.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:125: Read^rsp Volatile ConcurrentHashMap#7.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:8
+    hb: T-1:0
+  T0:126: Read^req Plain (as Volatile) BusUtils#2.mClassName_TagsMap final at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:136)
+    hb: T-1:0
+  T0:127: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_TagsMap final read=ConcurrentHashMap#7 at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:136)
+    rf: T0:3
+    hb: T-1:0
+  T0:128: Lock^req ConcurrentHashMap#7
+    hb: T-1:0
+  T0:129: Lock^rsp ConcurrentHashMap#7
+    senders: T0:8
+    hb: T-1:0
+  T0:130: Read^req Plain (as Volatile) BusUtils#2.mClassName_TagsMap final at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:137)
+    hb: T-1:0
+  T0:131: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_TagsMap final read=ConcurrentHashMap#7 at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:137)
+    rf: T0:3
+    hb: T-1:0
+  T0:132: Read^req Volatile ConcurrentHashMap#7.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:133: Read^rsp Volatile ConcurrentHashMap#7.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:8
+    hb: T-1:0
+  T0:134: Alloc CopyOnWriteArrayList#33
+    hb: T-1:0
+  T0:135: Alloc Object#34
+    hb: T-1:0
+  T0:136: Write Plain (as Volatile) CopyOnWriteArrayList#33.lock final write=Object#34 at java/util/concurrent/CopyOnWriteArrayList.<init>(CopyOnWriteArrayList.java:102)
+    hb: T-1:0
+  T0:137: Alloc Object[]#35
+    hb: T-1:0
+  T0:138: Write Volatile CopyOnWriteArrayList#33.array write=Object[]#35 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:139: Read^req Plain (as Volatile) BusUtils#2.mTag_BusInfoListMap final at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:140)
+    hb: T-1:0
+  T0:140: Read^rsp Plain (as Volatile) BusUtils#2.mTag_BusInfoListMap final read=ConcurrentHashMap#5 at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:140)
+    rf: T0:3
+    hb: T-1:0
+  T0:141: Read^req Plain (as Volatile) ConcurrentHashMap#5.entrySet at java/util/concurrent/ConcurrentHashMap.entrySet(ConcurrentHashMap.java:1285)
+    hb: T-1:0
+  T0:142: Read^rsp Plain (as Volatile) ConcurrentHashMap#5.entrySet read=null at java/util/concurrent/ConcurrentHashMap.entrySet(ConcurrentHashMap.java:1285)
+    rf: T0:6
+    hb: T-1:0
+  T0:143: Alloc EntrySetView#36
+    hb: T-1:0
+  T0:144: Write Plain (as Volatile) EntrySetView#36.ConcurrentHashMap$CollectionView.map final write=ConcurrentHashMap#5 at java/util/concurrent/ConcurrentHashMap$CollectionView.<init>(ConcurrentHashMap.java:4423)
+    hb: T-1:0
+  T0:145: Write Plain (as Volatile) ConcurrentHashMap#5.entrySet write=EntrySetView#36 at java/util/concurrent/ConcurrentHashMap.entrySet(ConcurrentHashMap.java:1286)
+    hb: T-1:0
+  T0:146: Read^req Plain (as Volatile) EntrySetView#36.ConcurrentHashMap$CollectionView.map final at java/util/concurrent/ConcurrentHashMap$EntrySetView.iterator(ConcurrentHashMap.java:4816)
+    hb: T-1:0
+  T0:147: Read^rsp Plain (as Volatile) EntrySetView#36.ConcurrentHashMap$CollectionView.map final read=ConcurrentHashMap#5 at java/util/concurrent/ConcurrentHashMap$EntrySetView.iterator(ConcurrentHashMap.java:4816)
+    rf: T0:144
+    hb: T-1:0
+  T0:148: Read^req Volatile ConcurrentHashMap#5.table at java/util/concurrent/ConcurrentHashMap$EntrySetView.iterator(ConcurrentHashMap.java:4818)
+    hb: T-1:0
+  T0:149: Read^rsp Volatile ConcurrentHashMap#5.table read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$EntrySetView.iterator(ConcurrentHashMap.java:4818)
+    rf: T0:6
+    hb: T-1:0
+  T0:150: Alloc EntryIterator#37
+    hb: T-1:0
+  T0:151: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab write=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.<init>(ConcurrentHashMap.java:3346)
+    hb: T-1:0
+  T0:152: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final write=16 at java/util/concurrent/ConcurrentHashMap$Traverser.<init>(ConcurrentHashMap.java:3347)
+    hb: T-1:0
+  T0:153: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=0 at java/util/concurrent/ConcurrentHashMap$Traverser.<init>(ConcurrentHashMap.java:3348)
+    hb: T-1:0
+  T0:154: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=0 at java/util/concurrent/ConcurrentHashMap$Traverser.<init>(ConcurrentHashMap.java:3348)
+    hb: T-1:0
+  T0:155: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit write=16 at java/util/concurrent/ConcurrentHashMap$Traverser.<init>(ConcurrentHashMap.java:3349)
+    hb: T-1:0
+  T0:156: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next write=null at java/util/concurrent/ConcurrentHashMap$Traverser.<init>(ConcurrentHashMap.java:3350)
+    hb: T-1:0
+  T0:157: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$BaseIterator.map final write=ConcurrentHashMap#5 at java/util/concurrent/ConcurrentHashMap$BaseIterator.<init>(ConcurrentHashMap.java:3434)
+    hb: T-1:0
+  T0:158: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3358)
+    hb: T-1:0
+  T0:159: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3358)
+    rf: T0:156
+    hb: T-1:0
+  T0:160: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:161: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=0 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:154
+    hb: T-1:0
+  T0:162: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:163: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:164: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:165: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:166: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:167: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=0 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:153
+    hb: T-1:0
+  T0:168: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:169: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:170: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:171: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:172: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:173: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:174: Read^req Acquire (as Volatile) Node[]#11[0] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:175: Read^rsp Acquire (as Volatile) Node[]#11[0] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:176: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:177: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:178: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:179: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:180: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:181: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:182: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=0 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:154
+    hb: T-1:0
+  T0:183: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=1 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:184: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=1 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:185: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:186: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=1 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:183
+    hb: T-1:0
+  T0:187: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:188: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:189: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:190: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:191: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:192: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=1 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:184
+    hb: T-1:0
+  T0:193: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:194: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:195: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:196: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:197: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:198: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:199: Read^req Acquire (as Volatile) Node[]#11[1] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:200: Read^rsp Acquire (as Volatile) Node[]#11[1] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:201: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:202: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:203: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:204: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:205: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=17 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:206: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:207: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=1 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:183
+    hb: T-1:0
+  T0:208: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=2 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:209: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=2 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:210: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:211: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=2 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:208
+    hb: T-1:0
+  T0:212: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:213: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:214: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:215: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:216: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:217: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=2 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:209
+    hb: T-1:0
+  T0:218: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:219: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:220: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:221: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:222: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:223: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:224: Read^req Acquire (as Volatile) Node[]#11[2] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:225: Read^rsp Acquire (as Volatile) Node[]#11[2] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:226: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:227: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:228: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:229: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:230: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=18 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:231: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:232: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=2 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:208
+    hb: T-1:0
+  T0:233: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=3 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:234: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=3 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:235: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:236: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=3 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:233
+    hb: T-1:0
+  T0:237: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:238: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:239: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:240: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:241: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:242: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=3 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:234
+    hb: T-1:0
+  T0:243: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:244: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:245: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:246: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:247: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:248: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:249: Read^req Acquire (as Volatile) Node[]#11[3] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:250: Read^rsp Acquire (as Volatile) Node[]#11[3] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:251: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:252: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:253: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:254: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:255: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=19 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:256: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:257: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=3 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:233
+    hb: T-1:0
+  T0:258: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=4 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:259: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=4 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:260: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:261: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=4 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:258
+    hb: T-1:0
+  T0:262: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:263: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:264: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:265: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:266: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:267: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=4 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:259
+    hb: T-1:0
+  T0:268: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:269: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:270: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:271: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:272: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:273: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:274: Read^req Acquire (as Volatile) Node[]#11[4] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:275: Read^rsp Acquire (as Volatile) Node[]#11[4] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:276: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:277: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:278: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:279: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:280: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=20 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:281: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:282: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=4 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:258
+    hb: T-1:0
+  T0:283: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=5 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:284: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=5 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:285: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:286: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=5 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:283
+    hb: T-1:0
+  T0:287: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:288: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:289: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:290: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:291: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:292: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=5 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:284
+    hb: T-1:0
+  T0:293: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:294: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:295: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:296: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:297: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:298: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:299: Read^req Acquire (as Volatile) Node[]#11[5] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:300: Read^rsp Acquire (as Volatile) Node[]#11[5] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:301: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:302: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:303: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:304: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:305: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=21 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:306: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:307: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=5 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:283
+    hb: T-1:0
+  T0:308: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=6 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:309: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=6 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:310: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:311: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=6 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:308
+    hb: T-1:0
+  T0:312: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:313: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:314: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:315: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:316: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:317: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=6 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:309
+    hb: T-1:0
+  T0:318: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:319: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:320: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:321: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:322: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:323: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:324: Read^req Acquire (as Volatile) Node[]#11[6] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:325: Read^rsp Acquire (as Volatile) Node[]#11[6] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:326: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:327: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:328: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:329: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:330: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=22 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:331: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:332: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=6 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:308
+    hb: T-1:0
+  T0:333: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=7 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:334: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=7 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:335: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:336: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=7 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:333
+    hb: T-1:0
+  T0:337: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:338: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:339: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:340: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:341: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:342: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=7 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:334
+    hb: T-1:0
+  T0:343: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:344: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:345: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:346: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:347: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:348: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:349: Read^req Acquire (as Volatile) Node[]#11[7] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:350: Read^rsp Acquire (as Volatile) Node[]#11[7] read=Node#12 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:351: Read^req Plain (as Volatile) Node#12.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3367)
+    hb: T-1:0
+  T0:352: Read^rsp Plain (as Volatile) Node#12.ConcurrentHashMap$Node.hash final read=29712311 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3367)
+    rf: T0:13
+    hb: T-1:0
+  T0:353: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:354: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:355: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:356: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:357: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=23 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:358: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:359: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=7 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:333
+    hb: T-1:0
+  T0:360: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=8 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:361: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=8 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:362: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next write=Node#12 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3363)
+    hb: T-1:0
+  T0:363: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next at java/util/concurrent/ConcurrentHashMap$BaseIterator.hasNext(ConcurrentHashMap.java:3438)
+    hb: T-1:0
+  T0:364: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next read=Node#12 at java/util/concurrent/ConcurrentHashMap$BaseIterator.hasNext(ConcurrentHashMap.java:3438)
+    rf: T0:362
+    hb: T-1:0
+  T0:365: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next at java/util/concurrent/ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:3499)
+    hb: T-1:0
+  T0:366: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next read=Node#12 at java/util/concurrent/ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:3499)
+    rf: T0:362
+    hb: T-1:0
+  T0:367: Read^req Plain (as Volatile) Node#12.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:3501)
+    hb: T-1:0
+  T0:368: Read^rsp Plain (as Volatile) Node#12.ConcurrentHashMap$Node.key final read=String#38("TagNoParam") at java/util/concurrent/ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:3501)
+    rf: T0:13
+    hb: T-1:0
+  T0:369: Read^req Volatile Node#12.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:3502)
+    hb: T-1:0
+  T0:370: Read^rsp Volatile Node#12.ConcurrentHashMap$Node.val read=CopyOnWriteArrayList#13 at java/util/concurrent/ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:3502)
+    rf: T0:13
+    hb: T-1:0
+  T0:371: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$BaseIterator.lastReturned write=Node#12 at java/util/concurrent/ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:3503)
+    hb: T-1:0
+  T0:372: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3358)
+    hb: T-1:0
+  T0:373: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next read=Node#12 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3358)
+    rf: T0:362
+    hb: T-1:0
+  T0:374: Read^req Volatile Node#12.ConcurrentHashMap$Node.next at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3359)
+    hb: T-1:0
+  T0:375: Read^rsp Volatile Node#12.ConcurrentHashMap$Node.next read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3359)
+    rf: T0:13
+    hb: T-1:0
+  T0:376: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:377: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=8 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:360
+    hb: T-1:0
+  T0:378: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:379: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:380: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:381: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:382: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:383: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=8 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:361
+    hb: T-1:0
+  T0:384: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:385: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:386: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:387: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:388: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:389: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:390: Read^req Acquire (as Volatile) Node[]#11[8] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:391: Read^rsp Acquire (as Volatile) Node[]#11[8] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:392: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:393: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:394: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:395: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:396: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=24 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:397: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:398: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=8 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:360
+    hb: T-1:0
+  T0:399: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=9 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:400: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=9 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:401: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:402: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=9 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:399
+    hb: T-1:0
+  T0:403: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:404: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:405: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:406: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:407: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:408: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=9 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:400
+    hb: T-1:0
+  T0:409: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:410: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:411: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:412: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:413: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:414: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:415: Read^req Acquire (as Volatile) Node[]#11[9] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:416: Read^rsp Acquire (as Volatile) Node[]#11[9] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:417: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:418: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:419: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:420: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:421: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=25 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:422: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:423: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=9 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:399
+    hb: T-1:0
+  T0:424: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=10 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:425: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=10 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:426: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:427: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=10 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:424
+    hb: T-1:0
+  T0:428: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:429: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:430: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:431: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:432: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:433: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=10 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:425
+    hb: T-1:0
+  T0:434: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:435: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:436: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:437: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:438: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:439: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:440: Read^req Acquire (as Volatile) Node[]#11[10] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:441: Read^rsp Acquire (as Volatile) Node[]#11[10] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:442: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:443: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:444: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:445: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:446: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=26 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:447: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:448: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=10 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:424
+    hb: T-1:0
+  T0:449: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:450: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:451: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:452: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:449
+    hb: T-1:0
+  T0:453: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:454: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:455: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:456: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:457: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:458: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:450
+    hb: T-1:0
+  T0:459: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:460: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:461: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:462: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:463: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:464: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:465: Read^req Acquire (as Volatile) Node[]#11[11] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:466: Read^rsp Acquire (as Volatile) Node[]#11[11] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:467: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:468: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:469: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:470: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:471: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=27 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:472: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:473: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:449
+    hb: T-1:0
+  T0:474: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=12 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:475: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=12 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:476: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:477: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=12 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:474
+    hb: T-1:0
+  T0:478: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:479: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:480: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:481: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:482: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:483: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=12 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:475
+    hb: T-1:0
+  T0:484: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:485: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:486: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:487: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:488: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:489: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:490: Read^req Acquire (as Volatile) Node[]#11[12] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:491: Read^rsp Acquire (as Volatile) Node[]#11[12] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:492: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:493: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:494: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:495: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:496: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=28 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:497: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:498: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=12 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:474
+    hb: T-1:0
+  T0:499: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=13 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:500: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=13 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:501: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:502: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=13 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:499
+    hb: T-1:0
+  T0:503: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:504: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:505: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:506: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:507: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:508: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=13 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:500
+    hb: T-1:0
+  T0:509: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:510: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:511: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:512: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:513: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:514: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:515: Read^req Acquire (as Volatile) Node[]#11[13] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:516: Read^rsp Acquire (as Volatile) Node[]#11[13] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:517: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:518: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:519: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:520: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:521: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=29 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:522: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:523: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=13 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:499
+    hb: T-1:0
+  T0:524: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=14 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:525: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=14 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:526: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:527: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=14 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:524
+    hb: T-1:0
+  T0:528: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:529: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:530: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:531: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:532: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:533: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=14 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:525
+    hb: T-1:0
+  T0:534: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:535: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:536: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:537: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:538: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:539: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:540: Read^req Acquire (as Volatile) Node[]#11[14] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:541: Read^rsp Acquire (as Volatile) Node[]#11[14] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:542: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:543: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:544: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:545: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:546: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=30 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:547: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:548: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=14 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:524
+    hb: T-1:0
+  T0:549: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=15 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:550: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=15 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:551: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:552: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=15 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:549
+    hb: T-1:0
+  T0:553: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:554: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:555: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:556: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.tab read=Node[]#11 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:151
+    hb: T-1:0
+  T0:557: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:558: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index read=15 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:550
+    hb: T-1:0
+  T0:559: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:560: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:561: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:562: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:563: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:564: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:565: Read^req Acquire (as Volatile) Node[]#11[15] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:566: Read^rsp Acquire (as Volatile) Node[]#11[15] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:12
+    hb: T-1:0
+  T0:567: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    hb: T-1:0
+  T0:568: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.stack read=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3379)
+    rf: T0:150
+    hb: T-1:0
+  T0:569: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:570: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseSize final read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    rf: T0:152
+    hb: T-1:0
+  T0:571: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=31 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3381)
+    hb: T-1:0
+  T0:572: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:573: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=15 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    rf: T0:549
+    hb: T-1:0
+  T0:574: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex write=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:575: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.index write=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3382)
+    hb: T-1:0
+  T0:576: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:577: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:574
+    hb: T-1:0
+  T0:578: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    hb: T-1:0
+  T0:579: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit read=16 at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3364)
+    rf: T0:155
+    hb: T-1:0
+  T0:580: Write Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next write=null at java/util/concurrent/ConcurrentHashMap$Traverser.advance(ConcurrentHashMap.java:3366)
+    hb: T-1:0
+  T0:581: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$BaseIterator.map final at java/util/concurrent/ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:3505)
+    hb: T-1:0
+  T0:582: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$BaseIterator.map final read=ConcurrentHashMap#5 at java/util/concurrent/ConcurrentHashMap$EntryIterator.next(ConcurrentHashMap.java:3505)
+    rf: T0:157
+    hb: T-1:0
+  T0:583: Alloc MapEntry#39
+    hb: T-1:0
+  T0:584: Write Plain (as Volatile) MapEntry#39.ConcurrentHashMap$MapEntry.key final write=String#38("TagNoParam") at java/util/concurrent/ConcurrentHashMap$MapEntry.<init>(ConcurrentHashMap.java:3517)
+    hb: T-1:0
+  T0:585: Write Plain (as Volatile) MapEntry#39.ConcurrentHashMap$MapEntry.val write=CopyOnWriteArrayList#13 at java/util/concurrent/ConcurrentHashMap$MapEntry.<init>(ConcurrentHashMap.java:3518)
+    hb: T-1:0
+  T0:586: Write Plain (as Volatile) MapEntry#39.ConcurrentHashMap$MapEntry.map final write=ConcurrentHashMap#5 at java/util/concurrent/ConcurrentHashMap$MapEntry.<init>(ConcurrentHashMap.java:3519)
+    hb: T-1:0
+  T0:587: Read^req Plain (as Volatile) MapEntry#39.ConcurrentHashMap$MapEntry.val at java/util/concurrent/ConcurrentHashMap$MapEntry.getValue(ConcurrentHashMap.java:3522)
+    hb: T-1:0
+  T0:588: Read^rsp Plain (as Volatile) MapEntry#39.ConcurrentHashMap$MapEntry.val read=CopyOnWriteArrayList#13 at java/util/concurrent/ConcurrentHashMap$MapEntry.getValue(ConcurrentHashMap.java:3522)
+    rf: T0:585
+    hb: T-1:0
+  T0:589: Read^req Volatile CopyOnWriteArrayList#13.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:590: Read^rsp Volatile CopyOnWriteArrayList#13.array read=Object[]#15 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:14
+    hb: T-1:0
+  T0:591: Alloc COWIterator#40
+    hb: T-1:0
+  T0:592: Write Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor write=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.<init>(CopyOnWriteArrayList.java:1084)
+    hb: T-1:0
+  T0:593: Write Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.snapshot final write=Object[]#15 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.<init>(CopyOnWriteArrayList.java:1085)
+    hb: T-1:0
+  T0:594: Read^req Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0
+  T0:595: Read^rsp Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T0:592
+    hb: T-1:0
+  T0:596: Read^req Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0
+  T0:597: Read^rsp Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#15 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T0:593
+    hb: T-1:0
+  T0:598: Read^req Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0
+  T0:599: Read^rsp Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T0:592
+    hb: T-1:0
+  T0:600: Read^req Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0
+  T0:601: Read^rsp Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#15 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T0:593
+    hb: T-1:0
+  T0:602: Read^req Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0
+  T0:603: Read^rsp Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#15 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    rf: T0:593
+    hb: T-1:0
+  T0:604: Read^req Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0
+  T0:605: Read^rsp Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor read=0 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    rf: T0:592
+    hb: T-1:0
+  T0:606: Write Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor write=1 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0
+  T0:607: Read^req Plain (as Volatile) Object[]#15[0] at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    hb: T-1:0
+  T0:608: Read^rsp Plain (as Volatile) Object[]#15[0] read=BusInfo#16 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.next(CopyOnWriteArrayList.java:1100)
+    rf: T0:16
+    hb: T-1:0
+  T0:609: Read^req Plain (as Volatile) BusInfo#16.BusUtils$BusInfo.className at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:143)
+    hb: T-1:0
+  T0:610: Read^rsp Plain (as Volatile) BusInfo#16.BusUtils$BusInfo.className read=String#31("BusReceiver") at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:143)
+    rf: T0:17
+    hb: T-1:0
+  T0:611: Read^req Plain (as Volatile) MapEntry#39.ConcurrentHashMap$MapEntry.key final at java/util/concurrent/ConcurrentHashMap$MapEntry.getKey(ConcurrentHashMap.java:3521)
+    hb: T-1:0
+  T0:612: Read^rsp Plain (as Volatile) MapEntry#39.ConcurrentHashMap$MapEntry.key final read=String#38("TagNoParam") at java/util/concurrent/ConcurrentHashMap$MapEntry.getKey(ConcurrentHashMap.java:3521)
+    rf: T0:584
+    hb: T-1:0
+  T0:613: Read^req Plain (as Volatile) CopyOnWriteArrayList#33.lock final at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    hb: T-1:0
+  T0:614: Read^rsp Plain (as Volatile) CopyOnWriteArrayList#33.lock final read=Object#34 at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    rf: T0:136
+    hb: T-1:0
+  T0:615: Lock^req Object#34
+    hb: T-1:0
+  T0:616: Lock^rsp Object#34
+    senders: T0:135
+    hb: T-1:0
+  T0:617: Read^req Volatile CopyOnWriteArrayList#33.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:618: Read^rsp Volatile CopyOnWriteArrayList#33.array read=Object[]#35 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:138
+    hb: T-1:0
+  T0:619: Alloc Object[]#41
+    hb: T-1:0
+  T0:620: Write Plain (as Volatile) Object[]#41[0] write=String#38("TagNoParam") at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)
+    hb: T-1:0
+  T0:621: Write Volatile CopyOnWriteArrayList#33.array write=Object[]#41 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:622: Unlock Object#34
+    hb: T-1:0
+  T0:623: Read^req Plain (as Volatile) BusInfo#16.BusUtils$BusInfo.subClassNames at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:145)
+    hb: T-1:0
+  T0:624: Read^rsp Plain (as Volatile) BusInfo#16.BusUtils$BusInfo.subClassNames read=CopyOnWriteArrayList#18 at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:145)
+    rf: T0:17
+    hb: T-1:0
+  T0:625: Read^req Plain (as Volatile) CopyOnWriteArrayList#18.lock final at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    hb: T-1:0
+  T0:626: Read^rsp Plain (as Volatile) CopyOnWriteArrayList#18.lock final read=Object#19 at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:429)
+    rf: T0:19
+    hb: T-1:0
+  T0:627: Lock^req Object#19
+    hb: T-1:0
+  T0:628: Lock^rsp Object#19
+    senders: T0:20
+    hb: T-1:0
+  T0:629: Read^req Volatile CopyOnWriteArrayList#18.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0
+  T0:630: Read^rsp Volatile CopyOnWriteArrayList#18.array read=Object[]#20 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:19
+    hb: T-1:0
+  T0:631: Alloc Object[]#42
+    hb: T-1:0
+  T0:632: Write Plain (as Volatile) Object[]#42[0] write=String#31("BusReceiver") at java/util/concurrent/CopyOnWriteArrayList.add(CopyOnWriteArrayList.java:433)
+    hb: T-1:0
+  T0:633: Write Volatile CopyOnWriteArrayList#18.array write=Object[]#42 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0
+  T0:634: Unlock Object#19
+    hb: T-1:0
+  T0:635: Read^req Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0
+  T0:636: Read^rsp Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor read=1 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T0:606
+    hb: T-1:0
+  T0:637: Read^req Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.snapshot final at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    hb: T-1:0
+  T0:638: Read^rsp Plain (as Volatile) COWIterator#40.CopyOnWriteArrayList$COWIterator.snapshot final read=Object[]#15 at java/util/concurrent/CopyOnWriteArrayList$COWIterator.hasNext(CopyOnWriteArrayList.java:1089)
+    rf: T0:593
+    hb: T-1:0
+  T0:639: Read^req Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next at java/util/concurrent/ConcurrentHashMap$BaseIterator.hasNext(ConcurrentHashMap.java:3438)
+    hb: T-1:0
+  T0:640: Read^rsp Plain (as Volatile) EntryIterator#37.ConcurrentHashMap$Traverser.next read=null at java/util/concurrent/ConcurrentHashMap$BaseIterator.hasNext(ConcurrentHashMap.java:3438)
+    rf: T0:580
+    hb: T-1:0
+  T0:641: Read^req Plain (as Volatile) BusUtils#2.mClassName_TagsMap final at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:152)
+    hb: T-1:0
+  T0:642: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_TagsMap final read=ConcurrentHashMap#7 at com/blankj/utilcode/util/BusUtils.recordTags(BusUtils.java:152)
+    rf: T0:3
+    hb: T-1:0
+  T0:643: Read^req Volatile ConcurrentHashMap#7.table at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    hb: T-1:0
+  T0:644: Read^rsp Volatile ConcurrentHashMap#7.table read=null at java/util/concurrent/ConcurrentHashMap.putVal(ConcurrentHashMap.java:1014)
+    rf: T0:8
+    hb: T-1:0
+  T0:645: Read^req Volatile ConcurrentHashMap#7.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    hb: T-1:0
+  T0:646: Read^rsp Volatile ConcurrentHashMap#7.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2293)
+    rf: T0:8
+    hb: T-1:0
+  T0:647: Read^req Volatile ConcurrentHashMap#7.sizeCtl at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    hb: T-1:0
+  T0:648: Read^rsp Volatile ConcurrentHashMap#7.sizeCtl read=0 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2294)
+    rf: T0:8
+    hb: T-1:0
+  T0:649: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:650: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:651: Read^req Plain (as Volatile) ConcurrentHashMap.SIZECTL final at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:652: Read^rsp Plain (as Volatile) ConcurrentHashMap.SIZECTL final read=20 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T-1:0
+    hb: T-1:0
+  T0:653: Read^req Volatile ConcurrentHashMap#7.sizeCtl compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:654: Read^rsp Volatile ConcurrentHashMap#7.sizeCtl read=0 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    rf: T0:8
+    hb: T-1:0
+  T0:655: Write Volatile ConcurrentHashMap#7.sizeCtl write=-1 compareAndSet(0, -1) at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2296)
+    hb: T-1:0
+  T0:656: Read^req Volatile ConcurrentHashMap#7.table at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    hb: T-1:0
+  T0:657: Read^rsp Volatile ConcurrentHashMap#7.table read=null at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2298)
+    rf: T0:8
+    hb: T-1:0
+  T0:658: Alloc Node[]#43
+    hb: T-1:0
+  T0:659: Write Volatile ConcurrentHashMap#7.table write=Node[]#43 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2302)
+    hb: T-1:0
+  T0:660: Write Volatile ConcurrentHashMap#7.sizeCtl write=12 at java/util/concurrent/ConcurrentHashMap.initTable(ConcurrentHashMap.java:2306)
+    hb: T-1:0
+  T0:661: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:662: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:663: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:664: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:665: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:666: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0
+  T0:667: Read^req Acquire (as Volatile) Node[]#43[5] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0
+  T0:668: Read^rsp Acquire (as Volatile) Node[]#43[5] read=null at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:658
+    hb: T-1:0
+  T0:669: Alloc Node#44
+    hb: T-1:0
+  T0:670: Write Plain (as Volatile) Node#44.ConcurrentHashMap$Node.hash final write=1995080325 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:632)
+    hb: T-1:0
+  T0:671: Write Plain (as Volatile) Node#44.ConcurrentHashMap$Node.key final write=String#31("BusReceiver") at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:633)
+    hb: T-1:0
+  T0:672: Write Volatile Node#44.ConcurrentHashMap$Node.val write=CopyOnWriteArrayList#33 at java/util/concurrent/ConcurrentHashMap$Node.<init>(ConcurrentHashMap.java:634)
+    hb: T-1:0
+  T0:673: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:674: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:675: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:676: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:677: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:678: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T-1:0
+    hb: T-1:0
+  T0:679: Read^req Volatile Node[]#43[5] compareAndSet(null, Node#44) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:680: Read^rsp Volatile Node[]#43[5] read=null compareAndSet(null, Node#44) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    rf: T0:658
+    hb: T-1:0
+  T0:681: Write Volatile Node[]#43[5] write=Node#44 compareAndSet(null, Node#44) at java/util/concurrent/ConcurrentHashMap.casTabAt(ConcurrentHashMap.java:765)
+    hb: T-1:0
+  T0:682: Read^req Volatile ConcurrentHashMap#7.counterCells at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:683: Read^rsp Volatile ConcurrentHashMap#7.counterCells read=null at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:8
+    hb: T-1:0
+  T0:684: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:685: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:686: Read^req Plain (as Volatile) ConcurrentHashMap.BASECOUNT final at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:687: Read^rsp Plain (as Volatile) ConcurrentHashMap.BASECOUNT final read=24 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T-1:0
+    hb: T-1:0
+  T0:688: Read^req Volatile ConcurrentHashMap#7.baseCount at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    hb: T-1:0
+  T0:689: Read^rsp Volatile ConcurrentHashMap#7.baseCount read=0 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2326)
+    rf: T0:8
+    hb: T-1:0
+  T0:690: Read^req Volatile ConcurrentHashMap#7.baseCount compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:691: Read^rsp Volatile ConcurrentHashMap#7.baseCount read=0 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    rf: T0:8
+    hb: T-1:0
+  T0:692: Write Volatile ConcurrentHashMap#7.baseCount write=1 compareAndSet(0, 1) at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2327)
+    hb: T-1:0
+  T0:693: Read^req Volatile ConcurrentHashMap#7.sizeCtl at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    hb: T-1:0
+  T0:694: Read^rsp Volatile ConcurrentHashMap#7.sizeCtl read=12 at java/util/concurrent/ConcurrentHashMap.addCount(ConcurrentHashMap.java:2343)
+    rf: T0:660
+    hb: T-1:0
+  T0:695: Unlock ConcurrentHashMap#7
+    hb: T-1:0
+  T0:696: Read^req Plain (as Volatile) BusUtils#2.mClassName_Tag_Arg4StickyMap final at com/blankj/utilcode/util/BusUtils.consumeStickyIfExist(BusUtils.java:159)
+    hb: T-1:0
+  T0:697: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_Tag_Arg4StickyMap final read=ConcurrentHashMap#8 at com/blankj/utilcode/util/BusUtils.consumeStickyIfExist(BusUtils.java:159)
+    rf: T0:3
+    hb: T-1:0
+  T0:698: Read^req Volatile ConcurrentHashMap#8.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0
+  T0:699: Read^rsp Volatile ConcurrentHashMap#8.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:9
+    hb: T-1:0
+  T0:700: Actor End registerA()
+    hb: T-1:0
+  T0:701: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:22
+    hb: T-1:0, T0:22
+  T1:2: Actor Start registerB()
+    hb: T-1:0, T0:22
+  T1:3: Read^req Plain (as Volatile) BusReflect.INSTANCE final at FindingBusRegisterPostTest.registerB(FindingBusRegisterPostTest.kt:19)
+    hb: T-1:0, T0:22
+  T1:4: Read^rsp Plain (as Volatile) BusReflect.INSTANCE final read=BusReflect#21 at FindingBusRegisterPostTest.registerB(FindingBusRegisterPostTest.kt:19)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:5: Read^req Plain (as Volatile) FindingBusRegisterPostTest#1.bus final at FindingBusRegisterPostTest.registerB(FindingBusRegisterPostTest.kt:19)
+    hb: T-1:0, T0:22
+  T1:6: Read^rsp Plain (as Volatile) FindingBusRegisterPostTest#1.bus final read=BusUtils#2 at FindingBusRegisterPostTest.registerB(FindingBusRegisterPostTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:22
+  T1:7: Read^req Plain (as Volatile) FindingBusRegisterPostTest#1.b final at FindingBusRegisterPostTest.registerB(FindingBusRegisterPostTest.kt:19)
+    hb: T-1:0, T0:22
+  T1:8: Read^rsp Plain (as Volatile) FindingBusRegisterPostTest#1.b final read=BusReceiver#4 at FindingBusRegisterPostTest.registerB(FindingBusRegisterPostTest.kt:19)
+    rf: T0:2
+    hb: T-1:0, T0:22
+  T1:9: Read^req Plain (as Volatile) BusReflect.registerInner final at BusReflect.<unknown method>(Support.kt:92)
+    hb: T-1:0, T0:22
+  T1:10: Read^rsp Plain (as Volatile) BusReflect.registerInner final read=Method#22 at BusReflect.<unknown method>(Support.kt:92)
+    rf: T-1:0
+    hb: T-1:0, T0:22
+  T1:11: Alloc Object[]#45
+    hb: T-1:0, T0:22
+  T1:12: Write Plain (as Volatile) Object[]#45[0] write=BusReceiver#4 at BusReflect.<unknown method>(Support.kt:92)
+    hb: T-1:0, T0:22
+  T1:13: Read^req Plain (as Volatile) BusUtils#2.mClassName_BusesMap final at com/blankj/utilcode/util/BusUtils.registerInner(BusUtils.java:113)
+    hb: T-1:0, T0:22
+  T1:14: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_BusesMap final read=ConcurrentHashMap#6 at com/blankj/utilcode/util/BusUtils.registerInner(BusUtils.java:113)
+    rf: T0:3
+    hb: T-1:0, T0:22
+  T1:15: Lock^req ConcurrentHashMap#6
+    hb: T-1:0, T0:22
+  T1:16: Lock^rsp ConcurrentHashMap#6
+    senders: T0:121
+    hb: T-1:0, T0:121
+  T1:17: Read^req Plain (as Volatile) BusUtils#2.mClassName_BusesMap final at com/blankj/utilcode/util/BusUtils.registerInner(BusUtils.java:114)
+    hb: T-1:0, T0:121
+  T1:18: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_BusesMap final read=ConcurrentHashMap#6 at com/blankj/utilcode/util/BusUtils.registerInner(BusUtils.java:114)
+    rf: T0:3
+    hb: T-1:0, T0:121
+  T1:19: Read^req Volatile ConcurrentHashMap#6.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T0:121
+  T1:20: Read^rsp Volatile ConcurrentHashMap#6.table read=Node[]#29 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:67
+    hb: T-1:0, T0:121
+  T1:21: Read^req Plain (as Volatile) ConcurrentHashMap.U final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:121
+  T1:22: Read^rsp Plain (as Volatile) ConcurrentHashMap.U final read=Unsafe#28 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:121
+  T1:23: Read^req Plain (as Volatile) ConcurrentHashMap.ASHIFT final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:121
+  T1:24: Read^rsp Plain (as Volatile) ConcurrentHashMap.ASHIFT final read=2 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:121
+  T1:25: Read^req Plain (as Volatile) ConcurrentHashMap.ABASE final at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:121
+  T1:26: Read^rsp Plain (as Volatile) ConcurrentHashMap.ABASE final read=16 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T-1:0
+    hb: T-1:0, T0:121
+  T1:27: Read^req Acquire (as Volatile) Node[]#29[5] at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    hb: T-1:0, T0:121
+  T1:28: Read^rsp Acquire (as Volatile) Node[]#29[5] read=Node#30 at java/util/concurrent/ConcurrentHashMap.tabAt(ConcurrentHashMap.java:760)
+    rf: T0:89
+    hb: T-1:0, T0:121
+  T1:29: Read^req Plain (as Volatile) Node#30.ConcurrentHashMap$Node.hash final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    hb: T-1:0, T0:121
+  T1:30: Read^rsp Plain (as Volatile) Node#30.ConcurrentHashMap$Node.hash final read=1995080325 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:939)
+    rf: T0:78
+    hb: T-1:0, T0:121
+  T1:31: Read^req Plain (as Volatile) Node#30.ConcurrentHashMap$Node.key final at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    hb: T-1:0, T0:121
+  T1:32: Read^rsp Plain (as Volatile) Node#30.ConcurrentHashMap$Node.key final read=String#31("BusReceiver") at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:940)
+    rf: T0:79
+    hb: T-1:0, T0:121
+  T1:33: Read^req Volatile Node#30.ConcurrentHashMap$Node.val at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    hb: T-1:0, T0:121
+  T1:34: Read^rsp Volatile Node#30.ConcurrentHashMap$Node.val read=CopyOnWriteArraySet#24 at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:941)
+    rf: T0:80
+    hb: T-1:0, T0:121
+  T1:35: Read^req Plain (as Volatile) CopyOnWriteArraySet#24.al final at java/util/concurrent/CopyOnWriteArraySet.contains(CopyOnWriteArraySet.java:164)
+    hb: T-1:0, T0:121
+  T1:36: Read^rsp Plain (as Volatile) CopyOnWriteArraySet#24.al final read=CopyOnWriteArrayList#25 at java/util/concurrent/CopyOnWriteArraySet.contains(CopyOnWriteArraySet.java:164)
+    rf: T0:48
+    hb: T-1:0, T0:121
+  T1:37: Read^req Volatile CopyOnWriteArrayList#25.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:121
+  T1:38: Read^rsp Volatile CopyOnWriteArrayList#25.array read=Object[]#32 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:119
+    hb: T-1:0, T0:121
+  T1:39: Read^req Plain (as Volatile) Object[]#32[0] at java/util/concurrent/CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:194)
+    hb: T-1:0, T0:121
+  T1:40: Read^rsp Plain (as Volatile) Object[]#32[0] read=BusReceiver#3 at java/util/concurrent/CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:194)
+    rf: T0:118
+    hb: T-1:0, T0:121
+  T1:41: Read^req Plain (as Volatile) CopyOnWriteArraySet#24.al final at java/util/concurrent/CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268)
+    hb: T-1:0, T0:121
+  T1:42: Read^rsp Plain (as Volatile) CopyOnWriteArraySet#24.al final read=CopyOnWriteArrayList#25 at java/util/concurrent/CopyOnWriteArraySet.add(CopyOnWriteArraySet.java:268)
+    rf: T0:48
+    hb: T-1:0, T0:121
+  T1:43: Read^req Volatile CopyOnWriteArrayList#25.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:121
+  T1:44: Read^rsp Volatile CopyOnWriteArrayList#25.array read=Object[]#32 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:119
+    hb: T-1:0, T0:121
+  T1:45: Read^req Plain (as Volatile) Object[]#32[0] at java/util/concurrent/CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:194)
+    hb: T-1:0, T0:121
+  T1:46: Read^rsp Plain (as Volatile) Object[]#32[0] read=BusReceiver#3 at java/util/concurrent/CopyOnWriteArrayList.indexOfRange(CopyOnWriteArrayList.java:194)
+    rf: T0:118
+    hb: T-1:0, T0:121
+  T1:47: Read^req Plain (as Volatile) CopyOnWriteArrayList#25.lock final at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)
+    hb: T-1:0, T0:121
+  T1:48: Read^rsp Plain (as Volatile) CopyOnWriteArrayList#25.lock final read=Object#26 at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:597)
+    rf: T0:45
+    hb: T-1:0, T0:121
+  T1:49: Lock^req Object#26
+    hb: T-1:0, T0:121
+  T1:50: Lock^rsp Object#26
+    senders: T0:120
+    hb: T-1:0, T0:121
+  T1:51: Read^req Volatile CopyOnWriteArrayList#25.array at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    hb: T-1:0, T0:121
+  T1:52: Read^rsp Volatile CopyOnWriteArrayList#25.array read=Object[]#32 at java/util/concurrent/CopyOnWriteArrayList.getArray(CopyOnWriteArrayList.java:112)
+    rf: T0:119
+    hb: T-1:0, T0:121
+  T1:53: Alloc Object[]#46
+    hb: T-1:0, T0:121
+  T1:54: Read^req Plain (as Volatile) Object[]#32[0]
+    hb: T-1:0, T0:121
+  T1:55: Read^rsp Plain (as Volatile) Object[]#32[0] read=BusReceiver#3
+    rf: T0:118
+    hb: T-1:0, T0:121
+  T1:56: Write Plain (as Volatile) Object[]#46[0] write=BusReceiver#3
+    hb: T-1:0, T0:121
+  T1:57: Write Plain (as Volatile) Object[]#46[1] write=BusReceiver#4 at java/util/concurrent/CopyOnWriteArrayList.addIfAbsent(CopyOnWriteArrayList.java:611)
+    hb: T-1:0, T0:121
+  T1:58: Write Volatile CopyOnWriteArrayList#25.array write=Object[]#46 at java/util/concurrent/CopyOnWriteArrayList.setArray(CopyOnWriteArrayList.java:119)
+    hb: T-1:0, T0:121
+  T1:59: Unlock Object#26
+    hb: T-1:0, T0:121
+  T1:60: Unlock ConcurrentHashMap#6
+    hb: T-1:0, T0:121
+  T1:61: Read^req Plain (as Volatile) BusUtils#2.mClassName_Tag_Arg4StickyMap final at com/blankj/utilcode/util/BusUtils.consumeStickyIfExist(BusUtils.java:159)
+    hb: T-1:0, T0:121
+  T1:62: Read^rsp Plain (as Volatile) BusUtils#2.mClassName_Tag_Arg4StickyMap final read=ConcurrentHashMap#8 at com/blankj/utilcode/util/BusUtils.consumeStickyIfExist(BusUtils.java:159)
+    rf: T0:3
+    hb: T-1:0, T0:121
+  T1:63: Read^req Volatile ConcurrentHashMap#8.table at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    hb: T-1:0, T0:121
+  T1:64: Read^rsp Volatile ConcurrentHashMap#8.table read=null at java/util/concurrent/ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+    rf: T0:9
+    hb: T-1:0, T0:121
+  T1:65: Actor End registerB()
+    hb: T-1:0, T0:121
+  T1:66: Actor Start post()
+    hb: T-1:0, T0:121
+  T1:67: Read^req Plain (as Volatile) FindingBusRegisterPostTest#1.a final at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:23)
+    hb: T-1:0, T0:121
+  T1:68: Read^rsp Plain (as Volatile) FindingBusRegisterPostTest#1.a final read=BusReceiver#3 at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:23)
+    rf: T0:2
+    hb: T-1:0, T0:121
+  T1:69: Read^req Plain (as Volatile) BusReceiver#3.calls final at BusReceiver.getCalls(Support.kt:48)
+    hb: T-1:0, T0:121
+  T1:70: Read^rsp Plain (as Volatile) BusReceiver#3.calls final read=AtomicInteger#9 at BusReceiver.getCalls(Support.kt:48)
+    rf: T0:4
+    hb: T-1:0, T0:121
+  T1:71: Read^req Volatile AtomicInteger#9.value at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:23)
+    hb: T-1:0, T0:121
+  T1:72: Read^rsp Volatile AtomicInteger#9.value read=0 at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:23)
+    rf: T0:10
+    hb: T-1:0, T0:121
+  T1:73: Read^req Plain (as Volatile) FindingBusRegisterPostTest#1.b final at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:24)
+    hb: T-1:0, T0:121
+  T1:74: Read^rsp Plain (as Volatile) FindingBusRegisterPostTest#1.b final read=BusReceiver#4 at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:121
+  T1:75: Read^req Plain (as Volatile) BusReceiver#4.calls final at BusReceiver.getCalls(Support.kt:48)
+    hb: T-1:0, T0:121
+  T1:76: Read^rsp Plain (as Volatile) BusReceiver#4.calls final read=AtomicInteger#10 at BusReceiver.getCalls(Support.kt:48)
+    rf: T0:5
+    hb: T-1:0, T0:121
+  T1:77: Read^req Volatile AtomicInteger#10.value at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:24)
+    hb: T-1:0, T0:121
+  T1:78: Read^rsp Volatile AtomicInteger#10.value read=0 at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:24)
+    rf: T0:11
+    hb: T-1:0, T0:121
+  T1:79: Read^req Plain (as Volatile) BusReflect.INSTANCE final at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:25)
+    hb: T-1:0, T0:121
+  T1:80: Read^rsp Plain (as Volatile) BusReflect.INSTANCE final read=BusReflect#21 at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:25)
+    rf: T-1:0
+    hb: T-1:0, T0:121
+  T1:81: Read^req Plain (as Volatile) FindingBusRegisterPostTest#1.bus final at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:25)
+    hb: T-1:0, T0:121
+  T1:82: Read^rsp Plain (as Volatile) FindingBusRegisterPostTest#1.bus final read=BusUtils#2 at FindingBusRegisterPostTest.post(FindingBusRegisterPostTest.kt:25)
+    rf: T0:2
+    hb: T-1:0, T0:121
+  T1:83: Read^req Plain (as Volatile) BusReflect.postInner final at BusReflect.<unknown method>(Support.kt:94)
+    hb: T-1:0, T0:121
+  T1:84: Read^rsp Plain (as Volatile) BusReflect.postInner final read=Method#47 at BusReflect.<unknown method>(Support.kt:94)
+    rf: T-1:0
+    hb: T-1:0, T0:121
+  T1:85: Alloc Object[]#48
+    hb: T-1:0, T0:121
+  T1:86: Write Plain (as Volatile) Object[]#48[0] write=String#38("TagNoParam") at BusReflect.<unknown method>(Support.kt:94)
+    hb: T-1:0, T0:121
+  T1:87: Read^req Plain (as Volatile) BusReflect.noArg final at BusReflect.<unknown method>(Support.kt:94)
+    hb: T-1:0, T0:121
+  T1:88: Read^rsp Plain (as Volatile) BusReflect.noArg final read=String#49("nULl") at BusReflect.<unknown method>(Support.kt:94)
+    rf: T-1:0
+    hb: T-1:0, T0:121
+  T1:89: Write Plain (as Volatile) Object[]#48[1] write=String#49("nULl") at BusReflect.<unknown method>(Support.kt:94)
+    hb: T-1:0, T0:121
+Coherence (adjacent atomic writes, including initialization):
+  AtomicInteger#10.value: T0:11
+  AtomicInteger#9.value: T0:10
+  BusInfo#16.BusUtils$BusInfo.className: T0:17
+  BusInfo#16.BusUtils$BusInfo.subClassNames: T0:17
+  BusReceiver#3.calls: T0:4
+  BusReceiver#4.calls: T0:5
+  BusReflect.INSTANCE: T-1:0
+  BusReflect.noArg: T-1:0
+  BusReflect.postInner: T-1:0
+  BusReflect.registerInner: T-1:0
+  BusUtils#2.mClassName_BusesMap: T0:3
+  BusUtils#2.mClassName_Tag_Arg4StickyMap: T0:3
+  BusUtils#2.mClassName_TagsMap: T0:3
+  BusUtils#2.mTag_BusInfoListMap: T0:3
+  COWIterator#40.CopyOnWriteArrayList$COWIterator.cursor: T0:591 -> T0:592 -> T0:606
+  COWIterator#40.CopyOnWriteArrayList$COWIterator.snapshot: T0:591 -> T0:593
+  ConcurrentHashMap#5.entrySet: T0:6 -> T0:145
+  ConcurrentHashMap#5.table: T0:6
+  ConcurrentHashMap#6.baseCount: T0:7 -> T0:100
+  ConcurrentHashMap#6.counterCells: T0:7
+  ConcurrentHashMap#6.sizeCtl: T0:7 -> T0:63 -> T0:68
+  ConcurrentHashMap#6.table: T0:7 -> T0:67
+  ConcurrentHashMap#7.baseCount: T0:8 -> T0:692
+  ConcurrentHashMap#7.counterCells: T0:8
+  ConcurrentHashMap#7.sizeCtl: T0:8 -> T0:655 -> T0:660
+  ConcurrentHashMap#7.table: T0:8 -> T0:659
+  ConcurrentHashMap#8.table: T0:9
+  ConcurrentHashMap.ABASE: T-1:0
+  ConcurrentHashMap.ASHIFT: T-1:0
+  ConcurrentHashMap.BASECOUNT: T-1:0
+  ConcurrentHashMap.SIZECTL: T-1:0
+  ConcurrentHashMap.U: T-1:0
+  CopyOnWriteArrayList#13.array: T0:14
+  CopyOnWriteArrayList#18.array: T0:19 -> T0:633
+  CopyOnWriteArrayList#18.lock: T0:19
+  CopyOnWriteArrayList#25.array: T0:43 -> T0:47 -> T0:119 -> T1:58
+  CopyOnWriteArrayList#25.lock: T0:43 -> T0:45
+  CopyOnWriteArrayList#33.array: T0:134 -> T0:138 -> T0:621
+  CopyOnWriteArrayList#33.lock: T0:134 -> T0:136
+  CopyOnWriteArraySet#24.al: T0:42 -> T0:48
+  EntryIterator#37.ConcurrentHashMap$BaseIterator.lastReturned: T0:150 -> T0:371
+  EntryIterator#37.ConcurrentHashMap$BaseIterator.map: T0:150 -> T0:157
+  EntryIterator#37.ConcurrentHashMap$Traverser.baseIndex: T0:150 -> T0:154 -> T0:183 -> T0:208 -> T0:233 -> T0:258 -> T0:283 -> T0:308 -> T0:333 -> T0:360 -> T0:399 -> T0:424 -> T0:449 -> T0:474 -> T0:499 -> T0:524 -> T0:549 -> T0:574
+  EntryIterator#37.ConcurrentHashMap$Traverser.baseLimit: T0:150 -> T0:155
+  EntryIterator#37.ConcurrentHashMap$Traverser.baseSize: T0:150 -> T0:152
+  EntryIterator#37.ConcurrentHashMap$Traverser.index: T0:150 -> T0:153 -> T0:180 -> T0:184 -> T0:205 -> T0:209 -> T0:230 -> T0:234 -> T0:255 -> T0:259 -> T0:280 -> T0:284 -> T0:305 -> T0:309 -> T0:330 -> T0:334 -> T0:357 -> T0:361 -> T0:396 -> T0:400 -> T0:421 -> T0:425 -> T0:446 -> T0:450 -> T0:471 -> T0:475 -> T0:496 -> T0:500 -> T0:521 -> T0:525 -> T0:546 -> T0:550 -> T0:571 -> T0:575
+  EntryIterator#37.ConcurrentHashMap$Traverser.next: T0:150 -> T0:156 -> T0:362 -> T0:580
+  EntryIterator#37.ConcurrentHashMap$Traverser.stack: T0:150
+  EntryIterator#37.ConcurrentHashMap$Traverser.tab: T0:150 -> T0:151
+  EntrySetView#36.ConcurrentHashMap$CollectionView.map: T0:143 -> T0:144
+  FindingBusRegisterPostTest#1.a: T0:2
+  FindingBusRegisterPostTest#1.b: T0:2
+  FindingBusRegisterPostTest#1.bus: T0:2
+  MapEntry#39.ConcurrentHashMap$MapEntry.key: T0:583 -> T0:584
+  MapEntry#39.ConcurrentHashMap$MapEntry.map: T0:583 -> T0:586
+  MapEntry#39.ConcurrentHashMap$MapEntry.val: T0:583 -> T0:585
+  Node#12.ConcurrentHashMap$Node.hash: T0:13
+  Node#12.ConcurrentHashMap$Node.key: T0:13
+  Node#12.ConcurrentHashMap$Node.next: T0:13
+  Node#12.ConcurrentHashMap$Node.val: T0:13
+  Node#30.ConcurrentHashMap$Node.hash: T0:77 -> T0:78
+  Node#30.ConcurrentHashMap$Node.key: T0:77 -> T0:79
+  Node#30.ConcurrentHashMap$Node.val: T0:77 -> T0:80
+  Node#44.ConcurrentHashMap$Node.hash: T0:669 -> T0:670
+  Node#44.ConcurrentHashMap$Node.key: T0:669 -> T0:671
+  Node#44.ConcurrentHashMap$Node.val: T0:669 -> T0:672
+  Node[]#11[0]: T0:12
+  Node[]#11[10]: T0:12
+  Node[]#11[11]: T0:12
+  Node[]#11[12]: T0:12
+  Node[]#11[13]: T0:12
+  Node[]#11[14]: T0:12
+  Node[]#11[15]: T0:12
+  Node[]#11[1]: T0:12
+  Node[]#11[2]: T0:12
+  Node[]#11[3]: T0:12
+  Node[]#11[4]: T0:12
+  Node[]#11[5]: T0:12
+  Node[]#11[6]: T0:12
+  Node[]#11[7]: T0:12
+  Node[]#11[8]: T0:12
+  Node[]#11[9]: T0:12
+  Node[]#29[5]: T0:66 -> T0:89
+  Node[]#43[5]: T0:658 -> T0:681
+  Object[]#15[0]: T0:16
+  Object[]#23[0]: T0:32 -> T0:33
+  Object[]#32[0]: T0:117 -> T0:118
+  Object[]#41[0]: T0:619 -> T0:620
+  Object[]#42[0]: T0:631 -> T0:632
+  Object[]#45[0]: T1:11 -> T1:12
+  Object[]#46[0]: T1:53 -> T1:56
+  Object[]#46[1]: T1:53 -> T1:57
+  Object[]#48[0]: T1:85 -> T1:86
+  Object[]#48[1]: T1:85 -> T1:89
+
+---- FAILURE: sc(FindingBusRegisterPostTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at FindingBusRegisterPostTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=FindingBusRegisterPostTest method=sc status=FAIL millis=10362

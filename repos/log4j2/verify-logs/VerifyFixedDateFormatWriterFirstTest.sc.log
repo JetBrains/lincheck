@@ -1,0 +1,349 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------------------------- |
+|     Thread 1     |        Thread 2        |
+| ----------------------------------------- |
+| formatMidnight() | formatBeforeMidnight() |
+| ----------------------------------------- |
+
+[ERROR] Expected to replay event with label [0, 27] Read^req(Locale@11::hashCodeValue) but got Read^req(ConcurrentHashMap@34::table)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 27] Read^req(Locale@11::hashCodeValue) but got Read^req(ConcurrentHashMap@34::table)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1068)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1412)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:723)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:721)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:777)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1298)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:696)
+		at java.base/java.util.concurrent.ConcurrentHashMap.get(ConcurrentHashMap.java:937)
+		at java.base/sun.util.locale.provider.LocaleProviderAdapter.getAdapter(LocaleProviderAdapter.java:247)
+		at java.base/java.util.Calendar.createCalendar(Calendar.java:1688)
+		at java.base/java.util.Calendar.getInstance(Calendar.java:1671)
+		at org.apache.logging.log4j.core.util.datetime.FastDatePrinter.newCalendar(FastDatePrinter.java:466)
+		at org.apache.logging.log4j.core.util.datetime.FastDatePrinter.format(FastDatePrinter.java:492)
+		at org.apache.logging.log4j.core.util.datetime.FastDateFormat.format(FastDateFormat.java:459)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateCachedDate(FixedDateFormat.java:603)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:564)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:556)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:643)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:631)
+		at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 28] Read^rsp(Locale@11::hashCodeValue, 96552631) but got Unlock(5)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 28] Read^rsp(Locale@11::hashCodeValue, 96552631) but got Unlock(5)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent(EventStructure.kt:1475)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent$default(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.issueUnlock(EventStructureStrategy.kt:992)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.releaseMonitor(EventStructureStrategy.kt:948)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.unlock(ManagedStrategy.kt:1038)
+		at sun.nio.ch.lincheck.Injections.unlock(Injections.java:609)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:569)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:556)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:643)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:631)
+		at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 29] Read^req(Locale@11::localeExtensions) but got Unlock(5)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 29] Read^req(Locale@11::localeExtensions) but got Unlock(5)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent(EventStructure.kt:1475)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent$default(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.issueUnlock(EventStructureStrategy.kt:992)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.releaseMonitor(EventStructureStrategy.kt:948)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.unlock(ManagedStrategy.kt:1038)
+		at sun.nio.ch.lincheck.Injections.unlock(Injections.java:609)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:569)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:556)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:643)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:631)
+		at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 30] Read^rsp(Locale@11::localeExtensions, 0) but got Unlock(5)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 30] Read^rsp(Locale@11::localeExtensions, 0) but got Unlock(5)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent(EventStructure.kt:1475)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent$default(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.issueUnlock(EventStructureStrategy.kt:992)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.releaseMonitor(EventStructureStrategy.kt:948)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.unlock(ManagedStrategy.kt:1038)
+		at sun.nio.ch.lincheck.Injections.unlock(Injections.java:609)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:569)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:556)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:643)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:631)
+		at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 31] Read^req(Locale@11::baseLocale) but got Unlock(5)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 31] Read^req(Locale@11::baseLocale) but got Unlock(5)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent(EventStructure.kt:1475)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent$default(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.issueUnlock(EventStructureStrategy.kt:992)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.releaseMonitor(EventStructureStrategy.kt:948)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.unlock(ManagedStrategy.kt:1038)
+		at sun.nio.ch.lincheck.Injections.unlock(Injections.java:609)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:569)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:556)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:643)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:631)
+		at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 32] Read^rsp(Locale@11::baseLocale, 12) but got Unlock(5)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 32] Read^rsp(Locale@11::baseLocale, 12) but got Unlock(5)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent(EventStructure.kt:1475)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent$default(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.issueUnlock(EventStructureStrategy.kt:992)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.releaseMonitor(EventStructureStrategy.kt:948)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.unlock(ManagedStrategy.kt:1038)
+		at sun.nio.ch.lincheck.Injections.unlock(Injections.java:609)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:569)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:556)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:643)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:631)
+		at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Expected to replay event with label [0, 33] Alloc(GregorianCalendar@13) but got Unlock(5)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 33] Alloc(GregorianCalendar@13) but got Unlock(5)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent(EventStructure.kt:1475)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent$default(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.issueUnlock(EventStructureStrategy.kt:992)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.releaseMonitor(EventStructureStrategy.kt:948)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.unlock(ManagedStrategy.kt:1038)
+		at sun.nio.ch.lincheck.Injections.unlock(Injections.java:609)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:569)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:556)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:643)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:631)
+		at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent(EventStructure.kt:1475)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent$default(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.issueUnlock(EventStructureStrategy.kt:992)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.releaseMonitor(EventStructureStrategy.kt:948)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.unlock(ManagedStrategy.kt:1038)
+		at sun.nio.ch.lincheck.Injections.unlock(Injections.java:609)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:569)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:556)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:643)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:631)
+		at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent(EventStructure.kt:1475)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent$default(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.issueUnlock(EventStructureStrategy.kt:992)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.releaseMonitor(EventStructureStrategy.kt:948)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.unlock(ManagedStrategy.kt:1038)
+		at sun.nio.ch.lincheck.Injections.unlock(Injections.java:609)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:569)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:556)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:643)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:631)
+		at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+
+[verifier note: lines 191-2740110 of the original 2740266-line, 251 MB log removed; they repeat the IllegalStateException 'Check failed.' at EventStructure.tryReplayEvent(EventStructure.kt:1815) with the same stack; totals in the original: 14 'Expected to replay' errors, 273998 'Check failed.' lines]
+
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent(EventStructure.kt:1475)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addUnlockEvent$default(EventStructure.kt:1466)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.issueUnlock(EventStructureStrategy.kt:992)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMonitorTracker.releaseMonitor(EventStructureStrategy.kt:948)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.unlock(ManagedStrategy.kt:1038)
+		at sun.nio.ch.lincheck.Injections.unlock(Injections.java:609)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:569)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:556)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:643)
+		at org.apache.logging.log4j.core.util.datetime.FixedDateFormat.format(FixedDateFormat.java:631)
+		at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Thread.java:840)
+	
+[INFO] Iteration finished: 1 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 1         
+    #consistent      = 1    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 0
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 6238.00
+#Events per event struct (avg) = 6245.00
+#Events in exec graph    (max) = 6238
+#Events in event struct  (max) = 6245
+#Events ratio (struct / graph) = 1.001
+= Invalid execution results =
+| ------------------------------------------------------------------------------------------- |
+|                 Thread 1                  |                    Thread 2                     |
+| ------------------------------------------------------------------------------------------- |
+| formatMidnight(): 2026-12-09 00:00:00,000 | formatBeforeMidnight(): 2026-12-08 00:00:00,000 |
+| ------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc VerifyFixedDateFormatWriterFirstTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start formatMidnight()
+    hb: T-1:0
+  T0:5: Read^req Volatile VerifyFixedDateFormatWriterFirstTest#1.format final at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile VerifyFixedDateFormatWriterFirstTest#1.format final read=FixedDateFormat#2 at VerifyFixedDateFormatWriterFirstTest.formatMidnight(VerifyFixedDateFormatWriterFirstTest.kt:13)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile FixedDateFormat#2.length final at org/apache/logging/log4j/core/util/datetime/FixedDateFormat.format(FixedDateFormat.java:630)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile FixedDateFormat#2.length final read=23 at org/apache/logging/log4j/core/util/datetime/FixedDateFormat.format(FixedDateFormat.java:630)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Alloc char[]#3
+    hb: T-1:0
+  T0:10: Read^req Volatile FixedDateFormat#2.midnightTomorrow at org/apache/logging/log4j/core/util/datetime/FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:555)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile FixedDateFormat#2.midnightTomorrow read=1796774400000 at org/apache/logging/log4j/core/util/datetime/FixedDateFormat.millisSinceMidnight(FixedDateFormat.java:555)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile FixedDateFormat#2.midnightTomorrow at org/apache/logging/log4j/core/util/datetime/FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:562)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile FixedDateFormat#2.midnightTomorrow read=1796774400000 at org/apache/logging/log4j/core/util/datetime/FixedDateFormat.updateMidnightMillis(FixedDateFormat.java:562)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Lock^req FixedDateFormat#2
+    hb: T-1:0
+  T0:15: Lock^rsp FixedDateFormat#2
+    senders: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Volatile FixedDateFormat#2.fastDateFormat final at org/apache/logging/log4j/core/util/datetime/FixedDateFormat.updateCachedDate(FixedDateFormat.java:602)
+    hb: T-1:0
+  T0:17: Read^rsp Volatile FixedDateFormat#2.fastDateFormat final read=FastDateFormat#4 at org/apache/logging/log4j/core/util/datetime/FixedDateFormat.updateCachedDate(FixedDateFormat.java:602)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Volatile FixedDateFormat#2.fastDateFormat final at org/apache/logging/log4j/core/util/datetime/FixedDateFormat.updateCachedDate(FixedDateFormat.java:603)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile FixedDateFormat#2.fastDateFormat final read=FastDateFormat#4 at org/apache/logging/log4j/core/util/datetime/FixedDateFormat.updateCachedDate(FixedDateFormat.java:603)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Alloc StringBuilder#5
+    hb: T-1:0
+  T0:21: Read^req Volatile FastDateFormat#4.printer final at org/apache/logging/log4j/core/util/datetime/FastDateFormat.format(FastDateFormat.java:459)
+    hb: T-1:0
+  T0:22: Read^rsp Volatile FastDateFormat#4.printer final read=FastDatePrinter#6 at org/apache/logging/log4j/core/util/datetime/FastDateFormat.format(FastDateFormat.java:459)
+    rf: T-1:0
+    hb: T-1:0
+  T0:23: Read^req Volatile FastDatePrinter#6.mTimeZone final at org/apache/logging/log4j/core/util/datetime/FastDatePrinter.newCalendar(FastDatePrinter.java:466)
+    hb: T-1:0
+  T0:24: Read^rsp Volatile FastDatePrinter#6.mTimeZone final read=ZoneInfo#7 at org/apache/logging/log4j/core/util/datetime/FastDatePrinter.newCalendar(FastDatePrinter.java:466)
+    rf: T-1:0
+    hb: T-1:0
+  T0:25: Read^req Volatile FastDatePrinter#6.mLocale final at org/apache/logging/log4j/core/util/datetime/FastDatePrinter.newCalendar(FastDatePrinter.java:466)
+    hb: T-1:0
+  T0:26: Read^rsp Volatile FastDatePrinter#6.mLocale final read=Locale#8 at org/apache/logging/log4j/core/util/datetime/FastDatePrinter.newCalendar(FastDatePrinter.java:466)
+    rf: T-1:0
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  FastDateFormat#4.printer: T-1:0
+  FastDatePrinter#6.mLocale: T-1:0
+  FastDatePrinter#6.mTimeZone: T-1:0
+  FixedDateFormat#2.fastDateFormat: T-1:0
+  FixedDateFormat#2.length: T-1:0
+  FixedDateFormat#2.midnightTomorrow: T-1:0
+  VerifyFixedDateFormatWriterFirstTest#1.format: T0:2
+
+---- FAILURE: sc(VerifyFixedDateFormatWriterFirstTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at VerifyFixedDateFormatWriterFirstTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=VerifyFixedDateFormatWriterFirstTest method=sc status=FAIL millis=58529

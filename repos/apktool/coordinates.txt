@@ -1,0 +1,3 @@
+org.apktool:apktool-lib:3.0.3
+org.apktool:brut.j.common:3.0.3
+org.apktool:brut.j.util:3.0.3

@@ -1,0 +1,11 @@
+AArch64 BufferHandoffArm
+"SkyWalking datacarrier Buffer: the producer stores the element's field (plain) and then the reference into the array slot (plain); the consumer loads the slot and then the field through the loaded reference (address dependency)"
+{
+fld=0; dummy=7; slot=dummy;
+0:X1=slot; 0:X2=fld; 0:X5=1;
+1:X1=slot;
+}
+ P0            | P1            ;
+ STR W5,[X2]   | LDR X3,[X1]   ;
+ STR X2,[X1]   | LDR W4,[X3]   ;
+exists (1:X3=fld /\ 1:X4=0)

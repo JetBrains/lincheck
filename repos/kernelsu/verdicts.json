@@ -1,0 +1,61 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "a completion notification is lost: the download completes, but the losing caller's onCompleted (the module list's flash-screen navigation, or the repository page's Install button) never runs; nothing hangs and nothing reports an error",
+   "title": "Two simultaneous DownloadManager.enqueue calls for the same module ZIP share one download, but the creator's callback store (line 120) overwrites the callback the joiner merged (line 89), so one completion callback never runs",
+   "structure": "me.weishu.kernelsu.ui.util.DownloadManager",
+   "summary": "enqueue publishes a new PENDING download (DownloadManager.kt:112) before it stores its callback with a plain put (line 120). A second enqueue in between finds the download in flight (lines 80-86), merges its callback into the still empty entry (line 89), sees PENDING on the re-check (lines 92-97) and returns the shared id; the creator's put then replaces the merged callback, so markCompleted removes and posts only one of the two (lines 156-159).",
+   "evidence": "classic re-run FAIL (verify-logs/FindingDownloadCallbackLostTest.classic.log, same trace as the scout's): T2 enqueue(B) reads EmptyMap, idCounter=1, _downloads.update, switch inside completionCallbacks.put(1, B); T1 enqueue(A) reads status PENDING, merge(1, A) finds tabAt(1)=null and inserts A, re-reads PENDING, returns 1; T2's put sees e.val=A and stores B; markCompleted's remove(1) returns B and posts it; callbacks() = A=0 B=1. sc and jmm (scout logs) FAIL with the mirror image A=1 B=0. Contrast: a copy whose line 120 merges instead of putting (tests/FixedDownloadManagerCopy.kt), same scenario and the same reflection-based reset: classic PASS, 5000 invocations, none exhausted.",
+   "contract": "No KDoc. DownloadManager.kt:79 '// Only share an in-flight download that is verified exactly like this request.' and lines 90-91 '// It may have finished in between; markCompleted / markFailed already drained the callbacks then, so run (completed) or drop (failed) what was merged afterwards.': a callback merged into a download that completes is to be run (both added by commit f7bfa28d6a, PR #3880, together with the merge at line 89); enqueue is called from the main thread (ModuleScreen.kt:122-123) and from Dispatchers.IO (ModuleRepoScreen.kt:207-208).",
+   "upstream": "not found (issue and PR searches: completionCallbacks, DownloadManager, download callback); DownloadManager.kt identical in v3.3.2 (= the pinned fdd2012b, newest release, 2026-12-12) and on main bc3c423f; open PR #3643 changes markCompleted/markFailed but not the enqueue path",
+   "repro": [
+    {"class": "FindingDownloadCallbackLostTest", "method": "classic", "expect": "FAIL"},
+    {"class": "FindingDownloadCallbackLostTest", "method": "sc", "expect": "FAIL"},
+    {"class": "FindingDownloadCallbackLostTest", "method": "jmm", "expect": "FAIL"},
+    {"class": "FindingDownloadCallbackLostFixedTest", "method": "classic", "expect": "PASS"}
+   ],
+   "tests": ["FindingDownloadCallbackLostTest.kt", "KsuSupport.kt", "FindingDownloadCallbackLostFixedTest.kt", "FixedDownloadManagerCopy.kt"],
+   "logs": ["verify-logs/FindingDownloadCallbackLostTest.classic.log", "FindingDownloadCallbackLostTest.classic.log", "FindingDownloadCallbackLostTest.sc.log", "FindingDownloadCallbackLostTest.jmm.log", "verify-logs/FindingDownloadCallbackLostFixedTest.classic.log"],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Compile with HUNT_KOTLINC_ARGS=\"-Xfriend-paths=./repos/kernelsu/lib/local-src.jar\" (markCompleted is internal). Static state: the test reaches DownloadManager's private fields by reflection only to read the references (Field.get) and resets them with MutableStateFlow.value and ConcurrentHashMap.clear() in the constructor; the failing trace starts from an empty map, id 1 and no callback entry, and the put at line 120 itself returns A's lambda; the fixed copy with the same reset passes, so the reset does not create the failure. Reach, separately from severity: the only callers are download() from the module list's update confirmation (main thread) and from the repository page's download confirmation (Dispatchers.IO; its button is disabled while downloading); the window is the few instructions between lines 112 and 120 (plus RegistryUrls.isAllowedReleaseDownloadUrl for registry ZIPs), so the current UI needs two confirmations of the same release at the same instant: practically unreachable today, a latent defect of the shared registry. No Android DownloadManager or broadcast receiver is involved: completion comes from DownloadService's coroutine on Dispatchers.IO (DownloadService.kt:80, 240). Effect in the app: the losing screen's download() returns normally (it waits for COMPLETED in the flow, Downloader.kt:37-43), its callback just never runs; DownloadService still posts the completion notification with an Install action (DownloadService.kt:243-246, 377-385) and the user can retry."
+  },
+  {
+   "key": "F2",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "resources leak: a file that closeAll removes from the registry is never closed and nothing refers to it any more (with libsu 6.0.0: a java.io.RandomAccessFile descriptor held until garbage collection when the app can open the file itself; nothing for root-only files, whose shell backend holds no resource)",
+   "title": "RandomAccessFileInterface.closeAll (forEach, then clear()) drops a file that a WebUI page opens at the same time without closing it",
+   "structure": "me.weishu.kernelsu.ui.webui.file.RandomAccessFileInterface",
+   "summary": "closeAll closes the files its forEach visits (RandomAccessFileInterface.kt:197-201) and then empties the map with clear() (line 202). An open() whose openFiles[id] = raf (line 24) lands after the walk and before clear() removes it leaves a file that is neither closed nor registered: the page's close(id) finds no entry (line 189) and no later closeAll sees it. The sibling FileInputStreamInterface/FileOutputStreamInterface of the same commit close only what their own remove(id, stream) removed.",
+   "evidence": "classic re-run FAIL (verify-logs/FindingRafCloseAllLeakTest.classic.log, same trace as the scout's): closeAll's forEach reads table=null (empty), switch at the start of clear(); open() reads size 0, opens Fake#1, puts it in bin 6; clear() reads the table and removes the node; leaked() (closeAll again, count unclosed) = 1 instead of 0. sc and jmm (scout logs) FAIL with the same results. Contrast: a copy whose closeAll is the siblings' remove(id, raf) loop (tests/FixedRandomAccessFileInterfaceCopy.kt), same scenario and reset: classic PASS, 3000 invocations, none exhausted.",
+   "contract": "No KDoc on RandomAccessFileInterface or KsuIO. Android WebView.addJavascriptInterface: 'JavaScript interacts with Java object on a private, background thread of this WebView. Care is therefore required to maintain thread safety.' (https://developer.android.com/reference/android/webkit/WebView#addJavascriptInterface(java.lang.Object,%20java.lang.String)); the evident contract of closeAll (close what it takes out of the registry) is what the two siblings from the same commit bb5f9faaa8 (PR #3732) implement: FileInputStreamInterface.kt:63-75, FileOutputStreamInterface.kt:59-71.",
+   "upstream": "not found (issue and PR searches: RandomAccessFileInterface, KsuIO, closeAll, RandomAccessFile; no review comment of PR #3732 discusses it); RandomAccessFileInterface.kt identical in v3.3.2 (= fdd2012b, newest release) and on main bc3c423f",
+   "repro": [
+    {"class": "FindingRafCloseAllLeakTest", "method": "classic", "expect": "FAIL"},
+    {"class": "FindingRafCloseAllLeakTest", "method": "sc", "expect": "FAIL"},
+    {"class": "FindingRafCloseAllLeakTest", "method": "jmm", "expect": "FAIL"},
+    {"class": "FindingRafCloseAllLeakFixedTest", "method": "classic", "expect": "PASS"}
+   ],
+   "tests": ["FindingRafCloseAllLeakTest.kt", "FindingRafCloseAllLeakFixedTest.kt", "FixedRandomAccessFileInterfaceCopy.kt"],
+   "logs": ["verify-logs/FindingRafCloseAllLeakTest.classic.log", "FindingRafCloseAllLeakTest.classic.log", "FindingRafCloseAllLeakTest.sc.log", "FindingRafCloseAllLeakTest.jmm.log", "verify-logs/FindingRafCloseAllLeakFixedTest.classic.log"],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Corrected the scout's effect: libsu 6.0.0's SuRandomAccessFile.open(path, mode) opens new File(path) as a RAFWrapper around java.io.RandomAccessFile when the app process can open it (SuRandomAccessFile.java:58-68, RAFWrapper.java:35) and falls back to ShellIO, whose close() is '/* We don't actually hold resources */' (ShellIO.java:282), for root-only files such as the test's /data/adb/modules path (the fake ignores the path). So the leak is real only for files the app can open directly, and Android's RandomAccessFile.finalize() closes the descriptor at garbage collection (libcore ojluni RandomAccessFile.java:1252-1262): not 'until the process ends'. Threads: closeAll runs on the main thread from the Compose DisposableEffect (WebUIActivity.kt:89-91 -> WebUIState.dispose, WebUIState.kt:80 -> WebViewInterface.destroy :295-297 -> KsuIO.destroy :43-47); open runs on the WebView's JavaBridge background thread (WebViewInterface.kt:290 io() -> KsuIO.RandomAccessFile()); the WebView is destroyed after closeAll (WebUIState.kt:82-85), and KsuIO is one process-wide object shared by every module WebUI (separate documents, AndroidManifest.xml documentLaunchMode=intoExisting). Reach, separately: a page must call open during the microseconds of closeAll at WebUI dispose. Static state: FakeSuFiles is reset in the constructor; the trace shows OPENED.size 0 before the add and a fresh map (table null); the fixed copy with the same reset passes."
+  }
+ ],
+ "tool_gaps": []
+}

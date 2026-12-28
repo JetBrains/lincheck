@@ -1,0 +1,37 @@
+{
+  "finding": "F4",
+  "caption": "CompositeMeterRegistry holding registry r1 and no meters; thread 1 creates and increments counter c while thread 2 adds registry r2.",
+  "threads": [
+    {"id": "T1", "name": "counter(\"c\").increment()"},
+    {"id": "T2", "name": "add(r2)"}
+  ],
+  "state": [
+    {"key": "registries", "label": "registries", "kind": "text"},
+    {"key": "descendants", "label": "nonCompositeDescendants", "kind": "text"},
+    {"key": "meterMap", "label": "meterMap", "kind": "text"},
+    {"key": "children", "label": "children of composite counter c", "kind": "text"},
+    {"key": "lock", "label": "registriesLock", "kind": "value"}
+  ],
+  "initial": {"registries": "{r1}", "descendants": "{r1}", "meterMap": "{}", "children": "(no counter yet)", "lock": "free"},
+  "steps": [
+    {"thread": "T1", "op": "counter(\"c\")", "action": "the meter is in neither map; under meterMapLock it creates the composite counter",
+     "src": "MeterRegistry.java:689, 696, 711, 729", "set": {"children": "{}"}},
+    {"thread": "T1", "op": "counter(\"c\")", "action": "runs the meter-added listener: under registriesLock it links the counter to every registry in nonCompositeDescendants",
+     "src": "MeterRegistry.java:738-740, CompositeMeterRegistry.java:70", "reads": "nonCompositeDescendants → {r1}", "set": {"children": "{r1}"}},
+    {"thread": "T1", "op": "counter(\"c\")", "action": "starts meterMap.put and is switched out before the entry is in the map",
+     "src": "MeterRegistry.java:741"},
+    {"thread": "T2", "op": "add(r2)", "action": "takes registriesLock and adds r2 to the registries",
+     "src": "CompositeMeterRegistry.java:147, 154", "set": {"registries": "{r1, r2}", "lock": "T2"}},
+    {"thread": "T2", "op": "add(r2)", "action": "updateDescendants: the new descendant is r2, but getMeters() finds no meter to link it to",
+     "src": "CompositeMeterRegistry.java:224-233, MeterRegistry.java:420", "reads": "meterMap → {} (the counter is not in it yet)", "mark": "stale"},
+    {"thread": "T2", "op": "add(r2)", "action": "stores the new set of descendants and releases the lock",
+     "src": "CompositeMeterRegistry.java:238, 203", "set": {"descendants": "{r1, r2}", "lock": "free"}},
+    {"thread": "T1", "op": "counter(\"c\")", "action": "finishes the put: the counter is now in the map, linked to r1 only",
+     "src": "MeterRegistry.java:741-742", "mark": "bad", "set": {"meterMap": "{c}"}},
+    {"thread": "T1", "op": "increment()", "action": "increments every child: only the counter in r1",
+     "src": "CompositeCounter.java:31-32"},
+    {"thread": "after", "op": "r2Count()", "action": "r2 has no counter c, and nothing will create it later",
+     "result": "null"}
+  ],
+  "outcome": "The composite holds r2 and the counter c, but r2 never gets the counter. In either order of the two calls r2 had to end up with it: the listener ran before r2 was added, and add(r2) scanned the meters before c was in the map."
+}

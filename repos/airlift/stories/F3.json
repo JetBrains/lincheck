@@ -1,0 +1,124 @@
+{
+  "finding": "F3",
+  "caption": "An airlift DynamicSizeBoundQueue with maxSize 3 (an element weighs its value) holding one element of size 2; T1 offers 2 and then reads getSize() while T2 offers 2.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "offer, getSize"
+    },
+    {
+      "id": "T2",
+      "name": "offer"
+    }
+  ],
+  "state": [
+    {
+      "key": "size",
+      "label": "size (AtomicLong)",
+      "kind": "value"
+    },
+    {
+      "key": "queue",
+      "label": "elements in the queue",
+      "kind": "array"
+    },
+    {
+      "key": "t1old",
+      "label": "T1: old size from getAndAccumulate",
+      "kind": "value"
+    },
+    {
+      "key": "t2old",
+      "label": "T2: old size from getAndAccumulate",
+      "kind": "value"
+    }
+  ],
+  "initial": {
+    "size": 0,
+    "queue": [],
+    "t1old": "—",
+    "t2old": "—"
+  },
+  "steps": [
+    {
+      "thread": "init",
+      "op": "offer(2)",
+      "action": "passes the check, adds 2 to size and stores the element",
+      "src": "DynamicSizeBoundQueue.java:111, 117, 103",
+      "set": {
+        "size": 2,
+        "queue": [
+          "2"
+        ]
+      },
+      "result": "true"
+    },
+    {
+      "thread": "T1",
+      "op": "offer(2)",
+      "action": "checks that the queue is not full",
+      "src": "DynamicSizeBoundQueue.java:111",
+      "reads": "size → 2 (below 3)"
+    },
+    {
+      "thread": "T2",
+      "op": "offer(2)",
+      "action": "checks that the queue is not full",
+      "src": "DynamicSizeBoundQueue.java:111",
+      "reads": "size → 2 (below 3)"
+    },
+    {
+      "thread": "T1",
+      "op": "offer(2)",
+      "action": "adds 2 with getAndAccumulate; the old size 2 is below 3, so the element fits",
+      "src": "DynamicSizeBoundQueue.java:117, 126, 141",
+      "set": {
+        "size": 4,
+        "t1old": 2
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "offer(2)",
+      "action": "adds 2 with getAndAccumulate; the old size 4 is not below 3, so it will reject the element, but has not taken its 2 back yet",
+      "src": "DynamicSizeBoundQueue.java:117, 126, 141",
+      "set": {
+        "size": 6,
+        "t2old": 4
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "offer(2)",
+      "action": "stores its element in the ConcurrentLinkedQueue",
+      "src": "DynamicSizeBoundQueue.java:103-105",
+      "set": {
+        "queue": [
+          "2",
+          "2"
+        ]
+      },
+      "result": "true"
+    },
+    {
+      "thread": "T1",
+      "op": "size()",
+      "action": "getSize() returns the counter, which still includes T2's rejected element",
+      "src": "DynamicSizeBoundQueue.java:87",
+      "reads": "size → 6",
+      "result": "6",
+      "mark": "bad"
+    },
+    {
+      "thread": "T2",
+      "op": "offer(2)",
+      "action": "takes its 2 back and rejects the element",
+      "src": "DynamicSizeBoundQueue.java:127-128",
+      "set": {
+        "size": 4
+      },
+      "result": "false"
+    }
+  ],
+  "outcome": "getSize() returned 6. The Javadoc guarantees at most maxSize plus one element, 3 + 2 = 5, and in every sequential order exactly one offer succeeds and getSize() returns 4. offer adds the element's size before its final check and takes it back only after it, so a concurrent getSize() counts the rejected element; the stored elements stay within the bound."
+}

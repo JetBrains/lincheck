@@ -1,0 +1,600 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ------------------------- |
+|    Thread 1    | Thread 2 |
+| ------------------------- |
+| blockingCall() | wakeup() |
+| blockingCall() |          |
+| ------------------------- |
+
+= Invalid execution results =
+| ------------------------------------- |
+|       Thread 1       |    Thread 2    |
+| ------------------------------------- |
+| blockingCall(): true | wakeup(): void |
+| blockingCall(): true |                |
+| ------------------------------------- |
+
+The following interleaving leads to the error:
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                    Thread 1                                    |                                    Thread 2                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| blockingCall(): true                                                           |                                                                                 |
+|   switch                                                                       |                                                                                 |
+|                                                                                | wakeup()                                                                        |
+|                                                                                |   switch                                                                        |
+|   switch                                                                       |                                                                                 |
+|                                                                                |   switch                                                                        |
+|   trigger ➜ WakeupTrigger#1                                                    |                                                                                 |
+|   trigger.setActiveTask(CompletableFuture#101): CompletableFuture#101          |                                                                                 |
+|     switch                                                                     |                                                                                 |
+|                                                                                |   trigger ➜ WakeupTrigger#1                                                     |
+|                                                                                |   trigger.wakeup()                                                              |
+|                                                                                |     switch                                                                      |
+|     pendingTask ➜ AtomicReference#1                                            |                                                                                 |
+|     switch                                                                     |                                                                                 |
+|                                                                                |     pendingTask ➜ AtomicReference#1                                             |
+|                                                                                |     switch                                                                      |
+|     pendingTask.getAndUpdate(Lambda#251): null                                 |                                                                                 |
+|       switch                                                                   |                                                                                 |
+|                                                                                |     pendingTask.getAndUpdate(Lambda#252): null                                  |
+|                                                                                |       switch                                                                    |
+|       AtomicReference#1.get(): null                                            |                                                                                 |
+|       updateFunction.apply(null): ActiveFuture#97                              |                                                                                 |
+|       AtomicReference#1.weakCompareAndSetVolatile(null, ActiveFuture#97): true |                                                                                 |
+|   future.complete("done"): false                                               |                                                                                 |
+|     completeValue("done"): false                                               |                                                                                 |
+|       RESULT ➜ FieldInstanceReadWrite#1                                        |                                                                                 |
+|       switch                                                                   |                                                                                 |
+|                                                                                |       AtomicReference#1.get(): ActiveFuture#97                                  |
+|                                                                                |       updateFunction.apply(ActiveFuture#97): null                               |
+|                                                                                |         active.future(): CompletableFuture#101                                  |
+|                                                                                |         CompletableFuture#101.completeExceptionally(WakeupException#74): true   |
+|                                                                                |           ex = WakeupException#74                                               |
+|                                                                                |           internalComplete(AltResult#74): true                                  |
+|                                                                                |             RESULT ➜ FieldInstanceReadWrite#1                                   |
+|                                                                                |             switch                                                              |
+|       switch                                                                   |                                                                                 |
+|                                                                                |             result.compareAndSet(null, AltResult#74): true                      |
+|                                                                                |           postComplete()                                                        |
+|                                                                                |       switch                                                                    |
+|       result.compareAndSet(null, "done"): false                                |                                                                                 |
+|     postComplete()                                                             |                                                                                 |
+|   trigger ➜ WakeupTrigger#1                                                    |                                                                                 |
+|   trigger.clearTask()                                                          |                                                                                 |
+|   result: true                                                                 |                                                                                 |
+| blockingCall(): true                                                           |                                                                                 |
+|   trigger ➜ WakeupTrigger#1                                                    |                                                                                 |
+|   trigger.setActiveTask(CompletableFuture#102): CompletableFuture#102          |                                                                                 |
+|   future.complete("done"): false                                               |                                                                                 |
+|     completeValue("done"): false                                               |                                                                                 |
+|       RESULT ➜ FieldInstanceReadWrite#1                                        |                                                                                 |
+|       switch                                                                   |                                                                                 |
+|                                                                                |       AtomicReference#1.weakCompareAndSetVolatile(ActiveFuture#97, null): false |
+|                                                                                |       AtomicReference#1.get(): ActiveFuture#98                                  |
+|                                                                                |       updateFunction.apply(ActiveFuture#98): null                               |
+|                                                                                |         active.future(): CompletableFuture#102                                  |
+|                                                                                |         CompletableFuture#102.completeExceptionally(WakeupException#75): true   |
+|                                                                                |           ex = WakeupException#75                                               |
+|                                                                                |           internalComplete(AltResult#75): true                                  |
+|                                                                                |             RESULT ➜ FieldInstanceReadWrite#1                                   |
+|                                                                                |             switch                                                              |
+|       result.compareAndSet(null, "done"): false                                |                                                                                 |
+|     postComplete()                                                             |                                                                                 |
+|   trigger ➜ WakeupTrigger#1                                                    |                                                                                 |
+|   trigger.clearTask()                                                          |                                                                                 |
+|   result: true                                                                 |                                                                                 |
+|                                                                                |             result.compareAndSet(null, AltResult#75): true                      |
+|                                                                                |           postComplete()                                                        |
+|                                                                                |       AtomicReference#1.weakCompareAndSetVolatile(ActiveFuture#98, null): false |
+|                                                                                |       AtomicReference#1.get(): null                                             |
+|                                                                                |       updateFunction.apply(null): WakeupFuture#84                               |
+|                                                                                |       AtomicReference#1.weakCompareAndSetVolatile(null, WakeupFuture#84): true  |
+|                                                                                |   result: void                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                                                                 Thread 1                                                                 |                                                                 Thread 2                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| blockingCall(): true                                                                                                                     |                                                                                                                                           |
+|   switch                                                                                                                                 |                                                                                                                                           |
+|                                                                                                                                          | wakeup()                                                                                                                                  |
+|                                                                                                                                          |   switch                                                                                                                                  |
+|   switch                                                                                                                                 |                                                                                                                                           |
+|                                                                                                                                          |   switch                                                                                                                                  |
+|   trigger ➜ WakeupTrigger#1 at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:57)                                                   |                                                                                                                                           |
+|   trigger.setActiveTask(CompletableFuture#101): CompletableFuture#101 at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:57)         |                                                                                                                                           |
+|     switch                                                                                                                               |                                                                                                                                           |
+|                                                                                                                                          |   trigger ➜ WakeupTrigger#1 at WakeupTriggerTest.wakeup(WakeupTriggerTest.kt:66)                                                          |
+|                                                                                                                                          |   trigger.wakeup() at WakeupTriggerTest.wakeup(WakeupTriggerTest.kt:66)                                                                   |
+|                                                                                                                                          |     switch                                                                                                                                |
+|     pendingTask ➜ AtomicReference#1 at WakeupTrigger.setActiveTask(WakeupTrigger.java:77)                                                |                                                                                                                                           |
+|     switch                                                                                                                               |                                                                                                                                           |
+|                                                                                                                                          |     pendingTask ➜ AtomicReference#1 at WakeupTrigger.wakeup(WakeupTrigger.java:41)                                                        |
+|                                                                                                                                          |     switch                                                                                                                                |
+|     pendingTask.getAndUpdate(Lambda#251): null at WakeupTrigger.setActiveTask(WakeupTrigger.java:77)                                     |                                                                                                                                           |
+|       switch                                                                                                                             |                                                                                                                                           |
+|                                                                                                                                          |     pendingTask.getAndUpdate(Lambda#252): null at WakeupTrigger.wakeup(WakeupTrigger.java:41)                                             |
+|                                                                                                                                          |       switch                                                                                                                              |
+|       AtomicReference#1.get(): null at AtomicReference.getAndUpdate(AtomicReference.java:185)                                            |                                                                                                                                           |
+|       updateFunction.apply(null): ActiveFuture#97 at AtomicReference.getAndUpdate(AtomicReference.java:188)                              |                                                                                                                                           |
+|         future = CompletableFuture#101 at WakeupTrigger.ActiveFuture.<init>(WakeupTrigger.java:179)                                      |                                                                                                                                           |
+|       AtomicReference#1.weakCompareAndSetVolatile(null, ActiveFuture#97): true at AtomicReference.getAndUpdate(AtomicReference.java:189) |                                                                                                                                           |
+|   future.complete("done"): false at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:58)                                              |                                                                                                                                           |
+|     completeValue("done"): false at CompletableFuture.complete(CompletableFuture.java:2146)                                              |                                                                                                                                           |
+|       RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.completeValue(CompletableFuture.java:306)                                   |                                                                                                                                           |
+|       switch                                                                                                                             |                                                                                                                                           |
+|                                                                                                                                          |       AtomicReference#1.get(): ActiveFuture#97 at AtomicReference.getAndUpdate(AtomicReference.java:185)                                  |
+|                                                                                                                                          |       updateFunction.apply(ActiveFuture#97): null at AtomicReference.getAndUpdate(AtomicReference.java:188)                               |
+|                                                                                                                                          |         active.future(): CompletableFuture#101 at WakeupTrigger.lambda$wakeup$0(WakeupTrigger.java:46)                                    |
+|                                                                                                                                          |           future ➜ CompletableFuture#101 at WakeupTrigger.ActiveFuture.future(WakeupTrigger.java:183)                                     |
+|                                                                                                                                          |         CompletableFuture#101.completeExceptionally(WakeupException#74): true at WakeupTrigger.lambda$wakeup$0(WakeupTrigger.java:46)     |
+|                                                                                                                                          |           ex = WakeupException#74 at CompletableFuture.AltResult.<init>(CompletableFuture.java:288)                                       |
+|                                                                                                                                          |           internalComplete(AltResult#74): true at CompletableFuture.completeExceptionally(CompletableFuture.java:2161)                    |
+|                                                                                                                                          |             RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.internalComplete(CompletableFuture.java:269)                           |
+|                                                                                                                                          |             switch                                                                                                                        |
+|       switch                                                                                                                             |                                                                                                                                           |
+|                                                                                                                                          |             result.compareAndSet(null, AltResult#74): true at CompletableFuture.internalComplete(CompletableFuture.java:269)              |
+|                                                                                                                                          |           postComplete() at CompletableFuture.completeExceptionally(CompletableFuture.java:2162)                                          |
+|                                                                                                                                          |             loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                              |
+|                                                                                                                                          |               <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                 |
+|                                                                                                                                          |                 stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                |
+|                                                                                                                                          |       switch                                                                                                                              |
+|       result.compareAndSet(null, "done"): false at CompletableFuture.completeValue(CompletableFuture.java:306)                           |                                                                                                                                           |
+|     postComplete() at CompletableFuture.complete(CompletableFuture.java:2147)                                                            |                                                                                                                                           |
+|       loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                   |                                                                                                                                           |
+|         <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                      |                                                                                                                                           |
+|           stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                     |                                                                                                                                           |
+|   trigger ➜ WakeupTrigger#1 at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:59)                                                   |                                                                                                                                           |
+|   trigger.clearTask() at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:59)                                                         |                                                                                                                                           |
+|     pendingTask ➜ AtomicReference#1 at WakeupTrigger.clearTask(WakeupTrigger.java:139)                                                   |                                                                                                                                           |
+|     pendingTask.getAndUpdate(Lambda#253): ActiveFuture#97 at WakeupTrigger.clearTask(WakeupTrigger.java:139)                             |                                                                                                                                           |
+|       AtomicReference#1.get(): ActiveFuture#97 at AtomicReference.getAndUpdate(AtomicReference.java:185)                                 |                                                                                                                                           |
+|       updateFunction.apply(ActiveFuture#97): null at AtomicReference.getAndUpdate(AtomicReference.java:188)                              |                                                                                                                                           |
+|       AtomicReference#1.weakCompareAndSetVolatile(ActiveFuture#97, null): true at AtomicReference.getAndUpdate(AtomicReference.java:189) |                                                                                                                                           |
+|   result: true                                                                                                                           |                                                                                                                                           |
+| blockingCall(): true                                                                                                                     |                                                                                                                                           |
+|   trigger ➜ WakeupTrigger#1 at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:57)                                                   |                                                                                                                                           |
+|   trigger.setActiveTask(CompletableFuture#102): CompletableFuture#102 at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:57)         |                                                                                                                                           |
+|     pendingTask ➜ AtomicReference#1 at WakeupTrigger.setActiveTask(WakeupTrigger.java:77)                                                |                                                                                                                                           |
+|     pendingTask.getAndUpdate(Lambda#254): null at WakeupTrigger.setActiveTask(WakeupTrigger.java:77)                                     |                                                                                                                                           |
+|       AtomicReference#1.get(): null at AtomicReference.getAndUpdate(AtomicReference.java:185)                                            |                                                                                                                                           |
+|       updateFunction.apply(null): ActiveFuture#98 at AtomicReference.getAndUpdate(AtomicReference.java:188)                              |                                                                                                                                           |
+|         future = CompletableFuture#102 at WakeupTrigger.ActiveFuture.<init>(WakeupTrigger.java:179)                                      |                                                                                                                                           |
+|       AtomicReference#1.weakCompareAndSetVolatile(null, ActiveFuture#98): true at AtomicReference.getAndUpdate(AtomicReference.java:189) |                                                                                                                                           |
+|   future.complete("done"): false at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:58)                                              |                                                                                                                                           |
+|     completeValue("done"): false at CompletableFuture.complete(CompletableFuture.java:2146)                                              |                                                                                                                                           |
+|       RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.completeValue(CompletableFuture.java:306)                                   |                                                                                                                                           |
+|       switch                                                                                                                             |                                                                                                                                           |
+|                                                                                                                                          |       AtomicReference#1.weakCompareAndSetVolatile(ActiveFuture#97, null): false at AtomicReference.getAndUpdate(AtomicReference.java:189) |
+|                                                                                                                                          |       AtomicReference#1.get(): ActiveFuture#98 at AtomicReference.getAndUpdate(AtomicReference.java:191)                                  |
+|                                                                                                                                          |       updateFunction.apply(ActiveFuture#98): null at AtomicReference.getAndUpdate(AtomicReference.java:188)                               |
+|                                                                                                                                          |         active.future(): CompletableFuture#102 at WakeupTrigger.lambda$wakeup$0(WakeupTrigger.java:46)                                    |
+|                                                                                                                                          |           future ➜ CompletableFuture#102 at WakeupTrigger.ActiveFuture.future(WakeupTrigger.java:183)                                     |
+|                                                                                                                                          |         CompletableFuture#102.completeExceptionally(WakeupException#75): true at WakeupTrigger.lambda$wakeup$0(WakeupTrigger.java:46)     |
+|                                                                                                                                          |           ex = WakeupException#75 at CompletableFuture.AltResult.<init>(CompletableFuture.java:288)                                       |
+|                                                                                                                                          |           internalComplete(AltResult#75): true at CompletableFuture.completeExceptionally(CompletableFuture.java:2161)                    |
+|                                                                                                                                          |             RESULT ➜ FieldInstanceReadWrite#1 at CompletableFuture.internalComplete(CompletableFuture.java:269)                           |
+|                                                                                                                                          |             switch                                                                                                                        |
+|       result.compareAndSet(null, "done"): false at CompletableFuture.completeValue(CompletableFuture.java:306)                           |                                                                                                                                           |
+|     postComplete() at CompletableFuture.complete(CompletableFuture.java:2147)                                                            |                                                                                                                                           |
+|       loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                                   |                                                                                                                                           |
+|         <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                      |                                                                                                                                           |
+|           stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                     |                                                                                                                                           |
+|   trigger ➜ WakeupTrigger#1 at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:59)                                                   |                                                                                                                                           |
+|   trigger.clearTask() at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:59)                                                         |                                                                                                                                           |
+|     pendingTask ➜ AtomicReference#1 at WakeupTrigger.clearTask(WakeupTrigger.java:139)                                                   |                                                                                                                                           |
+|     pendingTask.getAndUpdate(Lambda#253): ActiveFuture#98 at WakeupTrigger.clearTask(WakeupTrigger.java:139)                             |                                                                                                                                           |
+|       AtomicReference#1.get(): ActiveFuture#98 at AtomicReference.getAndUpdate(AtomicReference.java:185)                                 |                                                                                                                                           |
+|       updateFunction.apply(ActiveFuture#98): null at AtomicReference.getAndUpdate(AtomicReference.java:188)                              |                                                                                                                                           |
+|       AtomicReference#1.weakCompareAndSetVolatile(ActiveFuture#98, null): true at AtomicReference.getAndUpdate(AtomicReference.java:189) |                                                                                                                                           |
+|   result: true                                                                                                                           |                                                                                                                                           |
+|                                                                                                                                          |             result.compareAndSet(null, AltResult#75): true at CompletableFuture.internalComplete(CompletableFuture.java:269)              |
+|                                                                                                                                          |           postComplete() at CompletableFuture.completeExceptionally(CompletableFuture.java:2162)                                          |
+|                                                                                                                                          |             loop(1 iterations) at CompletableFuture.postComplete(CompletableFuture.java:499)                                              |
+|                                                                                                                                          |               <iteration 1> at CompletableFuture.postComplete(CompletableFuture.java:499)                                                 |
+|                                                                                                                                          |                 stack ➜ null at CompletableFuture.postComplete(CompletableFuture.java:499)                                                |
+|                                                                                                                                          |       AtomicReference#1.weakCompareAndSetVolatile(ActiveFuture#98, null): false at AtomicReference.getAndUpdate(AtomicReference.java:189) |
+|                                                                                                                                          |       AtomicReference#1.get(): null at AtomicReference.getAndUpdate(AtomicReference.java:191)                                             |
+|                                                                                                                                          |       updateFunction.apply(null): WakeupFuture#84 at AtomicReference.getAndUpdate(AtomicReference.java:188)                               |
+|                                                                                                                                          |       AtomicReference#1.weakCompareAndSetVolatile(null, WakeupFuture#84): true at AtomicReference.getAndUpdate(AtomicReference.java:189)  |
+|                                                                                                                                          |   result: void                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc WakeupTriggerTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start blockingCall()
+    hb: T-1:0
+  T0:5: Alloc CompletableFuture#2
+    hb: T-1:0
+  T0:6: Read^req Volatile WakeupTriggerTest#1.trigger final at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:57)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile WakeupTriggerTest#1.trigger final read=WakeupTrigger#3 at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:57)
+    rf: T0:2
+    hb: T-1:0
+  T0:8: Read^req Volatile WakeupTrigger#3.pendingTask final at org/apache/kafka/clients/consumer/internals/WakeupTrigger.setActiveTask(WakeupTrigger.java:77)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile WakeupTrigger#3.pendingTask final read=AtomicReference#4 at org/apache/kafka/clients/consumer/internals/WakeupTrigger.setActiveTask(WakeupTrigger.java:77)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Alloc WakeupTrigger$$Lambda$174#5
+    hb: T-1:0
+  T0:11: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile AtomicReference#4.value read=null at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Alloc ActiveFuture#6
+    hb: T-1:0
+  T0:14: Write Volatile ActiveFuture#6.WakeupTrigger$ActiveFuture.future final write=CompletableFuture#2 at org/apache/kafka/clients/consumer/internals/WakeupTrigger$ActiveFuture.<init>(WakeupTrigger.java:179)
+    hb: T-1:0
+  T0:15: Read^req Volatile AtomicReference#4.value compareAndSet(null, ActiveFuture#6) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile AtomicReference#4.value read=null compareAndSet(null, ActiveFuture#6) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Write Volatile AtomicReference#4.value write=ActiveFuture#6 compareAndSet(null, ActiveFuture#6) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0
+  T0:18: Read^req Volatile CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0
+  T0:19: Read^rsp Volatile CompletableFuture.RESULT final read=FieldInstanceReadWrite#7 at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Volatile CompletableFuture#2.result compareAndSet(null, String#8("done")) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0
+  T0:21: Read^rsp Volatile CompletableFuture#2.result read=AltResult#9 compareAndSet(null, String#8("done")) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T1:34
+    hb: T-1:0, T1:34
+  T0:22: Read^req Volatile CompletableFuture#2.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T1:34
+  T0:23: Read^rsp Volatile CompletableFuture#2.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:5
+    hb: T-1:0, T1:34
+  T0:24: Read^req Volatile WakeupTriggerTest#1.trigger final at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:59)
+    hb: T-1:0, T1:34
+  T0:25: Read^rsp Volatile WakeupTriggerTest#1.trigger final read=WakeupTrigger#3 at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:59)
+    rf: T0:2
+    hb: T-1:0, T1:34
+  T0:26: Read^req Volatile WakeupTrigger#3.pendingTask final at org/apache/kafka/clients/consumer/internals/WakeupTrigger.clearTask(WakeupTrigger.java:139)
+    hb: T-1:0, T1:34
+  T0:27: Read^rsp Volatile WakeupTrigger#3.pendingTask final read=AtomicReference#4 at org/apache/kafka/clients/consumer/internals/WakeupTrigger.clearTask(WakeupTrigger.java:139)
+    rf: T-1:0
+    hb: T-1:0, T1:34
+  T0:28: Alloc WakeupTrigger$$Lambda$180#10
+    hb: T-1:0, T1:34
+  T0:29: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    hb: T-1:0, T1:34
+  T0:30: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#6 at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    rf: T0:17
+    hb: T-1:0, T1:34
+  T0:31: Read^req Volatile AtomicReference#4.value compareAndSet(ActiveFuture#6, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:34
+  T0:32: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#6 compareAndSet(ActiveFuture#6, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T0:17
+    hb: T-1:0, T1:34
+  T0:33: Write Volatile AtomicReference#4.value write=null compareAndSet(ActiveFuture#6, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:34
+  T0:34: Actor End blockingCall()
+    hb: T-1:0, T1:34
+  T0:35: Actor Start blockingCall()
+    hb: T-1:0, T1:34
+  T0:36: Alloc CompletableFuture#11
+    hb: T-1:0, T1:34
+  T0:37: Read^req Volatile WakeupTriggerTest#1.trigger final at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:57)
+    hb: T-1:0, T1:34
+  T0:38: Read^rsp Volatile WakeupTriggerTest#1.trigger final read=WakeupTrigger#3 at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:57)
+    rf: T0:2
+    hb: T-1:0, T1:34
+  T0:39: Read^req Volatile WakeupTrigger#3.pendingTask final at org/apache/kafka/clients/consumer/internals/WakeupTrigger.setActiveTask(WakeupTrigger.java:77)
+    hb: T-1:0, T1:34
+  T0:40: Read^rsp Volatile WakeupTrigger#3.pendingTask final read=AtomicReference#4 at org/apache/kafka/clients/consumer/internals/WakeupTrigger.setActiveTask(WakeupTrigger.java:77)
+    rf: T-1:0
+    hb: T-1:0, T1:34
+  T0:41: Alloc WakeupTrigger$$Lambda$174#12
+    hb: T-1:0, T1:34
+  T0:42: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    hb: T-1:0, T1:34
+  T0:43: Read^rsp Volatile AtomicReference#4.value read=null at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    rf: T0:33
+    hb: T-1:0, T1:34
+  T0:44: Alloc ActiveFuture#13
+    hb: T-1:0, T1:34
+  T0:45: Write Volatile ActiveFuture#13.WakeupTrigger$ActiveFuture.future final write=CompletableFuture#11 at org/apache/kafka/clients/consumer/internals/WakeupTrigger$ActiveFuture.<init>(WakeupTrigger.java:179)
+    hb: T-1:0, T1:34
+  T0:46: Read^req Volatile AtomicReference#4.value compareAndSet(null, ActiveFuture#13) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:34
+  T0:47: Read^rsp Volatile AtomicReference#4.value read=null compareAndSet(null, ActiveFuture#13) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T0:33
+    hb: T-1:0, T1:34
+  T0:48: Write Volatile AtomicReference#4.value write=ActiveFuture#13 compareAndSet(null, ActiveFuture#13) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:34
+  T0:49: Read^req Volatile CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T1:34
+  T0:50: Read^rsp Volatile CompletableFuture.RESULT final read=FieldInstanceReadWrite#7 at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T-1:0
+    hb: T-1:0, T1:34
+  T0:51: Read^req Volatile CompletableFuture#11.result compareAndSet(null, String#8("done")) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    hb: T-1:0, T1:34
+  T0:52: Read^rsp Volatile CompletableFuture#11.result read=AltResult#14 compareAndSet(null, String#8("done")) at java/util/concurrent/CompletableFuture.completeValue(CompletableFuture.java:306)
+    rf: T1:65
+    hb: T-1:0, T1:65
+  T0:53: Read^req Volatile CompletableFuture#11.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T1:65
+  T0:54: Read^rsp Volatile CompletableFuture#11.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:36
+    hb: T-1:0, T1:65
+  T0:55: Read^req Volatile WakeupTriggerTest#1.trigger final at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:59)
+    hb: T-1:0, T1:65
+  T0:56: Read^rsp Volatile WakeupTriggerTest#1.trigger final read=WakeupTrigger#3 at WakeupTriggerTest.blockingCall(WakeupTriggerTest.kt:59)
+    rf: T0:2
+    hb: T-1:0, T1:65
+  T0:57: Read^req Volatile WakeupTrigger#3.pendingTask final at org/apache/kafka/clients/consumer/internals/WakeupTrigger.clearTask(WakeupTrigger.java:139)
+    hb: T-1:0, T1:65
+  T0:58: Read^rsp Volatile WakeupTrigger#3.pendingTask final read=AtomicReference#4 at org/apache/kafka/clients/consumer/internals/WakeupTrigger.clearTask(WakeupTrigger.java:139)
+    rf: T-1:0
+    hb: T-1:0, T1:65
+  T0:59: Alloc WakeupTrigger$$Lambda$180#15
+    hb: T-1:0, T1:65
+  T0:60: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    hb: T-1:0, T1:65
+  T0:61: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#13 at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    rf: T0:48
+    hb: T-1:0, T1:65
+  T0:62: Read^req Volatile AtomicReference#4.value compareAndSet(ActiveFuture#13, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:65
+  T0:63: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#13 compareAndSet(ActiveFuture#13, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T0:48
+    hb: T-1:0, T1:65
+  T0:64: Write Volatile AtomicReference#4.value write=null compareAndSet(ActiveFuture#13, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T1:65
+  T0:65: Actor End blockingCall()
+    hb: T-1:0, T1:65
+  T0:66: ThreadFinish [0]
+    hb: T-1:0, T1:65
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start wakeup()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile WakeupTriggerTest#1.trigger final at WakeupTriggerTest.wakeup(WakeupTriggerTest.kt:66)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile WakeupTriggerTest#1.trigger final read=WakeupTrigger#3 at WakeupTriggerTest.wakeup(WakeupTriggerTest.kt:66)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile WakeupTrigger#3.pendingTask final at org/apache/kafka/clients/consumer/internals/WakeupTrigger.wakeup(WakeupTrigger.java:41)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile WakeupTrigger#3.pendingTask final read=AtomicReference#4 at org/apache/kafka/clients/consumer/internals/WakeupTrigger.wakeup(WakeupTrigger.java:41)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Alloc WakeupTrigger$$Lambda$181#16
+    hb: T-1:0, T0:3
+  T1:8: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    hb: T-1:0, T0:3
+  T1:9: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#6 at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:185)
+    rf: T0:17
+    hb: T-1:0, T0:17
+  T1:10: Read^req Volatile ActiveFuture#6.WakeupTrigger$ActiveFuture.future final at org/apache/kafka/clients/consumer/internals/WakeupTrigger$ActiveFuture.future(WakeupTrigger.java:183)
+    hb: T-1:0, T0:17
+  T1:11: Read^rsp Volatile ActiveFuture#6.WakeupTrigger$ActiveFuture.future final read=CompletableFuture#2 at org/apache/kafka/clients/consumer/internals/WakeupTrigger$ActiveFuture.future(WakeupTrigger.java:183)
+    rf: T0:14
+    hb: T-1:0, T0:17
+  T1:12: Alloc WakeupException#17
+    hb: T-1:0, T0:17
+  T1:13: Write Volatile WakeupException#17.Throwable.cause write=WakeupException#17 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:17
+  T1:14: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:17
+  T1:15: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#18 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:16: Write Volatile WakeupException#17.Throwable.stackTrace write=StackTraceElement[]#18 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:17
+  T1:17: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:17
+  T1:18: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#19 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:19: Write Volatile WakeupException#17.Throwable.suppressedExceptions write=EmptyList#19 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:17
+  T1:20: Lock^req WakeupException#17
+    hb: T-1:0, T0:17
+  T1:21: Lock^rsp WakeupException#17
+    senders: T1:12
+    hb: T-1:0, T0:17
+  T1:22: Read^req Volatile WakeupException#17.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:17
+  T1:23: Read^rsp Volatile WakeupException#17.Throwable.stackTrace read=StackTraceElement[]#18 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:16
+    hb: T-1:0, T0:17
+  T1:24: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:17
+  T1:25: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#18 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:26: Write Volatile WakeupException#17.Throwable.stackTrace write=StackTraceElement[]#18 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:17
+  T1:27: Unlock WakeupException#17
+    hb: T-1:0, T0:17
+  T1:28: Alloc AltResult#9
+    hb: T-1:0, T0:17
+  T1:29: Write Volatile AltResult#9.CompletableFuture$AltResult.ex final write=WakeupException#17 at java/util/concurrent/CompletableFuture$AltResult.<init>(CompletableFuture.java:288)
+    hb: T-1:0, T0:17
+  T1:30: Read^req Volatile CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:17
+  T1:31: Read^rsp Volatile CompletableFuture.RESULT final read=FieldInstanceReadWrite#7 at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T-1:0
+    hb: T-1:0, T0:17
+  T1:32: Read^req Volatile CompletableFuture#2.result compareAndSet(null, AltResult#9) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:17
+  T1:33: Read^rsp Volatile CompletableFuture#2.result read=null compareAndSet(null, AltResult#9) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T0:5
+    hb: T-1:0, T0:17
+  T1:34: Write Volatile CompletableFuture#2.result write=AltResult#9 compareAndSet(null, AltResult#9) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:17
+  T1:35: Read^req Volatile CompletableFuture#2.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T0:17
+  T1:36: Read^rsp Volatile CompletableFuture#2.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:5
+    hb: T-1:0, T0:17
+  T1:37: Read^req Volatile AtomicReference#4.value compareAndSet(ActiveFuture#6, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T0:17
+  T1:38: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#13 compareAndSet(ActiveFuture#6, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T0:48
+    hb: T-1:0, T0:48
+  T1:39: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:191)
+    hb: T-1:0, T0:48
+  T1:40: Read^rsp Volatile AtomicReference#4.value read=ActiveFuture#13 at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:191)
+    rf: T0:48
+    hb: T-1:0, T0:48
+  T1:41: Read^req Volatile ActiveFuture#13.WakeupTrigger$ActiveFuture.future final at org/apache/kafka/clients/consumer/internals/WakeupTrigger$ActiveFuture.future(WakeupTrigger.java:183)
+    hb: T-1:0, T0:48
+  T1:42: Read^rsp Volatile ActiveFuture#13.WakeupTrigger$ActiveFuture.future final read=CompletableFuture#11 at org/apache/kafka/clients/consumer/internals/WakeupTrigger$ActiveFuture.future(WakeupTrigger.java:183)
+    rf: T0:45
+    hb: T-1:0, T0:48
+  T1:43: Alloc WakeupException#20
+    hb: T-1:0, T0:48
+  T1:44: Write Volatile WakeupException#20.Throwable.cause write=WakeupException#20 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T0:48
+  T1:45: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:48
+  T1:46: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#18 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T0:48
+  T1:47: Write Volatile WakeupException#20.Throwable.stackTrace write=StackTraceElement[]#18 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T0:48
+  T1:48: Read^req Volatile Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:48
+  T1:49: Read^rsp Volatile Throwable.SUPPRESSED_SENTINEL final read=EmptyList#19 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T0:48
+  T1:50: Write Volatile WakeupException#20.Throwable.suppressedExceptions write=EmptyList#19 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T0:48
+  T1:51: Lock^req WakeupException#20
+    hb: T-1:0, T0:48
+  T1:52: Lock^rsp WakeupException#20
+    senders: T1:43
+    hb: T-1:0, T0:48
+  T1:53: Read^req Volatile WakeupException#20.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T0:48
+  T1:54: Read^rsp Volatile WakeupException#20.Throwable.stackTrace read=StackTraceElement[]#18 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T1:47
+    hb: T-1:0, T0:48
+  T1:55: Read^req Volatile Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:48
+  T1:56: Read^rsp Volatile Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#18 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T0:48
+  T1:57: Write Volatile WakeupException#20.Throwable.stackTrace write=StackTraceElement[]#18 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T0:48
+  T1:58: Unlock WakeupException#20
+    hb: T-1:0, T0:48
+  T1:59: Alloc AltResult#14
+    hb: T-1:0, T0:48
+  T1:60: Write Volatile AltResult#14.CompletableFuture$AltResult.ex final write=WakeupException#20 at java/util/concurrent/CompletableFuture$AltResult.<init>(CompletableFuture.java:288)
+    hb: T-1:0, T0:48
+  T1:61: Read^req Volatile CompletableFuture.RESULT final at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:48
+  T1:62: Read^rsp Volatile CompletableFuture.RESULT final read=FieldInstanceReadWrite#7 at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T-1:0
+    hb: T-1:0, T0:48
+  T1:63: Read^req Volatile CompletableFuture#11.result compareAndSet(null, AltResult#14) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:48
+  T1:64: Read^rsp Volatile CompletableFuture#11.result read=null compareAndSet(null, AltResult#14) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    rf: T0:36
+    hb: T-1:0, T0:48
+  T1:65: Write Volatile CompletableFuture#11.result write=AltResult#14 compareAndSet(null, AltResult#14) at java/util/concurrent/CompletableFuture.internalComplete(CompletableFuture.java:269)
+    hb: T-1:0, T0:48
+  T1:66: Read^req Volatile CompletableFuture#11.stack at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    hb: T-1:0, T0:48
+  T1:67: Read^rsp Volatile CompletableFuture#11.stack read=null at java/util/concurrent/CompletableFuture.postComplete(CompletableFuture.java:499)
+    rf: T0:36
+    hb: T-1:0, T0:48
+  T1:68: Read^req Volatile AtomicReference#4.value compareAndSet(ActiveFuture#13, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T0:48
+  T1:69: Read^rsp Volatile AtomicReference#4.value read=null compareAndSet(ActiveFuture#13, null) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T0:64
+    hb: T-1:0, T0:64
+  T1:70: Read^req Volatile AtomicReference#4.value at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:191)
+    hb: T-1:0, T0:64
+  T1:71: Read^rsp Volatile AtomicReference#4.value read=null at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:191)
+    rf: T0:64
+    hb: T-1:0, T0:64
+  T1:72: Alloc WakeupFuture#21
+    hb: T-1:0, T0:64
+  T1:73: Read^req Volatile AtomicReference#4.value compareAndSet(null, WakeupFuture#21) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T0:64
+  T1:74: Read^rsp Volatile AtomicReference#4.value read=null compareAndSet(null, WakeupFuture#21) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    rf: T0:64
+    hb: T-1:0, T0:64
+  T1:75: Write Volatile AtomicReference#4.value write=WakeupFuture#21 compareAndSet(null, WakeupFuture#21) at java/util/concurrent/atomic/AtomicReference.getAndUpdate(AtomicReference.java:189)
+    hb: T-1:0, T0:64
+  T1:76: Actor End wakeup()
+    hb: T-1:0, T0:64
+  T1:77: ThreadFinish [1]
+    hb: T-1:0, T0:64
+Coherence (adjacent atomic writes, including initialization):
+  ActiveFuture#13.WakeupTrigger$ActiveFuture.future: T0:44 -> T0:45
+  ActiveFuture#6.WakeupTrigger$ActiveFuture.future: T0:13 -> T0:14
+  AltResult#14.CompletableFuture$AltResult.ex: T1:59 -> T1:60
+  AltResult#9.CompletableFuture$AltResult.ex: T1:28 -> T1:29
+  AtomicReference#4.value: T-1:0 -> T0:17 -> T0:33 -> T0:48 -> T0:64 -> T1:75
+  CompletableFuture#11.result: T0:36 -> T1:65
+  CompletableFuture#2.result: T0:5 -> T1:34
+  CompletableFuture#2.stack: T0:5
+  CompletableFuture.RESULT: T-1:0
+  Throwable.SUPPRESSED_SENTINEL: T-1:0
+  Throwable.UNASSIGNED_STACK: T-1:0
+  WakeupException#17.Throwable.cause: T1:12 -> T1:13
+  WakeupException#17.Throwable.stackTrace: T1:12 -> T1:16 -> T1:26
+  WakeupException#17.Throwable.suppressedExceptions: T1:12 -> T1:19
+  WakeupException#20.Throwable.cause: T1:43 -> T1:44
+  WakeupException#20.Throwable.stackTrace: T1:43 -> T1:47 -> T1:57
+  WakeupException#20.Throwable.suppressedExceptions: T1:43 -> T1:50
+  WakeupTrigger#3.pendingTask: T-1:0
+  WakeupTriggerTest#1.trigger: T0:2
+
+---- FAILURE: sc(WakeupTriggerTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at WakeupTriggerTest.sc(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=WakeupTriggerTest method=sc status=FAIL millis=5677

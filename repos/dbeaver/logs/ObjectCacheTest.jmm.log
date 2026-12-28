@@ -1,0 +1,112 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| reload() |           |
+| -------------------- |
+| reload() | put(2, 1) |
+| get(2)   | get(2)    |
+| -------------------- |
+| list()   |           |
+| -------------------- |
+
+
+= Scenario 2 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| list()   |          |
+| ------------------- |
+| get(3)   | clear()  |
+| clear()  | reload() |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+
+
+= Scenario 3 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| clear()   |           |
+| --------------------- |
+| list()    | clear()   |
+| put(2, 2) | put(3, 1) |
+| --------------------- |
+| get(2)    |           |
+| --------------------- |
+
+
+= Scenario 4 / 8 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| put(2, 2) |           |
+| --------------------- |
+| reload()  | list()    |
+| reload()  | put(3, 2) |
+| --------------------- |
+| reload()  |           |
+| --------------------- |
+
+
+= Scenario 5 / 8 =
+| -------------------- |
+| Thread 1 | Thread 2  |
+| -------------------- |
+| clear()  |           |
+| -------------------- |
+| list()   | list()    |
+| list()   | put(2, 1) |
+| -------------------- |
+| reload() |           |
+| -------------------- |
+
+
+= Scenario 6 / 8 =
+| ------------------- |
+| Thread 1 | Thread 2 |
+| ------------------- |
+| clear()  |          |
+| ------------------- |
+| reload() | get(3)   |
+| reload() | reload() |
+| ------------------- |
+| get(3)   |          |
+| ------------------- |
+
+
+= Scenario 7 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| put(2, 1) |          |
+| -------------------- |
+| put(3, 1) | clear()  |
+| list()    | reload() |
+| -------------------- |
+| clear()   |          |
+| -------------------- |
+
+
+= Scenario 8 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| get(2)    |          |
+| -------------------- |
+| get(2)    | get(2)   |
+| reload()  | clear()  |
+| -------------------- |
+| put(2, 2) |          |
+| -------------------- |
+
+
+= No failure found: 8 scenarios, 104 invocations (fewest in one scenario: 6); exploration exhausted in 8 of 8 scenarios =
+HUNT_RESULT class=ObjectCacheTest method=jmm status=PASS millis=64071

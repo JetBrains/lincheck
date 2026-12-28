@@ -1,0 +1,37 @@
+{
+  "finding": "F5",
+  "caption": "A composite counter whose children map holds r1 → c1; thread 1 links r2's counter c2 into it while thread 2 increments the counter.",
+  "threads": [
+    {"id": "T1", "name": "add(r2)"},
+    {"id": "T2", "name": "increment()"}
+  ],
+  "state": [
+    {"key": "children", "label": "children (plain field)", "kind": "value"},
+    {"key": "table", "label": "table of the new map", "kind": "array"},
+    {"key": "size", "label": "size of the new map", "kind": "value"},
+    {"key": "pending", "label": "T1 stores not yet visible to T2", "kind": "pending"},
+    {"key": "seen", "label": "T2 view of the new table", "kind": "array"}
+  ],
+  "initial": {"children": "old map {r1 → c1}", "table": [null, null, null, null], "size": 0, "pending": [], "seen": [null, null, null, null]},
+  "steps": [
+    {"thread": "T1", "op": "add(r2)", "action": "looks up r2's counter c2 and wins the CAS of childrenGuard",
+     "src": "AbstractCompositeMeter.java:71, 77"},
+    {"thread": "T1", "op": "add(r2)", "action": "copies the old map into a new IdentityHashMap: r1 in slot 0, c1 in slot 1",
+     "src": "AbstractCompositeMeter.java:79", "set": {"table": ["r1", "c1", null, null], "size": 1}},
+    {"thread": "T1", "op": "add(r2)", "action": "put(r2, c2) writes key, value and size with plain stores; the value store stays in flight",
+     "src": "AbstractCompositeMeter.java:80, IdentityHashMap.java:449-451", "set": {"table": ["r1", "c1", "r2", "c2"], "size": 2, "pending": ["table[3] = c2"]}},
+    {"thread": "T1", "op": "add(r2)", "action": "stores the new map in the plain field children and frees the guard",
+     "src": "AbstractCompositeMeter.java:81, 85", "set": {"children": "new map"}},
+    {"thread": "T2", "op": "increment()", "action": "reads children and the size of the map it finds",
+     "src": "AbstractCompositeMeter.java:50", "reads": "children → new map, size → 2"},
+    {"thread": "T2", "op": "increment()", "action": "the iterator reads slot 0 and slot 1 and increments c1",
+     "src": "IdentityHashMap.java:725, 835, CompositeCounter.java:32", "reads": "table[0] → r1, table[1] → c1", "set": {"seen": ["r1", "c1", null, null]}},
+    {"thread": "T2", "op": "increment()", "action": "the iterator finds key r2 in slot 2 and reads its value from slot 3",
+     "src": "IdentityHashMap.java:725, 835", "reads": "table[2] → r2, table[3] → null (c2 not visible yet)", "mark": "stale", "set": {"seen": ["r1", "c1", "r2", null]}},
+    {"thread": "T2", "op": "increment()", "action": "calls increment on the null child",
+     "src": "CompositeCounter.java:32", "mark": "bad", "result": "NullPointerException"},
+    {"thread": "T1", "op": "", "action": "the store of c2 into slot 3 becomes visible, too late",
+     "set": {"pending": []}}
+  ],
+  "outcome": "increment() threw a NullPointerException while a registry was being added. Every slot of the new map was written before the map was stored in children, but the plain field gives the reader no guarantee that it sees those writes."
+}

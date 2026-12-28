@@ -1,0 +1,13 @@
+AArch64 NetworkCachePublishAddr
+"As NetworkCachePublish, with the reader's dependency written in the usual register form: the address of the second load depends on the value of the first (ref = 1 stands for the published reference)."
+{
+cnt=0; queue=0; ref=0;
+0:X1=ref; 0:X2=cnt; 0:X4=queue;
+1:X1=ref; 1:X2=cnt;
+0:X5=2; 0:X6=1;
+}
+ P0             | P1                   ;
+ STR W5,[X2]    | LDR W3,[X1]          ;
+ STLR W6,[X4]   | EOR W7,W3,W3         ;
+ STR W6,[X1]    | LDR W4,[X2,W7,SXTW]  ;
+exists (1:X3=1 /\ 1:X4=0)

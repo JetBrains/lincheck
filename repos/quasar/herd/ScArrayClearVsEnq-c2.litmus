@@ -1,0 +1,14 @@
+AArch64 ScArrayClearVsEnq-c2
+"quasar 0.8.0 SingleConsumerArrayObjectQueue as C2 compiles it. Consumer deq: plain STR null to the slot, LDAR head, plain STR head (setOpaque). Producer enq: LDAR head, CASAL tail, STLR slot."
+{
+s=1; h=0; t=1;
+0:X1=h; 0:X2=s;
+1:X1=h; 1:X2=s; 1:X4=t;
+0:X6=1; 0:X7=0;
+1:X9=2; 1:X10=1; 1:X11=2;
+}
+ P0            | P1                 ;
+ STR W7,[X2]   | LDAR W5,[X1]       ;
+ LDAR W8,[X1]  | CASAL W10,W11,[X4] ;
+ STR W6,[X1]   | STLR W9,[X2]       ;
+exists (1:X5=1 /\ s=0)

@@ -1,0 +1,44 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== blockingRequestVsRecycle under JMM
+exhausted=true completed=63
+values={1=63}
+exceptions={}
+
+#Total invocations   = 67         
+    #consistent      = 64    
+    #inconsistent    = 3
+    #blocked         = 0
+#Discarded early     = 1
+#Restarted           = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 1
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 1059.43
+#Events per event struct (avg) = 1081.70
+#Events in exec graph    (max) = 1735
+#Events in event struct  (max) = 1745
+#Events ratio (struct / graph) = 1.021
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+HUNT_RESULT class=org.apache.flink.runtime.io.network.buffer.LocalBufferPoolBlockingLitmusTest method=jmm status=TIMEOUT millis=120000

@@ -1,0 +1,20 @@
+Java VerifyIndexSbSetRelease
+
+{
+h = 1; t = 1;
+0:H=h; 0:T=t;
+1:H=h; 1:T=t;
+}
+
+Thread0 {
+  H.setRelease(2);
+  int b = T.getVolatile();
+}
+
+Thread1 {
+  T.setRelease(2);
+  int d = H.getVolatile();
+}
+
+exists
+(0:b=1 /\ 1:d=1)

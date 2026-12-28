@@ -1,0 +1,92 @@
+WARNING: A Java agent has been loaded dynamically (./lincheck-libs/byte-buddy-agent-1.14.12.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 6 =
+| ---------------------- |
+| Thread 1  |  Thread 2  |
+| ---------------------- |
+| delete(2) |            |
+| ---------------------- |
+| pop(2, 2) | pop(2, 1)  |
+| pop(3, 2) | pop(3, 2)  |
+| pop(2, 1) | push(2, 4) |
+| ---------------------- |
+| delete(3) |            |
+| ---------------------- |
+
+
+= Scenario 2 / 6 =
+| --------------------- |
+| Thread 1  | Thread 2  |
+| --------------------- |
+| size(2)   |           |
+| --------------------- |
+| delete(2) | delete(3) |
+| delete(2) | size(3)   |
+| delete(3) | size(2)   |
+| --------------------- |
+| delete(3) |           |
+| --------------------- |
+
+
+= Scenario 3 / 6 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| pop(2, 2)  |           |
+| ---------------------- |
+| delete(3)  | size(2)   |
+| pop(3, 2)  | size(2)   |
+| push(2, 2) | delete(3) |
+| ---------------------- |
+| pop(2, 2)  |           |
+| ---------------------- |
+
+
+= Scenario 4 / 6 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| push(2, 2) |            |
+| ----------------------- |
+| pop(2, 1)  | push(2, 2) |
+| pop(3, 2)  | delete(2)  |
+| delete(3)  | push(3, 2) |
+| ----------------------- |
+| delete(2)  |            |
+| ----------------------- |
+
+
+= Scenario 5 / 6 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| push(3, 4) |            |
+| ----------------------- |
+| pop(2, 1)  | push(2, 3) |
+| push(3, 2) | delete(3)  |
+| push(3, 2) | delete(2)  |
+| ----------------------- |
+| size(2)    |            |
+| ----------------------- |
+
+
+= Scenario 6 / 6 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| size(2)    |            |
+| ----------------------- |
+| pop(2, 2)  | pop(2, 2)  |
+| push(2, 3) | pop(2, 1)  |
+| delete(3)  | push(2, 3) |
+| ----------------------- |
+| push(3, 2) |            |
+| ----------------------- |
+
+
+= No failure found: 6 scenarios, 126 invocations (fewest in one scenario: 20); exploration exhausted in 6 of 6 scenarios =
+HUNT_RESULT class=InMemoryWorkflowMessageQueueDAOTest method=jmm status=PASS millis=38832

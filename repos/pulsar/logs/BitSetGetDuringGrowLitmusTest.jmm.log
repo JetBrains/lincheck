@@ -1,0 +1,176 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] java.lang.ArrayIndexOutOfBoundsException
+	at java.base/java.lang.reflect.Array.get(Native Method)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:301)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:54)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent$lambda$101(EventStructure.kt:1343)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:858)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:874)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:801)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:919)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:893)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:888)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1062)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1392)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:704)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:831)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1356)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at java.base/java.util.BitSet.get(BitSet.java:631)
+	at org.apache.pulsar.common.util.collections.ConcurrentBitSet.get(ConcurrentBitSet.java:53)
+	at BitSetGetDuringGrowLitmusTest.run$lambda$2$lambda$1(BitSetGetDuringGrowLitmusTest.kt:16)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+
+[ERROR] java.lang.ArrayIndexOutOfBoundsException
+	at java.base/java.lang.reflect.Array.get(Native Method)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:301)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:54)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent$lambda$101(EventStructure.kt:1343)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:858)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:874)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:801)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:919)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:893)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:888)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1062)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1392)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:704)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:831)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1356)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at java.base/java.util.BitSet.get(BitSet.java:631)
+	at org.apache.pulsar.common.util.collections.ConcurrentBitSet.get(ConcurrentBitSet.java:53)
+	at BitSetGetDuringGrowLitmusTest.run$lambda$2$lambda$1(BitSetGetDuringGrowLitmusTest.kt:16)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+
+[ERROR] java.lang.ArrayIndexOutOfBoundsException
+	at java.base/java.lang.reflect.Array.get(Native Method)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:301)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:54)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent$lambda$101(EventStructure.kt:1343)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:858)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:874)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:801)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:919)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:893)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:888)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1062)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1392)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:704)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:831)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1356)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at java.base/java.util.BitSet.get(BitSet.java:631)
+	at org.apache.pulsar.common.util.collections.ConcurrentBitSet.get(ConcurrentBitSet.java:53)
+	at BitSetGetDuringGrowLitmusTest.run$lambda$2$lambda$1(BitSetGetDuringGrowLitmusTest.kt:16)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+
+[ERROR] java.lang.ArrayIndexOutOfBoundsException
+	at java.base/java.lang.reflect.Array.get(Native Method)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ArrayElementMemoryLocation.read(MemoryLocation.kt:301)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureStrategy.memoryInitializer$lambda$1(EventStructureStrategy.kt:54)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addObjectAllocationEvent$lambda$101(EventStructure.kt:1343)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$0(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue$lambda$1(EventLabel.kt:275)
+	at java.base/java.util.HashMap.computeIfAbsent(HashMap.java:1220)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.ObjectAllocationLabel.getInitialValue(EventLabel.kt:275)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:858)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventLabelKt.asWriteAccessLabel(EventLabel.kt:874)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt.getResponse(EventSynchronization.kt:310)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$MemoryAccessSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:295)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$AtomicSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:516)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventSynchronizationKt$CommutativeSynchronizationAlgebra$1.synchronize(EventSynchronization.kt:150)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.synchronize(EventStructure.kt:801)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addBinarySynchronizedEvents(EventStructure.kt:919)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents(EventStructure.kt:893)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addSynchronizedEvents$default(EventStructure.kt:888)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addResponseEvents(EventStructure.kt:1062)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructure.addReadResponse(EventStructure.kt:1392)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadResponse(EventStructureStrategy.kt:704)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.interceptReadResult(EventStructureStrategy.kt:831)
+	at org.jetbrains.kotlinx.lincheck.strategy.managed.ManagedStrategy.beforeReadArrayElement(ManagedStrategy.kt:1356)
+	at sun.nio.ch.lincheck.Injections.beforeReadArray(Injections.java:715)
+	at java.base/java.util.BitSet.get(BitSet.java:631)
+	at org.apache.pulsar.common.util.collections.ConcurrentBitSet.get(ConcurrentBitSet.java:53)
+	at BitSetGetDuringGrowLitmusTest.run$lambda$2$lambda$1(BitSetGetDuringGrowLitmusTest.kt:16)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+
+exhausted=true completed=126
+values={true=122, AIOOBE=2, false=2}
+exceptions={}
+
+#Total invocations   = 162         
+    #consistent      = 126    
+    #inconsistent    = 36
+    #blocked         = 0
+#Discarded early     = 24
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 12
+#Final  violations   = 0
+#SeqCst violations   = 24
+    #coher.  phase   = 24
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 199.64
+#Events per event struct (avg) = 217.16
+#Events in exec graph    (max) = 269
+#Events in event struct  (max) = 293
+#Events ratio (struct / graph) = 1.088
+---- FAILURE: jmm(BitSetGetDuringGrowLitmusTest)
+java.lang.IllegalStateException: get(64) threw: {true=122, AIOOBE=2, false=2}
+	at BitSetGetDuringGrowLitmusTest.verify(BitSetGetDuringGrowLitmusTest.kt:25)
+	at BitSetGetDuringGrowLitmusTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=BitSetGetDuringGrowLitmusTest method=jmm status=FAIL millis=5915

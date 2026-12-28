@@ -1,0 +1,32 @@
+{
+  "finding": "F2",
+  "caption": "A fresh Counter without labels; T1 increments it while T2 clears it; afterwards one more inc() and a collect().",
+  "threads": [
+    {"id": "T1", "name": "incrementer"},
+    {"id": "T2", "name": "clearer"}
+  ],
+  "state": [
+    {"key": "noLabels", "label": "noLabels (cached data point)", "kind": "value"},
+    {"key": "data", "label": "data (map)", "kind": "text"},
+    {"key": "dp1", "label": "data point 1", "kind": "value"},
+    {"key": "dp2", "label": "data point 2", "kind": "value"}
+  ],
+  "initial": {"noLabels": "null", "data": "{}", "dp1": "—", "dp2": "—"},
+  "steps": [
+    {"thread": "T1", "op": "inc()", "action": "getNoLabels finds the cache empty",
+     "src": "StatefulMetric.java:158", "reads": "noLabels → null"},
+    {"thread": "T1", "op": "inc()", "action": "labelValues() finds no data point and creates data point 1 in the map",
+     "src": "StatefulMetric.java:122, 132", "set": {"data": "{[] → data point 1}", "dp1": 0}},
+    {"thread": "T2", "op": "clear()", "action": "empties the map: data point 1 is removed",
+     "src": "StatefulMetric.java:150", "set": {"data": "{}"}},
+    {"thread": "T2", "op": "clear()", "action": "clears the cache",
+     "src": "StatefulMetric.java:151", "set": {"noLabels": "null"}, "result": "void"},
+    {"thread": "T1", "op": "inc()", "action": "stores data point 1 in the cache, reads it back and increments it; data point 1 is no longer in the map",
+     "src": "StatefulMetric.java:160, 162; Counter.java:59", "set": {"noLabels": "data point 1", "dp1": 1}, "result": "void"},
+    {"thread": "after", "op": "inc()", "action": "finds the cache set and increments data point 1 again, without looking at the map",
+     "src": "StatefulMetric.java:158, 162; Counter.java:59", "reads": "noLabels → data point 1", "set": {"dp1": 2}, "result": "void"},
+    {"thread": "after", "op": "collect()", "action": "finds the map empty, creates data point 2 with the value 0 and reports it",
+     "src": "StatefulMetric.java:56-58", "set": {"data": "{[] → data point 2}", "dp2": 0}, "result": "[0.0]", "mark": "bad"}
+  ],
+  "outcome": "collect() reported 0 after two increments. In every sequential order it reports 1 (inc, clear, inc) or 2 (clear, inc, inc); here the cache kept a data point that clear() had removed, so every later increment is invisible to collect()."
+}

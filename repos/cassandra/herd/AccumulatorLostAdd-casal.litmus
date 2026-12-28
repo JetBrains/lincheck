@@ -1,0 +1,12 @@
+AArch64 AccumulatorLostAdd-casal
+"Cassandra Accumulator.add: adder C stores its slot (plain), fails a CAS on presentCount, loads the slot before it (plain); adder B stores its slot (plain), succeeds its CAS, loads C's slot (plain). Both loads miss."
+{
+p=1; s1=0; s2=0;
+0:X1=s2; 0:X3=p; 0:X5=s1; 0:X0=1; 0:X6=7; 0:X7=8;
+1:X1=s2; 1:X3=p; 1:X5=s1; 1:X0=1; 1:X6=1; 1:X7=2;
+}
+ P0                 | P1                 ;
+ STR W0,[X1]        | STR W0,[X5]        ;
+ CASAL W6,W7,[X3]   | CASAL W6,W7,[X3]   ;
+ LDR W4,[X5]        | LDR W4,[X1]        ;
+exists (0:X4=0 /\ 1:X4=0 /\ p=2)

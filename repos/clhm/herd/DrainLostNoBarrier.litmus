@@ -1,0 +1,12 @@
+AArch64 DrainLostNoBarrier
+"Control for DrainLostOwnTask and DrainLostReader: nothing between the lock holder's lazySet(PROCESSING) (DMB ISH; STR) and its volatile load (LDAR). Expected Sometimes: the Never of the other two comes from the CASAL / DMB ISH in between."
+{
+s=0; n=0;
+0:X1=s; 0:X2=n; 0:X8=2;
+1:X1=s; 1:X2=n; 1:X8=1; 1:X5=0; 1:X6=1;
+}
+ P0                | P1                ;
+ DMB ISH           | CASAL W5,W6,[X2]  ;
+ STR W8,[X1]       | DMB ISH           ;
+ LDAR W4,[X2]      | STR W8,[X1]       ;
+exists (0:X4=0 /\ [s]=2)

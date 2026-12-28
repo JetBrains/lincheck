@@ -1,0 +1,149 @@
+{
+  "slug": "v2rayng",
+  "repo": "2dust/v2rayNG",
+  "artifacts": [
+    "github:2dust/v2rayNG@ea08ab06671a72de70b3c915d512e7ff06de1f44",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0 (lib-first, the app's pinned version)"
+  ],
+  "jdk": 17,
+  "source": "upstream",
+  "commit": "ea08ab06671a72de70b3c915d512e7ff06de1f44",
+  "kotlinc_args": "-Xskip-metadata-version-check -Xlambdas=class -Xfriend-paths=./lincheck-libs/lincheck-4.1-SNAPSHOT.jar,./repos/v2rayng/lib/local-src.jar",
+  "javac_kotlinc_args": "-Xskip-metadata-version-check",
+  "inventory": [
+    {
+      "fqn": "com.v2ray.ang.service.RootServiceLifecycle",
+      "kind": "state machine",
+      "mechanism": "synchronized(stateLock) + @Volatile isStopping + setupJob under the lock + AtomicBoolean hasTornDown + SupervisorJob.cancelAndJoin() in runBlocking { withTimeoutOrNull }",
+      "tested": "tests/RootServiceLifecycleTest.kt"
+    },
+    {
+      "fqn": "com.v2ray.ang.service.DialerNativeService",
+      "kind": "state machine",
+      "mechanism": "AtomicInteger controlSocketState IDLE/OPENING CAS, AtomicBoolean running/taskAccepted/closed/done, ConcurrentHashMap.newKeySet, @Volatile scope/serviceJob/controlUrl/taskKind, plain client/upstreamSocket/upstreamCall/timeoutJob/textHandler/binaryHandler shared between coroutines and OkHttp callbacks",
+      "tested": "no: the private inner ControlSocketListener is created only by openControlSocket(), which needs the client that only start() sets (real OkHttpClient + HTTP probe loop on Dispatchers.IO); its task and cleanup paths launch on Dispatchers.IO; would need reflective writes to private fields"
+    },
+    {
+      "fqn": "com.v2ray.ang.service.DialerWebviewService",
+      "kind": "other",
+      "mechanism": "AtomicLong lifecycleVersion checked inside a FutureTask posted to the main Handler",
+      "tested": "no: relies on Android Handler/Looper/WebView behaviour"
+    },
+    {
+      "fqn": "com.v2ray.ang.root.RootLanSharing",
+      "kind": "other",
+      "mechanism": "plain lanSharingStarted/lanShareJob + runBlocking { cancelAndJoin() }",
+      "tested": "no: static object (state survives executions), MMKV (native) and su"
+    },
+    {
+      "fqn": "com.v2ray.ang.handler.SettingsChangeManager",
+      "kind": "other",
+      "mechanism": "AtomicBoolean set / compareAndSet(true, false)",
+      "tested": "no: two independent atomic flags, trivially linearizable; static object"
+    },
+    {
+      "fqn": "com.v2ray.ang.util.LogUtil",
+      "kind": "lazy init",
+      "mechanism": "double-checked @Volatile Int + synchronized(this)",
+      "tested": "no: volatile DCL, correct by construction; static; first read goes to MMKV"
+    },
+    {
+      "fqn": "com.v2ray.ang.util.PackageUidResolver",
+      "kind": "cache",
+      "mechanism": "ConcurrentHashMap get-then-put of an idempotent value",
+      "tested": "no: delegates to ConcurrentHashMap; needs PackageManager"
+    },
+    {
+      "fqn": "com.v2ray.ang.root.RootManager",
+      "kind": "cache",
+      "mechanism": "@Volatile Boolean? cached",
+      "tested": "no: one volatile field; probe spawns su"
+    },
+    {
+      "fqn": "com.v2ray.ang.core.CoreNativeManager",
+      "kind": "lazy init",
+      "mechanism": "AtomicBoolean once-flag CAS, reset on failure",
+      "tested": "no: static wrapper of the native Go core; called from service onCreate paths"
+    },
+    {
+      "fqn": "com.v2ray.ang.core.CoreServiceManager",
+      "kind": "registry",
+      "mechanism": "@Volatile isReloading, plain currentConfig/browserDialer/networkMonitor/serviceControl",
+      "tested": "no: static object around the native CoreController and Android broadcasts"
+    },
+    {
+      "fqn": "com.v2ray.ang.core.CoreConfigManager",
+      "kind": "cache",
+      "mechanism": "plain racy cache of immutable Strings",
+      "tested": "no: benign race; Android assets"
+    },
+    {
+      "fqn": "com.v2ray.ang.service.CoreVpnService",
+      "kind": "lock",
+      "mechanism": "AtomicBoolean isStartingLock tryLockStart/unlockStart",
+      "tested": "no: Android VpnService"
+    },
+    {
+      "fqn": "com.v2ray.ang.service.RealPingWorkerService",
+      "kind": "scheduler",
+      "mechanism": "own fixed thread pool dispatcher, AtomicInteger progress counters, kotlinx Mutex (RealPingExecutionLimiter)",
+      "tested": "no: own thread pool, MMKV, native measurements; the limiter only delegates to Mutex"
+    },
+    {
+      "fqn": "com.v2ray.ang.service.SubscriptionUpdateService",
+      "kind": "counter",
+      "mechanism": "AtomicInteger runningTasks + synchronizedList + Semaphore(2), stopSelf() when idle",
+      "tested": "no: Android Service, MMKV, network"
+    },
+    {
+      "fqn": "com.v2ray.ang.vm.MainViewModel",
+      "kind": "cache",
+      "mechanism": "kotlinx Mutex + ConcurrentHashMap of per-group Mutex (computeIfAbsent) + Channel.UNLIMITED",
+      "tested": "no: AndroidViewModel, MMKV"
+    },
+    {
+      "fqn": "com.v2ray.ang.handler.SettingsManager",
+      "kind": "other",
+      "mechanism": "@Synchronized refreshRuntimeSocksPort around MMKV",
+      "tested": "no: MMKV (native)"
+    },
+    {
+      "fqn": "com.v2ray.ang.handler.MmkvManager",
+      "kind": "other",
+      "mechanism": "synchronized(mainStorage) around MMKV operations",
+      "tested": "no: MMKV (native)"
+    },
+    {
+      "fqn": "com.v2ray.ang.ui.mobile.main.MainTestRequests",
+      "kind": "other",
+      "mechanism": "plain fields, no synchronization",
+      "tested": "no: not documented or used as thread-safe"
+    }
+  ],
+  "structures": [
+    {
+      "fqn": "com.v2ray.ang.service.RootServiceLifecycle",
+      "test": "tests/RootServiceLifecycleTest.kt",
+      "operations": "litmus: stopDuringSetup (onStartCommand; setup on IO || requestStop+onDestroy), secondStartVersusStop (onStartCommand; IO || onStartCommand || requestStop; onDestroy), setupFailureVersusDestroy (core start fails; IO || onDestroy)",
+      "classic": "PASS",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "NO-FINDING",
+      "note": "classic: 200 interleavings per program, all promises hold; sc/jmm: no verdict, every exploration diverges on its first replay (tool gap G1); the class has no access that could differ between sc and jmm"
+    }
+  ],
+  "candidates": [],
+  "tool_gaps": [
+    {
+      "title": "G1: under sc/jmm a coroutine launched from plain code and dispatched to another thread diverges on the first replay (Expected to replay event Read^req(CombinedContext@45::element) but got Read^req(CombinedContext@176::element), in DispatchedTask.run); not caused by the restart on lazy instrumentation (#Restarted = 0 with same-install priming); classic passes",
+      "effect": "false failure (replay error, then 'Concurrent test has hung')",
+      "test": "tests/ToolGapCoroutineLaunchReplayTest.kt",
+      "defect": "same family as L19 (listed as fixed in this kit); not established"
+    },
+    {
+      "title": "L1 (limitation): runBlocking { withTimeoutOrNull(finite) } schedules its timer on kotlinx.coroutines' DefaultExecutor thread, which never ends under the checkers' constant clock",
+      "effect": "hang (all three checkers)",
+      "test": "n/a (out/logs/RootServiceLifecycleTest.*.run1-timeout10s.log; workaround teardownTimeoutMs = Long.MAX_VALUE)"
+    }
+  ]
+}

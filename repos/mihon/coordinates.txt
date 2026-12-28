@@ -1,0 +1,9 @@
+github:mihonapp/mihon@2cf5477dd03632af1ba30b5a1a5da0dfaedb8637
+# copied unmodified from the pinned commit into kotlin-src/ (checked with cmp), compiled with bin/hunt-javac:
+#   app/src/main/java/eu/kanade/tachiyomi/extension/installer/Installer.kt
+#   app/src/main/java/eu/kanade/tachiyomi/extension/model/InstallStep.kt
+#   app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
+#   app/src/main/java/eu/kanade/tachiyomi/data/coil/DeDupeConcurrentRequests.kt
+# no Maven dependencies fetched: kotlinx-coroutines-core 1.7.3 and kotlin-stdlib 2.2.0 come from the Lincheck classpath
+# (mihon builds with Kotlin 2.5.0 and kotlinx-coroutines 1.11.0, gradle/libs.versions.toml)
+# stubs for Android, androidx, logcat and mihon classes Installer.kt imports: kotlin-src/ (listed in RESULT.md)

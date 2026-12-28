@@ -1,0 +1,41 @@
+{
+  "finding": "F1",
+  "caption": "WaitConditionSignals with a nested stack running inside \"parent\"; T1 runs a wait of the parent whose timeout has passed, T2 starts a 12-hour wait of the nested stack.",
+  "threads": [
+    {"id": "T1", "name": "parent wait"},
+    {"id": "T2", "name": "nested wait"}
+  ],
+  "state": [
+    {"key": "parentStacks", "label": "parentStacks", "kind": "text"},
+    {"key": "parentEntry", "label": "waitingByStack[\"parent\"]", "kind": "text"},
+    {"key": "nestedEntry", "label": "waitingByStack[\"nested\"]", "kind": "text"},
+    {"key": "setS", "label": "set S (made by T1)", "kind": "text"},
+    {"key": "cancelled", "label": "cancelledStacks", "kind": "text"}
+  ],
+  "initial": {"parentStacks": "{}", "parentEntry": "absent", "nestedEntry": "absent", "setS": "-", "cancelled": "{}"},
+  "steps": [
+    {"thread": "init", "op": "nestedStackStarted(\"nested\", \"parent\")", "action": "records that the nested stack runs inside the parent, so its lineage is [nested, parent]",
+     "src": "WaitConditionSignals.java:369-371, 311-317", "set": {"parentStacks": "nested → parent"}},
+    {"thread": "T1", "op": "await(parent)", "action": "makes handle H1 for the unknown token and puts it into a new set S, held by the map under \"parent\"",
+     "src": "WaitConditionSignals.java:244-250", "set": {"parentEntry": "S", "setS": "{H1}"}},
+    {"thread": "T1", "op": "await(parent)", "action": "the timeout of zero has passed: the outcome is TIMEOUT",
+     "src": "WaitConditionSignals.java:255-257, 303-305"},
+    {"thread": "T1", "op": "await(parent)", "action": "finally: computeIfPresent(\"parent\") locks the entry and takes H1 out of S; S is empty but still in the map",
+     "src": "WaitConditionSignals.java:266-267", "set": {"setS": "{}"}},
+    {"thread": "T2", "op": "await(nested)", "action": "makes handle H2 and puts it into a new set under \"nested\"",
+     "src": "WaitConditionSignals.java:244-250", "set": {"nestedEntry": "{H2}"}},
+    {"thread": "T2", "op": "await(nested)", "action": "computeIfAbsent(\"parent\") finds the entry and returns S without T1's lock; in this run S.add(H2) then waits for a lock T1 holds inside S (the checker gives every handle identity hash 0)",
+     "src": "WaitConditionSignals.java:250", "reads": "waitingByStack[\"parent\"] → S"},
+    {"thread": "T1", "op": "await(parent)", "action": "S is empty: the function returns null and the map drops the entry \"parent\"",
+     "src": "WaitConditionSignals.java:268", "set": {"parentEntry": "absent"}, "result": "TIMEOUT"},
+    {"thread": "T2", "op": "await(nested)", "action": "the add finishes: H2 is in S, a set the map no longer holds",
+     "src": "WaitConditionSignals.java:250", "set": {"setS": "{H2} (not in the map)"}, "mark": "bad"},
+    {"thread": "T2", "op": "await(nested)", "action": "checks the cancellations: none; the deadline is 12 hours away, so the wait goes on",
+     "src": "WaitConditionSignals.java:254-255, 300-307", "reads": "cancelledStacks → {}"},
+    {"thread": "T2", "op": "await(nested)", "action": "tells the listener it starts to hold the thread; the test's listener looks up \"parent\" as cancel does and finds no set. In floci the wait checks the cancellations once more and sleeps in timedWait",
+     "src": "WaitConditionSignals.java:278, 282, 286", "reads": "waitingByStack[\"parent\"] → absent", "result": "false (unreachable)"},
+    {"thread": "after", "op": "cancel(\"parent\")", "action": "what a DeleteStack does while the wait sleeps (not run by the test): marks the parent cancelled, finds no set under \"parent\", wakes nobody; the wait sleeps until its timeout",
+     "src": "WaitConditionSignals.java:348-352", "set": {"cancelled": "{parent}"}, "mark": "bad"}
+  ],
+  "outcome": "When the nested wait started to sleep, a cancel of the parent could not find it, so it sleeps until its 12-hour timeout. In either sequential order its handle is in the set the map holds under \"parent\" (a fresh one if the parent's wait ended first), and the cancel would wake it."
+}

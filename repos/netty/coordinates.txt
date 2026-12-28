@@ -1,0 +1,2 @@
+io.netty:netty-buffer:4.2.21.Final
+io.netty:netty-common:4.2.21.Final

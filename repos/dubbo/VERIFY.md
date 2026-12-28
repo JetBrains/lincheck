@@ -1,0 +1,10 @@
+# Lead verification — apache/dubbo 3.3.7
+
+Checked on 2026-11-18 against the agent's `RESULT.md` (a scouting pass), the logs and the sources.
+
+| Agent candidate | Lead verdict | What was re-checked |
+|---|---|---|
+| F1 `TimeWindowQuantile.quantile` can throw `NullPointerException` at a pane rollover (relaxed model only) | Not counted: JMM-SPEC-ONLY for HotSpot. JAM21 allows the reader to see the published digest before its non-final field; HotSpot ends a constructor that wrote a final field with a barrier, and with that barrier the Arm model answers Never (the agent's litmus files; not re-run by the lead). By the letter of JLS §17.5 it is unsafe publication. | Log statuses (`classic` PASS, `sc` PASS, `jmm` FAIL). |
+| F2 A concurrent `quantile()` makes `TimeWindowQuantile` drop a sample | Confirmed: BUG-SC, low severity. `add` fills its buffer slot under the digest's monitor (`DubboMergingDigest.java` lines 290–299); `quantile` reaches `mergeNewValues` (lines 330–346) without it and resets `tempUsed` between the writer's `getAndIncrement` and its slot stores. Nothing documents exact quantiles; upstream has fixed neighbouring races in this class as bugs. | `DubboMergingDigest.java`; log statuses (all three FAIL). |
+| F3 `TimeWindowCounter` loses an increment at a pane rollover | Confirmed: BUG-SC, low severity, on the classic checker only. `resetPaneTo` publishes the new start time before it resets the adder (`TimeWindowCounter.java` lines 84–88). The same race is open against the code it was ported from (alibaba/Sentinel#2949); Dubbo issue #11595 ("aggregate data is missing one", open — checked through the GitHub API) may be this, its cause is not established there. | `TimeWindowCounter.java`; log status (`classic` FAIL; `sc`/`jmm` not run). |
+| F4 `ReferenceCountedResource.retain()` can succeed on a destroyed resource | Real interleaving (all three checkers fail), not counted: the class has no subclass in 3.3.7, and the copy of the algorithm in `AbstractConnectionClient` is only called under `ConcurrentHashMap.compute` (the agent's reading). | Log statuses. |

@@ -1,0 +1,44 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Iteration finished: 16 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 16         
+    #consistent      = 13    
+    #inconsistent    = 3
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 3
+    #coher.  phase   = 3
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 561.94
+#Events per event struct (avg) = 574.94
+#Events in exec graph    (max) = 672
+#Events in event struct  (max) = 715
+#Events ratio (struct / graph) = 1.023
+[INFO] Iteration finished: 17 invocations run
+[INFO] Event structure exploration statistics:
+#Total invocations   = 17         
+    #consistent      = 17    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 704.47
+#Events per event struct (avg) = 712.76
+#Events in exec graph    (max) = 708
+#Events in event struct  (max) = 738
+#Events ratio (struct / graph) = 1.012
+HUNT_RESULT class=SlidingWindowMeterStaleIndexTest method=sc status=PASS millis=4593

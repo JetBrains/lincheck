@@ -1,0 +1,162 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+|  Thread 1  |  Thread 2  |
+| ----------------------- |
+| add(1)     |            |
+| add(2)     |            |
+| add(1)     |            |
+| ----------------------- |
+| remove(1)  | snapshot() |
+| ----------------------- |
+| snapshot() |            |
+| ----------------------- |
+
+SEQ-PROBE addAll(emptyList()) on an empty list returns: LockFreeCopyOnWriteArrayList=true, CopyOnWriteArrayList=false
+SEQ-PROBE remove(int 0) on an empty list throws: LockFreeCopyOnWriteArrayList=java.lang.NegativeArraySizeException, CopyOnWriteArrayList=java.lang.ArrayIndexOutOfBoundsException
+SEQ-PROBE [1, 2, 1].remove(Object 1): LockFreeCopyOnWriteArrayList=true -> [1, 2], CopyOnWriteArrayList=true -> [2, 1]
+---- FAILURE: classic(com.intellij.util.containers.FindingLockFreeCowListRemoveTest)
+org.jetbrains.lincheck.LincheckAssertionError: 
+= Invalid execution results =
+| --------------------------------------------- |
+|       Thread 1        |       Thread 2        |
+| --------------------------------------------- |
+| add(1): true          |                       |
+| add(2): true          |                       |
+| add(1): true          |                       |
+| --------------------------------------------- |
+| remove(1): true [0,1] | snapshot(): [1, 2, 1] |
+| --------------------------------------------- |
+| snapshot(): [1, 2]    |                       |
+| --------------------------------------------- |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+Values in "[..]" brackets indicate the number of completed operations
+in each of the parallel threads seen at the beginning of the current operation
+---
+
+The following interleaving leads to the error:
+| ------------------------------------------ |
+|      Thread 1      |       Thread 2        |
+| ------------------------------------------ |
+| add(1): true       |                       |
+| add(2): true       |                       |
+| add(1): true       |                       |
+| ------------------------------------------ |
+|                    | snapshot(): [1, 2, 1] |
+| remove(1): true    |                       |
+| ------------------------------------------ |
+| snapshot(): [1, 2] |                       |
+| ------------------------------------------ |
+
+Detailed trace:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                             Thread 1                                                                                              |                                                             Thread 2                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add(1): true                                                                                                                                                                                      |                                                                                                                                   |
+|   list.add(1): true at FindingLockFreeCowListRemoveTest.add(FindingLockFreeCowListRemoveTest.kt:25)                                                                                               |                                                                                                                                   |
+|     changeAndReplace(Lambda#1): true at LockFreeCopyOnWriteArrayList.add(LockFreeCopyOnWriteArrayList.java:321)                                                                                   |                                                                                                                                   |
+|       loop(1 iterations) at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                                  |                                                                                                                                   |
+|         <iteration 1> at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                                     |                                                                                                                                   |
+|           get(): Array<Object>#1 at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                          |                                                                                                                                   |
+|             array ➜ Array<Object>#1 at LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)                                                                                    |                                                                                                                                   |
+|           change.apply(Array<Object>#1): Array<Object>#2 at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:938)                                                  |                                                                                                                                   |
+|             LockFreeCopyOnWriteArrayList.createArrayAdd(Array<Object>#1, 1): Array<Object>#2 at LockFreeCopyOnWriteArrayList.lambda$add$0(LockFreeCopyOnWriteArrayList.java:321)                  |                                                                                                                                   |
+|               Arrays.copyOf(Array<Object>#1, 1): Array<Object>#2 at LockFreeCopyOnWriteArrayList.createArrayAdd(LockFreeCopyOnWriteArrayList.java:326)                                            |                                                                                                                                   |
+|           replaceArray(Array<Object>#1, Array<Object>#2): true at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:940)                                            |                                                                                                                                   |
+|             ARRAY_HANDLE.compareAndSet(LockFreeCopyOnWriteArrayList#1, Array<Object>#1, Array<Object>#2): true at LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49) |                                                                                                                                   |
+|               thisObject.array.compareAndSet(Array<Object>#1, Array<Object>#2): true at VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)                                          |                                                                                                                                   |
+|   result: true                                                                                                                                                                                    |                                                                                                                                   |
+| add(2): true                                                                                                                                                                                      |                                                                                                                                   |
+|   list.add(2): true at FindingLockFreeCowListRemoveTest.add(FindingLockFreeCowListRemoveTest.kt:25)                                                                                               |                                                                                                                                   |
+|     changeAndReplace(Lambda#2): true at LockFreeCopyOnWriteArrayList.add(LockFreeCopyOnWriteArrayList.java:321)                                                                                   |                                                                                                                                   |
+|       loop(1 iterations) at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                                  |                                                                                                                                   |
+|         <iteration 1> at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                                     |                                                                                                                                   |
+|           get(): Array<Object>#2 at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                          |                                                                                                                                   |
+|             array ➜ Array<Object>#2 at LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)                                                                                    |                                                                                                                                   |
+|           change.apply(Array<Object>#2): Array<Object>#3 at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:938)                                                  |                                                                                                                                   |
+|             LockFreeCopyOnWriteArrayList.createArrayAdd(Array<Object>#2, 2): Array<Object>#3 at LockFreeCopyOnWriteArrayList.lambda$add$0(LockFreeCopyOnWriteArrayList.java:321)                  |                                                                                                                                   |
+|               Arrays.copyOf(Array<Object>#2, 2): Array<Object>#3 at LockFreeCopyOnWriteArrayList.createArrayAdd(LockFreeCopyOnWriteArrayList.java:326)                                            |                                                                                                                                   |
+|           replaceArray(Array<Object>#2, Array<Object>#3): true at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:940)                                            |                                                                                                                                   |
+|             ARRAY_HANDLE.compareAndSet(LockFreeCopyOnWriteArrayList#1, Array<Object>#2, Array<Object>#3): true at LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49) |                                                                                                                                   |
+|               thisObject.array.compareAndSet(Array<Object>#2, Array<Object>#3): true at VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)                                          |                                                                                                                                   |
+|   result: true                                                                                                                                                                                    |                                                                                                                                   |
+| add(1): true                                                                                                                                                                                      |                                                                                                                                   |
+|   list.add(1): true at FindingLockFreeCowListRemoveTest.add(FindingLockFreeCowListRemoveTest.kt:25)                                                                                               |                                                                                                                                   |
+|     changeAndReplace(Lambda#3): true at LockFreeCopyOnWriteArrayList.add(LockFreeCopyOnWriteArrayList.java:321)                                                                                   |                                                                                                                                   |
+|       loop(1 iterations) at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                                  |                                                                                                                                   |
+|         <iteration 1> at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                                     |                                                                                                                                   |
+|           get(): Array<Object>#3 at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                          |                                                                                                                                   |
+|             array ➜ Array<Object>#3 at LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)                                                                                    |                                                                                                                                   |
+|           change.apply(Array<Object>#3): Array<Object>#4 at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:938)                                                  |                                                                                                                                   |
+|             LockFreeCopyOnWriteArrayList.createArrayAdd(Array<Object>#3, 1): Array<Object>#4 at LockFreeCopyOnWriteArrayList.lambda$add$0(LockFreeCopyOnWriteArrayList.java:321)                  |                                                                                                                                   |
+|               Arrays.copyOf(Array<Object>#3, 3): Array<Object>#4 at LockFreeCopyOnWriteArrayList.createArrayAdd(LockFreeCopyOnWriteArrayList.java:326)                                            |                                                                                                                                   |
+|           replaceArray(Array<Object>#3, Array<Object>#4): true at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:940)                                            |                                                                                                                                   |
+|             ARRAY_HANDLE.compareAndSet(LockFreeCopyOnWriteArrayList#1, Array<Object>#3, Array<Object>#4): true at LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49) |                                                                                                                                   |
+|               thisObject.array.compareAndSet(Array<Object>#3, Array<Object>#4): true at VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)                                          |                                                                                                                                   |
+|   result: true                                                                                                                                                                                    |                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                                                                                                                                                   | snapshot(): [1, 2, 1]                                                                                                             |
+|                                                                                                                                                                                                   |   list.toString(): "[1, 2, 1]" at FindingLockFreeCowListRemoveTest.snapshot(FindingLockFreeCowListRemoveTest.kt:27)               |
+|                                                                                                                                                                                                   |     get(): Array<Object>#4 at LockFreeCopyOnWriteArrayList.toString(LockFreeCopyOnWriteArrayList.java:704)                        |
+|                                                                                                                                                                                                   |       array ➜ Array<Object>#4 at LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)                          |
+|                                                                                                                                                                                                   |     Arrays.toString(Array<Object>#4): "[1, 2, 1]" at LockFreeCopyOnWriteArrayList.toString(LockFreeCopyOnWriteArrayList.java:704) |
+|                                                                                                                                                                                                   |   result: [1, 2, 1]                                                                                                               |
+| remove(1): true                                                                                                                                                                                   |                                                                                                                                   |
+|   list.remove(1): true at FindingLockFreeCowListRemoveTest.remove(FindingLockFreeCowListRemoveTest.kt:26)                                                                                         |                                                                                                                                   |
+|     changeAndReplace(Lambda#4): true at LockFreeCopyOnWriteArrayList.remove(LockFreeCopyOnWriteArrayList.java:407)                                                                                |                                                                                                                                   |
+|       loop(1 iterations) at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                                  |                                                                                                                                   |
+|         <iteration 1> at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                                     |                                                                                                                                   |
+|           get(): Array<Object>#4 at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:937)                                                                          |                                                                                                                                   |
+|             array ➜ Array<Object>#4 at LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)                                                                                    |                                                                                                                                   |
+|           change.apply(Array<Object>#4): Array<Object>#5 at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:938)                                                  |                                                                                                                                   |
+|             LockFreeCopyOnWriteArrayList.createArrayRemove(Array<Object>#4, 1): Array<Object>#5 at LockFreeCopyOnWriteArrayList.lambda$remove$2(LockFreeCopyOnWriteArrayList.java:407)            |                                                                                                                                   |
+|               loop(1 iterations) at LockFreeCopyOnWriteArrayList.createArrayRemove(LockFreeCopyOnWriteArrayList.java:422)                                                                         |                                                                                                                                   |
+|                 <iteration 1> at LockFreeCopyOnWriteArrayList.createArrayRemove(LockFreeCopyOnWriteArrayList.java:422)                                                                            |                                                                                                                                   |
+|                   Array<Object>#4[2] ➜ 1 at LockFreeCopyOnWriteArrayList.createArrayRemove(LockFreeCopyOnWriteArrayList.java:423)                                                                 |                                                                                                                                   |
+|               System.arraycopy(Array<Object>#4, 0, Array<Object>#5, 0, 2) at LockFreeCopyOnWriteArrayList.createArrayRemove(LockFreeCopyOnWriteArrayList.java:426)                                |                                                                                                                                   |
+|           replaceArray(Array<Object>#4, Array<Object>#5): true at LockFreeCopyOnWriteArrayList.changeAndReplace(LockFreeCopyOnWriteArrayList.java:940)                                            |                                                                                                                                   |
+|             ARRAY_HANDLE.compareAndSet(LockFreeCopyOnWriteArrayList#1, Array<Object>#4, Array<Object>#5): true at LockFreeCopyOnWriteArrayList.replaceArray(LockFreeCopyOnWriteArrayList.java:49) |                                                                                                                                   |
+|               thisObject.array.compareAndSet(Array<Object>#4, Array<Object>#5): true at VarHandleWrapperImpl.compareAndSet(VarHandleWrapperImpl.java:63)                                          |                                                                                                                                   |
+|   result: true                                                                                                                                                                                    |                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| snapshot(): [1, 2]                                                                                                                                                                                |                                                                                                                                   |
+|   list.toString(): "[1, 2]" at FindingLockFreeCowListRemoveTest.snapshot(FindingLockFreeCowListRemoveTest.kt:27)                                                                                  |                                                                                                                                   |
+|     get(): Array<Object>#5 at LockFreeCopyOnWriteArrayList.toString(LockFreeCopyOnWriteArrayList.java:704)                                                                                        |                                                                                                                                   |
+|       array ➜ Array<Object>#5 at LockFreeCopyOnWriteArrayList.get(LockFreeCopyOnWriteArrayList.java:126)                                                                                          |                                                                                                                                   |
+|     Arrays.toString(Array<Object>#5): "[1, 2]" at LockFreeCopyOnWriteArrayList.toString(LockFreeCopyOnWriteArrayList.java:704)                                                                    |                                                                                                                                   |
+|   result: [1, 2]                                                                                                                                                                                  |                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest$lambda$7(Lincheck.kt:135)
+	at org.jetbrains.lincheck.scenario.ExecutionScenarioChecker.detectFailure$lincheck(ExecutionScenarioChecker.kt:50)
+	at org.jetbrains.lincheck.Lincheck.runConcurrentTest(Lincheck.kt:134)
+	at com.intellij.util.containers.FindingLockFreeCowListRemoveTest.classic(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=com.intellij.util.containers.FindingLockFreeCowListRemoveTest method=classic status=FAIL millis=12540

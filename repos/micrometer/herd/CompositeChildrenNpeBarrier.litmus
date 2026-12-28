@@ -1,0 +1,18 @@
+AArch64 CompositeChildrenNpeBarrier
+"Control for CompositeChildrenNpe: the same code with a DMB ISHST between the slot stores of put(r2, c2) and the store of children, i.e. the barrier HotSpot would emit there if anything between AbstractCompositeMeter.java:80 and :81 allocated an escaping object or returned from a constructor that writes a final field. Expected Never: the outcome of CompositeChildrenNpe hinges on that barrier being absent."
+{
+children=0; mtable=0; key=0; val=0; guard=0;
+0:X1=children; 0:X2=mtable; 0:X3=key; 0:X4=val; 0:X5=guard;
+0:X6=0; 0:X7=1; 0:X8=0;
+1:X1=children; 1:X2=mtable; 1:X3=key; 1:X4=val;
+}
+ P0                 | P1                    ;
+ CASAL W6,W7,[X5]   | LDR W10,[X1]          ;
+ STR W7,[X2]        | EOR W11,W10,W10       ;
+ DMB ISHST          | LDR W12,[X2,W11,SXTW] ;
+ STR W7,[X3]        | EOR W13,W12,W12       ;
+ STR W7,[X4]        | LDR W14,[X3,W13,SXTW] ;
+ DMB ISHST          | EOR W15,W14,W14       ;
+ STR W7,[X1]        | LDR W16,[X4,W15,SXTW] ;
+ STLR W8,[X5]       |                       ;
+exists (1:X10=1 /\ 1:X12=1 /\ 1:X14=1 /\ 1:X16=0)

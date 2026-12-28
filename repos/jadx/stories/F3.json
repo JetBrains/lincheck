@@ -1,0 +1,29 @@
+{
+  "finding": "F3",
+  "caption": "An InsnNode without attributes (it uses the shared empty storage); two threads add attributes of two different types at the same time.",
+  "threads": [
+    {"id": "T1", "name": "adds attribute 2"},
+    {"id": "T2", "name": "adds attribute 3"}
+  ],
+  "state": [
+    {"key": "storage", "label": "node.storage", "kind": "value"},
+    {"key": "s1", "label": "storage S1 (thread 2's)", "kind": "text"},
+    {"key": "s2", "label": "storage S2 (thread 1's)", "kind": "text"}
+  ],
+  "initial": {"storage": "EMPTY", "s1": "-", "s2": "-"},
+  "steps": [
+    {"thread": "T2", "op": "add(3)", "action": "initStorage reads storage: the shared empty storage, so it creates S1 but has not stored it yet",
+     "src": "AttrNode.java:82-84", "reads": "storage → EMPTY", "set": {"s1": "{}"}},
+    {"thread": "T1", "op": "add(2)", "action": "initStorage reads storage: still the shared empty storage; creates S2 and stores it",
+     "src": "AttrNode.java:82-85", "reads": "storage → EMPTY", "set": {"storage": "S2", "s2": "{}"}},
+    {"thread": "T1", "op": "add(2)", "action": "adds attribute 2 to S2 under S2's lock",
+     "src": "AttrNode.java:29, AttributeStorage.java:141-151", "set": {"s2": "{2}"}, "result": "void"},
+    {"thread": "T2", "op": "add(3)", "action": "stores S1 into storage, overwriting S2 and the attribute in it",
+     "src": "AttrNode.java:85", "set": {"storage": "S1"}, "mark": "bad"},
+    {"thread": "T2", "op": "add(3)", "action": "adds attribute 3 to S1",
+     "src": "AttrNode.java:29", "set": {"s1": "{3}"}, "result": "void"},
+    {"thread": "after", "op": "has(2), has(3)", "action": "contains looks in S1 only",
+     "src": "AttrNode.java:103", "reads": "storage → S1", "result": "false, true"}
+  ],
+  "outcome": "Attribute 2 is lost: both add calls returned, but the node only has attribute 3. In every sequential order the second add finds the storage that the first one created, and the node keeps both attributes."
+}

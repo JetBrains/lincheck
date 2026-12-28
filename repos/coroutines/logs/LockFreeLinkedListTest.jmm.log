@@ -1,0 +1,693 @@
+HUNT_INFO kotlinx.coroutines.Job loaded from file:./repos/coroutines/lib-first/kotlinx-coroutines-core-jvm-1.11.0.jar, Implementation-Version=1.11.0, bufferedChannel.segmentSize=null
+HUNT_WARMUP add=true add=true remove=true remove=false snapshot='2 ' close=kotlin.Unit add=false snapshot='2 '
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Iteration 1 / 7 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(1)     | add(3)   |
+| add(2)     | add(4)   |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+
+= Iteration 2 / 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1)     |           |
+| ---------------------- |
+| remove(1)  | add(3)    |
+| add(2)     | remove(3) |
+| ---------------------- |
+| snapshot() |           |
+| ---------------------- |
+
+
+= Iteration 3 / 7 =
+| --------------------------------- |
+|  Thread 1  | Thread 2  | Thread 3 |
+| --------------------------------- |
+| add(1)     | remove(1) | add(2)   |
+| --------------------------------- |
+| snapshot() |           |          |
+| add(3)     |           |          |
+| snapshot() |           |          |
+| --------------------------------- |
+
+
+= Iteration 4 / 7 =
+| --------------------------------- |
+|  Thread 1  | Thread 2  | Thread 3 |
+| --------------------------------- |
+| add(1)     |           |          |
+| add(2)     |           |          |
+| add(3)     |           |          |
+| --------------------------------- |
+| remove(2)  | remove(3) | add(4)   |
+| --------------------------------- |
+| snapshot() |           |          |
+| --------------------------------- |
+
+
+= Iteration 5 / 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1)     |           |
+| add(2)     |           |
+| ---------------------- |
+| remove(2)  | remove(1) |
+| add(3)     | add(4)    |
+| ---------------------- |
+| snapshot() |           |
+| ---------------------- |
+
+
+= Iteration 6 / 7 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(1)     |          |
+| --------------------- |
+| close()    | add(3)   |
+| add(2)     | add(4)   |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+
+= Iteration 7 / 7 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| add(1)     |          |          |
+| add(2)     |          |          |
+| -------------------------------- |
+| remove(1)  | close()  | add(3)   |
+| remove(2)  |          |          |
+| -------------------------------- |
+| snapshot() |          |          |
+| -------------------------------- |
+
+HUNT_LINCHECK LockFreeLinkedList add, remove, close: passed with at most 5 executions per scenario in 3214 ms
+
+= Iteration 1 / 7 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(1)     | add(3)   |
+| add(2)     | add(4)   |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+
+= Iteration 2 / 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1)     |           |
+| ---------------------- |
+| remove(1)  | add(3)    |
+| add(2)     | remove(3) |
+| ---------------------- |
+| snapshot() |           |
+| ---------------------- |
+
+
+= Iteration 3 / 7 =
+| --------------------------------- |
+|  Thread 1  | Thread 2  | Thread 3 |
+| --------------------------------- |
+| add(1)     | remove(1) | add(2)   |
+| --------------------------------- |
+| snapshot() |           |          |
+| add(3)     |           |          |
+| snapshot() |           |          |
+| --------------------------------- |
+
+
+= Iteration 4 / 7 =
+| --------------------------------- |
+|  Thread 1  | Thread 2  | Thread 3 |
+| --------------------------------- |
+| add(1)     |           |          |
+| add(2)     |           |          |
+| add(3)     |           |          |
+| --------------------------------- |
+| remove(2)  | remove(3) | add(4)   |
+| --------------------------------- |
+| snapshot() |           |          |
+| --------------------------------- |
+
+
+= Iteration 5 / 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1)     |           |
+| add(2)     |           |
+| ---------------------- |
+| remove(2)  | remove(1) |
+| add(3)     | add(4)    |
+| ---------------------- |
+| snapshot() |           |
+| ---------------------- |
+
+
+= Iteration 6 / 7 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(1)     |          |
+| --------------------- |
+| close()    | add(3)   |
+| add(2)     | add(4)   |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+
+= Iteration 7 / 7 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| add(1)     |          |          |
+| add(2)     |          |          |
+| -------------------------------- |
+| remove(1)  | close()  | add(3)   |
+| remove(2)  |          |          |
+| -------------------------------- |
+| snapshot() |          |          |
+| -------------------------------- |
+
+HUNT_LINCHECK LockFreeLinkedList add, remove, close: passed with at most 15 executions per scenario in 1671 ms
+
+= Iteration 1 / 7 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(1)     | add(3)   |
+| add(2)     | add(4)   |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+
+= Iteration 2 / 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1)     |           |
+| ---------------------- |
+| remove(1)  | add(3)    |
+| add(2)     | remove(3) |
+| ---------------------- |
+| snapshot() |           |
+| ---------------------- |
+
+
+= Iteration 3 / 7 =
+| --------------------------------- |
+|  Thread 1  | Thread 2  | Thread 3 |
+| --------------------------------- |
+| add(1)     | remove(1) | add(2)   |
+| --------------------------------- |
+| snapshot() |           |          |
+| add(3)     |           |          |
+| snapshot() |           |          |
+| --------------------------------- |
+
+
+= Iteration 4 / 7 =
+| --------------------------------- |
+|  Thread 1  | Thread 2  | Thread 3 |
+| --------------------------------- |
+| add(1)     |           |          |
+| add(2)     |           |          |
+| add(3)     |           |          |
+| --------------------------------- |
+| remove(2)  | remove(3) | add(4)   |
+| --------------------------------- |
+| snapshot() |           |          |
+| --------------------------------- |
+
+
+= Iteration 5 / 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1)     |           |
+| add(2)     |           |
+| ---------------------- |
+| remove(2)  | remove(1) |
+| add(3)     | add(4)    |
+| ---------------------- |
+| snapshot() |           |
+| ---------------------- |
+
+
+= Iteration 6 / 7 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(1)     |          |
+| --------------------- |
+| close()    | add(3)   |
+| add(2)     | add(4)   |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+
+= Iteration 7 / 7 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| add(1)     |          |          |
+| add(2)     |          |          |
+| -------------------------------- |
+| remove(1)  | close()  | add(3)   |
+| remove(2)  |          |          |
+| -------------------------------- |
+| snapshot() |          |          |
+| -------------------------------- |
+
+HUNT_LINCHECK LockFreeLinkedList add, remove, close: passed with at most 60 executions per scenario in 3183 ms
+
+= Iteration 1 / 7 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(1)     | add(3)   |
+| add(2)     | add(4)   |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+
+= Iteration 2 / 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1)     |           |
+| ---------------------- |
+| remove(1)  | add(3)    |
+| add(2)     | remove(3) |
+| ---------------------- |
+| snapshot() |           |
+| ---------------------- |
+
+
+= Iteration 3 / 7 =
+| --------------------------------- |
+|  Thread 1  | Thread 2  | Thread 3 |
+| --------------------------------- |
+| add(1)     | remove(1) | add(2)   |
+| --------------------------------- |
+| snapshot() |           |          |
+| add(3)     |           |          |
+| snapshot() |           |          |
+| --------------------------------- |
+
+
+= Iteration 4 / 7 =
+| --------------------------------- |
+|  Thread 1  | Thread 2  | Thread 3 |
+| --------------------------------- |
+| add(1)     |           |          |
+| add(2)     |           |          |
+| add(3)     |           |          |
+| --------------------------------- |
+| remove(2)  | remove(3) | add(4)   |
+| --------------------------------- |
+| snapshot() |           |          |
+| --------------------------------- |
+
+
+= Iteration 5 / 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1)     |           |
+| add(2)     |           |
+| ---------------------- |
+| remove(2)  | remove(1) |
+| add(3)     | add(4)    |
+| ---------------------- |
+| snapshot() |           |
+| ---------------------- |
+
+
+= Iteration 6 / 7 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(1)     |          |
+| --------------------- |
+| close()    | add(3)   |
+| add(2)     | add(4)   |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+
+= Iteration 7 / 7 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| add(1)     |          |          |
+| add(2)     |          |          |
+| -------------------------------- |
+| remove(1)  | close()  | add(3)   |
+| remove(2)  |          |          |
+| -------------------------------- |
+| snapshot() |          |          |
+| -------------------------------- |
+
+HUNT_LINCHECK LockFreeLinkedList add, remove, close: passed with at most 240 executions per scenario in 7486 ms
+
+= Iteration 1 / 7 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(1)     | add(3)   |
+| add(2)     | add(4)   |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+
+= Iteration 2 / 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1)     |           |
+| ---------------------- |
+| remove(1)  | add(3)    |
+| add(2)     | remove(3) |
+| ---------------------- |
+| snapshot() |           |
+| ---------------------- |
+
+
+= Iteration 3 / 7 =
+| --------------------------------- |
+|  Thread 1  | Thread 2  | Thread 3 |
+| --------------------------------- |
+| add(1)     | remove(1) | add(2)   |
+| --------------------------------- |
+| snapshot() |           |          |
+| add(3)     |           |          |
+| snapshot() |           |          |
+| --------------------------------- |
+
+
+= Iteration 4 / 7 =
+| --------------------------------- |
+|  Thread 1  | Thread 2  | Thread 3 |
+| --------------------------------- |
+| add(1)     |           |          |
+| add(2)     |           |          |
+| add(3)     |           |          |
+| --------------------------------- |
+| remove(2)  | remove(3) | add(4)   |
+| --------------------------------- |
+| snapshot() |           |          |
+| --------------------------------- |
+
+
+= Iteration 5 / 7 =
+| ---------------------- |
+|  Thread 1  | Thread 2  |
+| ---------------------- |
+| add(1)     |           |
+| add(2)     |           |
+| ---------------------- |
+| remove(2)  | remove(1) |
+| add(3)     | add(4)    |
+| ---------------------- |
+| snapshot() |           |
+| ---------------------- |
+
+
+= Iteration 6 / 7 =
+| --------------------- |
+|  Thread 1  | Thread 2 |
+| --------------------- |
+| add(1)     |          |
+| --------------------- |
+| close()    | add(3)   |
+| add(2)     | add(4)   |
+| --------------------- |
+| snapshot() |          |
+| --------------------- |
+
+
+= Iteration 7 / 7 =
+| -------------------------------- |
+|  Thread 1  | Thread 2 | Thread 3 |
+| -------------------------------- |
+| add(1)     |          |          |
+| add(2)     |          |          |
+| -------------------------------- |
+| remove(1)  | close()  | add(3)   |
+| remove(2)  |          |          |
+| -------------------------------- |
+| snapshot() |          |          |
+| -------------------------------- |
+
+HUNT_LINCHECK LockFreeLinkedList add, remove, close: passed with at most 960 executions per scenario in 19628 ms
+HUNT_LINCHECK LockFreeLinkedList add, remove, close => at most 960 executions per scenario, stopped by the time budget
+HUNT_PART LockFreeLinkedListTest.JMM / linearizability of add, remove, close with a final snapshot: PASS in 35193 ms
+HUNT_LITMUS Job: two invokeOnCompletion vs complete [JMM] warm-up on real threads: calls=11 completed=1 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS Job: two invokeOnCompletion vs complete [JMM] at most 5 executions: exhausted=false completed=5 in 1384 ms
+  outcomes={calls=11 completed=1 failures=0=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 456.40
+#Events per event struct (avg) = 468.40
+#Events in exec graph    (max) = 466
+#Events in event struct  (max) = 479
+#Events ratio (struct / graph) = 1.026
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS Job: two invokeOnCompletion vs complete [JMM] at most 15 executions: exhausted=false completed=14 in 1737 ms
+  outcomes={calls=11 completed=1 failures=0=14}
+  stats=#Total invocations   = 15         
+    #consistent      = 14    
+    #inconsistent    = 1
+    #blocked         = 0
+#Discarded early     = 10
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 1
+    #coher.  phase   = 1
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 451.20
+#Events per event struct (avg) = 475.53
+#Events in exec graph    (max) = 470
+#Events in event struct  (max) = 517
+#Events ratio (struct / graph) = 1.054
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS Job: two invokeOnCompletion vs complete [JMM] at most 60 executions: exhausted=false completed=56 in 4032 ms
+  outcomes={calls=11 completed=1 failures=0=56}
+  stats=#Total invocations   = 60         
+    #consistent      = 56    
+    #inconsistent    = 4
+    #blocked         = 0
+#Discarded early     = 35
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 4
+    #coher.  phase   = 4
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 447.63
+#Events per event struct (avg) = 481.13
+#Events in exec graph    (max) = 470
+#Events in event struct  (max) = 517
+#Events ratio (struct / graph) = 1.075
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+HUNT_LITMUS Job: two invokeOnCompletion vs complete [JMM] at most 240 executions: exhausted=false completed=222 in 12918 ms
+  outcomes={calls=11 completed=1 failures=0=222}
+  stats=#Total invocations   = 240         
+    #consistent      = 222    
+    #inconsistent    = 18
+    #blocked         = 0
+#Discarded early     = 124
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 18
+    #coher.  phase   = 18
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 465.38
+#Events per event struct (avg) = 509.66
+#Events in exec graph    (max) = 513
+#Events in event struct  (max) = 578
+#Events ratio (struct / graph) = 1.095
+HUNT_LITMUS Job: two invokeOnCompletion vs complete [JMM] => not exhausted: stopped by the time budget
+HUNT_PART LockFreeLinkedListTest.JMM / litmus: two Job handlers vs complete: PASS in 20105 ms
+HUNT_LITMUS Job: dispose vs invokeOnCompletion vs complete [JMM] warm-up on real threads: calls1=0 calls2=1 completed=1 failures=0
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+HUNT_LITMUS Job: dispose vs invokeOnCompletion vs complete [JMM] at most 5 executions: exhausted=false completed=5 in 447 ms
+  outcomes={calls1=0 calls2=1 completed=1 failures=0=5}
+  stats=#Total invocations   = 5         
+    #consistent      = 5    
+    #inconsistent    = 0
+    #blocked         = 0
+#Discarded early     = 1
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 0
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 173.00
+#Events per event struct (avg) = 179.80
+#Events in exec graph    (max) = 181
+#Events in event struct  (max) = 184
+#Events ratio (struct / graph) = 1.039
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+HUNT_LITMUS Job: dispose vs invokeOnCompletion vs complete [JMM] at most 15 executions: exhausted=false completed=12 in 382 ms
+  outcomes={calls1=0 calls2=1 completed=1 failures=0=9, calls1=1 calls2=1 completed=1 failures=0=3}
+  stats=#Total invocations   = 15         
+    #consistent      = 12    
+    #inconsistent    = 3
+    #blocked         = 0
+#Discarded early     = 4
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 3
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 168.87
+#Events per event struct (avg) = 185.53
+#Events in exec graph    (max) = 217
+#Events in event struct  (max) = 254
+#Events ratio (struct / graph) = 1.099
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$3
+[WARN] Failed to get object field offset for field arg$1
+HUNT_LITMUS Job: dispose vs invokeOnCompletion vs complete [JMM] at most 60 executions: exhausted=false completed=52 in 2853 ms
+  outcomes={calls1=0 calls2=1 completed=1 failures=0=48, calls1=1 calls2=1 completed=1 failures=0=4}
+  stats=#Total invocations   = 60         
+    #consistent      = 52    
+    #inconsistent    = 8
+    #blocked         = 0
+#Discarded early     = 33
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 6
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 2
+    #coher.  phase   = 2
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 344.20
+#Events per event struct (avg) = 373.85
+#Events in exec graph    (max) = 522
+#Events in event struct  (max) = 580
+#Events ratio (struct / graph) = 1.086
+HUNT_LITMUS Job: dispose vs invokeOnCompletion vs complete [JMM] => not exhausted: stopped because the executions keep growing (longest 217.0, then 522.0 events)
+HUNT_PART LockFreeLinkedListTest.JMM / litmus: Job handler dispose vs register vs complete: PASS in 3700 ms
+HUNT_RESULT class=LockFreeLinkedListTest method=jmm status=PASS millis=59195

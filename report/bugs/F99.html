@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F99 line/armeria · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=armeria">line/armeria</a>
+  <span class="pager">
+    <a href="F100.html" id="prev" title="Previous (F100) — key ←">←&nbsp;F100</a>
+    <a href="F126.html" id="next" title="Next (F126) — key →">F126&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F99</span><code>HttpTimestampSupplier.currentTime()</code> returns an empty <code>Date</code> value to a caller that races with the first update</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-medium"></i>medium</span>
+    <a class="tag" href="../index.html#cause=torn-state">Inconsistent snapshot</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 2 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/line/armeria">line/armeria</a> <span class="muted">★ 5,153 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">com.linecorp.armeria:armeria:1.43.1</dd>
+      <dt>Class</dt>
+      <dd class="mono small">com.linecorp.armeria.internal.common.util.HttpTimestampSupplier</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingHttpTimestampEmptyTest · verifier re-run</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">FindingHttpTimestampEmptyTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log2" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest · re-check on 64b0c39d</span>
+    </button>
+    
+    <button role="tab" data-pane="log3" class="">
+      <b class="ck FAIL"></b>sc<span class="tab-src">FindingHttpTimestampEmptyTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log4" class="">
+      <b class="ck FAIL"></b>jmm<span class="tab-src">FindingHttpTimestampEmptyTest</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">FindingHttpTimestampEmptyTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/armeria/verify-logs/com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp()</td><td class='t1'>currentTimestamp()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp():</td><td class='t1'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier.currentTimestamp(): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier.getAsLong(): 1000000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos ➜ 1000000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    instantSupplier.get(): Instant#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    now.getNano(): 500000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos = 1500000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    RFC_1123_DATE_TIME.format(ZonedDateTime#1): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>currentTimestamp():</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    timestamp = &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: Tue, 14 Nov 2023 22:13:20 GMT</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier.currentTimestamp(): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos ➜ 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)</td></tr><tr><td class='t0 e'></td><td class='t1'>    instantSupplier.get(): Instant#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>      get(): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:22)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Instant.ofEpochSecond(1700000000, 500000000): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)</td></tr><tr><td class='t0 e'></td><td class='t1'>    now.getNano(): 500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos = 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:88)</td></tr><tr><td class='t0 e'></td><td class='t1'>    RFC_1123_DATE_TIME.format(ZonedDateTime#1): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>currentTimestamp():</td><td class='t1 e'></td></tr><tr><td class='t0'>  supplier.currentTimestamp(): &quot;&quot; at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nextUpdateNanos ➜ 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timestamp ➜ &quot;&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:76)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result:</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    timestamp = &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: Tue, 14 Nov 2023 22:13:20 GMT</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/armeria/logs/com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp()</td><td class='t1'>currentTimestamp()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp():</td><td class='t1'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier.currentTimestamp(): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier.getAsLong(): 1000000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos ➜ 1000000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    instantSupplier.get(): Instant#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    now.getNano(): 500000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos = 1500000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    RFC_1123_DATE_TIME.format(ZonedDateTime#1): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>currentTimestamp():</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    timestamp = &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: Tue, 14 Nov 2023 22:13:20 GMT</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier.currentTimestamp(): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos ➜ 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)</td></tr><tr><td class='t0 e'></td><td class='t1'>    instantSupplier.get(): Instant#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>      get(): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:22)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Instant.ofEpochSecond(1700000000, 500000000): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)</td></tr><tr><td class='t0 e'></td><td class='t1'>    now.getNano(): 500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos = 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:88)</td></tr><tr><td class='t0 e'></td><td class='t1'>    RFC_1123_DATE_TIME.format(ZonedDateTime#1): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>currentTimestamp():</td><td class='t1 e'></td></tr><tr><td class='t0'>  supplier.currentTimestamp(): &quot;&quot; at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nextUpdateNanos ➜ 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timestamp ➜ &quot;&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:76)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result:</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    timestamp = &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: Tue, 14 Nov 2023 22:13:20 GMT</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log2" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/armeria/com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp()</td><td class='t1'>currentTimestamp()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp():</td><td class='t1'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier.currentTimestamp(): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier.getAsLong(): 1000000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos ➜ 1000000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    instantSupplier.get(): Instant#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    now.getNano(): 500000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos = 1500000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    RFC_1123_DATE_TIME.format(ZonedDateTime#1): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>currentTimestamp():</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    timestamp = &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: Tue, 14 Nov 2023 22:13:20 GMT</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0 e'></td><td class='t1'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier.currentTimestamp(): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos ➜ 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)</td></tr><tr><td class='t0 e'></td><td class='t1'>    instantSupplier.get(): Instant#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)</td></tr><tr><td class='t0 e'></td><td class='t1'>      get(): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:22)</td></tr><tr><td class='t0 e'></td><td class='t1'>        Instant.ofEpochSecond(1700000000, 500000000): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)</td></tr><tr><td class='t0 e'></td><td class='t1'>    now.getNano(): 500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos = 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>    ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:88)</td></tr><tr><td class='t0 e'></td><td class='t1'>    RFC_1123_DATE_TIME.format(ZonedDateTime#1): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>currentTimestamp():</td><td class='t1 e'></td></tr><tr><td class='t0'>  supplier.currentTimestamp(): &quot;&quot; at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nextUpdateNanos ➜ 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timestamp ➜ &quot;&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:76)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result:</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    timestamp = &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: Tue, 14 Nov 2023 22:13:20 GMT</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log3" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/armeria/logs/com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.sc.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp()</td><td class='t1'>currentTimestamp()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td><td class='t1'>currentTimestamp():</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>currentTimestamp():</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  supplier ➜ HttpTimestampSupplier#1</td><td class='t1 e'></td></tr><tr><td class='t0'>  supplier.currentTimestamp(): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    nanoTimeSupplier ➜ FixedNanoTime#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    nanoTimeSupplier.getAsLong(): 1000000000</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier ➜ HttpTimestampSupplier#1</td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier.currentTimestamp(): &quot;&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      nanos ➜ 1000000000</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier ➜ FixedNanoTime#1</td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier.getAsLong(): 1000000000</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>    nextUpdateNanos ➜ 1000000000</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      nanos ➜ 1000000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    instantSupplier ➜ FixedInstant#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    instantSupplier.get(): Instant#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    now.getNano(): 500000000</td><td class='t1 e'></td></tr><tr><td class='t0'>    NANOS_IN_SECOND ➜ 1000000000</td><td class='t1 e'></td></tr><tr><td class='t0'>    nextUpdateNanos = 1500000000</td><td class='t1 e'></td></tr><tr><td class='t0'>    DateTimeFormatter.RFC_1123_DATE_TIME ➜ DateTimeFormatter#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos ➜ 1500000000</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    ZoneOffset.UTC ➜ ZoneOffset#1</td><td class='t1 e'></td></tr><tr><td class='t0'>    ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    timestamp ➜ &quot;&quot;</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    RFC_1123_DATE_TIME.format(ZonedDateTime#1): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td><td class='t1 e'></td></tr><tr><td class='t0'>    timestamp = &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: Tue, 14 Nov 2023 22:13:20 GMT</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result:</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td><td class='t1 e'></td></tr><tr><td class='t0'>  switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>currentTimestamp():</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>  supplier ➜ HttpTimestampSupplier#1 at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>  supplier.currentTimestamp(): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    nanoTimeSupplier ➜ FixedNanoTime#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier ➜ HttpTimestampSupplier#1 at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier.currentTimestamp(): &quot;&quot; at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>      nanos ➜ 1000000000 at FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier ➜ FixedNanoTime#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>      switch</td></tr><tr><td class='t0'>    nextUpdateNanos ➜ 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>      nanos ➜ 1000000000 at FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    instantSupplier ➜ FixedInstant#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>    instantSupplier.get(): Instant#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>      get(): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:22)</td><td class='t1 e'></td></tr><tr><td class='t0'>        epochSecond ➜ 1700000000 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanoOfSecond ➜ 500000000 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Instant.ofEpochSecond(1700000000, 500000000): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    now.getNano(): 500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td><td class='t1 e'></td></tr><tr><td class='t0'>    NANOS_IN_SECOND ➜ 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nextUpdateNanos = 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td><td class='t1 e'></td></tr><tr><td class='t0'>    DateTimeFormatter.RFC_1123_DATE_TIME ➜ DateTimeFormatter#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>    switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos ➜ 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)</td></tr><tr><td class='t0 e'></td><td class='t1'>    switch</td></tr><tr><td class='t0'>    ZoneOffset.UTC ➜ ZoneOffset#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>      switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>    timestamp ➜ &quot;&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:76)</td></tr><tr><td class='t0 e'></td><td class='t1'>  switch</td></tr><tr><td class='t0'>    RFC_1123_DATE_TIME.format(ZonedDateTime#1): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>      k ➜ FULL at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Collections.eq(FULL, FULL): true at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>        o1.equals(FULL): true at Collections.eq(Collections.java:5475)</td><td class='t1 e'></td></tr><tr><td class='t0'>      v ➜ LinkedHashMap#1 at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>      getNode(2): Entry#1 at LinkedHashMap.get(LinkedHashMap.java:441)</td><td class='t1 e'></td></tr><tr><td class='t0'>        table ➜ Array&lt;Node&gt;#1 at HashMap.getNode(HashMap.java:567)</td><td class='t1 e'></td></tr><tr><td class='t0'>        HashMap.hash(2): 2 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Node&gt;#1[2] ➜ Entry#1 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>        first.hash ➜ 2 at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>        first.key ➜ 2 at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>      accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)</td><td class='t1 e'></td></tr><tr><td class='t0'>      e.value ➜ &quot;Tue&quot; at LinkedHashMap.get(LinkedHashMap.java:445)</td><td class='t1 e'></td></tr><tr><td class='t0'>      k ➜ FULL at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Collections.eq(FULL, FULL): true at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>        o1.equals(FULL): true at Collections.eq(Collections.java:5475)</td><td class='t1 e'></td></tr><tr><td class='t0'>      v ➜ LinkedHashMap#2 at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>      getNode(11): Entry#2 at LinkedHashMap.get(LinkedHashMap.java:441)</td><td class='t1 e'></td></tr><tr><td class='t0'>        table ➜ Array&lt;Node&gt;#2 at HashMap.getNode(HashMap.java:567)</td><td class='t1 e'></td></tr><tr><td class='t0'>        HashMap.hash(11): 11 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Node&gt;#2[11] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>        first.hash ➜ 11 at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>        first.key ➜ 11 at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>      accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)</td><td class='t1 e'></td></tr><tr><td class='t0'>      e.value ➜ &quot;Nov&quot; at LinkedHashMap.get(LinkedHashMap.java:445)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timestamp = &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: Tue, 14 Nov 2023 22:13:20 GMT</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>  result:</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingHttpTimestampEmptyTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start currentTimestamp()
+    hb: T-1:0
+  T0:5: Read^req Volatile FindingHttpTimestampEmptyTest#1.supplier final at com/linecorp/armeria/internal/common/util/FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)
+    hb: T-1:0
+  T0:6: Read^rsp Volatile FindingHttpTimestampEmptyTest#1.supplier final read=HttpTimestampSupplier#2 at com/linecorp/armeria/internal/common/util/FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Volatile HttpTimestampSupplier#2.nanoTimeSupplier final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)
+    hb: T-1:0
+  T0:8: Read^rsp Volatile HttpTimestampSupplier#2.nanoTimeSupplier final read=FixedNanoTime#3 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Volatile FixedNanoTime#3.nanos final at com/linecorp/armeria/internal/common/util/FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)
+    hb: T-1:0
+  T0:10: Read^rsp Volatile FixedNanoTime#3.nanos final read=1000000000 at com/linecorp/armeria/internal/common/util/FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Volatile HttpTimestampSupplier#2.nextUpdateNanos at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)
+    hb: T-1:0
+  T0:12: Read^rsp Volatile HttpTimestampSupplier#2.nextUpdateNanos read=1000000000 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Volatile HttpTimestampSupplier#2.instantSupplier final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)
+    hb: T-1:0
+  T0:14: Read^rsp Volatile HttpTimestampSupplier#2.instantSupplier final read=FixedInstant#4 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Volatile FixedInstant#4.epochSecond final at com/linecorp/armeria/internal/common/util/FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)
+    hb: T-1:0
+  T0:16: Read^rsp Volatile FixedInstant#4.epochSecond final read=1700000000 at com/linecorp/armeria/internal/common/util/FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Volatile FixedInstant#4.nanoOfSecond final at com/linecorp/armeria/internal/common/util/FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)
+    hb: T-1:0
+  T0:18: Read^rsp Volatile FixedInstant#4.nanoOfSecond final read=500000000 at com/linecorp/armeria/internal/common/util/FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Volatile HttpTimestampSupplier.NANOS_IN_SECOND final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)
+    hb: T-1:0
+  T0:20: Read^rsp Volatile HttpTimestampSupplier.NANOS_IN_SECOND final read=1000000000 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Write Volatile HttpTimestampSupplier#2.nextUpdateNanos write=1500000000 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)
+    hb: T-1:0
+  T0:22: Read^req Volatile DateTimeFormatter.RFC_1123_DATE_TIME final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)
+    hb: T-1:0
+  T0:23: Read^rsp Volatile DateTimeFormatter.RFC_1123_DATE_TIME final read=DateTimeFormatter#5 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile ZoneOffset.UTC final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile ZoneOffset.UTC final read=ZoneOffset#6 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Alloc ConcurrentHashMap#7
+    hb: T-1:0
+  T0:27: Read^req Volatile SingletonMap#8.Collections$SingletonMap.k final at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    hb: T-1:0
+  T0:28: Read^rsp Volatile SingletonMap#8.Collections$SingletonMap.k final read=TextStyle#9 at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Volatile SingletonMap#8.Collections$SingletonMap.v final at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    hb: T-1:0
+  T0:30: Read^rsp Volatile SingletonMap#8.Collections$SingletonMap.v final read=LinkedHashMap#10 at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Volatile LinkedHashMap#10.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:32: Read^rsp Volatile LinkedHashMap#10.HashMap.table read=Node[]#11 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Volatile Node[]#11[2] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:34: Read^rsp Volatile Node[]#11[2] read=Entry#12 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Volatile Entry#12.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:36: Read^rsp Volatile Entry#12.HashMap$Node.hash final read=2 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Volatile Entry#12.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:38: Read^rsp Volatile Entry#12.HashMap$Node.key final read=Long#13(2) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Volatile LinkedHashMap#10.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0
+  T0:40: Read^rsp Volatile LinkedHashMap#10.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Volatile Entry#12.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0
+  T0:42: Read^rsp Volatile Entry#12.HashMap$Node.value read=String#14(&quot;Tue&quot;) at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Volatile SingletonMap#15.Collections$SingletonMap.k final at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    hb: T-1:0
+  T0:44: Read^rsp Volatile SingletonMap#15.Collections$SingletonMap.k final read=TextStyle#9 at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Read^req Volatile SingletonMap#15.Collections$SingletonMap.v final at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    hb: T-1:0
+  T0:46: Read^rsp Volatile SingletonMap#15.Collections$SingletonMap.v final read=LinkedHashMap#16 at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Volatile LinkedHashMap#16.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:48: Read^rsp Volatile LinkedHashMap#16.HashMap.table read=Node[]#17 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Volatile Node[]#17[11] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:50: Read^rsp Volatile Node[]#17[11] read=Entry#18 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Volatile Entry#18.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:52: Read^rsp Volatile Entry#18.HashMap$Node.hash final read=11 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Volatile Entry#18.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:54: Read^rsp Volatile Entry#18.HashMap$Node.key final read=Long#19(11) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Volatile LinkedHashMap#16.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0
+  T0:56: Read^rsp Volatile LinkedHashMap#16.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Volatile Entry#18.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0
+  T0:58: Read^rsp Volatile Entry#18.HashMap$Node.value read=String#20(&quot;Nov&quot;) at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Write Volatile HttpTimestampSupplier#2.timestamp write=String#21(&quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;) at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)
+    hb: T-1:0
+  T0:60: Actor End currentTimestamp()
+    hb: T-1:0
+  T0:61: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start currentTimestamp()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Volatile FindingHttpTimestampEmptyTest#1.supplier final at com/linecorp/armeria/internal/common/util/FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Volatile FindingHttpTimestampEmptyTest#1.supplier final read=HttpTimestampSupplier#2 at com/linecorp/armeria/internal/common/util/FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Volatile HttpTimestampSupplier#2.nanoTimeSupplier final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Volatile HttpTimestampSupplier#2.nanoTimeSupplier final read=FixedNanoTime#3 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Volatile FixedNanoTime#3.nanos final at com/linecorp/armeria/internal/common/util/FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Volatile FixedNanoTime#3.nanos final read=1000000000 at com/linecorp/armeria/internal/common/util/FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Volatile HttpTimestampSupplier#2.nextUpdateNanos at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Volatile HttpTimestampSupplier#2.nextUpdateNanos read=1500000000 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)
+    rf: T0:21
+    hb: T-1:0, T0:21
+  T1:11: Read^req Volatile HttpTimestampSupplier#2.timestamp at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:76)
+    hb: T-1:0, T0:21
+  T1:12: Read^rsp Volatile HttpTimestampSupplier#2.timestamp read=String#22(&quot;&quot;) at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:76)
+    rf: T-1:0
+    hb: T-1:0, T0:21
+  T1:13: Actor End currentTimestamp()
+    hb: T-1:0, T0:21
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:21
+Coherence (adjacent atomic writes, including initialization):
+  DateTimeFormatter.RFC_1123_DATE_TIME: T-1:0
+  Entry#12.HashMap$Node.hash: T-1:0
+  Entry#12.HashMap$Node.key: T-1:0
+  Entry#12.HashMap$Node.value: T-1:0
+  Entry#18.HashMap$Node.hash: T-1:0
+  Entry#18.HashMap$Node.key: T-1:0
+  Entry#18.HashMap$Node.value: T-1:0
+  FindingHttpTimestampEmptyTest#1.supplier: T0:2
+  FixedInstant#4.epochSecond: T-1:0
+  FixedInstant#4.nanoOfSecond: T-1:0
+  FixedNanoTime#3.nanos: T-1:0
+  HttpTimestampSupplier#2.instantSupplier: T-1:0
+  HttpTimestampSupplier#2.nanoTimeSupplier: T-1:0
+  HttpTimestampSupplier#2.nextUpdateNanos: T-1:0 -&gt; T0:21
+  HttpTimestampSupplier#2.timestamp: T-1:0 -&gt; T0:59
+  HttpTimestampSupplier.NANOS_IN_SECOND: T-1:0
+  LinkedHashMap#10.HashMap.table: T-1:0
+  LinkedHashMap#10.accessOrder: T-1:0
+  LinkedHashMap#16.HashMap.table: T-1:0
+  LinkedHashMap#16.accessOrder: T-1:0
+  Node[]#11[2]: T-1:0
+  Node[]#17[11]: T-1:0
+  SingletonMap#15.Collections$SingletonMap.k: T-1:0
+  SingletonMap#15.Collections$SingletonMap.v: T-1:0
+  SingletonMap#8.Collections$SingletonMap.k: T-1:0
+  SingletonMap#8.Collections$SingletonMap.v: T-1:0
+  ZoneOffset.UTC: T-1:0
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  <div class="pane" id="log4" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/armeria/logs/com.linecorp.armeria.internal.common.util.FindingHttpTimestampEmptyTest.jmm.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp()</td><td class='t1'>currentTimestamp()</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td><td class='t1'>currentTimestamp():</td></tr></tbody></table></div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>currentTimestamp():</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>currentTimestamp(): Tue, 14 Nov 2023 22:13:20 GMT</td><td class='t1 e'></td></tr><tr><td class='t0'>  supplier ➜ HttpTimestampSupplier#1 at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>  supplier.currentTimestamp(): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nanoTimeSupplier ➜ FixedNanoTime#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>      nanos ➜ 1000000000 at FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nextUpdateNanos ➜ 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)</td><td class='t1 e'></td></tr><tr><td class='t0'>    instantSupplier ➜ FixedInstant#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>    instantSupplier.get(): Instant#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)</td><td class='t1 e'></td></tr><tr><td class='t0'>      get(): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:22)</td><td class='t1 e'></td></tr><tr><td class='t0'>        epochSecond ➜ 1700000000 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>        nanoOfSecond ➜ 500000000 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Instant.ofEpochSecond(1700000000, 500000000): Instant#1 at FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    now.getNano(): 500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td><td class='t1 e'></td></tr><tr><td class='t0'>    NANOS_IN_SECOND ➜ 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td><td class='t1 e'></td></tr><tr><td class='t0'>    nextUpdateNanos = 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)</td><td class='t1 e'></td></tr><tr><td class='t0'>    DateTimeFormatter.RFC_1123_DATE_TIME ➜ DateTimeFormatter#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ZoneOffset.UTC ➜ ZoneOffset#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>    ZonedDateTime.ofInstant(Instant#1, ZoneOffset#1): ZonedDateTime#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:88)</td><td class='t1 e'></td></tr><tr><td class='t0'>    RFC_1123_DATE_TIME.format(ZonedDateTime#1): &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>      k ➜ FULL at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Collections.eq(FULL, FULL): true at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>        o1.equals(FULL): true at Collections.eq(Collections.java:5475)</td><td class='t1 e'></td></tr><tr><td class='t0'>      v ➜ LinkedHashMap#1 at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>      getNode(2): Entry#1 at LinkedHashMap.get(LinkedHashMap.java:441)</td><td class='t1 e'></td></tr><tr><td class='t0'>        table ➜ Array&lt;Node&gt;#1 at HashMap.getNode(HashMap.java:567)</td><td class='t1 e'></td></tr><tr><td class='t0'>        HashMap.hash(2): 2 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Node&gt;#1[2] ➜ Entry#1 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>        first.hash ➜ 2 at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>        first.key ➜ 2 at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>      accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)</td><td class='t1 e'></td></tr><tr><td class='t0'>      e.value ➜ &quot;Tue&quot; at LinkedHashMap.get(LinkedHashMap.java:445)</td><td class='t1 e'></td></tr><tr><td class='t0'>      k ➜ FULL at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>      Collections.eq(FULL, FULL): true at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>        o1.equals(FULL): true at Collections.eq(Collections.java:5475)</td><td class='t1 e'></td></tr><tr><td class='t0'>      v ➜ LinkedHashMap#2 at Collections.SingletonMap.get(Collections.java:5029)</td><td class='t1 e'></td></tr><tr><td class='t0'>      getNode(11): Entry#2 at LinkedHashMap.get(LinkedHashMap.java:441)</td><td class='t1 e'></td></tr><tr><td class='t0'>        table ➜ Array&lt;Node&gt;#2 at HashMap.getNode(HashMap.java:567)</td><td class='t1 e'></td></tr><tr><td class='t0'>        HashMap.hash(11): 11 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>        Array&lt;Node&gt;#2[11] ➜ Entry#2 at HashMap.getNode(HashMap.java:568)</td><td class='t1 e'></td></tr><tr><td class='t0'>        first.hash ➜ 11 at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>        first.key ➜ 11 at HashMap.getNode(HashMap.java:569)</td><td class='t1 e'></td></tr><tr><td class='t0'>      accessOrder ➜ false at LinkedHashMap.get(LinkedHashMap.java:443)</td><td class='t1 e'></td></tr><tr><td class='t0'>      e.value ➜ &quot;Nov&quot; at LinkedHashMap.get(LinkedHashMap.java:445)</td><td class='t1 e'></td></tr><tr><td class='t0'>    timestamp = &quot;Tue, 14 Nov 2023 22:13:20 GMT&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: Tue, 14 Nov 2023 22:13:20 GMT</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>currentTimestamp():</td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier ➜ HttpTimestampSupplier#1 at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>  supplier.currentTimestamp(): &quot;&quot; at FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier ➜ FixedNanoTime#1 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nanoTimeSupplier.getAsLong(): 1000000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>      nanos ➜ 1000000000 at FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)</td></tr><tr><td class='t0 e'></td><td class='t1'>    nextUpdateNanos ➜ 1500000000 at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)</td></tr><tr><td class='t0 e'></td><td class='t1'>    timestamp ➜ &quot;&quot; at HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:76)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result:</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+    <details class="lc-more"><summary>Execution graph</summary><pre class='lc-pre'>Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc FindingHttpTimestampEmptyTest#1
+    hb: T-1:0
+  T0:3: ThreadFork [1]
+    hb: T-1:0
+  T0:4: Actor Start currentTimestamp()
+    hb: T-1:0
+  T0:5: Read^req Plain FindingHttpTimestampEmptyTest#1.supplier final at com/linecorp/armeria/internal/common/util/FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)
+    hb: T-1:0
+  T0:6: Read^rsp Plain FindingHttpTimestampEmptyTest#1.supplier final read=HttpTimestampSupplier#2 at com/linecorp/armeria/internal/common/util/FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)
+    rf: T0:2
+    hb: T-1:0
+  T0:7: Read^req Plain HttpTimestampSupplier#2.nanoTimeSupplier final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)
+    hb: T-1:0
+  T0:8: Read^rsp Plain HttpTimestampSupplier#2.nanoTimeSupplier final read=FixedNanoTime#3 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)
+    rf: T-1:0
+    hb: T-1:0
+  T0:9: Read^req Plain FixedNanoTime#3.nanos final at com/linecorp/armeria/internal/common/util/FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)
+    hb: T-1:0
+  T0:10: Read^rsp Plain FixedNanoTime#3.nanos final read=1000000000 at com/linecorp/armeria/internal/common/util/FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0
+  T0:11: Read^req Plain HttpTimestampSupplier#2.nextUpdateNanos at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)
+    hb: T-1:0
+  T0:12: Read^rsp Plain HttpTimestampSupplier#2.nextUpdateNanos read=1000000000 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)
+    rf: T-1:0
+    hb: T-1:0
+  T0:13: Read^req Plain HttpTimestampSupplier#2.instantSupplier final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)
+    hb: T-1:0
+  T0:14: Read^rsp Plain HttpTimestampSupplier#2.instantSupplier final read=FixedInstant#4 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:79)
+    rf: T-1:0
+    hb: T-1:0
+  T0:15: Read^req Plain FixedInstant#4.epochSecond final at com/linecorp/armeria/internal/common/util/FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)
+    hb: T-1:0
+  T0:16: Read^rsp Plain FixedInstant#4.epochSecond final read=1700000000 at com/linecorp/armeria/internal/common/util/FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:17: Read^req Plain FixedInstant#4.nanoOfSecond final at com/linecorp/armeria/internal/common/util/FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)
+    hb: T-1:0
+  T0:18: Read^rsp Plain FixedInstant#4.nanoOfSecond final read=500000000 at com/linecorp/armeria/internal/common/util/FixedInstant.get(FindingHttpTimestampEmptyTest.kt:23)
+    rf: T-1:0
+    hb: T-1:0
+  T0:19: Read^req Plain HttpTimestampSupplier.NANOS_IN_SECOND final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)
+    hb: T-1:0
+  T0:20: Read^rsp Plain HttpTimestampSupplier.NANOS_IN_SECOND final read=1000000000 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)
+    rf: T-1:0
+    hb: T-1:0
+  T0:21: Write Plain HttpTimestampSupplier#2.nextUpdateNanos write=1500000000 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:85)
+    hb: T-1:0
+  T0:22: Read^req Plain DateTimeFormatter.RFC_1123_DATE_TIME final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)
+    hb: T-1:0
+  T0:23: Read^rsp Plain DateTimeFormatter.RFC_1123_DATE_TIME final read=DateTimeFormatter#5 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Plain ZoneOffset.UTC final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)
+    hb: T-1:0
+  T0:25: Read^rsp Plain ZoneOffset.UTC final read=ZoneOffset#6 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Alloc ConcurrentHashMap#7
+    hb: T-1:0
+  T0:27: Read^req Plain SingletonMap#8.Collections$SingletonMap.k final at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    hb: T-1:0
+  T0:28: Read^rsp Plain SingletonMap#8.Collections$SingletonMap.k final read=TextStyle#9 at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    rf: T-1:0
+    hb: T-1:0
+  T0:29: Read^req Plain SingletonMap#8.Collections$SingletonMap.v final at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    hb: T-1:0
+  T0:30: Read^rsp Plain SingletonMap#8.Collections$SingletonMap.v final read=LinkedHashMap#10 at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    rf: T-1:0
+    hb: T-1:0
+  T0:31: Read^req Plain LinkedHashMap#10.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:32: Read^rsp Plain LinkedHashMap#10.HashMap.table read=Node[]#11 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:33: Read^req Plain Node[]#11[2] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:34: Read^rsp Plain Node[]#11[2] read=Entry#12 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:35: Read^req Plain Entry#12.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:36: Read^rsp Plain Entry#12.HashMap$Node.hash final read=2 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:37: Read^req Plain Entry#12.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:38: Read^rsp Plain Entry#12.HashMap$Node.key final read=Long#13(2) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:39: Read^req Plain LinkedHashMap#10.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0
+  T0:40: Read^rsp Plain LinkedHashMap#10.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T-1:0
+    hb: T-1:0
+  T0:41: Read^req Plain Entry#12.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0
+  T0:42: Read^rsp Plain Entry#12.HashMap$Node.value read=String#14(&quot;Tue&quot;) at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T-1:0
+    hb: T-1:0
+  T0:43: Read^req Plain SingletonMap#15.Collections$SingletonMap.k final at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    hb: T-1:0
+  T0:44: Read^rsp Plain SingletonMap#15.Collections$SingletonMap.k final read=TextStyle#9 at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    rf: T-1:0
+    hb: T-1:0
+  T0:45: Read^req Plain SingletonMap#15.Collections$SingletonMap.v final at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    hb: T-1:0
+  T0:46: Read^rsp Plain SingletonMap#15.Collections$SingletonMap.v final read=LinkedHashMap#16 at java/util/Collections$SingletonMap.get(Collections.java:5029)
+    rf: T-1:0
+    hb: T-1:0
+  T0:47: Read^req Plain LinkedHashMap#16.HashMap.table at java/util/HashMap.getNode(HashMap.java:567)
+    hb: T-1:0
+  T0:48: Read^rsp Plain LinkedHashMap#16.HashMap.table read=Node[]#17 at java/util/HashMap.getNode(HashMap.java:567)
+    rf: T-1:0
+    hb: T-1:0
+  T0:49: Read^req Plain Node[]#17[11] at java/util/HashMap.getNode(HashMap.java:568)
+    hb: T-1:0
+  T0:50: Read^rsp Plain Node[]#17[11] read=Entry#18 at java/util/HashMap.getNode(HashMap.java:568)
+    rf: T-1:0
+    hb: T-1:0
+  T0:51: Read^req Plain Entry#18.HashMap$Node.hash final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:52: Read^rsp Plain Entry#18.HashMap$Node.hash final read=11 at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:53: Read^req Plain Entry#18.HashMap$Node.key final at java/util/HashMap.getNode(HashMap.java:569)
+    hb: T-1:0
+  T0:54: Read^rsp Plain Entry#18.HashMap$Node.key final read=Long#19(11) at java/util/HashMap.getNode(HashMap.java:569)
+    rf: T-1:0
+    hb: T-1:0
+  T0:55: Read^req Plain LinkedHashMap#16.accessOrder final at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    hb: T-1:0
+  T0:56: Read^rsp Plain LinkedHashMap#16.accessOrder final read=false at java/util/LinkedHashMap.get(LinkedHashMap.java:443)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Read^req Plain Entry#18.HashMap$Node.value at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    hb: T-1:0
+  T0:58: Read^rsp Plain Entry#18.HashMap$Node.value read=String#20(&quot;Nov&quot;) at java/util/LinkedHashMap.get(LinkedHashMap.java:445)
+    rf: T-1:0
+    hb: T-1:0
+  T0:59: Write Plain HttpTimestampSupplier#2.timestamp write=String#21(&quot;Tue, 14 Nov 2023 22:13:20 GMT&quot;) at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:87)
+    hb: T-1:0
+  T0:60: Actor End currentTimestamp()
+    hb: T-1:0
+  T0:61: ThreadFinish [0]
+    hb: T-1:0
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:3
+    hb: T-1:0, T0:3
+  T1:2: Actor Start currentTimestamp()
+    hb: T-1:0, T0:3
+  T1:3: Read^req Plain FindingHttpTimestampEmptyTest#1.supplier final at com/linecorp/armeria/internal/common/util/FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)
+    hb: T-1:0, T0:3
+  T1:4: Read^rsp Plain FindingHttpTimestampEmptyTest#1.supplier final read=HttpTimestampSupplier#2 at com/linecorp/armeria/internal/common/util/FindingHttpTimestampEmptyTest.currentTimestamp(FindingHttpTimestampEmptyTest.kt:30)
+    rf: T0:2
+    hb: T-1:0, T0:3
+  T1:5: Read^req Plain HttpTimestampSupplier#2.nanoTimeSupplier final at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)
+    hb: T-1:0, T0:3
+  T1:6: Read^rsp Plain HttpTimestampSupplier#2.nanoTimeSupplier final read=FixedNanoTime#3 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:73)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:7: Read^req Plain FixedNanoTime#3.nanos final at com/linecorp/armeria/internal/common/util/FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)
+    hb: T-1:0, T0:3
+  T1:8: Read^rsp Plain FixedNanoTime#3.nanos final read=1000000000 at com/linecorp/armeria/internal/common/util/FixedNanoTime.getAsLong(FindingHttpTimestampEmptyTest.kt:18)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:9: Read^req Plain HttpTimestampSupplier#2.nextUpdateNanos at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)
+    hb: T-1:0, T0:3
+  T1:10: Read^rsp Plain HttpTimestampSupplier#2.nextUpdateNanos read=1500000000 at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:75)
+    rf: T0:21
+    hb: T-1:0, T0:3
+  T1:11: Read^req Plain HttpTimestampSupplier#2.timestamp at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:76)
+    hb: T-1:0, T0:3
+  T1:12: Read^rsp Plain HttpTimestampSupplier#2.timestamp read=String#22(&quot;&quot;) at com/linecorp/armeria/internal/common/util/HttpTimestampSupplier.currentTimestamp(HttpTimestampSupplier.java:76)
+    rf: T-1:0
+    hb: T-1:0, T0:3
+  T1:13: Actor End currentTimestamp()
+    hb: T-1:0, T0:3
+  T1:14: ThreadFinish [1]
+    hb: T-1:0, T0:3
+Coherence (adjacent atomic writes, including initialization):
+  DateTimeFormatter.RFC_1123_DATE_TIME: T-1:0
+  Entry#12.HashMap$Node.hash: T-1:0
+  Entry#12.HashMap$Node.key: T-1:0
+  Entry#12.HashMap$Node.value: T-1:0
+  Entry#18.HashMap$Node.hash: T-1:0
+  Entry#18.HashMap$Node.key: T-1:0
+  Entry#18.HashMap$Node.value: T-1:0
+  FindingHttpTimestampEmptyTest#1.supplier: T0:2
+  FixedInstant#4.epochSecond: T-1:0
+  FixedInstant#4.nanoOfSecond: T-1:0
+  FixedNanoTime#3.nanos: T-1:0
+  HttpTimestampSupplier#2.instantSupplier: T-1:0
+  HttpTimestampSupplier#2.nanoTimeSupplier: T-1:0
+  HttpTimestampSupplier#2.nextUpdateNanos: T-1:0
+  HttpTimestampSupplier#2.timestamp: T-1:0
+  HttpTimestampSupplier.NANOS_IN_SECOND: T-1:0
+  LinkedHashMap#10.HashMap.table: T-1:0
+  LinkedHashMap#10.accessOrder: T-1:0
+  LinkedHashMap#16.HashMap.table: T-1:0
+  LinkedHashMap#16.accessOrder: T-1:0
+  Node[]#11[2]: T-1:0
+  Node[]#17[11]: T-1:0
+  SingletonMap#15.Collections$SingletonMap.k: T-1:0
+  SingletonMap#15.Collections$SingletonMap.v: T-1:0
+  SingletonMap#8.Collections$SingletonMap.k: T-1:0
+  SingletonMap#8.Collections$SingletonMap.v: T-1:0
+  ZoneOffset.UTC: T-1:0
+Additional coherence edges involving plain writes:
+  HttpTimestampSupplier#2.nextUpdateNanos: T-1:0 -&gt; T0:21
+  HttpTimestampSupplier#2.timestamp: T-1:0 -&gt; T0:59
+
+java.lang.AssertionError: Lincheck found a failure, see the report above</pre>
+      </details>
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/armeria/tests/FindingHttpTimestampEmptyTest.kt</span><a class="raw" href="../../repos/armeria/tests/FindingHttpTimestampEmptyTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Armeria 1.43.1 — HttpTimestampSupplier: the cached HTTP `Date` value lives in two plain fields.</span>
+<span class="c1">// currentTimestamp() writes `nextUpdateNanos` first and `timestamp` only after formatting the date, so a</span>
+<span class="c1">// concurrent caller can see the new `nextUpdateNanos` and return the old `timestamp` — "" before the first update.</span>
+<span class="c1">// The clock is constant (both calls happen in the same second), so the only correct answer is the formatted date.</span>
+<span class="k">package</span><span class="w"> </span><span class="nn">com.linecorp.armeria.internal.common.util</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.time.Instant</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.function.LongSupplier</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">java.util.function.Supplier</span>
+
+<span class="cm">/** `System.nanoTime()` replacement that never moves. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">FixedNanoTime</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">nanos</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">LongSupplier</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">getAsLong</span><span class="p">():</span><span class="w"> </span><span class="kt">Long</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nanos</span>
+<span class="p">}</span>
+
+<span class="cm">/** `Instant.now()` replacement that never moves. */</span>
+<span class="kd">class</span><span class="w"> </span><span class="nc">FixedInstant</span><span class="p">(</span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">epochSecond</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">,</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">nanoOfSecond</span><span class="p">:</span><span class="w"> </span><span class="kt">Long</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">Supplier</span><span class="o">&lt;</span><span class="n">Instant</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">get</span><span class="p">():</span><span class="w"> </span><span class="n">Instant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Instant</span><span class="p">.</span><span class="na">ofEpochSecond</span><span class="p">(</span><span class="n">epochSecond</span><span class="p">,</span><span class="w"> </span><span class="n">nanoOfSecond</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">FindingHttpTimestampEmptyTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 2023-11-14T22:13:20.5Z; the constructor sets nextUpdateNanos to the current nanoTime, so the first call updates.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">supplier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HttpTimestampSupplier</span><span class="p">(</span><span class="n">FixedInstant</span><span class="p">(</span><span class="m">1</span><span class="n">_700_000_000L</span><span class="p">,</span><span class="w"> </span><span class="m">500</span><span class="n">_000_000L</span><span class="p">),</span><span class="w"> </span><span class="n">FixedNanoTime</span><span class="p">(</span><span class="m">1</span><span class="n">_000_000_000L</span><span class="p">))</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">currentTimestamp</span><span class="p">():</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">supplier</span><span class="p">.</span><span class="na">currentTimestamp</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// Two event loops ask for the Date header at the same time, right after the supplier was created.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingHttpTimestampEmptyTest</span><span class="o">::</span><span class="n">currentTimestamp</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">FindingHttpTimestampEmptyTest</span><span class="o">::</span><span class="n">currentTimestamp</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F99</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

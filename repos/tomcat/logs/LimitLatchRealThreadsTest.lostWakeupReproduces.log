@@ -1,0 +1,3 @@
+LIMITLATCH_REAL_THREADS countInWindow=2 countAfterRelease=1 queuedAtRelease=false xAcquiredBeforeWContinues=false count=0 limit=1 queued=[W, X] xState=WAITING wState=WAITING xAcquired=false wAcquired=false stuck=true
+LIMITLATCH_REAL_THREADS afterReleaseAll xAlive=false wAlive=false
+HUNT_RESULT class=LimitLatchRealThreadsTest method=lostWakeupReproduces status=PASS millis=2243

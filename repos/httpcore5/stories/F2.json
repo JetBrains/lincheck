@@ -1,0 +1,28 @@
+{
+  "finding": "F2",
+  "caption": "A fresh ComplexFuture and one BasicFuture as its dependency; T1 sets the dependency while T2 cancels the future.",
+  "threads": [
+    {"id": "T1", "name": "setDependency"},
+    {"id": "T2", "name": "cancel"}
+  ],
+  "state": [
+    {"key": "completed", "label": "future.completed", "kind": "value"},
+    {"key": "cancelled", "label": "future.cancelled", "kind": "value"},
+    {"key": "dependencyRef", "label": "future.dependencyRef", "kind": "value"},
+    {"key": "depCancelled", "label": "dependency cancelled", "kind": "value"}
+  ],
+  "initial": {"completed": "false", "cancelled": "false", "dependencyRef": "null", "depCancelled": "false"},
+  "steps": [
+    {"thread": "T1", "op": "setDependency(d)", "action": "checks whether the future is done",
+     "src": "ComplexFuture.java:54, BasicFuture.java:79", "reads": "completed → false"},
+    {"thread": "T2", "op": "cancel()", "action": "BasicFuture.cancel completes the future as cancelled under its lock",
+     "src": "ComplexFuture.java:86, BasicFuture.java:179-188", "set": {"completed": "true", "cancelled": "true"}},
+    {"thread": "T2", "op": "cancel()", "action": "takes the dependency out of the reference: there is none yet, so nothing is cancelled",
+     "src": "ComplexFuture.java:87-90", "reads": "dependencyRef.getAndSet(null) → null", "result": "true"},
+    {"thread": "T1", "op": "setDependency(d)", "action": "acts on its stale check and stores the dependency in the cancelled future",
+     "src": "ComplexFuture.java:57", "set": {"dependencyRef": "d"}, "mark": "bad"},
+    {"thread": "after", "op": "dependency.isCancelled()", "action": "the dependency was never cancelled",
+     "src": "BasicFuture.java:74", "result": "false"}
+  ],
+  "outcome": "cancel() returned true, yet the dependency is not cancelled. In either sequential order it is: cancel() cancels a dependency already set, and setDependency() cancels a new dependency of a done future."
+}

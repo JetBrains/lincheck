@@ -1,0 +1,97 @@
+{
+  "verdicts": [
+    {
+      "key": "F1",
+      "verdict": "REAL-BUG",
+      "class": "BUG-SC",
+      "fp_kind": null,
+      "severity": "high",
+      "severity_reason": "the throttle gate's only operation answers true to both of two concurrent calls, so the one-write-per-interval limit is broken; the consequence downstream is one extra modified_at UPDATE (or one extra progress event) per race, no state is corrupted",
+      "title": "Two concurrent heartbeats of the same job both pass the one-per-interval throttle: should-write? returns a decision left over from a discarded swap! attempt",
+      "structure": "app.jobs/should-write?",
+      "summary": "should-write? (backend/src/app/jobs.clj:845-871) reports its decision through (volatile! false) (852) that the swap! update function sets to true on its write branch (869) and never resets on its skip branch (867). Atom.swap (clojure/lang/Atom.java:33-45) re-runs the function when its compareAndSet (39) loses to another thread: the discarded first attempt has already set the flag, the retry sees the other caller's entry 0 ms old and skips, and the stale true is returned (871). Two calls for the same job at the same instant both return true.",
+      "evidence": "classic FAIL with an interleaving trace, re-run by the verifier on the AOT-compiled, dead-code-stripped classes (verify-logs/FindingJobsThrottleDoubleWriteTest.classic.log): shouldWrite(): true || shouldWrite(): true, post shouldWrite(): false; Thread 2's first swap attempt reads {} and builds {job now}, Thread 1 runs whole, Thread 2's compareAndSet({}, ...) fails, iteration 2 returns the map unchanged, deref(Volatile#1) = true. Pure interleaving, no relaxed memory; the logic is plain from the source.",
+      "contract": "jobs.clj:846-847 (docstring of should-write?): \"Throttle gate: true when the last recorded write for `job-id` is older than `interval` (or when there is none).\"; jobs.clj:848-850: \"Uses a volatile inside swap! to communicate the decision — the volatile is dereferenced after the swap completes, which is safe.\"; clojure/core.clj:2367-2369 (swap!): \"Note that f may be called multiple times, and thus should be free of side effects.\"",
+      "upstream": "not found (penpot/penpot issues and PRs searched for should-write, heartbeat throttle, swap! volatile; develop identical to the pinned commit 31c139b4 on 2026-12-12; jobs.clj last changed in 2b67de0e29, 2026-11-25)",
+      "repro": [
+        {"class": "FindingJobsThrottleDoubleWriteTest", "method": "classic", "expect": "FAIL"}
+      ],
+      "tests": ["FindingJobsThrottleDoubleWriteTest.kt", "PenpotSupport.kt", "PenpotAot.kt"],
+      "logs": ["verify-logs/FindingJobsThrottleDoubleWriteTest.classic.log", "FindingJobsThrottleDoubleWriteTest.classic.log"],
+      "litmus": [],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Run order: bin/hunt-compile repos/penpot (empties out/classes), bin/hunt-run repos/penpot PenpotAot aot 300 (AOT + stripping), then the test. Compiling single test files later re-copies tests/resources, which makes the .clj/.cljc sources newer than the AOT classes: Clojure then compiles the namespaces from source at run time and PenpotSupport refuses to run ('is not AOT-compiled'); re-run PenpotAot (or make the AOT classes newer, as the verifier did with touch). sc/jmm were not re-run: the agent's runs (out/logs/unstripped/, before stripping) hung in Clojure's protocol cache rebuild with OutOfMemoryErrors (tool gaps G3 and G4). The agent rated the severity low; by the rubric the gate returns a wrong result (high), but the practical effect is an extra idempotent write — the lead may align it with run-wide practice. Concurrent heartbeats of one job are possible through the management route report-job-progress (backend/src/app/rpc/management/jobs.clj:79-96, calls jobs/heartbeat with ::jobs/force? true, so only the heartbeat gate applies there); this caller analysis is by reading."
+    },
+    {
+      "key": "F2",
+      "verdict": "SPEC-ONLY",
+      "class": null,
+      "fp_kind": null,
+      "severity": null,
+      "severity_reason": "not a bug in practice: needs two plain loads of one field to return the new value and then the older one, which neither x86 nor Arm nor HotSpot's compilers do",
+      "title": "ObjectsMap.hasheq can throw a NullPointerException under the JMM: its plain hash cache is read twice (the other thread's value, then the initial nil)",
+      "structure": "app.common.types.objects_map.ObjectsMap",
+      "summary": "hasheq (common/src/app/common/types/objects_map.cljc:379-382) is (when-not hash (set! hash (Murmur3/hashUnordered this))) hash over the plain field hash (342). Under jmm thread 2's first read takes thread 1's write (Integer -1234344236, rf T0:137) and its second read the constructor's nil (rf T0:3), which fails to unbox: NullPointerException at objects_map.cljc:381. Read-read incoherence of two plain reads of one location: allowed by JLS 17.4 and JAM21, forbidden by the hardware models.",
+      "evidence": "agent's runs: jmm FAIL (out/logs/ObjectsMapTest.jmm.log, scenario 3: T1:6 read=Integer#25 rf T0:137, T1:10 read=null rf T0:3), classic PASS (30000 invocations), sc PASS but with only 25 executions (not evidence); herd re-run by the verifier: herd/ObjectsMapHashCache.java.litmus JAM21 Sometimes, herd/ObjectsMapHashCacheArm.litmus AArch64 Never",
+      "contract": "none explicit: java.lang.Object.hashCode \"must consistently return the same integer\" (ObjectsMap.hashCode is hasheq, objects_map.cljc:345-346); ns docstring \"the hash-code is calculated properly from each value\" (objects_map.cljc:15-16)",
+      "upstream": "not found (penpot/penpot issues and PRs searched for hasheq; unchanged on develop)",
+      "repro": [
+        {"class": "ObjectsMapTest", "method": "jmm", "expect": "FAIL"},
+        {"class": "ObjectsMapTest", "method": "classic", "expect": "PASS"}
+      ],
+      "tests": ["ObjectsMapTest.kt"],
+      "logs": ["ObjectsMapTest.jmm.log", "ObjectsMapTest.classic.log"],
+      "litmus": ["herd/ObjectsMapHashCache.java.litmus", "herd/ObjectsMapHashCacheArm.litmus"],
+      "jcstress": [],
+      "jdk": 17,
+      "jvm_args": null,
+      "lincheck_issues": [],
+      "notes": "Addendum B1.2: two plain reads of one location going backwards are allowed by JAM21 but by no hardware. Not re-run by the verifier (not a BUG-* candidate; the verdict does not depend on it). The same three accesses are in app.util.objects-map, PathData and Fills (by the agent's reading). Reading hash once into a local would remove even the JLS-level outcome."
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1: a class that Lincheck's own class loader cannot find by name (Clojure's DynamicClassLoader for eval/run-time-compiled code, any child class loader) crashes the model checkers at its first static field read: SnapshotTracker.getDeclaringClass resolves the accessing class with ClassCache.forName = Class.forName(name) -> ClassNotFoundException, reported as 'You've caught a bug in Lincheck'",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapChildLoaderStaticReadTest.kt",
+      "log": "verify-logs/ToolGapChildLoaderStaticReadTest.classic.log",
+      "notes": "Reproduced under classic in two variants, both without penpot code: a Clojure fn compiled by eval (ClassNotFoundException: clojure.core$eval134$fn__135) and, with no Clojure, a class defined by a plain child ClassLoader whose getAsInt reads its own static field (ClassNotFoundException: toolgap.HiddenStaticRead). Stack: Injections.beforeReadField -> ManagedStrategy.beforeReadField (ManagedStrategy.kt:1309) -> updateSnapshotOnFieldAccess -> SnapshotTracker.trackField (SnapshotTracker.kt:71) -> getDeclaringClass (:280) -> ClassCache.forName (Reflection.kt:33). The code path is shared by all strategies; the string overload LincheckInstrumentation.ensureClassHierarchyIsTransformed(className) (LincheckInstrumentation.kt:672-678) has the same pattern. Fix: pass the Class (or resolve with the loader of the accessing class) instead of a name. Workaround in this repository: AOT-compile the Clojure code (tests/PenpotAot.kt)."
+    },
+    {
+      "title": "G2: a method with unreachable code (ASM COMPUTE_FRAMES writes a `nop ... athrow` filler, as in Clojure-compiled classes) makes Lincheck's control-flow analysis throw 'Jump edge must be produced by the last opcode of the source block', and the transformer leaves the whole class uninstrumented: its accesses and monitors are invisible (missed bugs, false hangs, impossible results)",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapDeadCodeTest.kt (method classic)",
+      "log": "verify-logs/ToolGapDeadCodeTest.classic.log",
+      "notes": "Two ASM-generated classes with the same racy increment cell.v = cell.v + 1, one with `goto L; iconst_0; pop; L:` in front: the control (toolgap.IncLive) FAILS with the lost update (inc || inc, get(): 1), the dead-code class (toolgap.IncDeadCode) PASSES ('exploration exhausted', 6 invocations) after '[WARN] Unable to transform toolgap/IncDeadCode ... source=B0, target=B1, last=4, jumpIdx=0'. Cause: toBasicBlockGraph (BasicBlockControlFlowGraph.kt:282-302) takes block leaders only from the edges of reachable code, so the unreachable filler after an unconditional goto joins the goto's block; validateEdgeInvariants (:206-214) rejects it, and LincheckClassFileTransformer.doTransform (:181-183) returns the original bytes. In this repository: 108 penpot classes needed stripping (tests/PenpotAot.kt), and 147-168 clojure.core classes stay uninstrumented in every sc/jmm run; before stripping the agent's ObjectsMapTest gave a classic hang and impossible sc/jmm results (out/logs/unstripped/). Fix: make the instruction after goto/return/athrow a leader, or drop unreachable instructions before the analysis."
+    },
+    {
+      "title": "G3: in analysed code an identity-based hashCode() is 0 for every object (Injections.identityHashCodeDeterministic is a stub returning 0), while code outside the analysis sees the real identity hash: a hash table filled before the run misses its own keys (Clojure's protocol caches, a static HashMap with Object, enum or Class keys)",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapIdentityHashTest.kt",
+      "log": "verify-logs/ToolGapIdentityHashTest.classic.log",
+      "notes": "Reproduced under classic in a one-thread scenario without penpot code: a java.util.HashMap filled in a static initialiser with a plain Object key (bucket 15 & (h ^ h>>>16) != 0) answers get(KEY): null instead of \"v\"; the trace shows hash(Object#1): 0 at HashMap.getNode and Array<Node>#1[0] -> null. Code: hashCodeDeterministic (Injections.java:1058-1075) returns identityHashCodeDeterministic (:1110-1114) = 0 when hashCode() == identityHashCode; the model-checking profiles set interceptIdentityHashCodes and instrument java.util.* (TransformationProfile.kt:372, 470, 496, 619). Same function as the fixed L31, a different trigger (objects created before the run, not new objects with hash code 1). The Clojure-specific variant (ToolGapProtocolCacheTest: does a call of clojure.core/inst-ms* inside the run rebuild the protocol's MethodImplCache?) PASSED in the verifier's run (3 invocations), probably because the dispatch classes were not instrumented in that small setting; in the agent's runs the effect is visible: the F1 classic trace finds the Inst protocol cache already map-based (APersistentMap.get on Instant.class), and the sc hang dump is inside -cache-protocol-fn -> expand-method-impl-cache -> maybe-min-hash. The sc/jmm 'hang' of F1 is G3 together with G4 (heap exhausted by retransformations; the hung thread is inside Lincheck's beforeReadField) and the experimental checker's slowness (L26), not G3 alone."
+    },
+    {
+      "title": "G4: under the experimental checker every value read in analysed code has its whole object graph walked and its classes retransformed inside the execution (EventStructureMemoryTracker.interceptReadResult -> LincheckInstrumentation.ensureObjectIsTransformed); reading one Clojure Var pulls in the whole Clojure runtime: OutOfMemoryError in the transformer at the default 900 MB heap and a 20-fold slowdown",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapReadValueTraversalTest.kt",
+      "log": "verify-logs/ToolGapReadValueTraversalTest.sc.log",
+      "notes": "One operation reading a static field: a small object passes classic (6.4 s) and sc (2.3 s); a Clojure Var (clojure.core/inc) passes classic in 1.9 s, while under sc the two executions take 53.5 s, throw '[ERROR] Java heap space' in LincheckClassFileTransformer.doTransform called from ensureObjectIsTransformed (LincheckInstrumentation.kt:762) <- interceptReadResult (EventStructureStrategy.kt:974) at the read, and leave 147 Clojure classes 'Unable to transform' (G2). The run still ends PASS (the test method passes: it asserts only a non-PASS result, which did not happen); the evidence is the log. Same family as L33 (instrumentation work inside an execution; listed as fixed for static-call owners), but a different path: the value of every read, with the whole reachable graph. The agent saw the same OOM at PointerMap.load! (pointer_map.clj:105, out/logs/PointerMapTest.sc.log) and in F1's sc/jmm runs."
+    },
+    {
+      "title": "G5: clojure.lang.AFn cannot be instrumented (MethodTooLargeException in AFn.applyToHelper) and Lincheck leaves the whole class uninstrumented; no false result follows for AFn: the accesses of a function called through applyTo stay visible",
+      "defect": "new",
+      "genuine": true,
+      "test": "tests/ToolGapDeadCodeTest.kt (method afn)",
+      "log": "verify-logs/ToolGapDeadCodeTest.afn.log",
+      "notes": "The agent's effect ('calls through apply are invisible') is wrong: with the Clojure runtime loaded before the run, the racy increment inside a Kotlin AFn subclass called through the inherited AFn.applyTo -> applyToHelper FAILS classic with the lost update (inc || inc, get(): 1); only the AFn frames are missing from the trace. AFn declares no fields and no monitors, so nothing is lost but trace frames. The defect itself is genuine and minor: doTransform (LincheckClassFileTransformer.kt:149-183) drops the whole class when one instrumented method exceeds 64 KB instead of leaving only that method alone; the same defect as the retrofit verifier's MethodTooLargeException entry (RequestFactory$Builder), not yet in data/lincheck-issues.json. A first attempt (verify-logs/ToolGapDeadCodeTest.classic.log, G5 part) reported a hang because clojure.lang.RT was initialised inside the analysed code (the test had not loaded Clojure first): a test artefact, not evidence."
+    }
+  ]
+}

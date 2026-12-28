@@ -1,0 +1,23 @@
+Java UnboundedProcessorLostFrame
+
+{
+p = 2; s = 0; d = 0;
+0:P=p; 0:S=s; 0:D=d;
+1:P=p; 1:S=s; 1:D=d;
+}
+
+Thread0 {
+  int a = P.compareAndExchange(2, 4);
+  int b = S.compareAndExchange(0, 1);
+  D.set(1);
+  int c = S.compareAndExchange(1, 2);
+}
+
+Thread1 {
+  int r0 = D.get();
+  int r1 = P.getVolatile();
+  int r2 = S.getVolatile();
+}
+
+exists
+(1:r0=1 /\ 1:r1=2 /\ 1:r2=2)

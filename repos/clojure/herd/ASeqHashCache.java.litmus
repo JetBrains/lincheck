@@ -1,0 +1,26 @@
+Java ASeqHashCache
+
+{
+h = 0;
+0:H=h;
+1:H=h;
+}
+
+Thread0 {
+  int a = H.get();
+  if (a == 0) {
+    H.set(128);
+  }
+  int b = H.get();
+}
+
+Thread1 {
+  int r1 = H.get();
+  if (r1 == 0) {
+    H.set(128);
+  }
+  int r2 = H.get();
+}
+
+exists
+(1:r1=128 /\ 1:r2=0)

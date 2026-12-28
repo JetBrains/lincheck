@@ -1,0 +1,16 @@
+AArch64 StwmaTickSb-llsc
+"As StwmaTickSb-lse, without LSE atomics: P0's CAS(lastTick) is LDAXR/STLXR, P1's weak release CAS of count.base is LDXR/STLXR (one attempt)"
+{
+lt=0; cbi=0; base=0;
+0:X1=lt; 0:X2=cbi; 0:X3=base; 0:X6=1;
+1:X1=lt; 1:X2=cbi; 1:X3=base; 1:X6=1;
+}
+ P0                 | P1                 ;
+ LDAXR W5,[X1]      | LDAR W7,[X1]       ;
+ STLXR W10,W6,[X1]  | LDXR W5,[X3]       ;
+ CBNZ W10,Lfail0    | STLXR W10,W6,[X3]  ;
+ MOV W9,#1          | CBNZ W10,Lfail1    ;
+ STR W9,[X2]        | LDR W8,[X2]        ;
+ LDAR W4,[X3]       | Lfail1:            ;
+ Lfail0:            |                    ;
+exists (0:X10=0 /\ 1:X10=0 /\ 0:X5=0 /\ 1:X5=0 /\ 1:X7=1 /\ 0:X4=0 /\ 1:X8=0)

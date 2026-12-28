@@ -1,0 +1,33 @@
+{
+  "finding": "F2",
+  "caption": "ConcurrentLruCache of capacity 1 holding key 2; thread 1 removes key 2 while thread 2 adds key 3.",
+  "threads": [
+    {"id": "T1", "name": "remove(2)"},
+    {"id": "T2", "name": "computeIfAbsent(3)"}
+  ],
+  "state": [
+    {"key": "map", "label": "cache (map keys)", "kind": "text"},
+    {"key": "queue", "label": "evictionQueue", "kind": "text"},
+    {"key": "size", "label": "currentSize", "kind": "value"},
+    {"key": "tasks", "label": "queued write tasks", "kind": "text"},
+    {"key": "node2", "label": "state of key 2's node", "kind": "value"}
+  ],
+  "initial": {"map": "2", "queue": "2", "size": 1, "tasks": "none", "node2": "ACTIVE"},
+  "steps": [
+    {"thread": "T2", "op": "computeIfAbsent(3)", "action": "puts key 3 into the map, queues AddTask(3), wins tryLock and runs it: counts up and links key 3",
+     "src": "ConcurrentLruCache.java:69-82, 109, 214-216", "set": {"map": "2, 3", "queue": "2 → 3", "size": 2}},
+    {"thread": "T2", "op": "computeIfAbsent(3)", "action": "2 > capacity 1: starts to poll the oldest entry, key 2",
+     "src": "ConcurrentLruCache.java:222-223", "set": {"queue": "3"}},
+    {"thread": "T1", "op": "remove(2)", "action": "takes key 2 out of the map, marks it pending removal, queues RemovalTask(2); tryLock fails, so the task stays queued",
+     "src": "ConcurrentLruCache.java:176-181, 109", "set": {"map": "3", "node2": "PENDING_REMOVAL", "tasks": "RemovalTask(2)"}, "result": "true"},
+    {"thread": "T2", "op": "computeIfAbsent(3)", "action": "eviction of key 2: map remove finds nothing; markAsRemoved counts down",
+     "src": "ConcurrentLruCache.java:227-228, 152", "set": {"size": 1, "node2": "REMOVED"}},
+    {"thread": "T2", "op": "computeIfAbsent(3)", "action": "drain loop runs RemovalTask(2): key 2 is not linked, but markAsRemoved counts down again",
+     "src": "ConcurrentLruCache.java:245-246, 152", "set": {"size": 0, "tasks": "none"}, "mark": "bad", "result": "30"},
+    {"thread": "after", "op": "computeIfAbsent(4)", "action": "AddTask(4) counts up to 1, which is not above the capacity: key 3 is not evicted",
+     "src": "ConcurrentLruCache.java:214-222", "set": {"map": "3, 4", "queue": "3 → 4", "size": 1}, "result": "40"},
+    {"thread": "after", "op": "get(3)", "action": "key 3 is still cached", "src": "ConcurrentLruCache.java:54-59", "result": "30", "mark": "bad"},
+    {"thread": "after", "op": "size()", "action": "two entries in a cache of capacity 1", "src": "ConcurrentLruCache.java:125-127", "result": "2"}
+  ],
+  "outcome": "remove(2) returned true, and afterwards the cache of capacity 1 held keys 3 and 4 with currentSize 1. In every sequential order computeIfAbsent(4) evicts key 3: get(3) = null and size() = 1."
+}

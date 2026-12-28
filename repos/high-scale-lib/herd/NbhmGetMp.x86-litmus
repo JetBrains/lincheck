@@ -1,0 +1,11 @@
+X86 NbhmGetMp
+"NonBlockingHashMap on x86: the CASes are lock cmpxchg (modelled as XCHG, a locked RMW); get's loads are MOVs"
+{
+v1=0; v2=0; nk=0;
+}
+ P0              | P1              ;
+ MOV EAX,$1      | MOV EBX,[v2]    ;
+ XCHG [v1],EAX   | MOV ECX,[nk]    ;
+ MOV EDX,$1      | MOV ESI,[v1]    ;
+ XCHG [v2],EDX   |                 ;
+exists (1:EBX=1 /\ 1:ESI=0)

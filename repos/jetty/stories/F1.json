@@ -1,0 +1,41 @@
+{
+  "finding": "F1",
+  "caption": "A ConcurrentPool (FIRST strategy) with entries e1, e2, e3, all idle; e1 is acquired before the threads start. T1 acquires and removes an entry while T2 acquires.",
+  "threads": [
+    {"id": "T1", "name": "acquires and removes"},
+    {"id": "T2", "name": "acquires"}
+  ],
+  "state": [
+    {"key": "list", "label": "entries (CopyOnWriteArrayList)", "kind": "array"},
+    {"key": "e1", "label": "e1", "kind": "value"},
+    {"key": "e2", "label": "e2", "kind": "value"},
+    {"key": "e3", "label": "e3", "kind": "value"},
+    {"key": "index", "label": "T2: scan index", "kind": "value"},
+    {"key": "tries", "label": "T2: tries left", "kind": "value"}
+  ],
+  "initial": {"list": ["e1", "e2", "e3"], "e1": "idle", "e2": "idle", "e3": "idle", "index": "—", "tries": "—"},
+  "steps": [
+    {"thread": "init", "op": "acquire()", "action": "e1 is idle: the CAS moves its multiplex count from 0 to 1",
+     "src": "ConcurrentPool.java:541", "set": {"e1": "in use"}, "result": "e1"},
+    {"thread": "T2", "op": "acquire()", "action": "reads the size and starts at index 0 (FIRST), with one try per entry",
+     "src": "ConcurrentPool.java:184-190", "reads": "entries.size() → 3", "set": {"index": 0, "tries": 3}},
+    {"thread": "T2", "op": "acquire()", "action": "index 0 is e1, which is in use: tryAcquire() fails; the index moves on",
+     "src": "ConcurrentPool.java:194, 533-534, 228", "reads": "entries[0] → e1 (in use)", "set": {"index": 1, "tries": 2}},
+    {"thread": "T2", "op": "acquire()", "action": "entries.get(1) reads the list's array, but not yet slot 1",
+     "src": "ConcurrentPool.java:194", "reads": "array → [e1, e2, e3]", "set": {"tries": 1}},
+    {"thread": "T1", "op": "acquire()", "action": "e1 is in use, e2 is idle: the CAS takes e2",
+     "src": "ConcurrentPool.java:194-213, 541", "set": {"e2": "in use"}, "result": "e2"},
+    {"thread": "T1", "op": "e2.remove()", "action": "marks e2 as removed, then replaces the array by a copy without e2: e3 moves from index 2 to index 1",
+     "src": "ConcurrentPool.java:612, 264", "set": {"e2": "removed", "list": ["e1", "e3"]}, "result": "true"},
+    {"thread": "T2", "op": "acquire()", "action": "reads slot 1 of the old array: e2, which is removed, so tryAcquire() fails; the index moves on",
+     "src": "ConcurrentPool.java:524-525, 228", "reads": "old array[1] → e2 (removed); e3 now sits at index 1, behind the scan", "mark": "stale", "set": {"index": 2}},
+    {"thread": "T2", "op": "acquire()", "action": "entries.get(2) on the new array throws ArrayIndexOutOfBoundsException, which the catch at line 217 takes; the new size is 2, so the index wraps to 0, but no tries are left",
+     "src": "ConcurrentPool.java:194, 217-229", "reads": "entries[2] → out of bounds; entries.size() → 2",
+     "set": {"index": 0, "tries": 0}},
+    {"thread": "T2", "op": "acquire()", "action": "the loop ends: returns null, although e3 has been idle all along and was never examined",
+     "src": "ConcurrentPool.java:190, 232", "result": "null", "mark": "bad"},
+    {"thread": "after", "op": "size()", "action": "the pool holds e1 and e3",
+     "src": "ConcurrentPool.java:312", "result": "2"}
+  ],
+  "outcome": "Thread 2's acquire() returned null while e3 was idle from before the call until after it. In every sequential order acquire() finds e2 or e3, and Pool.acquire() is documented to return an entry, or null \"if none is available\"."
+}

@@ -1,0 +1,4 @@
+19:16:16.021 [main] DEBUG reactor.util.Loggers -- Using Slf4j logging framework
+HUNT_SEQUENTIAL zip: result=-1 querySent=true handlersOnFuture=0 responseAccepted=true closes=0
+HUNT_SEQUENTIAL zip: leak confirmed, the response is never closed
+HUNT_RESULT class=com.comet.opik.utils.FindingUsingClickHouseFutureLeakTest method=zipWithFailedSibling status=PASS millis=512

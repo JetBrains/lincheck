@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F72 puniverse/quasar · Lincheck bug hunt</title>
+<link rel="stylesheet" href="../static/style.css">
+<link rel="stylesheet" href="../static/pygments.css">
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Lincheck bug hunt</span></a>
+  <nav class="nav">
+    <a href="../index.html" aria-current="page">Bugs</a>
+    <a href="../defects.html">Lincheck defects</a>
+    <a href="../rejected.html">Rejected reports</a>
+  </nav>
+  <button class="theme" type="button" title="Light or dark theme" aria-label="Toggle theme" onclick="toggleTheme()">◐</button>
+</header>
+<main class="bug-page">
+
+<nav class="crumbs">
+  <a href="../index.html">All bugs</a>
+  <span>/</span>
+  <a href="../index.html#q=quasar">puniverse/quasar</a>
+  <span class="pager">
+    <a href="F63.html" id="prev" title="Previous (F63) — key ←">←&nbsp;F63</a>
+    <a href="F24.html" id="next" title="Next (F24) — key →">F24&nbsp;→</a>
+  </span>
+</nav>
+
+<header class="bug-head">
+  <h1><span class="bid">F72</span>Quasar <code>ArrayQueue.enq</code> returns <code>false</code> for a queue with a free slot</h1>
+  <div class="tags">
+    <span class="tag sev"><i class="dot sev-high"></i>high</span>
+    <a class="tag" href="../index.html#cause=lost-update">Lost update</a>
+    <a class="tag" href="../index.html#model=interleaving">Interleaving</a>
+    
+    <span class="tag muted" title="Threads and operations of the scenario">2 threads · 5 operations</span>
+  </div>
+</header>
+
+<div class="bug-grid">
+  <section class="card facts">
+    <dl>
+      <dt>Repository</dt>
+      <dd><a href="https://github.com/puniverse/quasar">puniverse/quasar</a> <span class="muted">★ 4,541 · Java</span></dd>
+      <dt>Tested</dt>
+      <dd class="mono small">co.paralleluniverse:quasar-core:0.8.0</dd>
+      <dt>Class</dt>
+      <dd class="mono small">co.paralleluniverse.strands.queues.ArrayQueue</dd>
+      
+      
+      
+    </dl>
+  </section>
+  <section class="card checkers" aria-label="Checker results">
+    <div class="checker FAIL">
+      <div class="checker-name">classic</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">default model checker · 64b0c39d</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">sc</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · sequential consistency</div>
+    </div>
+    <div class="checker FAIL">
+      <div class="checker-name">jmm</div>
+      <div class="checker-status">FAIL</div>
+      <div class="checker-sub">event structure · Java memory model</div>
+    </div>
+  </section>
+</div>
+
+<section class="card output">
+  <div class="tabbar" role="tablist">
+    
+    <button role="tab" data-pane="log0" class="on">
+      <b class="ck FAIL"></b>classic<span class="tab-src">ArrayQueueCachedIndexTest</span>
+    </button>
+    
+    <button role="tab" data-pane="log1" class="">
+      <b class="ck FAIL"></b>classic<span class="tab-src">ArrayQueueCachedIndexTest · re-check on 64b0c39d</span>
+    </button>
+    
+    
+    <button role="tab" data-pane="test0" class="test-tab">ArrayQueueCachedIndexTest.kt</button>
+    
+  </div>
+  
+  <div class="pane on" id="log0" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../repos/quasar/logs/ArrayQueueCachedIndexTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>enq(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>enq(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>enq(3): false</td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>enq(4): false</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>enq(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>enq(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>enq(3): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.enq(3): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    preEnq(): -1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>          tail ➜ 2</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>          head ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>enq(4): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.enq(4): false</td></tr><tr><td class='t0 e'></td><td class='t1'>    preEnq(): -1</td></tr><tr><td class='t0 e'></td><td class='t1'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 1&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>          tail ➜ 2</td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead ➜ 0</td></tr><tr><td class='t0 e'></td><td class='t1'>          head ➜ 1</td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead = 1</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>          cachedHead = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead ➜ 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: false</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>enq(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.enq(1): true at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:22)</td><td class='t1 e'></td></tr><tr><td class='t0'>    preEnq(): 0 at ArrayQueue.enq(ArrayQueue.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          tail ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>          compareAndSetTail(0, 1): true at ArrayQueue.preEnq(ArrayQueue.java:76)</td><td class='t1 e'></td></tr><tr><td class='t0'>            tail.compareAndSet(0, 1): true at ArrayQueue.compareAndSetTail(ArrayQueue.java:135)</td><td class='t1 e'></td></tr><tr><td class='t0'>    set(0, 1) at ArrayQueue.enq(ArrayQueue.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      array[0].setVolatile(1) at ArrayQueue.set(ArrayQueue.java:147)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>enq(2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.enq(2): true at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:22)</td><td class='t1 e'></td></tr><tr><td class='t0'>    preEnq(): 1 at ArrayQueue.enq(ArrayQueue.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          tail ➜ 1 at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>          compareAndSetTail(1, 2): true at ArrayQueue.preEnq(ArrayQueue.java:76)</td><td class='t1 e'></td></tr><tr><td class='t0'>            tail.compareAndSet(1, 2): true at ArrayQueue.compareAndSetTail(ArrayQueue.java:135)</td><td class='t1 e'></td></tr><tr><td class='t0'>    set(1, 2) at ArrayQueue.enq(ArrayQueue.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      array[1].setVolatile(2) at ArrayQueue.set(ArrayQueue.java:147)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>enq(3): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.enq(3): false at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:22)</td><td class='t1 e'></td></tr><tr><td class='t0'>    preEnq(): -1 at ArrayQueue.enq(ArrayQueue.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          tail ➜ 2 at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>          head ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.poll(): 1 at ArrayQueueCachedIndexTest.poll(ArrayQueueCachedIndexTest.kt:23)</td></tr><tr><td class='t0 e'></td><td class='t1'>    loop(1 iterations) at ArrayQueue.poll(ArrayQueue.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>      &lt;iteration 1&gt; at ArrayQueue.poll(ArrayQueue.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>        head ➜ 0 at ArrayQueue.poll(ArrayQueue.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>        cachedTail ➜ 0 at ArrayQueue.poll(ArrayQueue.java:86)</td></tr><tr><td class='t0 e'></td><td class='t1'>        tail ➜ 2 at ArrayQueue.poll(ArrayQueue.java:87)</td></tr><tr><td class='t0 e'></td><td class='t1'>        cachedTail = 2 at ArrayQueue.poll(ArrayQueue.java:87)</td></tr><tr><td class='t0 e'></td><td class='t1'>        cachedTail ➜ 2 at ArrayQueue.poll(ArrayQueue.java:88)</td></tr><tr><td class='t0 e'></td><td class='t1'>        get(0): 1 at ArrayQueue.poll(ArrayQueue.java:92)</td></tr><tr><td class='t0 e'></td><td class='t1'>          array[0].getVolatile(): 1 at ArrayQueue.get(ArrayQueue.java:155)</td></tr><tr><td class='t0 e'></td><td class='t1'>        compareAndSetHead(0, 1): true at ArrayQueue.poll(ArrayQueue.java:93)</td></tr><tr><td class='t0 e'></td><td class='t1'>          head.compareAndSet(0, 1): true at ArrayQueue.compareAndSetHead(ArrayQueue.java:139)</td></tr><tr><td class='t0 e'></td><td class='t1'>    cas(0, 1, null): true at ArrayQueue.poll(ArrayQueue.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>      array[0].compareAndSet(1, null): true at ArrayQueue.cas(ArrayQueue.java:159)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 1</td></tr><tr><td class='t0 e'></td><td class='t1'>enq(4): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.enq(4): false at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:22)</td></tr><tr><td class='t0 e'></td><td class='t1'>    preEnq(): -1 at ArrayQueue.enq(ArrayQueue.java:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 1&gt; at ArrayQueue.preEnq(ArrayQueue.java:68)</td></tr><tr><td class='t0 e'></td><td class='t1'>          tail ➜ 2 at ArrayQueue.preEnq(ArrayQueue.java:68)</td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)</td></tr><tr><td class='t0 e'></td><td class='t1'>          head ➜ 1 at ArrayQueue.preEnq(ArrayQueue.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead = 1 at ArrayQueue.preEnq(ArrayQueue.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>          cachedHead = 0 at ArrayQueue.preEnq(ArrayQueue.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: false</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  <div class="pane" id="log1" role="tabpanel">
+    <div class="pane-bar">
+      <span class="ck-word FAIL">FAIL</span>
+      <a class="raw" href="../../review/classic-64b0c39d-logs/quasar/ArrayQueueCachedIndexTest.classic.log">raw log</a>
+    </div>
+    <div class="lc"><div class='lc-h'>Scenario 1 / 1</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>enq(1)</td><td class='t1 e'></td></tr><tr><td class='t0'>enq(2)</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>enq(3)</td><td class='t1'>poll()</td></tr><tr><td class='t0 e'></td><td class='t1'>enq(4)</td></tr></tbody></table></div><div class='lc-h'>Invalid execution results</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>enq(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>enq(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>enq(3): false</td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>enq(4): false</td></tr></tbody></table></div><div class='lc-text'>All operations above the horizontal line | ----- | happen before those below the line</div><div class='lc-text'>The following interleaving leads to the error:</div><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>enq(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>enq(2): true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>enq(3): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.enq(3): false</td><td class='t1 e'></td></tr><tr><td class='t0'>    preEnq(): -1</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt;</td><td class='t1 e'></td></tr><tr><td class='t0'>          tail ➜ 2</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>          head ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>enq(4): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.enq(4): false</td></tr><tr><td class='t0 e'></td><td class='t1'>    preEnq(): -1</td></tr><tr><td class='t0 e'></td><td class='t1'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 1&gt;</td></tr><tr><td class='t0 e'></td><td class='t1'>          tail ➜ 2</td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead ➜ 0</td></tr><tr><td class='t0 e'></td><td class='t1'>          head ➜ 1</td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead = 1</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>          cachedHead = 0</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead ➜ 0</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: false</td></tr></tbody></table></div></div>
+    
+    
+    <details class="lc-more"><summary>Detailed trace</summary><div class="lc"><div class='lc-scroll'><table class='lc-table'><thead><tr><th class='t0'>Thread 1</th><th class='t1'>Thread 2</th></tr></thead><tbody><tr><td class='t0'>enq(1): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.enq(1): true at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    preEnq(): 0 at ArrayQueue.enq(ArrayQueue.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          tail ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>          compareAndSetTail(0, 1): true at ArrayQueue.preEnq(ArrayQueue.java:76)</td><td class='t1 e'></td></tr><tr><td class='t0'>            tail.compareAndSet(0, 1): true at ArrayQueue.compareAndSetTail(ArrayQueue.java:135)</td><td class='t1 e'></td></tr><tr><td class='t0'>    set(0, 1) at ArrayQueue.enq(ArrayQueue.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      array[0].setVolatile(1) at ArrayQueue.set(ArrayQueue.java:147)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr><tr><td class='t0'>enq(2): true</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.enq(2): true at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    preEnq(): 1 at ArrayQueue.enq(ArrayQueue.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          tail ➜ 1 at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>          compareAndSetTail(1, 2): true at ArrayQueue.preEnq(ArrayQueue.java:76)</td><td class='t1 e'></td></tr><tr><td class='t0'>            tail.compareAndSet(1, 2): true at ArrayQueue.compareAndSetTail(ArrayQueue.java:135)</td><td class='t1 e'></td></tr><tr><td class='t0'>    set(1, 2) at ArrayQueue.enq(ArrayQueue.java:61)</td><td class='t1 e'></td></tr><tr><td class='t0'>      array[1].setVolatile(2) at ArrayQueue.set(ArrayQueue.java:147)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: true</td><td class='t1 e'></td></tr></tbody><tbody><tr><td class='t0'>enq(3): false</td><td class='t1 e'></td></tr><tr><td class='t0'>  q.enq(3): false at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:23)</td><td class='t1 e'></td></tr><tr><td class='t0'>    preEnq(): -1 at ArrayQueue.enq(ArrayQueue.java:58)</td><td class='t1 e'></td></tr><tr><td class='t0'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>        &lt;iteration 1&gt; at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          tail ➜ 2 at ArrayQueue.preEnq(ArrayQueue.java:68)</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)</td><td class='t1 e'></td></tr><tr><td class='t0'>          head ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>          switch</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>poll(): 1</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.poll(): 1 at ArrayQueueCachedIndexTest.poll(ArrayQueueCachedIndexTest.kt:24)</td></tr><tr><td class='t0 e'></td><td class='t1'>    loop(1 iterations) at ArrayQueue.poll(ArrayQueue.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>      &lt;iteration 1&gt; at ArrayQueue.poll(ArrayQueue.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>        head ➜ 0 at ArrayQueue.poll(ArrayQueue.java:85)</td></tr><tr><td class='t0 e'></td><td class='t1'>        cachedTail ➜ 0 at ArrayQueue.poll(ArrayQueue.java:86)</td></tr><tr><td class='t0 e'></td><td class='t1'>        tail ➜ 2 at ArrayQueue.poll(ArrayQueue.java:87)</td></tr><tr><td class='t0 e'></td><td class='t1'>        cachedTail = 2 at ArrayQueue.poll(ArrayQueue.java:87)</td></tr><tr><td class='t0 e'></td><td class='t1'>        cachedTail ➜ 2 at ArrayQueue.poll(ArrayQueue.java:88)</td></tr><tr><td class='t0 e'></td><td class='t1'>        get(0): 1 at ArrayQueue.poll(ArrayQueue.java:92)</td></tr><tr><td class='t0 e'></td><td class='t1'>          array[0].getVolatile(): 1 at ArrayQueue.get(ArrayQueue.java:155)</td></tr><tr><td class='t0 e'></td><td class='t1'>        compareAndSetHead(0, 1): true at ArrayQueue.poll(ArrayQueue.java:93)</td></tr><tr><td class='t0 e'></td><td class='t1'>          head.compareAndSet(0, 1): true at ArrayQueue.compareAndSetHead(ArrayQueue.java:139)</td></tr><tr><td class='t0 e'></td><td class='t1'>    cas(0, 1, null): true at ArrayQueue.poll(ArrayQueue.java:94)</td></tr><tr><td class='t0 e'></td><td class='t1'>      array[0].compareAndSet(1, null): true at ArrayQueue.cas(ArrayQueue.java:159)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: 1</td></tr><tr><td class='t0 e'></td><td class='t1'>enq(4): false</td></tr><tr><td class='t0 e'></td><td class='t1'>  q.enq(4): false at ArrayQueueCachedIndexTest.enq(ArrayQueueCachedIndexTest.kt:23)</td></tr><tr><td class='t0 e'></td><td class='t1'>    preEnq(): -1 at ArrayQueue.enq(ArrayQueue.java:58)</td></tr><tr><td class='t0 e'></td><td class='t1'>      loop(1 iterations) at ArrayQueue.preEnq(ArrayQueue.java:68)</td></tr><tr><td class='t0 e'></td><td class='t1'>        &lt;iteration 1&gt; at ArrayQueue.preEnq(ArrayQueue.java:68)</td></tr><tr><td class='t0 e'></td><td class='t1'>          tail ➜ 2 at ArrayQueue.preEnq(ArrayQueue.java:68)</td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:71)</td></tr><tr><td class='t0 e'></td><td class='t1'>          head ➜ 1 at ArrayQueue.preEnq(ArrayQueue.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead = 1 at ArrayQueue.preEnq(ArrayQueue.java:72)</td></tr><tr><td class='t0 e'></td><td class='t1'>          switch</td></tr><tr><td class='t0'>          cachedHead = 0 at ArrayQueue.preEnq(ArrayQueue.java:72)</td><td class='t1 e'></td></tr><tr><td class='t0'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:73)</td><td class='t1 e'></td></tr><tr><td class='t0'>  result: false</td><td class='t1 e'></td></tr><tr><td class='t0 e'></td><td class='t1'>          cachedHead ➜ 0 at ArrayQueue.preEnq(ArrayQueue.java:73)</td></tr><tr><td class='t0 e'></td><td class='t1'>  result: false</td></tr></tbody></table></div></div>
+      </details>
+    
+    
+  </div>
+  
+  
+  <div class="pane" id="test0" role="tabpanel">
+    <div class="pane-bar"><span class="mono small">repos/quasar/tests/ArrayQueueCachedIndexTest.kt</span><a class="raw" href="../../repos/quasar/tests/ArrayQueueCachedIndexTest.kt">raw file</a></div>
+    <div class="code"><div class="hl"><pre><span></span><span class="c1">// Quasar 0.8.0 — ArrayQueue (many producers, many consumers): the producers share the plain field `cachedHead`.</span>
+<span class="c1">// Suspicion (plain interleaving, no relaxed memory needed): preEnq() refreshes the cache with</span>
+<span class="c1">// `cachedHead = head` and then decides on a second read of the *field*; another producer can store an older</span>
+<span class="c1">// head in between, and enq() reports "full" although a completed poll() has made room.</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">co.paralleluniverse.strands.queues.ArrayQueue</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">co.paralleluniverse.strands.queues.BasicQueue</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.Lincheck</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.LincheckSettings</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.datastructures.Operation</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.jetbrains.lincheck.jmmhunt.*</span>
+<span class="k">import</span><span class="w"> </span><span class="nn">org.junit.Test</span>
+
+<span class="c1">// Class loading and static initialisers (VarHandle lookups) happen here, before a checker is attached.</span>
+<span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">warmUp</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">q</span><span class="p">:</span><span class="w"> </span><span class="n">BasicQueue</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayQueue</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+<span class="w">    </span><span class="n">q</span><span class="p">.</span><span class="na">enq</span><span class="p">(</span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">enq</span><span class="p">(</span><span class="m">2</span><span class="p">);</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">enq</span><span class="p">(</span><span class="m">3</span><span class="p">);</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">();</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">enq</span><span class="p">(</span><span class="m">3</span><span class="p">);</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">();</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">();</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span>
+<span class="p">}</span>
+
+<span class="kd">class</span><span class="w"> </span><span class="nc">ArrayQueueCachedIndexTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Capacity 2 is the smallest ArrayQueue that Channels.newChannel creates (multi-consumer channels).</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">q</span><span class="p">:</span><span class="w"> </span><span class="n">BasicQueue</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ArrayQueue</span><span class="o">&lt;</span><span class="kt">Int</span><span class="o">&gt;</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">enq</span><span class="p">(</span><span class="n">x</span><span class="p">:</span><span class="w"> </span><span class="kt">Int</span><span class="p">):</span><span class="w"> </span><span class="kt">Boolean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">enq</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Operation</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">poll</span><span class="p">():</span><span class="w"> </span><span class="kt">Int?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="na">poll</span><span class="p">()</span>
+
+<span class="w">    </span><span class="c1">// Full queue; one producer tries to enqueue while another thread polls and then enqueues itself.</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">options</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LincheckSettings</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">modelChecking</span><span class="p">()</span>
+<span class="w">        </span><span class="n">scenarioGeneration</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">randomScenarios</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="w">            </span><span class="n">invocationsPerScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">10</span><span class="n">_000</span>
+<span class="w">            </span><span class="n">minimizeFailedScenario</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">            </span><span class="n">addCustomScenario</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">initial</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">ArrayQueueCachedIndexTest</span><span class="o">::</span><span class="n">enq</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">ArrayQueueCachedIndexTest</span><span class="o">::</span><span class="n">enq</span><span class="p">,</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">parallel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">ArrayQueueCachedIndexTest</span><span class="o">::</span><span class="n">enq</span><span class="p">,</span><span class="w"> </span><span class="m">3</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                    </span><span class="n">thread</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">ArrayQueueCachedIndexTest</span><span class="o">::</span><span class="n">poll</span><span class="p">);</span><span class="w"> </span><span class="n">actor</span><span class="p">(</span><span class="n">ArrayQueueCachedIndexTest</span><span class="o">::</span><span class="n">enq</span><span class="p">,</span><span class="w"> </span><span class="m">4</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">classic</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">Lincheck</span><span class="p">.</span><span class="na">runConcurrentTest</span><span class="p">(</span><span class="n">options</span><span class="p">(),</span><span class="w"> </span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sc</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">SC</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Test</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">jmm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">warmUp</span><span class="p">();</span><span class="w"> </span><span class="n">options</span><span class="p">().</span><span class="na">model</span><span class="p">(</span><span class="n">Model</span><span class="p">.</span><span class="na">JMM</span><span class="p">).</span><span class="na">checkOrFail</span><span class="p">(</span><span class="k">this</span><span class="o">::</span><span class="n">class</span><span class="p">.</span><span class="na">java</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+  </div>
+  
+</section>
+
+<section class="repro">
+  <code id="repro">python3 scripts/run_findings.py F72</code>
+  <button type="button" class="copy" data-copy="repro">Copy</button>
+</section>
+
+</main>
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+}
+</script>
+<script src="../static/page.js"></script>
+</body>
+</html>

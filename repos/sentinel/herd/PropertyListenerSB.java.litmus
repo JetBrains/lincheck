@@ -1,0 +1,20 @@
+Java PropertyListenerSB
+
+{
+v = 0; a = 0;
+0:V=v; 0:A=a;
+1:V=v; 1:A=a;
+}
+
+Thread0 {
+  V.set(1);
+  int ra = A.getVolatile();
+}
+
+Thread1 {
+  A.setVolatile(1);
+  int rv = V.get();
+}
+
+exists
+(0:ra=0 /\ 1:rv=0)

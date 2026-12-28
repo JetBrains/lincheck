@@ -1,0 +1,1120 @@
+plain run: k2,k2
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== reduced copy, SC (31761 ms): exhausted=true completed=1819
+   values={k2,k2=1819} exceptions={}
+   stats: #Total invocations   = 1945         
+    #consistent      = 1819    
+    #inconsistent    = 126
+    #blocked         = 0
+#Discarded early     = 591
+#Restarted           = 2
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 36
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 90
+    #coher.  phase   = 90
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 265.89
+#Events per event struct (avg) = 435.43
+#Events in exec graph    (max) = 287
+#Events in event struct  (max) = 660
+#Events ratio (struct / graph) = 1.638
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+== reduced copy, JMM (6808 ms): exhausted=false completed=79
+   values={k2,k2=78} exceptions={java.lang.IllegalStateException: bad outcome k2,null=1}
+   stats: #Total invocations   = 87         
+    #consistent      = 79    
+    #inconsistent    = 8
+    #blocked         = 0
+#Discarded early     = 38
+#Restarted           = 3
+----
+#Lock   violations   = 0                
+#Atom.  violations   = 8
+#RelAcq violations   = 0
+#Final  violations   = 0
+#SeqCst violations   = 0
+    #coher.  phase   = 0
+    #replay  phase   = 0
+----    
+#Events per exec graph   (avg) = 278.94
+#Events per event struct (avg) = 349.99
+#Events in exec graph    (max) = 292
+#Events in event struct  (max) = 380
+#Events ratio (struct / graph) = 1.255
+   failure:
+= Concurrent test failed =
+
+java.lang.IllegalStateException: bad outcome k2,null
+	at com.bumptech.glide.integration.sqljournaldiskcache.VerifyEntryCacheGetRaceTestKt.reducedRace(VerifyEntryCacheGetRaceTest.kt:99)
+	at com.bumptech.glide.integration.sqljournaldiskcache.VerifyEntryCacheGetRaceTest.reduced$lambda$5$lambda$4(VerifyEntryCacheGetRaceTest.kt:138)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+The following interleaving leads to the error:
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|                               Main Thread                                |                                                    Thread 1                                                     |                               Thread 2                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| VerifyEntryCacheGetRaceTestKt.reducedRace(): threw IllegalStateException |                                                                                                                 |                                                                       |
+|   Thread#1.start()                                                       |                                                                                                                 |                                                                       |
+|   Thread#2.start()                                                       |                                                                                                                 |                                                                       |
+|   Thread#1.join()                                                        |                                                                                                                 |                                                                       |
+|     switch (reason: waiting for Thread 1 to finish)                      |                                                                                                                 |                                                                       |
+|                                                                          | run()                                                                                                           |                                                                       |
+|                                                                          |   VerifyEntryCacheGetRaceTestKt.reducedGet(ReducedEntryCache#1): "k2"                                           |                                                                       |
+|                                                                          |     cache.get(): Entry#1                                                                                        |                                                                       |
+|                                                                          |     entry.acquireReadLock()                                                                                     |                                                                       |
+|                                                                          |     entry.isStateKnown(): false                                                                                 |                                                                       |
+|                                                                          |     entry.setPresent(File#1)                                                                                    |                                                                       |
+|                                                                          |     entry.releaseReadLock()                                                                                     |                                                                       |
+|                                                                          |       readWriteLock ➜ ReentrantReadWriteLock#2                                                                  |                                                                       |
+|                                                                          |       maybeSetInactive()                                                                                        |                                                                       |
+|                                                                          |         MONITORENTER                                                                                            |                                                                       |
+|                                                                          |         switch                                                                                                  |                                                                       |
+|                                                                          |                                                                                                                 | run()                                                                 |
+|                                                                          |                                                                                                                 |   VerifyEntryCacheGetRaceTestKt.reducedGet(ReducedEntryCache#1): null |
+|                                                                          |                                                                                                                 |     cache.get(): Entry#1                                              |
+|                                                                          |                                                                                                                 |     entry.acquireReadLock()                                           |
+|                                                                          |                                                                                                                 |       maybeSetActive()                                                |
+|                                                                          |                                                                                                                 |       switch                                                          |
+|                                                                          |         switch                                                                                                  |                                                                       |
+|                                                                          |                                                                                                                 |       readWriteLock ➜ ReentrantReadWriteLock#2                        |
+|                                                                          |                                                                                                                 |       readWriteLock.readLock(): ReadLock#2                            |
+|                                                                          |                                                                                                                 |       ReadLock#2.lock()                                               |
+|                                                                          |                                                                                                                 |         sync ➜ NonfairSync#2                                          |
+|                                                                          |                                                                                                                 |         sync.acquireShared(1)                                         |
+|                                                                          |                                                                                                                 |           tryAcquireShared(1): 1                                      |
+|                                                                          |                                                                                                                 |             Thread.currentThread(): Thread#2                          |
+|                                                                          |                                                                                                                 |             getState(): 65536                                         |
+|                                                                          |                                                                                                                 |             ReentrantReadWriteLock.Sync.exclusiveCount(65536): 0      |
+|                                                                          |                                                                                                                 |             ReentrantReadWriteLock.Sync.sharedCount(65536): 1         |
+|                                                                          |                                                                                                                 |             readerShouldBlock(): false                                |
+|                                                                          |                                                                                                                 |             compareAndSetState(65536, 131072): true                   |
+|                                                                          |                                                                                                                 |             switch                                                    |
+|                                                                          |         lockCount ➜ 2                                                                                           |                                                                       |
+|                                                                          |         lockCount = 1                                                                                           |                                                                       |
+|                                                                          |         lockCount ➜ 1                                                                                           |                                                                       |
+|                                                                          |         MONITOREXIT                                                                                             |                                                                       |
+|                                                                          |       lock.readLock(): ReadLock#2                                                                               |                                                                       |
+|                                                                          |       ReadLock#2.unlock()                                                                                       |                                                                       |
+|                                                                          |         sync ➜ NonfairSync#2                                                                                    |                                                                       |
+|                                                                          |         sync.releaseShared(1): true                                                                             |                                                                       |
+|                                                                          |           tryReleaseShared(1): true                                                                             |                                                                       |
+|                                                                          |             Thread.currentThread(): Thread#1                                                                    |                                                                       |
+|                                                                          |             firstReader ➜ Thread#1                                                                              |                                                                       |
+|                                                                          |             firstReaderHoldCount ➜ 1                                                                            |                                                                       |
+|                                                                          |             firstReader = null                                                                                  |                                                                       |
+|                                                                          |             loop(1 iterations) at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:437) |                                                                       |
+|                                                                          |               <iteration 1>                                                                                     |                                                                       |
+|                                                                          |                 getState(): 65536                                                                               |                                                                       |
+|                                                                          |                   switch                                                                                        |                                                                       |
+|                                                                          |                                                                                                                 |             firstReader ➜ null                                        |
+|                                                                          |                                                                                                                 |             cachedHoldCounter ➜ null                                  |
+|                                                                          |                                                                                                                 |             readHolds ➜ ThreadLocalHoldCounter#2                      |
+|                                                                          |                                                                                                                 |             readHolds.get(): HoldCounter#1                            |
+|                                                                          |                                                                                                                 |             cachedHoldCounter = HoldCounter#1                         |
+|                                                                          |                                                                                                                 |             rh.count ➜ 0                                              |
+|                                                                          |                                                                                                                 |             rh.count = 1                                              |
+|                                                                          |                                                                                                                 |     entry.isStateKnown(): true                                        |
+|                                                                          |                                                                                                                 |     entry.isPresent(): true                                           |
+|                                                                          |                                                                                                                 |     entry.getFile(): null                                             |
+|                                                                          |                                                                                                                 |     entry.releaseReadLock()                                           |
+|                                                                          |                                                                                                                 |   Array<String>#1[1] = null                                           |
+|                                                                          |                   state ➜ 65536                                                                                 |                                                                       |
+|                                                                          |                 compareAndSetState(65536, 0): true                                                              |                                                                       |
+|                                                                          |           head ➜ null                                                                                           |                                                                       |
+|                                                                          |           AbstractQueuedSynchronizer.signalNext(null)                                                           |                                                                       |
+|                                                                          |     result.getName(): "k2"                                                                                      |                                                                       |
+|                                                                          |   Array<String>#1[0] = "k2"                                                                                     |                                                                       |
+|   Thread#2.join()                                                        |                                                                                                                 |                                                                       |
+|   Array<String>#1[0] ➜ "k2"                                              |                                                                                                                 |                                                                       |
+|   Array<String>#1[1] ➜ null                                              |                                                                                                                 |                                                                       |
+|   result: IllegalStateException #1                                       |                                                                                                                 |                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+
+Detailed trace:
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                                         Main Thread                                                                          |                                                                          Thread 1                                                                          |                                                                          Thread 2                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VerifyEntryCacheGetRaceTestKt.reducedRace(): threw IllegalStateException at VerifyEntryCacheGetRaceTest.<unknown method>(VerifyEntryCacheGetRaceTest.kt:138) |                                                                                                                                                            |                                                                                                                                                            |
+|   Thread#1.start() at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:97)                                                      |                                                                                                                                                            |                                                                                                                                                            |
+|   Thread#2.start() at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:97)                                                      |                                                                                                                                                            |                                                                                                                                                            |
+|   Thread#1.join() at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:97)                                                       |                                                                                                                                                            |                                                                                                                                                            |
+|     switch (reason: waiting for Thread 1 to finish)                                                                                                          |                                                                                                                                                            |                                                                                                                                                            |
+|                                                                                                                                                              | run()                                                                                                                                                      |                                                                                                                                                            |
+|                                                                                                                                                              |   VerifyEntryCacheGetRaceTestKt.reducedGet(ReducedEntryCache#1): "k2" at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:95) |                                                                                                                                                            |
+|                                                                                                                                                              |     cache.get(): Entry#1 at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:76)                                              |                                                                                                                                                            |
+|                                                                                                                                                              |       MONITORENTER at ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:0)                                                                              |                                                                                                                                                            |
+|                                                                                                                                                              |       active ➜ null at ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:24)                                                                            |                                                                                                                                                            |
+|                                                                                                                                                              |       inactive ➜ null at ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:26)                                                                          |                                                                                                                                                            |
+|                                                                                                                                                              |       cache = ReducedEntryCache#1 at ReducedEntryCache.Entry.<init>(VerifyEntryCacheGetRaceTest.kt:40)                                                     |                                                                                                                                                            |
+|                                                                                                                                                              |       readHolds = ThreadLocalHoldCounter#1 at ReentrantReadWriteLock.Sync.<init>(ReentrantReadWriteLock.java:339)                                          |                                                                                                                                                            |
+|                                                                                                                                                              |       getState(): 0 at ReentrantReadWriteLock.Sync.<init>(ReentrantReadWriteLock.java:340)                                                                 |                                                                                                                                                            |
+|                                                                                                                                                              |         state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                              |                                                                                                                                                            |
+|                                                                                                                                                              |       setState(0) at ReentrantReadWriteLock.Sync.<init>(ReentrantReadWriteLock.java:340)                                                                   |                                                                                                                                                            |
+|                                                                                                                                                              |         state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                              |                                                                                                                                                            |
+|                                                                                                                                                              |       ReentrantReadWriteLock#1.sync = NonfairSync#1 at ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:241)                                      |                                                                                                                                                            |
+|                                                                                                                                                              |       lock.sync ➜ NonfairSync#1 at ReentrantReadWriteLock.ReadLock.<init>(ReentrantReadWriteLock.java:724)                                                 |                                                                                                                                                            |
+|                                                                                                                                                              |       sync = NonfairSync#1 at ReentrantReadWriteLock.ReadLock.<init>(ReentrantReadWriteLock.java:724)                                                      |                                                                                                                                                            |
+|                                                                                                                                                              |       readerLock = ReadLock#1 at ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:242)                                                            |                                                                                                                                                            |
+|                                                                                                                                                              |       lock.sync ➜ NonfairSync#1 at ReentrantReadWriteLock.WriteLock.<init>(ReentrantReadWriteLock.java:938)                                                |                                                                                                                                                            |
+|                                                                                                                                                              |       sync = NonfairSync#1 at ReentrantReadWriteLock.WriteLock.<init>(ReentrantReadWriteLock.java:938)                                                     |                                                                                                                                                            |
+|                                                                                                                                                              |       writerLock = WriteLock#1 at ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:243)                                                           |                                                                                                                                                            |
+|                                                                                                                                                              |       readWriteLock = ReentrantReadWriteLock#1 at ReducedEntryCache.Entry.<init>(VerifyEntryCacheGetRaceTest.kt:41)                                        |                                                                                                                                                            |
+|                                                                                                                                                              |       ReducedEntryCache$State.UNKNOWN ➜ UNKNOWN at ReducedEntryCache.Entry.<init>(VerifyEntryCacheGetRaceTest.kt:43)                                       |                                                                                                                                                            |
+|                                                                                                                                                              |       state = UNKNOWN at ReducedEntryCache.Entry.<init>(VerifyEntryCacheGetRaceTest.kt:43)                                                                 |                                                                                                                                                            |
+|                                                                                                                                                              |       active = Entry#1 at ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:29)                                                                         |                                                                                                                                                            |
+|                                                                                                                                                              |       MONITOREXIT at ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:32)                                                                              |                                                                                                                                                            |
+|                                                                                                                                                              |     entry.acquireReadLock() at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:77)                                           |                                                                                                                                                            |
+|                                                                                                                                                              |       maybeSetActive() at ReducedEntryCache.Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)                                                       |                                                                                                                                                            |
+|                                                                                                                                                              |         MONITORENTER at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:0)                                                           |                                                                                                                                                            |
+|                                                                                                                                                              |         lockCount ➜ 0 at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:56)                                                         |                                                                                                                                                            |
+|                                                                                                                                                              |         lockCount = 1 at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:56)                                                         |                                                                                                                                                            |
+|                                                                                                                                                              |         lockCount ➜ 1 at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:57)                                                         |                                                                                                                                                            |
+|                                                                                                                                                              |         cache ➜ ReducedEntryCache#1 at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:58)                                           |                                                                                                                                                            |
+|                                                                                                                                                              |         cache.addToActive$main(Entry#1) at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:58)                                       |                                                                                                                                                            |
+|                                                                                                                                                              |           MONITORENTER at ReducedEntryCache.addToActive$main(VerifyEntryCacheGetRaceTest.kt:0)                                                             |                                                                                                                                                            |
+|                                                                                                                                                              |           inactive = null at ReducedEntryCache.addToActive$main(VerifyEntryCacheGetRaceTest.kt:36)                                                         |                                                                                                                                                            |
+|                                                                                                                                                              |           active = Entry#1 at ReducedEntryCache.addToActive$main(VerifyEntryCacheGetRaceTest.kt:36)                                                        |                                                                                                                                                            |
+|                                                                                                                                                              |           MONITOREXIT at ReducedEntryCache.addToActive$main(VerifyEntryCacheGetRaceTest.kt:36)                                                             |                                                                                                                                                            |
+|                                                                                                                                                              |         readHolds = ThreadLocalHoldCounter#2 at ReentrantReadWriteLock.Sync.<init>(ReentrantReadWriteLock.java:339)                                        |                                                                                                                                                            |
+|                                                                                                                                                              |         getState(): 0 at ReentrantReadWriteLock.Sync.<init>(ReentrantReadWriteLock.java:340)                                                               |                                                                                                                                                            |
+|                                                                                                                                                              |           state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                            |                                                                                                                                                            |
+|                                                                                                                                                              |         setState(0) at ReentrantReadWriteLock.Sync.<init>(ReentrantReadWriteLock.java:340)                                                                 |                                                                                                                                                            |
+|                                                                                                                                                              |           state = 0 at AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)                                                            |                                                                                                                                                            |
+|                                                                                                                                                              |         ReentrantReadWriteLock#2.sync = NonfairSync#2 at ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:241)                                    |                                                                                                                                                            |
+|                                                                                                                                                              |         lock.sync ➜ NonfairSync#2 at ReentrantReadWriteLock.ReadLock.<init>(ReentrantReadWriteLock.java:724)                                               |                                                                                                                                                            |
+|                                                                                                                                                              |         sync = NonfairSync#2 at ReentrantReadWriteLock.ReadLock.<init>(ReentrantReadWriteLock.java:724)                                                    |                                                                                                                                                            |
+|                                                                                                                                                              |         readerLock = ReadLock#2 at ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:242)                                                          |                                                                                                                                                            |
+|                                                                                                                                                              |         lock.sync ➜ NonfairSync#2 at ReentrantReadWriteLock.WriteLock.<init>(ReentrantReadWriteLock.java:938)                                              |                                                                                                                                                            |
+|                                                                                                                                                              |         sync = NonfairSync#2 at ReentrantReadWriteLock.WriteLock.<init>(ReentrantReadWriteLock.java:938)                                                   |                                                                                                                                                            |
+|                                                                                                                                                              |         writerLock = WriteLock#2 at ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:243)                                                         |                                                                                                                                                            |
+|                                                                                                                                                              |         readWriteLock = ReentrantReadWriteLock#2 at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:59)                              |                                                                                                                                                            |
+|                                                                                                                                                              |         MONITOREXIT at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:61)                                                           |                                                                                                                                                            |
+|                                                                                                                                                              |       readWriteLock ➜ ReentrantReadWriteLock#2 at ReducedEntryCache.Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)                               |                                                                                                                                                            |
+|                                                                                                                                                              |       readWriteLock.readLock(): ReadLock#2 at ReducedEntryCache.Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)                                   |                                                                                                                                                            |
+|                                                                                                                                                              |         readerLock ➜ ReadLock#2 at ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)                                                        |                                                                                                                                                            |
+|                                                                                                                                                              |       ReadLock#2.lock() at ReducedEntryCache.Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)                                                      |                                                                                                                                                            |
+|                                                                                                                                                              |         sync ➜ NonfairSync#2 at ReentrantReadWriteLock.ReadLock.lock(ReentrantReadWriteLock.java:738)                                                      |                                                                                                                                                            |
+|                                                                                                                                                              |         sync.acquireShared(1) at ReentrantReadWriteLock.ReadLock.lock(ReentrantReadWriteLock.java:738)                                                     |                                                                                                                                                            |
+|                                                                                                                                                              |           tryAcquireShared(1): 1 at AbstractQueuedSynchronizer.acquireShared(AbstractQueuedSynchronizer.java:1026)                                         |                                                                                                                                                            |
+|                                                                                                                                                              |             Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:469)                              |                                                                                                                                                            |
+|                                                                                                                                                              |             getState(): 0 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:470)                                                 |                                                                                                                                                            |
+|                                                                                                                                                              |               state ➜ 0 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                        |                                                                                                                                                            |
+|                                                                                                                                                              |             ReentrantReadWriteLock.Sync.exclusiveCount(0): 0 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:471)              |                                                                                                                                                            |
+|                                                                                                                                                              |             ReentrantReadWriteLock.Sync.sharedCount(0): 0 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:474)                 |                                                                                                                                                            |
+|                                                                                                                                                              |             readerShouldBlock(): false at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:475)                                    |                                                                                                                                                            |
+|                                                                                                                                                              |               apparentlyFirstQueuedIsExclusive(): false at ReentrantReadWriteLock.NonfairSync.readerShouldBlock(ReentrantReadWriteLock.java:693)           |                                                                                                                                                            |
+|                                                                                                                                                              |                 head ➜ null at AbstractQueuedSynchronizer.apparentlyFirstQueuedIsExclusive(AbstractQueuedSynchronizer.java:1185)                           |                                                                                                                                                            |
+|                                                                                                                                                              |             compareAndSetState(0, 65536): true at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:477)                            |                                                                                                                                                            |
+|                                                                                                                                                              |               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                |                                                                                                                                                            |
+|                                                                                                                                                              |               AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                  |                                                                                                                                                            |
+|                                                                                                                                                              |               state.compareAndSetInt(0, 65536): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                 |                                                                                                                                                            |
+|                                                                                                                                                              |             firstReader = Thread#1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:479)                                        |                                                                                                                                                            |
+|                                                                                                                                                              |             firstReaderHoldCount = 1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:480)                                      |                                                                                                                                                            |
+|                                                                                                                                                              |     entry.isStateKnown(): false at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:79)                                       |                                                                                                                                                            |
+|                                                                                                                                                              |       state ➜ UNKNOWN at ReducedEntryCache.Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)                                                           |                                                                                                                                                            |
+|                                                                                                                                                              |       ReducedEntryCache$State.UNKNOWN ➜ UNKNOWN at ReducedEntryCache.Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)                                 |                                                                                                                                                            |
+|                                                                                                                                                              |     entry.setPresent(File#1) at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:83)                                          |                                                                                                                                                            |
+|                                                                                                                                                              |       file = File#1 at ReducedEntryCache.Entry.setPresent(VerifyEntryCacheGetRaceTest.kt:49)                                                               |                                                                                                                                                            |
+|                                                                                                                                                              |       ReducedEntryCache$State.PRESENT ➜ PRESENT at ReducedEntryCache.Entry.setPresent(VerifyEntryCacheGetRaceTest.kt:49)                                   |                                                                                                                                                            |
+|                                                                                                                                                              |       state = PRESENT at ReducedEntryCache.Entry.setPresent(VerifyEntryCacheGetRaceTest.kt:49)                                                             |                                                                                                                                                            |
+|                                                                                                                                                              |     entry.releaseReadLock() at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:87)                                           |                                                                                                                                                            |
+|                                                                                                                                                              |       readWriteLock ➜ ReentrantReadWriteLock#2 at ReducedEntryCache.Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)                               |                                                                                                                                                            |
+|                                                                                                                                                              |       maybeSetInactive() at ReducedEntryCache.Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)                                                     |                                                                                                                                                            |
+|                                                                                                                                                              |         MONITORENTER at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:0)                                                         |                                                                                                                                                            |
+|                                                                                                                                                              |         switch                                                                                                                                             |                                                                                                                                                            |
+|                                                                                                                                                              |                                                                                                                                                            | run()                                                                                                                                                      |
+|                                                                                                                                                              |                                                                                                                                                            |   VerifyEntryCacheGetRaceTestKt.reducedGet(ReducedEntryCache#1): null at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:96) |
+|                                                                                                                                                              |                                                                                                                                                            |     cache.get(): Entry#1 at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:76)                                              |
+|                                                                                                                                                              |                                                                                                                                                            |       MONITORENTER at ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:0)                                                                              |
+|                                                                                                                                                              |                                                                                                                                                            |       active ➜ Entry#1 at ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:24)                                                                         |
+|                                                                                                                                                              |                                                                                                                                                            |       MONITOREXIT at ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:32)                                                                              |
+|                                                                                                                                                              |                                                                                                                                                            |     entry.acquireReadLock() at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:77)                                           |
+|                                                                                                                                                              |                                                                                                                                                            |       maybeSetActive() at ReducedEntryCache.Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)                                                       |
+|                                                                                                                                                              |                                                                                                                                                            |         MONITORENTER at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:0)                                                           |
+|                                                                                                                                                              |                                                                                                                                                            |         lockCount ➜ 1 at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:56)                                                         |
+|                                                                                                                                                              |                                                                                                                                                            |         lockCount = 2 at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:56)                                                         |
+|                                                                                                                                                              |                                                                                                                                                            |         lockCount ➜ 2 at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:57)                                                         |
+|                                                                                                                                                              |                                                                                                                                                            |         MONITOREXIT at ReducedEntryCache.Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:61)                                                           |
+|                                                                                                                                                              |                                                                                                                                                            |       switch                                                                                                                                               |
+|                                                                                                                                                              |         switch                                                                                                                                             |                                                                                                                                                            |
+|                                                                                                                                                              |                                                                                                                                                            |       readWriteLock ➜ ReentrantReadWriteLock#2 at ReducedEntryCache.Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)                               |
+|                                                                                                                                                              |                                                                                                                                                            |       readWriteLock.readLock(): ReadLock#2 at ReducedEntryCache.Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)                                   |
+|                                                                                                                                                              |                                                                                                                                                            |         readerLock ➜ ReadLock#2 at ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)                                                        |
+|                                                                                                                                                              |                                                                                                                                                            |       ReadLock#2.lock() at ReducedEntryCache.Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)                                                      |
+|                                                                                                                                                              |                                                                                                                                                            |         sync ➜ NonfairSync#2 at ReentrantReadWriteLock.ReadLock.lock(ReentrantReadWriteLock.java:738)                                                      |
+|                                                                                                                                                              |                                                                                                                                                            |         sync.acquireShared(1) at ReentrantReadWriteLock.ReadLock.lock(ReentrantReadWriteLock.java:738)                                                     |
+|                                                                                                                                                              |                                                                                                                                                            |           tryAcquireShared(1): 1 at AbstractQueuedSynchronizer.acquireShared(AbstractQueuedSynchronizer.java:1026)                                         |
+|                                                                                                                                                              |                                                                                                                                                            |             Thread.currentThread(): Thread#2 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:469)                              |
+|                                                                                                                                                              |                                                                                                                                                            |             getState(): 65536 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:470)                                             |
+|                                                                                                                                                              |                                                                                                                                                            |               state ➜ 65536 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                    |
+|                                                                                                                                                              |                                                                                                                                                            |             ReentrantReadWriteLock.Sync.exclusiveCount(65536): 0 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:471)          |
+|                                                                                                                                                              |                                                                                                                                                            |             ReentrantReadWriteLock.Sync.sharedCount(65536): 1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:474)             |
+|                                                                                                                                                              |                                                                                                                                                            |             readerShouldBlock(): false at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:475)                                    |
+|                                                                                                                                                              |                                                                                                                                                            |               apparentlyFirstQueuedIsExclusive(): false at ReentrantReadWriteLock.NonfairSync.readerShouldBlock(ReentrantReadWriteLock.java:693)           |
+|                                                                                                                                                              |                                                                                                                                                            |                 head ➜ null at AbstractQueuedSynchronizer.apparentlyFirstQueuedIsExclusive(AbstractQueuedSynchronizer.java:1185)                           |
+|                                                                                                                                                              |                                                                                                                                                            |             compareAndSetState(65536, 131072): true at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:477)                       |
+|                                                                                                                                                              |                                                                                                                                                            |               AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                |
+|                                                                                                                                                              |                                                                                                                                                            |               AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)                  |
+|                                                                                                                                                              |                                                                                                                                                            |               state.compareAndSetInt(65536, 131072): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)            |
+|                                                                                                                                                              |                                                                                                                                                            |             switch                                                                                                                                         |
+|                                                                                                                                                              |         lockCount ➜ 2 at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:64)                                                       |                                                                                                                                                            |
+|                                                                                                                                                              |         lockCount = 1 at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:64)                                                       |                                                                                                                                                            |
+|                                                                                                                                                              |         lockCount ➜ 1 at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:65)                                                       |                                                                                                                                                            |
+|                                                                                                                                                              |         MONITOREXIT at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:69)                                                         |                                                                                                                                                            |
+|                                                                                                                                                              |       lock.readLock(): ReadLock#2 at ReducedEntryCache.Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)                                            |                                                                                                                                                            |
+|                                                                                                                                                              |         readerLock ➜ ReadLock#2 at ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)                                                        |                                                                                                                                                            |
+|                                                                                                                                                              |       ReadLock#2.unlock() at ReducedEntryCache.Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)                                                    |                                                                                                                                                            |
+|                                                                                                                                                              |         sync ➜ NonfairSync#2 at ReentrantReadWriteLock.ReadLock.unlock(ReentrantReadWriteLock.java:897)                                                    |                                                                                                                                                            |
+|                                                                                                                                                              |         sync.releaseShared(1): true at ReentrantReadWriteLock.ReadLock.unlock(ReentrantReadWriteLock.java:897)                                             |                                                                                                                                                            |
+|                                                                                                                                                              |           tryReleaseShared(1): true at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1094)                                      |                                                                                                                                                            |
+|                                                                                                                                                              |             Thread.currentThread(): Thread#1 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:416)                              |                                                                                                                                                            |
+|                                                                                                                                                              |             firstReader ➜ Thread#1 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:417)                                        |                                                                                                                                                            |
+|                                                                                                                                                              |             firstReaderHoldCount ➜ 1 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:419)                                      |                                                                                                                                                            |
+|                                                                                                                                                              |             firstReader = null at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:420)                                            |                                                                                                                                                            |
+|                                                                                                                                                              |             loop(1 iterations) at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:437)                                            |                                                                                                                                                            |
+|                                                                                                                                                              |               <iteration 1> at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:437)                                               |                                                                                                                                                            |
+|                                                                                                                                                              |                 getState(): 65536 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:437)                                         |                                                                                                                                                            |
+|                                                                                                                                                              |                   switch                                                                                                                                   |                                                                                                                                                            |
+|                                                                                                                                                              |                                                                                                                                                            |             firstReader ➜ null at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:481)                                            |
+|                                                                                                                                                              |                                                                                                                                                            |             cachedHoldCounter ➜ null at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:484)                                      |
+|                                                                                                                                                              |                                                                                                                                                            |             readHolds ➜ ThreadLocalHoldCounter#2 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:487)                          |
+|                                                                                                                                                              |                                                                                                                                                            |             readHolds.get(): HoldCounter#1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:487)                                |
+|                                                                                                                                                              |                                                                                                                                                            |               initialValue(): HoldCounter#1 at ReentrantReadWriteLock.Sync.ThreadLocalHoldCounter.initialValue(ReentrantReadWriteLock.java:287)            |
+|                                                                                                                                                              |                                                                                                                                                            |                 Thread.currentThread(): Thread#2 at ReentrantReadWriteLock.Sync.HoldCounter.<init>(ReentrantReadWriteLock.java:280)                        |
+|                                                                                                                                                              |                                                                                                                                                            |                 LockSupport.getThreadId(Thread#2): 3754 at ReentrantReadWriteLock.Sync.HoldCounter.<init>(ReentrantReadWriteLock.java:280)                 |
+|                                                                                                                                                              |                                                                                                                                                            |                   LockSupport.U ➜ Unsafe#1 at LockSupport.getThreadId(LockSupport.java:420)                                                                |
+|                                                                                                                                                              |                                                                                                                                                            |                   LockSupport.TID ➜ 32 at LockSupport.getThreadId(LockSupport.java:420)                                                                    |
+|                                                                                                                                                              |                                                                                                                                                            |                   Thread#2.tid.getLong(): 3754 at LockSupport.getThreadId(LockSupport.java:420)                                                            |
+|                                                                                                                                                              |                                                                                                                                                            |                 tid = 3754 at ReentrantReadWriteLock.Sync.HoldCounter.<init>(ReentrantReadWriteLock.java:280)                                              |
+|                                                                                                                                                              |                                                                                                                                                            |             cachedHoldCounter = HoldCounter#1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:487)                             |
+|                                                                                                                                                              |                                                                                                                                                            |             rh.count ➜ 0 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:490)                                                  |
+|                                                                                                                                                              |                                                                                                                                                            |             rh.count = 1 at ReentrantReadWriteLock.Sync.tryAcquireShared(ReentrantReadWriteLock.java:490)                                                  |
+|                                                                                                                                                              |                                                                                                                                                            |     entry.isStateKnown(): true at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:79)                                        |
+|                                                                                                                                                              |                                                                                                                                                            |       state ➜ PRESENT at ReducedEntryCache.Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)                                                           |
+|                                                                                                                                                              |                                                                                                                                                            |       ReducedEntryCache$State.UNKNOWN ➜ UNKNOWN at ReducedEntryCache.Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)                                 |
+|                                                                                                                                                              |                                                                                                                                                            |     entry.isPresent(): true at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:80)                                           |
+|                                                                                                                                                              |                                                                                                                                                            |       state ➜ PRESENT at ReducedEntryCache.Entry.isPresent(VerifyEntryCacheGetRaceTest.kt:48)                                                              |
+|                                                                                                                                                              |                                                                                                                                                            |       ReducedEntryCache$State.PRESENT ➜ PRESENT at ReducedEntryCache.Entry.isPresent(VerifyEntryCacheGetRaceTest.kt:48)                                    |
+|                                                                                                                                                              |                                                                                                                                                            |     entry.getFile(): null at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:80)                                             |
+|                                                                                                                                                              |                                                                                                                                                            |       file ➜ null at ReducedEntryCache.Entry.getFile(VerifyEntryCacheGetRaceTest.kt:46)                                                                    |
+|                                                                                                                                                              |                                                                                                                                                            |     entry.releaseReadLock() at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:87)                                           |
+|                                                                                                                                                              |                                                                                                                                                            |       readWriteLock ➜ ReentrantReadWriteLock#2 at ReducedEntryCache.Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)                               |
+|                                                                                                                                                              |                                                                                                                                                            |       maybeSetInactive() at ReducedEntryCache.Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)                                                     |
+|                                                                                                                                                              |                                                                                                                                                            |         MONITORENTER at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:0)                                                         |
+|                                                                                                                                                              |                                                                                                                                                            |         lockCount ➜ 1 at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:64)                                                       |
+|                                                                                                                                                              |                                                                                                                                                            |         lockCount = 0 at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:64)                                                       |
+|                                                                                                                                                              |                                                                                                                                                            |         lockCount ➜ 0 at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:65)                                                       |
+|                                                                                                                                                              |                                                                                                                                                            |         cache ➜ ReducedEntryCache#1 at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:66)                                         |
+|                                                                                                                                                              |                                                                                                                                                            |         cache.removeFromActive$main(Entry#1) at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:66)                                |
+|                                                                                                                                                              |                                                                                                                                                            |           MONITORENTER at ReducedEntryCache.removeFromActive$main(VerifyEntryCacheGetRaceTest.kt:0)                                                        |
+|                                                                                                                                                              |                                                                                                                                                            |           active = null at ReducedEntryCache.removeFromActive$main(VerifyEntryCacheGetRaceTest.kt:35)                                                      |
+|                                                                                                                                                              |                                                                                                                                                            |           inactive = Entry#1 at ReducedEntryCache.removeFromActive$main(VerifyEntryCacheGetRaceTest.kt:35)                                                 |
+|                                                                                                                                                              |                                                                                                                                                            |           MONITOREXIT at ReducedEntryCache.removeFromActive$main(VerifyEntryCacheGetRaceTest.kt:35)                                                        |
+|                                                                                                                                                              |                                                                                                                                                            |         readWriteLock = null at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:67)                                                |
+|                                                                                                                                                              |                                                                                                                                                            |         MONITOREXIT at ReducedEntryCache.Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:69)                                                         |
+|                                                                                                                                                              |                                                                                                                                                            |       lock.readLock(): ReadLock#2 at ReducedEntryCache.Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)                                            |
+|                                                                                                                                                              |                                                                                                                                                            |         readerLock ➜ ReadLock#2 at ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)                                                        |
+|                                                                                                                                                              |                                                                                                                                                            |       ReadLock#2.unlock() at ReducedEntryCache.Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)                                                    |
+|                                                                                                                                                              |                                                                                                                                                            |         sync ➜ NonfairSync#2 at ReentrantReadWriteLock.ReadLock.unlock(ReentrantReadWriteLock.java:897)                                                    |
+|                                                                                                                                                              |                                                                                                                                                            |         sync.releaseShared(1): false at ReentrantReadWriteLock.ReadLock.unlock(ReentrantReadWriteLock.java:897)                                            |
+|                                                                                                                                                              |                                                                                                                                                            |           tryReleaseShared(1): false at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1094)                                     |
+|                                                                                                                                                              |                                                                                                                                                            |             Thread.currentThread(): Thread#2 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:416)                              |
+|                                                                                                                                                              |                                                                                                                                                            |             firstReader ➜ null at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:417)                                            |
+|                                                                                                                                                              |                                                                                                                                                            |             cachedHoldCounter ➜ HoldCounter#1 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:424)                             |
+|                                                                                                                                                              |                                                                                                                                                            |             rh.tid ➜ 3754 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:425)                                                 |
+|                                                                                                                                                              |                                                                                                                                                            |             LockSupport.getThreadId(Thread#2): 3754 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:426)                       |
+|                                                                                                                                                              |                                                                                                                                                            |               LockSupport.U ➜ Unsafe#1 at LockSupport.getThreadId(LockSupport.java:420)                                                                    |
+|                                                                                                                                                              |                                                                                                                                                            |               LockSupport.TID ➜ 32 at LockSupport.getThreadId(LockSupport.java:420)                                                                        |
+|                                                                                                                                                              |                                                                                                                                                            |               Thread#2.tid.getLong(): 3754 at LockSupport.getThreadId(LockSupport.java:420)                                                                |
+|                                                                                                                                                              |                                                                                                                                                            |             rh.count ➜ 1 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:428)                                                  |
+|                                                                                                                                                              |                                                                                                                                                            |             readHolds ➜ ThreadLocalHoldCounter#2 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:430)                          |
+|                                                                                                                                                              |                                                                                                                                                            |             readHolds.remove() at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:430)                                            |
+|                                                                                                                                                              |                                                                                                                                                            |             rh.count ➜ 1 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:434)                                                  |
+|                                                                                                                                                              |                                                                                                                                                            |             rh.count = 0 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:434)                                                  |
+|                                                                                                                                                              |                                                                                                                                                            |             loop(1 iterations) at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:437)                                            |
+|                                                                                                                                                              |                                                                                                                                                            |               <iteration 1> at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:437)                                               |
+|                                                                                                                                                              |                                                                                                                                                            |                 getState(): 131072 at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:437)                                        |
+|                                                                                                                                                              |                                                                                                                                                            |                   state ➜ 131072 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                               |
+|                                                                                                                                                              |                                                                                                                                                            |                 compareAndSetState(131072, 65536): true at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:439)                   |
+|                                                                                                                                                              |                                                                                                                                                            |                   AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)            |
+|                                                                                                                                                              |                                                                                                                                                            |                   AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)              |
+|                                                                                                                                                              |                                                                                                                                                            |                   state.compareAndSetInt(131072, 65536): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)        |
+|                                                                                                                                                              |                                                                                                                                                            |   Array<String>#1[1] = null at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:96)                                           |
+|                                                                                                                                                              |                   state ➜ 65536 at AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)                                                |                                                                                                                                                            |
+|                                                                                                                                                              |                 compareAndSetState(65536, 0): true at ReentrantReadWriteLock.Sync.tryReleaseShared(ReentrantReadWriteLock.java:439)                        |                                                                                                                                                            |
+|                                                                                                                                                              |                   AbstractQueuedSynchronizer.U ➜ Unsafe#1 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)            |                                                                                                                                                            |
+|                                                                                                                                                              |                   AbstractQueuedSynchronizer.STATE ➜ 16 at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)              |                                                                                                                                                            |
+|                                                                                                                                                              |                   state.compareAndSetInt(65536, 0): true at AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)             |                                                                                                                                                            |
+|                                                                                                                                                              |           head ➜ null at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)                                                    |                                                                                                                                                            |
+|                                                                                                                                                              |           AbstractQueuedSynchronizer.signalNext(null) at AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)                    |                                                                                                                                                            |
+|                                                                                                                                                              |     result.getName(): "k2" at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:89)                                            |                                                                                                                                                            |
+|                                                                                                                                                              |   Array<String>#1[0] = "k2" at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:95)                                           |                                                                                                                                                            |
+|   Thread#2.join() at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:97)                                                       |                                                                                                                                                            |                                                                                                                                                            |
+|   Array<String>#1[0] ➜ "k2" at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:98)                                             |                                                                                                                                                            |                                                                                                                                                            |
+|   Array<String>#1[1] ➜ null at VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:98)                                             |                                                                                                                                                            |                                                                                                                                                            |
+|   result: IllegalStateException #1                                                                                                                           |                                                                                                                                                            |                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ReducedEntryCache#1
+    hb: T-1:0
+  T0:3: Alloc String[]#2
+    hb: T-1:0
+  T0:4: Alloc VerifyEntryCacheGetRaceTestKt$$Lambda#3
+    hb: T-1:0
+  T0:5: Alloc Thread#4
+    hb: T-1:0
+  T0:6: Freeze Thread#4.blockerLock, Thread#4.stackSize, Thread#4.tid
+    hb: T-1:0
+  T0:7: Alloc VerifyEntryCacheGetRaceTestKt$$Lambda#5
+    hb: T-1:0
+  T0:8: Alloc Thread#6
+    hb: T-1:0
+  T0:9: Freeze Thread#6.blockerLock, Thread#6.stackSize, Thread#6.tid
+    hb: T-1:0
+  T0:10: ThreadFork [1]
+    hb: T-1:0
+  T0:11: ThreadFork [2]
+    hb: T-1:0
+  T0:12: ThreadJoin^req [1]
+    hb: T-1:0
+  T0:13: ThreadJoin^rsp []
+    senders: T1:137
+    hb: T-1:0, T1:137, T2:110
+  T0:14: ThreadJoin^req [2]
+    hb: T-1:0, T1:137, T2:110
+  T0:15: ThreadJoin^rsp []
+    senders: T2:112
+    hb: T-1:0, T1:137, T2:112
+  T0:16: Read^req Plain String[]#2[0] at com/bumptech/glide/integration/sqljournaldiskcache/VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:98)
+    hb: T-1:0, T1:137, T2:112
+  T0:17: Read^rsp Plain String[]#2[0] read=String#7("k2") at com/bumptech/glide/integration/sqljournaldiskcache/VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:98)
+    rf: T1:136
+    hb: T-1:0, T1:137, T2:112
+  T0:18: Read^req Plain String[]#2[1] at com/bumptech/glide/integration/sqljournaldiskcache/VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:98)
+    hb: T-1:0, T1:137, T2:112
+  T0:19: Read^rsp Plain String[]#2[1] read=null at com/bumptech/glide/integration/sqljournaldiskcache/VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:98)
+    rf: T2:111
+    hb: T-1:0, T1:137, T2:112
+  T0:20: Alloc String#8("k2,null")
+    hb: T-1:0, T1:137, T2:112
+  T0:21: Alloc String#9("bad outcome k2,null")
+    hb: T-1:0, T1:137, T2:112
+  T0:22: Alloc IllegalStateException#10
+    hb: T-1:0, T1:137, T2:112
+  T0:23: Write Plain IllegalStateException#10.Throwable.cause write=IllegalStateException#10 at java/lang/Throwable.<init>(Throwable.java:198)
+    hb: T-1:0, T1:137, T2:112
+  T0:24: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:137, T2:112
+  T0:25: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    rf: T-1:0
+    hb: T-1:0, T1:137, T2:112
+  T0:26: Write Plain IllegalStateException#10.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.<init>(Throwable.java:211)
+    hb: T-1:0, T1:137, T2:112
+  T0:27: Read^req Plain Throwable.SUPPRESSED_SENTINEL final at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:137, T2:112
+  T0:28: Read^rsp Plain Throwable.SUPPRESSED_SENTINEL final read=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    rf: T-1:0
+    hb: T-1:0, T1:137, T2:112
+  T0:29: Write Plain IllegalStateException#10.Throwable.suppressedExceptions write=EmptyList#12 at java/lang/Throwable.<init>(Throwable.java:232)
+    hb: T-1:0, T1:137, T2:112
+  T0:30: Lock^req IllegalStateException#10
+    hb: T-1:0, T1:137, T2:112
+  T0:31: Lock^rsp IllegalStateException#10
+    senders: T0:22
+    hb: T-1:0, T1:137, T2:112
+  T0:32: Read^req Plain IllegalStateException#10.Throwable.stackTrace at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    hb: T-1:0, T1:137, T2:112
+  T0:33: Read^rsp Plain IllegalStateException#10.Throwable.stackTrace read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:796)
+    rf: T0:26
+    hb: T-1:0, T1:137, T2:112
+  T0:34: Read^req Plain Throwable.UNASSIGNED_STACK final at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:137, T2:112
+  T0:35: Read^rsp Plain Throwable.UNASSIGNED_STACK final read=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    rf: T-1:0
+    hb: T-1:0, T1:137, T2:112
+  T0:36: Write Plain IllegalStateException#10.Throwable.stackTrace write=StackTraceElement[]#11 at java/lang/Throwable.fillInStackTrace(Throwable.java:799)
+    hb: T-1:0, T1:137, T2:112
+  T0:37: Unlock IllegalStateException#10
+    hb: T-1:0, T1:137, T2:112
+  T0:38: Write Plain IllegalStateException#10.Throwable.detailMessage write=String#9("bad outcome k2,null") at java/lang/Throwable.<init>(Throwable.java:272)
+    hb: T-1:0, T1:137, T2:112
+  T0:39: ThreadFinish [0]
+    hb: T-1:0, T1:137, T2:112
+Thread 1:
+  T1:0: ThreadStart^req T1
+  T1:1: ThreadStart^rsp T1
+    senders: T0:10
+    hb: T-1:0, T0:10
+  T1:2: Lock^req ReducedEntryCache#1
+    hb: T-1:0, T0:10
+  T1:3: Lock^rsp ReducedEntryCache#1
+    senders: T0:2
+    hb: T-1:0, T0:10
+  T1:4: Read^req Plain ReducedEntryCache#1.active at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:24)
+    hb: T-1:0, T0:10
+  T1:5: Read^rsp Plain ReducedEntryCache#1.active read=null at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:24)
+    rf: T0:2
+    hb: T-1:0, T0:10
+  T1:6: Read^req Plain ReducedEntryCache#1.inactive at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:26)
+    hb: T-1:0, T0:10
+  T1:7: Read^rsp Plain ReducedEntryCache#1.inactive read=null at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:26)
+    rf: T0:2
+    hb: T-1:0, T0:10
+  T1:8: Alloc Entry#13
+    hb: T-1:0, T0:10
+  T1:9: Write Plain Entry#13.ReducedEntryCache$Entry.cache final write=ReducedEntryCache#1 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.<init>(VerifyEntryCacheGetRaceTest.kt:40)
+    hb: T-1:0, T0:10
+  T1:10: Alloc ReentrantReadWriteLock#14
+    hb: T-1:0, T0:10
+  T1:11: Alloc NonfairSync#15
+    hb: T-1:0, T0:10
+  T1:12: Alloc ThreadLocalHoldCounter#16
+    hb: T-1:0, T0:10
+  T1:13: Freeze ThreadLocalHoldCounter#16.ThreadLocal.threadLocalHashCode
+    hb: T-1:0, T0:10
+  T1:14: Write Plain NonfairSync#15.ReentrantReadWriteLock$Sync.readHolds write=ThreadLocalHoldCounter#16 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.<init>(ReentrantReadWriteLock.java:339)
+    hb: T-1:0, T0:10
+  T1:15: Read^req Volatile NonfairSync#15.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:10
+  T1:16: Read^rsp Volatile NonfairSync#15.AbstractQueuedSynchronizer.state read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:11
+    hb: T-1:0, T0:10
+  T1:17: Write Volatile NonfairSync#15.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T0:10
+  T1:18: Write Plain ReentrantReadWriteLock#14.sync final write=NonfairSync#15 at java/util/concurrent/locks/ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:241)
+    hb: T-1:0, T0:10
+  T1:19: Alloc ReadLock#17
+    hb: T-1:0, T0:10
+  T1:20: Read^req Plain ReentrantReadWriteLock#14.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.<init>(ReentrantReadWriteLock.java:724)
+    hb: T-1:0, T0:10
+  T1:21: Read^rsp Plain ReentrantReadWriteLock#14.sync final read=NonfairSync#15 at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.<init>(ReentrantReadWriteLock.java:724)
+    rf: T1:18
+    hb: T-1:0, T0:10
+  T1:22: Write Plain ReadLock#17.ReentrantReadWriteLock$ReadLock.sync final write=NonfairSync#15 at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.<init>(ReentrantReadWriteLock.java:724)
+    hb: T-1:0, T0:10
+  T1:23: Freeze ReadLock#17.ReentrantReadWriteLock$ReadLock.sync
+    hb: T-1:0, T0:10
+  T1:24: Write Plain ReentrantReadWriteLock#14.readerLock final write=ReadLock#17 at java/util/concurrent/locks/ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:242)
+    hb: T-1:0, T0:10
+  T1:25: Alloc WriteLock#18
+    hb: T-1:0, T0:10
+  T1:26: Read^req Plain ReentrantReadWriteLock#14.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock.<init>(ReentrantReadWriteLock.java:938)
+    hb: T-1:0, T0:10
+  T1:27: Read^rsp Plain ReentrantReadWriteLock#14.sync final read=NonfairSync#15 at java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock.<init>(ReentrantReadWriteLock.java:938)
+    rf: T1:18
+    hb: T-1:0, T0:10
+  T1:28: Write Plain WriteLock#18.ReentrantReadWriteLock$WriteLock.sync final write=NonfairSync#15 at java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock.<init>(ReentrantReadWriteLock.java:938)
+    hb: T-1:0, T0:10
+  T1:29: Freeze WriteLock#18.ReentrantReadWriteLock$WriteLock.sync
+    hb: T-1:0, T0:10
+  T1:30: Write Plain ReentrantReadWriteLock#14.writerLock final write=WriteLock#18 at java/util/concurrent/locks/ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:243)
+    hb: T-1:0, T0:10
+  T1:31: Freeze ReentrantReadWriteLock#14.readerLock, ReentrantReadWriteLock#14.sync, ReentrantReadWriteLock#14.writerLock
+    hb: T-1:0, T0:10
+  T1:32: Write Plain Entry#13.ReducedEntryCache$Entry.readWriteLock write=ReentrantReadWriteLock#14 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.<init>(VerifyEntryCacheGetRaceTest.kt:41)
+    hb: T-1:0, T0:10
+  T1:33: Read^req Plain ReducedEntryCache$State.UNKNOWN final at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.<init>(VerifyEntryCacheGetRaceTest.kt:43)
+    hb: T-1:0, T0:10
+  T1:34: Read^rsp Plain ReducedEntryCache$State.UNKNOWN final read=State#19 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.<init>(VerifyEntryCacheGetRaceTest.kt:43)
+    rf: T-1:0
+    hb: T-1:0, T0:10
+  T1:35: Write Plain Entry#13.ReducedEntryCache$Entry.state write=State#19 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.<init>(VerifyEntryCacheGetRaceTest.kt:43)
+    hb: T-1:0, T0:10
+  T1:36: Freeze Entry#13.ReducedEntryCache$Entry.cache
+    hb: T-1:0, T0:10
+  T1:37: Write Plain ReducedEntryCache#1.active write=Entry#13 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:29)
+    hb: T-1:0, T0:10
+  T1:38: Unlock ReducedEntryCache#1
+    hb: T-1:0, T0:10
+  T1:39: Lock^req Entry#13
+    hb: T-1:0, T0:10
+  T1:40: Lock^rsp Entry#13
+    senders: T1:8
+    hb: T-1:0, T0:10
+  T1:41: Read^req Plain Entry#13.ReducedEntryCache$Entry.lockCount at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:56)
+    hb: T-1:0, T0:10
+  T1:42: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.lockCount read=0 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:56)
+    rf: T1:8
+    hb: T-1:0, T0:10
+  T1:43: Write Plain Entry#13.ReducedEntryCache$Entry.lockCount write=1 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:56)
+    hb: T-1:0, T0:10
+  T1:44: Read^req Plain Entry#13.ReducedEntryCache$Entry.lockCount at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:57)
+    hb: T-1:0, T0:10
+  T1:45: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.lockCount read=1 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:57)
+    rf: T1:43
+    hb: T-1:0, T0:10
+  T1:46: Read^req Plain Entry#13.ReducedEntryCache$Entry.cache final at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:58)
+    hb: T-1:0, T0:10
+  T1:47: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.cache final read=ReducedEntryCache#1 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:58)
+    rf: T1:9
+    hb: T-1:0, T0:10
+  T1:48: Lock^req ReducedEntryCache#1
+    hb: T-1:0, T0:10
+  T1:49: Lock^rsp ReducedEntryCache#1
+    senders: T1:38
+    hb: T-1:0, T0:10
+  T1:50: Write Plain ReducedEntryCache#1.inactive write=null at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.addToActive$main(VerifyEntryCacheGetRaceTest.kt:36)
+    hb: T-1:0, T0:10
+  T1:51: Write Plain ReducedEntryCache#1.active write=Entry#13 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.addToActive$main(VerifyEntryCacheGetRaceTest.kt:36)
+    hb: T-1:0, T0:10
+  T1:52: Unlock ReducedEntryCache#1
+    hb: T-1:0, T0:10
+  T1:53: Alloc ReentrantReadWriteLock#20
+    hb: T-1:0, T0:10
+  T1:54: Alloc NonfairSync#21
+    hb: T-1:0, T0:10
+  T1:55: Alloc ThreadLocalHoldCounter#22
+    hb: T-1:0, T0:10
+  T1:56: Freeze ThreadLocalHoldCounter#22.ThreadLocal.threadLocalHashCode
+    hb: T-1:0, T0:10
+  T1:57: Write Plain NonfairSync#21.ReentrantReadWriteLock$Sync.readHolds write=ThreadLocalHoldCounter#22 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.<init>(ReentrantReadWriteLock.java:339)
+    hb: T-1:0, T0:10
+  T1:58: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:10
+  T1:59: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.state read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:54
+    hb: T-1:0, T0:10
+  T1:60: Write Volatile NonfairSync#21.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0, T0:10
+  T1:61: Write Plain ReentrantReadWriteLock#20.sync final write=NonfairSync#21 at java/util/concurrent/locks/ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:241)
+    hb: T-1:0, T0:10
+  T1:62: Alloc ReadLock#23
+    hb: T-1:0, T0:10
+  T1:63: Read^req Plain ReentrantReadWriteLock#20.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.<init>(ReentrantReadWriteLock.java:724)
+    hb: T-1:0, T0:10
+  T1:64: Read^rsp Plain ReentrantReadWriteLock#20.sync final read=NonfairSync#21 at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.<init>(ReentrantReadWriteLock.java:724)
+    rf: T1:61
+    hb: T-1:0, T0:10
+  T1:65: Write Plain ReadLock#23.ReentrantReadWriteLock$ReadLock.sync final write=NonfairSync#21 at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.<init>(ReentrantReadWriteLock.java:724)
+    hb: T-1:0, T0:10
+  T1:66: Freeze ReadLock#23.ReentrantReadWriteLock$ReadLock.sync
+    hb: T-1:0, T0:10
+  T1:67: Write Plain ReentrantReadWriteLock#20.readerLock final write=ReadLock#23 at java/util/concurrent/locks/ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:242)
+    hb: T-1:0, T0:10
+  T1:68: Alloc WriteLock#24
+    hb: T-1:0, T0:10
+  T1:69: Read^req Plain ReentrantReadWriteLock#20.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock.<init>(ReentrantReadWriteLock.java:938)
+    hb: T-1:0, T0:10
+  T1:70: Read^rsp Plain ReentrantReadWriteLock#20.sync final read=NonfairSync#21 at java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock.<init>(ReentrantReadWriteLock.java:938)
+    rf: T1:61
+    hb: T-1:0, T0:10
+  T1:71: Write Plain WriteLock#24.ReentrantReadWriteLock$WriteLock.sync final write=NonfairSync#21 at java/util/concurrent/locks/ReentrantReadWriteLock$WriteLock.<init>(ReentrantReadWriteLock.java:938)
+    hb: T-1:0, T0:10
+  T1:72: Freeze WriteLock#24.ReentrantReadWriteLock$WriteLock.sync
+    hb: T-1:0, T0:10
+  T1:73: Write Plain ReentrantReadWriteLock#20.writerLock final write=WriteLock#24 at java/util/concurrent/locks/ReentrantReadWriteLock.<init>(ReentrantReadWriteLock.java:243)
+    hb: T-1:0, T0:10
+  T1:74: Freeze ReentrantReadWriteLock#20.readerLock, ReentrantReadWriteLock#20.sync, ReentrantReadWriteLock#20.writerLock
+    hb: T-1:0, T0:10
+  T1:75: Write Plain Entry#13.ReducedEntryCache$Entry.readWriteLock write=ReentrantReadWriteLock#20 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:59)
+    hb: T-1:0, T0:10
+  T1:76: Unlock Entry#13
+    hb: T-1:0, T0:10
+  T1:77: Read^req Plain Entry#13.ReducedEntryCache$Entry.readWriteLock at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)
+    hb: T-1:0, T0:10
+  T1:78: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.readWriteLock read=ReentrantReadWriteLock#20 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)
+    rf: T1:75
+    hb: T-1:0, T0:10
+  T1:79: Read^req Plain ReentrantReadWriteLock#20.readerLock final at java/util/concurrent/locks/ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)
+    hb: T-1:0, T0:10
+  T1:80: Read^rsp Plain ReentrantReadWriteLock#20.readerLock final read=ReadLock#23 at java/util/concurrent/locks/ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)
+    rf: T1:67
+    hb: T-1:0, T0:10
+  T1:81: Read^req Plain ReadLock#23.ReentrantReadWriteLock$ReadLock.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.lock(ReentrantReadWriteLock.java:738)
+    hb: T-1:0, T0:10
+  T1:82: Read^rsp Plain ReadLock#23.ReentrantReadWriteLock$ReadLock.sync final read=NonfairSync#21 at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.lock(ReentrantReadWriteLock.java:738)
+    rf: T1:65
+    hb: T-1:0, T0:10
+  T1:83: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:10
+  T1:84: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.state read=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:60
+    hb: T-1:0, T0:10
+  T1:85: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.apparentlyFirstQueuedIsExclusive(AbstractQueuedSynchronizer.java:1185)
+    hb: T-1:0, T0:10
+  T1:86: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.apparentlyFirstQueuedIsExclusive(AbstractQueuedSynchronizer.java:1185)
+    rf: T1:54
+    hb: T-1:0, T0:10
+  T1:87: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:10
+  T1:88: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#25 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:10
+  T1:89: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:10
+  T1:90: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:10
+  T1:91: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.state compareAndSet(0, 65536) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:10
+  T1:92: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 65536) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T1:60
+    hb: T-1:0, T0:10
+  T1:93: Write Volatile NonfairSync#21.AbstractQueuedSynchronizer.state write=65536 compareAndSet(0, 65536) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:10
+  T1:94: Write Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReader write=Thread#4 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:479)
+    hb: T-1:0, T0:10
+  T1:95: Write Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReaderHoldCount write=1 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:480)
+    hb: T-1:0, T0:10
+  T1:96: Read^req Plain Entry#13.ReducedEntryCache$Entry.state at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)
+    hb: T-1:0, T0:10
+  T1:97: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.state read=State#19 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)
+    rf: T1:35
+    hb: T-1:0, T0:10
+  T1:98: Read^req Plain ReducedEntryCache$State.UNKNOWN final at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)
+    hb: T-1:0, T0:10
+  T1:99: Read^rsp Plain ReducedEntryCache$State.UNKNOWN final read=State#19 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)
+    rf: T-1:0
+    hb: T-1:0, T0:10
+  T1:100: Alloc File#26
+    hb: T-1:0, T0:10
+  T1:101: Freeze File#26.path, File#26.prefixLength
+    hb: T-1:0, T0:10
+  T1:102: Write Plain Entry#13.ReducedEntryCache$Entry.file write=File#26 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.setPresent(VerifyEntryCacheGetRaceTest.kt:49)
+    hb: T-1:0, T0:10
+  T1:103: Read^req Plain ReducedEntryCache$State.PRESENT final at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.setPresent(VerifyEntryCacheGetRaceTest.kt:49)
+    hb: T-1:0, T0:10
+  T1:104: Read^rsp Plain ReducedEntryCache$State.PRESENT final read=State#27 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.setPresent(VerifyEntryCacheGetRaceTest.kt:49)
+    rf: T-1:0
+    hb: T-1:0, T0:10
+  T1:105: Write Plain Entry#13.ReducedEntryCache$Entry.state write=State#27 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.setPresent(VerifyEntryCacheGetRaceTest.kt:49)
+    hb: T-1:0, T0:10
+  T1:106: Read^req Plain Entry#13.ReducedEntryCache$Entry.readWriteLock at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)
+    hb: T-1:0, T0:10
+  T1:107: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.readWriteLock read=ReentrantReadWriteLock#20 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)
+    rf: T1:75
+    hb: T-1:0, T0:10
+  T1:108: Lock^req Entry#13
+    hb: T-1:0, T0:10
+  T1:109: Lock^rsp Entry#13
+    senders: T2:14
+    hb: T-1:0, T0:11, T2:14
+  T1:110: Read^req Plain Entry#13.ReducedEntryCache$Entry.lockCount at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:64)
+    hb: T-1:0, T0:11, T2:14
+  T1:111: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.lockCount read=2 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:64)
+    rf: T2:11
+    hb: T-1:0, T0:11, T2:14
+  T1:112: Write Plain Entry#13.ReducedEntryCache$Entry.lockCount write=1 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:64)
+    hb: T-1:0, T0:11, T2:14
+  T1:113: Read^req Plain Entry#13.ReducedEntryCache$Entry.lockCount at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:65)
+    hb: T-1:0, T0:11, T2:14
+  T1:114: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.lockCount read=1 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:65)
+    rf: T1:112
+    hb: T-1:0, T0:11, T2:14
+  T1:115: Unlock Entry#13
+    hb: T-1:0, T0:11, T2:14
+  T1:116: Read^req Plain ReentrantReadWriteLock#20.readerLock final at java/util/concurrent/locks/ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)
+    hb: T-1:0, T0:11, T2:14
+  T1:117: Read^rsp Plain ReentrantReadWriteLock#20.readerLock final read=ReadLock#23 at java/util/concurrent/locks/ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)
+    rf: T1:67
+    hb: T-1:0, T0:11, T2:14
+  T1:118: Read^req Plain ReadLock#23.ReentrantReadWriteLock$ReadLock.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.unlock(ReentrantReadWriteLock.java:897)
+    hb: T-1:0, T0:11, T2:14
+  T1:119: Read^rsp Plain ReadLock#23.ReentrantReadWriteLock$ReadLock.sync final read=NonfairSync#21 at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.unlock(ReentrantReadWriteLock.java:897)
+    rf: T1:65
+    hb: T-1:0, T0:11, T2:14
+  T1:120: Read^req Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReader at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:417)
+    hb: T-1:0, T0:11, T2:14
+  T1:121: Read^rsp Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReader read=Thread#4 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:417)
+    rf: T1:94
+    hb: T-1:0, T0:11, T2:14
+  T1:122: Read^req Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReaderHoldCount at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:419)
+    hb: T-1:0, T0:11, T2:14
+  T1:123: Read^rsp Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReaderHoldCount read=1 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:419)
+    rf: T1:95
+    hb: T-1:0, T0:11, T2:14
+  T1:124: Write Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReader write=null at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:420)
+    hb: T-1:0, T0:11, T2:14
+  T1:125: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:11, T2:14
+  T1:126: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.state read=65536 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T2:110
+    hb: T-1:0, T0:11, T2:110
+  T1:127: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T2:110
+  T1:128: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#25 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T2:110
+  T1:129: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T2:110
+  T1:130: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T2:110
+  T1:131: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.state compareAndSet(65536, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T2:110
+  T1:132: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.state read=65536 compareAndSet(65536, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T2:110
+    hb: T-1:0, T0:11, T2:110
+  T1:133: Write Volatile NonfairSync#21.AbstractQueuedSynchronizer.state write=0 compareAndSet(65536, 0) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T2:110
+  T1:134: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    hb: T-1:0, T0:11, T2:110
+  T1:135: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.releaseShared(AbstractQueuedSynchronizer.java:1095)
+    rf: T1:54
+    hb: T-1:0, T0:11, T2:110
+  T1:136: Write Plain String[]#2[0] write=String#7("k2") at com/bumptech/glide/integration/sqljournaldiskcache/VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:95)
+    hb: T-1:0, T0:11, T2:110
+  T1:137: ThreadFinish [1]
+    hb: T-1:0, T0:11, T2:110
+Thread 2:
+  T2:0: ThreadStart^req T2
+  T2:1: ThreadStart^rsp T2
+    senders: T0:11
+    hb: T-1:0, T0:11
+  T2:2: Lock^req ReducedEntryCache#1
+    hb: T-1:0, T0:11
+  T2:3: Lock^rsp ReducedEntryCache#1
+    senders: T1:52
+    hb: T-1:0, T0:11, T1:52
+  T2:4: Read^req Plain ReducedEntryCache#1.active at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:24)
+    hb: T-1:0, T0:11, T1:52
+  T2:5: Read^rsp Plain ReducedEntryCache#1.active read=Entry#13 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.get(VerifyEntryCacheGetRaceTest.kt:24)
+    rf: T1:51
+    hb: T-1:0, T0:11, T1:52
+  T2:6: Unlock ReducedEntryCache#1
+    hb: T-1:0, T0:11, T1:52
+  T2:7: Lock^req Entry#13
+    hb: T-1:0, T0:11, T1:52
+  T2:8: Lock^rsp Entry#13
+    senders: T1:76
+    hb: T-1:0, T0:11, T1:76
+  T2:9: Read^req Plain Entry#13.ReducedEntryCache$Entry.lockCount at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:56)
+    hb: T-1:0, T0:11, T1:76
+  T2:10: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.lockCount read=1 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:56)
+    rf: T1:43
+    hb: T-1:0, T0:11, T1:76
+  T2:11: Write Plain Entry#13.ReducedEntryCache$Entry.lockCount write=2 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:56)
+    hb: T-1:0, T0:11, T1:76
+  T2:12: Read^req Plain Entry#13.ReducedEntryCache$Entry.lockCount at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:57)
+    hb: T-1:0, T0:11, T1:76
+  T2:13: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.lockCount read=2 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetActive(VerifyEntryCacheGetRaceTest.kt:57)
+    rf: T2:11
+    hb: T-1:0, T0:11, T1:76
+  T2:14: Unlock Entry#13
+    hb: T-1:0, T0:11, T1:76
+  T2:15: Read^req Plain Entry#13.ReducedEntryCache$Entry.readWriteLock at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)
+    hb: T-1:0, T0:11, T1:76
+  T2:16: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.readWriteLock read=ReentrantReadWriteLock#20 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.acquireReadLock(VerifyEntryCacheGetRaceTest.kt:52)
+    rf: T1:75
+    hb: T-1:0, T0:11, T1:76
+  T2:17: Read^req Plain ReentrantReadWriteLock#20.readerLock final at java/util/concurrent/locks/ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)
+    hb: T-1:0, T0:11, T1:76
+  T2:18: Read^rsp Plain ReentrantReadWriteLock#20.readerLock final read=ReadLock#23 at java/util/concurrent/locks/ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)
+    rf: T1:67
+    hb: T-1:0, T0:11, T1:76
+  T2:19: Read^req Plain ReadLock#23.ReentrantReadWriteLock$ReadLock.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.lock(ReentrantReadWriteLock.java:738)
+    hb: T-1:0, T0:11, T1:76
+  T2:20: Read^rsp Plain ReadLock#23.ReentrantReadWriteLock$ReadLock.sync final read=NonfairSync#21 at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.lock(ReentrantReadWriteLock.java:738)
+    rf: T1:65
+    hb: T-1:0, T0:11, T1:76
+  T2:21: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:11, T1:76
+  T2:22: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.state read=65536 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T1:93
+    hb: T-1:0, T0:11, T1:93
+  T2:23: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.apparentlyFirstQueuedIsExclusive(AbstractQueuedSynchronizer.java:1185)
+    hb: T-1:0, T0:11, T1:93
+  T2:24: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.apparentlyFirstQueuedIsExclusive(AbstractQueuedSynchronizer.java:1185)
+    rf: T1:54
+    hb: T-1:0, T0:11, T1:93
+  T2:25: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T1:93
+  T2:26: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#25 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T1:93
+  T2:27: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T1:93
+  T2:28: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T1:93
+  T2:29: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.state compareAndSet(65536, 131072) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T1:93
+  T2:30: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.state read=65536 compareAndSet(65536, 131072) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T1:93
+    hb: T-1:0, T0:11, T1:93
+  T2:31: Write Volatile NonfairSync#21.AbstractQueuedSynchronizer.state write=131072 compareAndSet(65536, 131072) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T1:93
+  T2:32: Read^req Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReader at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:481)
+    hb: T-1:0, T0:11, T1:93
+  T2:33: Read^rsp Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReader read=null at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:481)
+    rf: T1:124
+    hb: T-1:0, T0:11, T1:93
+  T2:34: Read^req Plain NonfairSync#21.ReentrantReadWriteLock$Sync.cachedHoldCounter at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:484)
+    hb: T-1:0, T0:11, T1:93
+  T2:35: Read^rsp Plain NonfairSync#21.ReentrantReadWriteLock$Sync.cachedHoldCounter read=null at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:484)
+    rf: T1:54
+    hb: T-1:0, T0:11, T1:93
+  T2:36: Read^req Plain NonfairSync#21.ReentrantReadWriteLock$Sync.readHolds at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:487)
+    hb: T-1:0, T0:11, T1:93
+  T2:37: Read^rsp Plain NonfairSync#21.ReentrantReadWriteLock$Sync.readHolds read=ThreadLocalHoldCounter#22 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:487)
+    rf: T1:57
+    hb: T-1:0, T0:11, T1:93
+  T2:38: Alloc HoldCounter#28
+    hb: T-1:0, T0:11, T1:93
+  T2:39: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    hb: T-1:0, T0:11, T1:93
+  T2:40: Read^rsp Plain LockSupport.U final read=Unsafe#25 at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T1:93
+  T2:41: Read^req Plain LockSupport.TID final at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    hb: T-1:0, T0:11, T1:93
+  T2:42: Read^rsp Plain LockSupport.TID final read=32 at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T1:93
+  T2:43: Read^req Plain Thread#6.tid final at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    hb: T-1:0, T0:11, T1:93
+  T2:44: Read^rsp Plain Thread#6.tid final read=3754 at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    rf: T0:8
+    hb: T-1:0, T0:11, T1:93
+  T2:45: Write Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.tid final write=3754 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync$HoldCounter.<init>(ReentrantReadWriteLock.java:280)
+    hb: T-1:0, T0:11, T1:93
+  T2:46: Freeze HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.tid
+    hb: T-1:0, T0:11, T1:93
+  T2:47: Write Plain NonfairSync#21.ReentrantReadWriteLock$Sync.cachedHoldCounter write=HoldCounter#28 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:487)
+    hb: T-1:0, T0:11, T1:93
+  T2:48: Read^req Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.count at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:490)
+    hb: T-1:0, T0:11, T1:93
+  T2:49: Read^rsp Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.count read=0 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:490)
+    rf: T2:38
+    hb: T-1:0, T0:11, T1:93
+  T2:50: Write Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.count write=1 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryAcquireShared(ReentrantReadWriteLock.java:490)
+    hb: T-1:0, T0:11, T1:93
+  T2:51: Read^req Plain Entry#13.ReducedEntryCache$Entry.state at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)
+    hb: T-1:0, T0:11, T1:93
+  T2:52: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.state read=State#27 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)
+    rf: T1:105
+    hb: T-1:0, T0:11, T1:93
+  T2:53: Read^req Plain ReducedEntryCache$State.UNKNOWN final at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)
+    hb: T-1:0, T0:11, T1:93
+  T2:54: Read^rsp Plain ReducedEntryCache$State.UNKNOWN final read=State#19 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isStateKnown(VerifyEntryCacheGetRaceTest.kt:47)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T1:93
+  T2:55: Read^req Plain Entry#13.ReducedEntryCache$Entry.state at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isPresent(VerifyEntryCacheGetRaceTest.kt:48)
+    hb: T-1:0, T0:11, T1:93
+  T2:56: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.state read=State#27 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isPresent(VerifyEntryCacheGetRaceTest.kt:48)
+    rf: T1:105
+    hb: T-1:0, T0:11, T1:93
+  T2:57: Read^req Plain ReducedEntryCache$State.PRESENT final at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isPresent(VerifyEntryCacheGetRaceTest.kt:48)
+    hb: T-1:0, T0:11, T1:93
+  T2:58: Read^rsp Plain ReducedEntryCache$State.PRESENT final read=State#27 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.isPresent(VerifyEntryCacheGetRaceTest.kt:48)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T1:93
+  T2:59: Read^req Plain Entry#13.ReducedEntryCache$Entry.file at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.getFile(VerifyEntryCacheGetRaceTest.kt:46)
+    hb: T-1:0, T0:11, T1:93
+  T2:60: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.file read=null at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.getFile(VerifyEntryCacheGetRaceTest.kt:46)
+    rf: T1:8
+    hb: T-1:0, T0:11, T1:93
+  T2:61: Read^req Plain Entry#13.ReducedEntryCache$Entry.readWriteLock at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)
+    hb: T-1:0, T0:11, T1:93
+  T2:62: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.readWriteLock read=ReentrantReadWriteLock#20 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.releaseReadLock(VerifyEntryCacheGetRaceTest.kt:53)
+    rf: T1:75
+    hb: T-1:0, T0:11, T1:93
+  T2:63: Lock^req Entry#13
+    hb: T-1:0, T0:11, T1:93
+  T2:64: Lock^rsp Entry#13
+    senders: T1:115
+    hb: T-1:0, T0:11, T1:115
+  T2:65: Read^req Plain Entry#13.ReducedEntryCache$Entry.lockCount at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:64)
+    hb: T-1:0, T0:11, T1:115
+  T2:66: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.lockCount read=1 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:64)
+    rf: T1:112
+    hb: T-1:0, T0:11, T1:115
+  T2:67: Write Plain Entry#13.ReducedEntryCache$Entry.lockCount write=0 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:64)
+    hb: T-1:0, T0:11, T1:115
+  T2:68: Read^req Plain Entry#13.ReducedEntryCache$Entry.lockCount at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:65)
+    hb: T-1:0, T0:11, T1:115
+  T2:69: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.lockCount read=0 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:65)
+    rf: T2:67
+    hb: T-1:0, T0:11, T1:115
+  T2:70: Read^req Plain Entry#13.ReducedEntryCache$Entry.cache final at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:66)
+    hb: T-1:0, T0:11, T1:115
+  T2:71: Read^rsp Plain Entry#13.ReducedEntryCache$Entry.cache final read=ReducedEntryCache#1 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:66)
+    rf: T1:9
+    hb: T-1:0, T0:11, T1:115
+  T2:72: Lock^req ReducedEntryCache#1
+    hb: T-1:0, T0:11, T1:115
+  T2:73: Lock^rsp ReducedEntryCache#1
+    senders: T2:6
+    hb: T-1:0, T0:11, T1:115
+  T2:74: Write Plain ReducedEntryCache#1.active write=null at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.removeFromActive$main(VerifyEntryCacheGetRaceTest.kt:35)
+    hb: T-1:0, T0:11, T1:115
+  T2:75: Write Plain ReducedEntryCache#1.inactive write=Entry#13 at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache.removeFromActive$main(VerifyEntryCacheGetRaceTest.kt:35)
+    hb: T-1:0, T0:11, T1:115
+  T2:76: Unlock ReducedEntryCache#1
+    hb: T-1:0, T0:11, T1:115
+  T2:77: Write Plain Entry#13.ReducedEntryCache$Entry.readWriteLock write=null at com/bumptech/glide/integration/sqljournaldiskcache/ReducedEntryCache$Entry.maybeSetInactive(VerifyEntryCacheGetRaceTest.kt:67)
+    hb: T-1:0, T0:11, T1:115
+  T2:78: Unlock Entry#13
+    hb: T-1:0, T0:11, T1:115
+  T2:79: Read^req Plain ReentrantReadWriteLock#20.readerLock final at java/util/concurrent/locks/ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)
+    hb: T-1:0, T0:11, T1:115
+  T2:80: Read^rsp Plain ReentrantReadWriteLock#20.readerLock final read=ReadLock#23 at java/util/concurrent/locks/ReentrantReadWriteLock.readLock(ReentrantReadWriteLock.java:247)
+    rf: T1:67
+    hb: T-1:0, T0:11, T1:115
+  T2:81: Read^req Plain ReadLock#23.ReentrantReadWriteLock$ReadLock.sync final at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.unlock(ReentrantReadWriteLock.java:897)
+    hb: T-1:0, T0:11, T1:115
+  T2:82: Read^rsp Plain ReadLock#23.ReentrantReadWriteLock$ReadLock.sync final read=NonfairSync#21 at java/util/concurrent/locks/ReentrantReadWriteLock$ReadLock.unlock(ReentrantReadWriteLock.java:897)
+    rf: T1:65
+    hb: T-1:0, T0:11, T1:115
+  T2:83: Read^req Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReader at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:417)
+    hb: T-1:0, T0:11, T1:115
+  T2:84: Read^rsp Plain NonfairSync#21.ReentrantReadWriteLock$Sync.firstReader read=null at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:417)
+    rf: T1:124
+    hb: T-1:0, T0:11, T1:115
+  T2:85: Read^req Plain NonfairSync#21.ReentrantReadWriteLock$Sync.cachedHoldCounter at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:424)
+    hb: T-1:0, T0:11, T1:115
+  T2:86: Read^rsp Plain NonfairSync#21.ReentrantReadWriteLock$Sync.cachedHoldCounter read=HoldCounter#28 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:424)
+    rf: T2:47
+    hb: T-1:0, T0:11, T1:115
+  T2:87: Read^req Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.tid final at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:425)
+    hb: T-1:0, T0:11, T1:115
+  T2:88: Read^rsp Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.tid final read=3754 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:425)
+    rf: T2:45
+    hb: T-1:0, T0:11, T1:115
+  T2:89: Read^req Plain LockSupport.U final at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    hb: T-1:0, T0:11, T1:115
+  T2:90: Read^rsp Plain LockSupport.U final read=Unsafe#25 at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T1:115
+  T2:91: Read^req Plain LockSupport.TID final at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    hb: T-1:0, T0:11, T1:115
+  T2:92: Read^rsp Plain LockSupport.TID final read=32 at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T1:115
+  T2:93: Read^req Plain Thread#6.tid final at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    hb: T-1:0, T0:11, T1:115
+  T2:94: Read^rsp Plain Thread#6.tid final read=3754 at java/util/concurrent/locks/LockSupport.getThreadId(LockSupport.java:420)
+    rf: T0:8
+    hb: T-1:0, T0:11, T1:115
+  T2:95: Read^req Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.count at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:428)
+    hb: T-1:0, T0:11, T1:115
+  T2:96: Read^rsp Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.count read=1 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:428)
+    rf: T2:50
+    hb: T-1:0, T0:11, T1:115
+  T2:97: Read^req Plain NonfairSync#21.ReentrantReadWriteLock$Sync.readHolds at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:430)
+    hb: T-1:0, T0:11, T1:115
+  T2:98: Read^rsp Plain NonfairSync#21.ReentrantReadWriteLock$Sync.readHolds read=ThreadLocalHoldCounter#22 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:430)
+    rf: T1:57
+    hb: T-1:0, T0:11, T1:115
+  T2:99: Read^req Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.count at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:434)
+    hb: T-1:0, T0:11, T1:115
+  T2:100: Read^rsp Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.count read=1 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:434)
+    rf: T2:50
+    hb: T-1:0, T0:11, T1:115
+  T2:101: Write Plain HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.count write=0 at java/util/concurrent/locks/ReentrantReadWriteLock$Sync.tryReleaseShared(ReentrantReadWriteLock.java:434)
+    hb: T-1:0, T0:11, T1:115
+  T2:102: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0, T0:11, T1:115
+  T2:103: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.state read=131072 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T2:31
+    hb: T-1:0, T0:11, T1:115
+  T2:104: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T1:115
+  T2:105: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#25 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T1:115
+  T2:106: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T1:115
+  T2:107: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0, T0:11, T1:115
+  T2:108: Read^req Volatile NonfairSync#21.AbstractQueuedSynchronizer.state compareAndSet(131072, 65536) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T1:115
+  T2:109: Read^rsp Volatile NonfairSync#21.AbstractQueuedSynchronizer.state read=131072 compareAndSet(131072, 65536) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T2:31
+    hb: T-1:0, T0:11, T1:115
+  T2:110: Write Volatile NonfairSync#21.AbstractQueuedSynchronizer.state write=65536 compareAndSet(131072, 65536) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0, T0:11, T1:115
+  T2:111: Write Plain String[]#2[1] write=null at com/bumptech/glide/integration/sqljournaldiskcache/VerifyEntryCacheGetRaceTestKt.<unknown method>(VerifyEntryCacheGetRaceTest.kt:96)
+    hb: T-1:0, T0:11, T1:115
+  T2:112: ThreadFinish [2]
+    hb: T-1:0, T0:11, T1:115
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  Entry#13.ReducedEntryCache$Entry.cache: T1:8
+  Entry#13.ReducedEntryCache$Entry.file: T1:8
+  Entry#13.ReducedEntryCache$Entry.lockCount: T1:8
+  Entry#13.ReducedEntryCache$Entry.readWriteLock: T1:8
+  Entry#13.ReducedEntryCache$Entry.state: T1:8
+  HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.count: T2:38
+  HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.tid: T2:38
+  LockSupport.TID: T-1:0
+  LockSupport.U: T-1:0
+  NonfairSync#15.AbstractQueuedSynchronizer.state: T1:11 -> T1:17
+  NonfairSync#15.ReentrantReadWriteLock$Sync.readHolds: T1:11
+  NonfairSync#21.AbstractQueuedSynchronizer.head: T1:54
+  NonfairSync#21.AbstractQueuedSynchronizer.state: T1:54 -> T1:60 -> T1:93 -> T2:31 -> T2:110 -> T1:133
+  NonfairSync#21.ReentrantReadWriteLock$Sync.cachedHoldCounter: T1:54
+  NonfairSync#21.ReentrantReadWriteLock$Sync.firstReader: T1:54
+  NonfairSync#21.ReentrantReadWriteLock$Sync.firstReaderHoldCount: T1:54
+  NonfairSync#21.ReentrantReadWriteLock$Sync.readHolds: T1:54
+  ReadLock#17.ReentrantReadWriteLock$ReadLock.sync: T1:19
+  ReadLock#23.ReentrantReadWriteLock$ReadLock.sync: T1:62
+  ReducedEntryCache#1.active: T0:2
+  ReducedEntryCache#1.inactive: T0:2
+  ReducedEntryCache$State.PRESENT: T-1:0
+  ReducedEntryCache$State.UNKNOWN: T-1:0
+  ReentrantReadWriteLock#14.readerLock: T1:10
+  ReentrantReadWriteLock#14.sync: T1:10
+  ReentrantReadWriteLock#14.writerLock: T1:10
+  ReentrantReadWriteLock#20.readerLock: T1:53
+  ReentrantReadWriteLock#20.sync: T1:53
+  ReentrantReadWriteLock#20.writerLock: T1:53
+  Thread#6.tid: T0:8
+  WriteLock#18.ReentrantReadWriteLock$WriteLock.sync: T1:25
+  WriteLock#24.ReentrantReadWriteLock$WriteLock.sync: T1:68
+Additional coherence edges involving plain writes:
+  Entry#13.ReducedEntryCache$Entry.cache: T1:8 -> T1:9
+  Entry#13.ReducedEntryCache$Entry.file: T1:8 -> T1:102
+  Entry#13.ReducedEntryCache$Entry.lockCount: T1:8 -> T1:43, T1:8 -> T1:112, T1:8 -> T2:11, T1:8 -> T2:67, T1:43 -> T1:112, T1:43 -> T2:11, T1:43 -> T2:67, T1:112 -> T2:67, T2:11 -> T1:112, T2:11 -> T2:67
+  Entry#13.ReducedEntryCache$Entry.readWriteLock: T1:8 -> T1:32, T1:8 -> T1:75, T1:8 -> T2:77, T1:32 -> T1:75, T1:32 -> T2:77, T1:75 -> T2:77
+  Entry#13.ReducedEntryCache$Entry.state: T1:8 -> T1:35, T1:8 -> T1:105, T1:35 -> T1:105
+  HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.count: T2:38 -> T2:50, T2:38 -> T2:101, T2:50 -> T2:101
+  HoldCounter#28.ReentrantReadWriteLock$Sync$HoldCounter.tid: T2:38 -> T2:45
+  IllegalStateException#10.Throwable.cause: T0:22 -> T0:23
+  IllegalStateException#10.Throwable.detailMessage: T0:22 -> T0:38
+  IllegalStateException#10.Throwable.stackTrace: T0:22 -> T0:26, T0:22 -> T0:36, T0:26 -> T0:36
+  IllegalStateException#10.Throwable.suppressedExceptions: T0:22 -> T0:29
+  NonfairSync#15.ReentrantReadWriteLock$Sync.readHolds: T1:11 -> T1:14
+  NonfairSync#21.ReentrantReadWriteLock$Sync.cachedHoldCounter: T1:54 -> T2:47
+  NonfairSync#21.ReentrantReadWriteLock$Sync.firstReader: T1:54 -> T1:94, T1:54 -> T1:124, T1:94 -> T1:124
+  NonfairSync#21.ReentrantReadWriteLock$Sync.firstReaderHoldCount: T1:54 -> T1:95
+  NonfairSync#21.ReentrantReadWriteLock$Sync.readHolds: T1:54 -> T1:57
+  ReadLock#17.ReentrantReadWriteLock$ReadLock.sync: T1:19 -> T1:22
+  ReadLock#23.ReentrantReadWriteLock$ReadLock.sync: T1:62 -> T1:65
+  ReducedEntryCache#1.active: T0:2 -> T1:37, T0:2 -> T1:51, T0:2 -> T2:74, T1:37 -> T1:51, T1:37 -> T2:74, T1:51 -> T2:74
+  ReducedEntryCache#1.inactive: T0:2 -> T1:50, T0:2 -> T2:75, T1:50 -> T2:75
+  ReentrantReadWriteLock#14.readerLock: T1:10 -> T1:24
+  ReentrantReadWriteLock#14.sync: T1:10 -> T1:18
+  ReentrantReadWriteLock#14.writerLock: T1:10 -> T1:30
+  ReentrantReadWriteLock#20.readerLock: T1:53 -> T1:67
+  ReentrantReadWriteLock#20.sync: T1:53 -> T1:61
+  ReentrantReadWriteLock#20.writerLock: T1:53 -> T1:73
+  String[]#2[0]: T0:3 -> T1:136
+  String[]#2[1]: T0:3 -> T2:111
+  WriteLock#18.ReentrantReadWriteLock$WriteLock.sync: T1:25 -> T1:28
+  WriteLock#24.ReentrantReadWriteLock$WriteLock.sync: T1:68 -> T1:71
+
+HUNT_RESULT class=com.bumptech.glide.integration.sqljournaldiskcache.VerifyEntryCacheGetRaceTest method=reduced status=PASS millis=38863

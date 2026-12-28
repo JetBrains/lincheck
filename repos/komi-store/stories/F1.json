@@ -1,0 +1,150 @@
+{
+  "finding": "F1",
+  "caption": "HostTokenRepositoryImpl right after it was created: KSafe holds one token (h2.org → t2), nothing is loaded; T1 reads two hosts while T2 deletes h2.org.",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "first load (get, the part of the init coroutine)"
+    },
+    {
+      "id": "T2",
+      "name": "a caller of delete"
+    }
+  ],
+  "state": [
+    {
+      "key": "ksafe",
+      "label": "KSafe host_tokens_v1",
+      "kind": "value"
+    },
+    {
+      "key": "cache",
+      "label": "cache (in memory)",
+      "kind": "value"
+    },
+    {
+      "key": "loaded",
+      "label": "loaded",
+      "kind": "value"
+    },
+    {
+      "key": "t1list",
+      "label": "T1's decoded list (not yet published)",
+      "kind": "value"
+    },
+    {
+      "key": "t2list",
+      "label": "T2's decoded list (not yet published)",
+      "kind": "value"
+    },
+    {
+      "key": "locks",
+      "label": "locks held",
+      "kind": "text"
+    }
+  ],
+  "initial": {
+    "ksafe": "[h2.org → t2]",
+    "cache": "[]",
+    "loaded": false,
+    "t1list": "",
+    "t2list": "",
+    "locks": "none"
+  },
+  "steps": [
+    {
+      "thread": "T2",
+      "op": "delete(h2.org)",
+      "action": "takes rmwLock and starts the lazy load; loaded is false",
+      "src": "HostTokenRepositoryImpl.kt:84-85, 153",
+      "reads": "loaded → false",
+      "set": {
+        "locks": "T2: rmwLock"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "delete(h2.org)",
+      "action": "reads the token list from KSafe and starts decoding it",
+      "src": "HostTokenRepositoryImpl.kt:154, 159",
+      "reads": "KSafe → [h2.org → t2]",
+      "set": {
+        "t2list": "[h2.org → t2]"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "get(h3.org)",
+      "action": "loaded is false, so it takes loadOnce, which is free because T2 holds the other lock",
+      "src": "HostTokenRepositoryImpl.kt:145-147, 153",
+      "reads": "loaded → false",
+      "set": {
+        "locks": "T2: rmwLock, T1: loadOnce"
+      }
+    },
+    {
+      "thread": "T1",
+      "op": "get(h3.org)",
+      "action": "reads the same list from KSafe and starts decoding it",
+      "src": "HostTokenRepositoryImpl.kt:154, 159",
+      "reads": "KSafe → [h2.org → t2]",
+      "set": {
+        "t1list": "[h2.org → t2]"
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "delete(h2.org)",
+      "action": "publishes its decoded list and marks the repository loaded",
+      "src": "HostTokenRepositoryImpl.kt:162-163",
+      "set": {
+        "cache": "[h2.org → t2]",
+        "loaded": true,
+        "t2list": ""
+      }
+    },
+    {
+      "thread": "T2",
+      "op": "delete(h2.org)",
+      "action": "removes h2.org, writes [] to KSafe and to the cache, releases rmwLock",
+      "src": "HostTokenRepositoryImpl.kt:86-89, 170, 177",
+      "set": {
+        "ksafe": "[]",
+        "cache": "[]",
+        "locks": "T1: loadOnce"
+      },
+      "result": "void"
+    },
+    {
+      "thread": "T1",
+      "op": "get(h3.org)",
+      "action": "publishes the list it read before the delete, over the delete's result",
+      "src": "HostTokenRepositoryImpl.kt:162-163",
+      "set": {
+        "cache": "[h2.org → t2]",
+        "t1list": ""
+      },
+      "mark": "stale"
+    },
+    {
+      "thread": "T1",
+      "op": "get(h3.org)",
+      "action": "releases loadOnce and finds no token for h3.org",
+      "src": "HostTokenRepositoryImpl.kt:57",
+      "set": {
+        "locks": "none"
+      },
+      "result": "null"
+    },
+    {
+      "thread": "T1",
+      "op": "get(h2.org)",
+      "action": "loaded is true, so it reads the cache and finds the deleted token",
+      "src": "HostTokenRepositoryImpl.kt:145, 57",
+      "reads": "cache → [h2.org → t2]",
+      "result": "t2",
+      "mark": "bad"
+    }
+  ],
+  "outcome": "delete(h2.org) returned before T1's get(h2.org) started, yet that get returns the deleted token t2. The only sequential order with that result puts the get before the delete, which contradicts real time. KSafe holds [] while memory holds h2.org until the app restarts, because loaded stays true."
+}

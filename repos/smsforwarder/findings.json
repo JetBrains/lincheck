@@ -1,0 +1,100 @@
+{
+  "slug": "smsforwarder",
+  "repo": "pppscn/SmsForwarder",
+  "source": "upstream",
+  "commit": "a142f9270624e96b15ecfae53035581354fb6434",
+  "artifacts": [
+    "github:pppscn/SmsForwarder@a142f9270624e96b15ecfae53035581354fb6434"
+  ],
+  "jdk": 17,
+  "note": "Android app; 341 Kotlin files, no Java, no tests. Only AppDatabase (volatile DCL) and OpenKeychainHelper (@Synchronized + CountDownLatch) use concurrency primitives; the other shared state lives in WorkManager CoroutineWorkers on Dispatchers.IO, Android components and static objects of the Application. No class can be built and driven at the class level without the Android runtime, so nothing was compiled or run (0 hunt-* calls). Three races found by reading (duplicate-message filter check-then-act in SendWorker, LoadAppListWorker plain-flag guard and shared ArrayLists, OpenKeychainHelper unbind vs bindBlocking) are recorded in RESULT.md as observations, not candidates.",
+  "inventory": [
+    {
+      "fqn": "cn.ppps.forwarder.workers.SendWorker",
+      "kind": "rate limiter",
+      "mechanism": "duplicate-message filter (SendWorker.kt:70-83): read-compare-write of a per-message timestamp in SharedPreferences through the HistoryUtils delegate, no lock; body in withContext(Dispatchers.IO)",
+      "tested": "no: inline in CoroutineWorker.doWork(); needs Dispatchers.IO (a real thread pool), Room via the static Core object, WorkManager, xutil; see RESULT.md O1"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.workers.LoadAppListWorker",
+      "kind": "lock",
+      "mechanism": "plain static flag App.LoadingAppList checked then set (LoadAppListWorker.kt:20, 26) + plain ArrayLists App.UserAppList/SystemAppList cleared, filled and sorted (27-38); flag cleared only on success (41)",
+      "tested": "no: CoroutineWorker on Dispatchers.IO, static state of App (android.app.Application), PackageManager; see RESULT.md O2"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.utils.mail.OpenKeychainHelper",
+      "kind": "lazy init",
+      "mechanism": "@Synchronized bindBlocking() with CountDownLatch and a 10 s timed await (OpenKeychainHelper.kt:50-80); plain serviceConnection (44); unbind() not synchronized (122-125)",
+      "tested": "no: Android service binding (OpenPgpServiceConnection, callbacks on the main thread), timed wait; see RESULT.md O3"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.database.AppDatabase",
+      "kind": "lazy init",
+      "mechanism": "@Volatile instance + synchronized(this) double-checked locking (AppDatabase.kt:45-50)",
+      "tested": "no: correct volatile DCL; building needs Room and an Android Context"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.utils.HistoryUtils / cn.ppps.forwarder.utils.SharedPreference",
+      "kind": "map",
+      "mechanism": "ReadWriteProperty over a static lateinit SharedPreferences; getLong, edit().putLong().apply()",
+      "tested": "no: only delegates to Android SharedPreferences"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.utils.SmsCommandUtils",
+      "kind": "rate limiter",
+      "mechanism": "same read-compare-write duplicate filter as SendWorker (SmsCommandUtils.kt:95-109)",
+      "tested": "no: main thread only (SmsReceiver.onReceive -> doSmsCommand -> execute, SmsReceiver.kt:145)"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.App",
+      "kind": "registry",
+      "mechanism": "plain static var maps and lists in the companion (App.kt:99-122); SimInfoList replaced from workers, receivers and HTTP controllers",
+      "tested": "no: static fields of an android.app.Application; values from TelephonyManager"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.core.Core",
+      "kind": "lazy init",
+      "mechanism": "Kotlin by lazy repositories (Core.kt:18-23); WorkManager executors applicationScope.launch { it.run() } (33-34)",
+      "tested": "no: stdlib lazy (not instrumented), static object over Room"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.database.ext.ExecutorsKt (ioThread)",
+      "kind": "scheduler",
+      "mechanism": "Executors.newSingleThreadExecutor()",
+      "tested": "no: only delegates to the JDK executor"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.utils.Log",
+      "kind": "other",
+      "mechanism": "plain logFile/initDate (Log.kt:23-25) checked and set in createLogFile() (32-41) by one new Thread per log line (52-68)",
+      "tested": "no: static object, Android Build/Context.cacheDir, file I/O, raw threads; a lost race only picks the file again"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.utils.sender.SocketUtils",
+      "kind": "future",
+      "mechanism": "suspendCancellableCoroutine resumed from Paho MQTT callbacks (SocketUtils.kt:224-264)",
+      "tested": "no: needs an MQTT broker and Paho's threads"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.receiver.PhoneStateReceiver",
+      "kind": "state machine",
+      "mechanism": "plain static lastState/callStartTime/isIncoming/savedNumber (PhoneStateReceiver.kt:115-118)",
+      "tested": "no: only touched in onReceive on the main thread"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.utils.VibrationUtils / cn.ppps.forwarder.utils.FlashUtils",
+      "kind": "scheduler",
+      "mechanism": "plain flags + main-looper Handler.postDelayed",
+      "tested": "no: Android Handler/Looper, main thread only"
+    },
+    {
+      "fqn": "cn.ppps.forwarder.utils.task.CronJobScheduler",
+      "kind": "scheduler",
+      "mechanism": "WorkManager beginUniqueWork(..., KEEP) (CronJobScheduler.kt:39-43)",
+      "tested": "no: delegates to WorkManager"
+    }
+  ],
+  "structures": [],
+  "candidates": [],
+  "tool_gaps": []
+}

@@ -1,0 +1,84 @@
+{
+ "verdicts": [
+  {
+   "key": "F1",
+   "verdict": "REAL-BUG",
+   "class": "BUG-SC",
+   "fp_kind": null,
+   "severity": "high",
+   "severity_reason": "the cancel's state update is lost: cancel() returns true but the task stays Running with a killed process, cannot be canceled, deleted or resumed, and holds one of the 3 download slots and the foreground service until the app restarts",
+   "title": "DownloaderV2Impl: a yt-dlp progress line handled while the user cancels puts the canceled task back into Running",
+   "structure": "com.junkfood.seal.download.DownloaderV2Impl",
+   "summary": "The download progress callback, run on youtubedl-android's output thread, reads the task's state from the Compose SnapshotStateMap and checks 'is Running' (DownloaderV2.kt:295), then writes Running(progress) through the setter (lines 197-198). cancel() on the main thread writes Canceled (lines 360-361) and returns true between that check and that write, so the Canceled entry is overwritten with Running; each map operation is atomic, the check-then-act is not, and the map's retry (SnapshotStateMap.kt:169) re-puts the same stale value.",
+   "evidence": "classic re-run FAIL (cancel(): true || progress(50); post state(): Running(progress=0.5)), sc and jmm FAIL with the same table; plain JUnit test with two real threads and no Lincheck (real callback for 200 lines vs one cancel): 2518 of 3000 trials end with cancel()=true and the task Running holding a cancelled job",
+   "contract": "No KDoc on cancel; evident from the code and UI: cancelImpl writes Canceled exactly when it returns true (DownloaderV2.kt:356-363); the callback guards its write with 'is Running -> ... else -> {}' (lines 295-308); remove's KDoc 'Noted the caller is responsible for stopping the [task] before removing it' (line 170); ActionSheet.kt:320-335 offers only Cancel for a Running task and Delete only for Restartable/Completed ones",
+   "upstream": "not found (gh issue search: #1247, #180 are about the process not being killed); present at the head of main (5a4f5fb9) and in the latest release v2.0.0-alpha.5; open PR #2654 edits DownloaderV2.kt but not this code",
+   "repro": [
+    {
+     "class": "FindingDownloaderV2CancelProgressTest",
+     "method": "classic",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingDownloaderV2CancelProgressTest",
+     "method": "sc",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingDownloaderV2CancelProgressTest",
+     "method": "jmm",
+     "expect": "FAIL"
+    },
+    {
+     "class": "FindingDownloaderV2CancelProgressRealThreadsTest",
+     "method": "realThreads",
+     "expect": "FAIL"
+    }
+   ],
+   "tests": [
+    "FindingDownloaderV2CancelProgressTest.kt",
+    "FindingDownloaderV2CancelProgressRealThreadsTest.kt",
+    "SealSupport.kt"
+   ],
+   "logs": [
+    "FindingDownloaderV2CancelProgressTest.classic.log",
+    "verify-logs/FindingDownloaderV2CancelProgressTest.classic.log",
+    "verify-logs/FindingDownloaderV2CancelProgressTest.sc.log",
+    "verify-logs/FindingDownloaderV2CancelProgressTest.jmm.log",
+    "verify-logs/FindingDownloaderV2CancelProgressRealThreadsTest.realThreads.log"
+   ],
+   "litmus": [],
+   "jcstress": [],
+   "jdk": 17,
+   "jvm_args": null,
+   "lincheck_issues": [],
+   "notes": "Compile with HUNT_KOTLINC_ARGS='-Xskip-metadata-version-check -Xlambdas=class' (the test builds the callback class DownloaderV2Impl$download$1$1 by reflection). Constructor bypass checked: DownloaderV2Impl has 4 fields (appContext, scope, taskStateMap, snapshotFlow); the race path reads only taskStateMap; the skipped collectors never write a Running/Canceled task. The reflective lambda is the object download() passes to downloadVideo (constant pool of DownloaderV2Impl$download$1). runtime-desktop 1.8.0 commonMain equals the app's runtime-android 1.8.0-rc02 (only an expect declaration in SnapshotId.kt differs). The real-thread rate reflects back-to-back progress lines, not the app's frequency. Every run has 'Failed to retransform classes in batch': GlobalSnapshot and MutableSnapshot run uninstrumented (G3); irrelevant to a failure. The custom-command callback (lines 410-413) has the same shape, not run."
+  }
+ ],
+ "tool_gaps": [
+  {
+   "title": "sc replay breaks ('Check failed' in EventStructure.inReplayPhase, then a hang report) when JDK 17 reflection inflates the accessor of Constructor.newInstance called in the test constructor, which sc/jmm analyse",
+   "defect": "L29",
+   "genuine": true,
+   "test": "n/a (androidutilcode tests/ToolGapReflectionInflationMinTest.kt is the reproducer)",
+   "log": "out/logs/DownloaderV2Test.sc.default-inflation.log",
+   "notes": "Same gap as androidutilcode G1 (recorded there as L29, cause in the L20 family); not re-run, as briefed. The reported DownloaderV2Test sc verdict is the workaround run out/logs/DownloaderV2Test.sc.log (-Dsun.reflect.inflationThreshold=2147483647: no 'Check failed', F1 outcome). The flag is not recorded in the log; log order and the agent's call list agree."
+  },
+  {
+   "title": "DownloaderV2Test.jmm does not finish scenario 1 (300 invocations) in 120 s: every step takes Compose's sync lock and builds a persistent map",
+   "defect": "L26",
+   "genuine": true,
+   "test": "tests/DownloaderV2Test.kt",
+   "log": "out/logs/DownloaderV2Test.jmm.run2-300.log",
+   "notes": "Consistent with L26 (open); not re-run. The custom-scenario finding test's jmm finishes in 25 s."
+  },
+  {
+   "title": "Not reported by the agent: a failed retransformation batch leaves GlobalSnapshot and MutableSnapshot uninstrumented; MutableSnapshot.apply() fails verification ('Bad local variable type', bci 3977; non-local return out of inline sync {}, Snapshot.kt:830/850)",
+   "defect": "new",
+   "genuine": true,
+   "test": "n/a (okhttp tests/ToolGapBatchRetransformTest.kt and tests/ToolGapWithLockReturnTest.kt)",
+   "log": "out/verify-logs/diag/FindingDownloaderV2CancelProgressTest.classic.log",
+   "notes": "Same defects as okhttp G1 (batch retransform consumes lazy requests) and G2 (VerifyError for a non-local return out of an inline synchronized block). Contradicts RESULT.md's claim that no class ran uninstrumented. No effect on any seal verdict: no pass is claimed."
+  }
+ ]
+}

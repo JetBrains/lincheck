@@ -1,0 +1,18 @@
+AArch64 NbhmGetMp-llsc
+"As NbhmGetMp-casal, with each CAS compiled to an LDAXR/STLXR pair (no LSE atomics)"
+{
+v1=0; v2=0; nk=0;
+0:X1=v1; 0:X2=v2;
+1:X1=v1; 1:X2=v2; 1:X3=nk;
+0:X6=1;
+}
+ P0                  | P1              ;
+ LDAXR W5,[X1]       | LDR W4,[X2]     ;
+ CBNZ W5,Lfail       | LDAR W9,[X3]    ;
+ STLXR W8,W6,[X1]    | LDR W10,[X1]    ;
+ CBNZ W8,Lfail       |                 ;
+ LDAXR W7,[X2]       |                 ;
+ CBNZ W7,Lfail       |                 ;
+ STLXR W8,W6,[X2]    |                 ;
+ Lfail:              |                 ;
+exists (1:X4=1 /\ 1:X10=0)

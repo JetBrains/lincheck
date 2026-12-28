@@ -1,0 +1,14 @@
+AArch64 CslmFreshNodeDefault-llsc
+"ConcurrentSkipListMap: insert = plain store of node.val in the constructor, then CAS(pred.next) as LDAXR/STLXR; reader = DMB ISHLD, plain load of pred.next, dependent plain load of node.val"
+{
+int64_t next=0; int val=0;
+0:X1=next; 0:X2=val; 0:X6=val; 0:X7=1;
+1:X1=next; 1:X4=7;
+}
+ P0                  | P1                  ;
+ STR W7,[X2]         | DMB ISHLD           ;
+ LDAXR X5,[X1]       | LDR X3,[X1]         ;
+ CBNZ X5,LfailA      | CBZ X3,LendB        ;
+ STLXR W8,X6,[X1]    | LDR W4,[X3]         ;
+ LfailA:             | LendB:              ;
+exists (1:X3=val /\ 1:X4=0)

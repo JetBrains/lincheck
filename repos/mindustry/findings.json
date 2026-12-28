@@ -1,0 +1,234 @@
+{
+  "slug": "mindustry",
+  "repo": "Anuken/Mindustry",
+  "artifacts": [
+    "github:Anuken/Mindustry@19a0f40d44514f4802a8b79770456e7e32e34da0",
+    "com.github.Anuken.Mindustry:core:19a0f40d44 (jitpack.io build of that commit)"
+  ],
+  "jdk": 17,
+  "source": "upstream",
+  "commit": "19a0f40d44514f4802a8b79770456e7e32e34da0",
+  "structures": [
+    {
+      "fqn": "mindustry.ai.Pathfinder",
+      "test": "tests/PathfinderFlowfieldTest.kt",
+      "operations": "request (getField) / nextTile (getTargetTile) on the main thread; step (queue.run -> registerPath) on the pathfinding thread",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    },
+    {
+      "fqn": "mindustry.net.Streamable$IncrementalStream",
+      "test": "tests/IncrementalStreamTest.kt",
+      "operations": "writer add/finish or add/close || reader read x2 (litmus)",
+      "classic": "not run",
+      "sc": "PASS",
+      "jmm": "TIMEOUT",
+      "verdict": "NO-FINDING"
+    },
+    {
+      "fqn": "mindustry.net.Packets$StreamBegin",
+      "test": "tests/FindingStreamBeginDuplicateIdTest.kt",
+      "operations": "new StreamBegin().id || new StreamBegin().id (litmus)",
+      "classic": "FAIL",
+      "sc": "FAIL",
+      "jmm": "FAIL",
+      "verdict": "CANDIDATE"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "F1",
+      "title": "Pathfinder.getTargetTile sees a flow field marked initialized but reads its weight array as null and throws a NullPointerException on the main thread",
+      "structure": "mindustry.ai.Pathfinder",
+      "class": "BUG-JMM-WEAK",
+      "test": "tests/FindingPathfinderUninitializedWeightsTest.kt",
+      "checkers": {
+        "classic": "PASS",
+        "sc": "PASS",
+        "jmm": "FAIL"
+      },
+      "explanation": "registerPath on the pathfinding thread calls Flowfield.setup(), which makes the plain store weights = new int[length] (Pathfinder.java:657) and then the plain store initialized = true (:661). getTargetTile on the main thread reads initialized (plain, :387), hasComplete (volatile, still false, :407) and weights (plain, :407), and indexes it (:411). Nothing orders the two threads there (the field is created by getField on the main thread, :357-369, and used at once by AIController.pathfind, AIController.java:153), so the main thread can see initialized == true with weights == null: message passing through a plain flag.",
+      "contract": "'/** whether this flow field is ready to be used */ boolean initialized;' (Pathfinder.java:641-642), relied on by getTargetTile: 'uninitialized flowfields are not applicable' (:385); threading roles 'Main thread only' (:381) and 'Pathfinding thread only' (:475)",
+      "herd": "herd/PathfinderFlowfieldPublish.java.litmus: JAM21 Sometimes; herd/PathfinderFlowfieldPublish.litmus: Arm Sometimes (getTargetTile compiled by C2: LDR; LDAR; LDR); herd/PathfinderFlowfieldPublish-c1interp.litmus: Arm Never (interpreter/C1: DMB ISH before the volatile load); herd/PathfinderFlowfieldPublish.x86-litmus: x86-TSO Never",
+      "upstream": "not found",
+      "confidence": "medium"
+    },
+    {
+      "key": "F2",
+      "title": "Two streams started at the same time on two threads can get the same stream id (static non-atomic StreamBegin.lastid++)",
+      "structure": "mindustry.net.Packets$StreamBegin",
+      "class": "BUG-SC",
+      "test": "tests/FindingStreamBeginDuplicateIdTest.kt",
+      "checkers": {
+        "classic": "FAIL",
+        "sc": "FAIL",
+        "jmm": "FAIL"
+      },
+      "explanation": "public int id = lastid++ on private static int lastid (Packets.java:92-94) is a plain read-modify-write of a static field. NetConnection.sendStream creates the StreamBegin on the calling thread and tags every chunk with its id (NetConnection.java:108-125); the server calls it from executor threads (asset streams, NetServer.java:540-544, 983-990) and from the main thread (world stream :547-550, textures :560-573). Two threads can both read 2 and both write 3. The client keys stream builders by id (Net.java:292, 299-301), so two streams with one id to the same client are mixed. Only connections that keep the default sendStream (SteamConnection) race; ArcConnection creates its StreamBegin on ArcNet's single server thread.",
+      "contract": "no Javadoc on the id; evident contract: it identifies one stream on the client (Net.java:292-302); concurrent streams on one connection are expected ('concurrent streams are sent in FIFO order', ArcNetProvider.java:429; 'default implementation assumes async stream sending is allowed', NetConnection.java:99; SteamConnection.send 'Can be called on any thread', desktop/src/mindustry/desktop/steam/SNet.java:614)",
+      "herd": "not run (interleaving bug)",
+      "upstream": "not found",
+      "confidence": "medium"
+    }
+  ],
+  "tool_gaps": [
+    {
+      "title": "G1: a hash map filled before the run cannot find a Class key inside the run: hashCode() of an object without its own hashCode is replaced by identityHashCodeDeterministic = 0 in analysed code, also for objects created before the run (Injections.java:1058-1075, 1110-1114); Mindustry's Net.getPacketId throws 'Unknown packet type' under every checker",
+      "effect": "false failure",
+      "test": "tests/ToolGapClassKeyHashTest.kt"
+    },
+    {
+      "title": "G2: jmm does not finish the IncrementalStream litmus programs (LinkedBlockingQueue: ReentrantLock + Conditions) within 120 s, while sc explores them exhaustively (consistent with L26, lock-heavy code is slow under the experimental checker)",
+      "effect": "hang",
+      "test": "tests/IncrementalStreamTest.kt"
+    }
+  ],
+  "inventory": [
+    {
+      "fqn": "mindustry.ai.Pathfinder",
+      "kind": "other",
+      "mechanism": "pathfinding thread; TaskQueue (synchronized) hand-over; plain initialized/weights/dirty; volatile hasComplete after System.arraycopy; synchronized(path.targets)",
+      "tested": "tests/PathfinderFlowfieldTest.kt, tests/FindingPathfinderUninitializedWeightsTest.kt"
+    },
+    {
+      "fqn": "mindustry.net.Streamable$IncrementalStream",
+      "kind": "buffer",
+      "mechanism": "LinkedBlockingQueue<byte[]> + volatile closed/finished flags; one writer, one reader",
+      "tested": "tests/IncrementalStreamTest.kt"
+    },
+    {
+      "fqn": "mindustry.net.Packets$StreamBegin",
+      "kind": "id generator",
+      "mechanism": "static plain int counter, lastid++ in the field initialiser",
+      "tested": "tests/FindingStreamBeginDuplicateIdTest.kt"
+    },
+    {
+      "fqn": "mindustry.net.NetConnection",
+      "kind": "other",
+      "mechanism": "sendStream creates the StreamBegin and sends the chunks on the calling thread",
+      "tested": "no: Net.getPacketId fails under every checker (tool gap G1, out/logs/first-run/); its first statement is tested through StreamBegin"
+    },
+    {
+      "fqn": "mindustry.ai.ControlPathfinder",
+      "kind": "cache",
+      "mechanism": "control-pathfinding thread; TaskQueue; volatile request flags; LongMap read on the main thread and written on the pathfinding thread",
+      "tested": "no: needs a loaded world, units and Vars.state; the shared LongMap is flagged in the code ('TODO: very dangerous usage', ControlPathfinder.java:126-130)"
+    },
+    {
+      "fqn": "mindustry.game.FogControl",
+      "kind": "other",
+      "mechanism": "static and dynamic fog threads, wait/notify without a condition, synchronized LongSeq queues, volatile double-buffer Bits references, static volatile map size, plain fog[] slots",
+      "tested": "no: needs Vars.state, world, Groups, indexer; buffer reuse while read is by design (FogControl.java:426), a lost notify is re-sent every frame (lines 311-315)"
+    },
+    {
+      "fqn": "mindustry.async.AsyncCore",
+      "kind": "scheduler",
+      "mechanism": "fixed thread pool; Future.get before and after every frame",
+      "tested": "no: fork-join through futures, real threads"
+    },
+    {
+      "fqn": "mindustry.async.PhysicsProcess",
+      "kind": "other",
+      "mechanism": "one future per physics layer; static volatile long maxPhysicsTime updated by Math.max from four tasks",
+      "tested": "no: fork-join; the racy max is a performance statistic"
+    },
+    {
+      "fqn": "mindustry.async.AvoidanceProcess",
+      "kind": "buffer",
+      "mechanism": "two int[] buffers, volatile boolean swap, run between begin/end of AsyncCore",
+      "tested": "no: fork-join through AsyncCore's futures"
+    },
+    {
+      "fqn": "mindustry.ai.UnitGroup",
+      "kind": "other",
+      "mechanism": "volatile positions/valid, formation computed in a mainExecutor task",
+      "tested": "no: needs units and Vars.world; result published through the volatile valid flag"
+    },
+    {
+      "fqn": "mindustry.graphics.ParticleRenderer",
+      "kind": "buffer",
+      "mechanism": "Future.get of the previous frame's task, volatile counters",
+      "tested": "no: OpenGL mesh; fork-join"
+    },
+    {
+      "fqn": "mindustry.audio.SoundControl$AudioThread",
+      "kind": "other",
+      "mechanism": "audio thread; LinkedBlockingQueue of sources; synchronized(outputData) exchange",
+      "tested": "no: needs audio and game entities; the exchange is locked"
+    },
+    {
+      "fqn": "mindustry.net.ArcNetProvider",
+      "kind": "registry",
+      "mechanism": "CopyOnWriteArrayList of connections, volatile cached limits, ArcNet server thread, Core.app.post",
+      "tested": "no: real sockets"
+    },
+    {
+      "fqn": "mindustry.desktop.steam.SNet",
+      "kind": "other",
+      "mechanism": "read thread, volatile flags, synchronized(outgoing)/synchronized(writeBuffer) send queue, CopyOnWriteArrayList",
+      "tested": "no: Steam natives (steamworks4j)"
+    },
+    {
+      "fqn": "mindustry.net.Net",
+      "kind": "other",
+      "mechanism": "client packets handled on the main thread via Core.app.post; stream builders in an IntMap; ping executor",
+      "tested": "no: network; the stream map is main-thread only"
+    },
+    {
+      "fqn": "mindustry.core.NetClient",
+      "kind": "other",
+      "mechanism": "Threads.daemon asset reader of an IncrementalStream",
+      "tested": "no: covered by the IncrementalStream test"
+    },
+    {
+      "fqn": "mindustry.net.Administration",
+      "kind": "registry",
+      "mechanism": "synchronized dosBlacklist methods",
+      "tested": "no: fully locked"
+    },
+    {
+      "fqn": "mindustry.mod.DataAssetCache",
+      "kind": "cache",
+      "mechanism": "synchronized methods over files",
+      "tested": "no: fully locked, file system"
+    },
+    {
+      "fqn": "mindustry.mod.DataImagePacker",
+      "kind": "other",
+      "mechanism": "mainExecutor tasks, local AtomicInteger, synchronized(maxSize), single-thread texture executor",
+      "tested": "no: pixmaps/OpenGL, thread pools"
+    },
+    {
+      "fqn": "mindustry.mod.Mods",
+      "kind": "other",
+      "mechanism": "waitForMain: CountDownLatch + Core.app.post",
+      "tested": "no: plain latch hand-over"
+    },
+    {
+      "fqn": "mindustry.Vars",
+      "kind": "other",
+      "mechanism": "loadLogger: synchronized(logBuffer)",
+      "tested": "no: fully locked"
+    },
+    {
+      "fqn": "mindustry.game.Saves",
+      "kind": "other",
+      "mechanism": "parallel load through mainExecutor futures; plain requestedPreview flag set on an executor thread",
+      "tested": "no: files; the flag only re-requests a preview"
+    },
+    {
+      "fqn": "mindustry.server.ServerControl",
+      "kind": "other",
+      "mechanism": "socket thread; plain socketOutput read twice by the logger",
+      "tested": "no: real sockets; a NullPointerException there is caught (catch Throwable, ServerControl.java:186)"
+    },
+    {
+      "fqn": "mindustry.graphics.g3d.MeshBuilder / PlanetGrid, mindustry.ui.dialogs.FileChooserDialog",
+      "kind": "other",
+      "mechanism": "static synchronized methods",
+      "tested": "no: fully locked"
+    }
+  ]
+}

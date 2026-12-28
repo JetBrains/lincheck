@@ -1,0 +1,23 @@
+Java LirsEvictPeek
+
+{
+v = 1; r = 0;
+0:V=v; 0:R=r;
+1:V=v; 1:R=r;
+}
+
+Thread0 {
+  R.set(1);
+  V.set(0);
+}
+
+Thread1 {
+  int r1 = V.get();
+  int r2 = 1;
+  if (r1 == 0) {
+    r2 = R.get();
+  }
+}
+
+exists
+(1:r1=0 /\ 1:r2=0)

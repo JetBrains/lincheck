@@ -1,0 +1,102 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| runTask()     | cancel()      |
+| isCancelled() | isCancelled() |
+| isCancelled() | cancel()      |
+| ----------------------------- |
+| isCancelled() |               |
+| ----------------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+
+= Scenario 2 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| isCancelled() | cancel()      |
+| isCancelled() | cancel()      |
+| isCancelled() | isCancelled() |
+| ----------------------------- |
+| cancel()      |               |
+| ----------------------------- |
+
+
+= Scenario 3 / 8 =
+| ------------------------- |
+| Thread 1  |   Thread 2    |
+| ------------------------- |
+| cancel()  | isCancelled() |
+| cancel()  | cancel()      |
+| cancel()  | isCancelled() |
+| ------------------------- |
+| runTask() |               |
+| ------------------------- |
+
+
+= Scenario 4 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| cancel()      | isCancelled() |
+| isCancelled() | isCancelled() |
+| runTask()     | isCancelled() |
+| ----------------------------- |
+| runTask()     |               |
+| ----------------------------- |
+
+
+= Scenario 5 / 8 =
+| ------------------------ |
+|   Thread 1    | Thread 2 |
+| ------------------------ |
+| cancel()      | cancel() |
+| isCancelled() | cancel() |
+| cancel()      | cancel() |
+| ------------------------ |
+| runTask()     |          |
+| ------------------------ |
+
+
+= Scenario 6 / 8 =
+| ----------------------------- |
+|   Thread 1    |   Thread 2    |
+| ----------------------------- |
+| isCancelled() | cancel()      |
+| isCancelled() | isCancelled() |
+| isCancelled() | isCancelled() |
+| ----------------------------- |
+| isCancelled() |               |
+| ----------------------------- |
+
+
+= Scenario 7 / 8 =
+| -------------------- |
+| Thread 1  | Thread 2 |
+| -------------------- |
+| runTask() | cancel() |
+| runTask() | cancel() |
+| runTask() | cancel() |
+| -------------------- |
+| cancel()  |          |
+| -------------------- |
+
+
+= Scenario 8 / 8 =
+| ------------------------- |
+| Thread 1  |   Thread 2    |
+| ------------------------- |
+| cancel()  | cancel()      |
+| runTask() | isCancelled() |
+| cancel()  | isCancelled() |
+| ------------------------- |
+| cancel()  |               |
+| ------------------------- |
+
+
+= No failure found: 8 scenarios, 96 invocations (fewest in one scenario: 4); exploration exhausted in 8 of 8 scenarios =
+HUNT_RESULT class=RunnableFutureTaskTest method=sc status=PASS millis=28562

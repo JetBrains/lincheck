@@ -1,0 +1,416 @@
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+= Scenario 1 / 1 =
+| ----------------------- |
+| Thread 1 |   Thread 2   |
+| ----------------------- |
+| borrow() |              |
+| ----------------------- |
+| ret()    | invalidate() |
+| ----------------------- |
+| borrow() |              |
+| borrow() |              |
+| ----------------------- |
+
+[WARN] Failed to get object field offset for field arg$1
+[WARN] Failed to get object field offset for field arg$2
+[ERROR] Expected to replay event with label [0, 84] Write(DefaultPooledObject@21::createInstant, 24) but got Write(DefaultPooledObject@21::createInstant, 65)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 84] Write(DefaultPooledObject@21::createInstant, 24) but got Write(DefaultPooledObject@21::createInstant, 65)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addWriteEvent(EventStructure.kt:1395)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent(EventStructureStrategy.kt:718)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addWriteEvent$default(EventStructureStrategy.kt:714)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeWrite(EventStructureStrategy.kt:768)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeWriteField(ManagedStrategy.kt:1447)
+		at sun.nio.ch.lincheck.Injections.beforeWriteField(Injections.java:752)
+		at org.apache.commons.pool2.impl.DefaultPooledObject.<init>(DefaultPooledObject.java:44)
+		at ResFactory.wrap(PoolFixtures.kt:49)
+		at ResFactory.wrap(PoolFixtures.kt:47)
+		at org.apache.commons.pool2.BasePooledObjectFactory.makeObject(BasePooledObjectFactory.java:75)
+		at org.apache.commons.pool2.impl.GenericObjectPool.create(GenericObjectPool.java:555)
+		at org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:300)
+		at org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:231)
+		at ControlPoolReturnInvalidateTest.borrow(ControlPoolReturnInvalidateTest.kt:24)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Expected to replay event with label [0, 85] Read^req(DefaultPooledObject@21::createInstant) but got Freeze(DefaultPooledObject@21::object, DefaultPooledObject@21::systemClock, DefaultPooledObject@21::createInstant)
+	java.lang.IllegalStateException: Expected to replay event with label [0, 85] Read^req(DefaultPooledObject@21::createInstant) but got Freeze(DefaultPooledObject@21::object, DefaultPooledObject@21::systemClock, DefaultPooledObject@21::createInstant)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1051)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addFreezeEvent(EventStructure.kt:1444)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.afterObjectConstructor(EventStructureStrategy.kt:114)
+		at sun.nio.ch.lincheck.Injections.afterObjectConstructor(Injections.java:1034)
+		at org.apache.commons.pool2.impl.DefaultPooledObject.<init>(DefaultPooledObject.java:62)
+		at ResFactory.wrap(PoolFixtures.kt:49)
+		at ResFactory.wrap(PoolFixtures.kt:47)
+		at org.apache.commons.pool2.BasePooledObjectFactory.makeObject(BasePooledObjectFactory.java:75)
+		at org.apache.commons.pool2.impl.GenericObjectPool.create(GenericObjectPool.java:555)
+		at org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:300)
+		at org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:231)
+		at ControlPoolReturnInvalidateTest.borrow(ControlPoolReturnInvalidateTest.kt:24)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1068)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1412)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:723)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:721)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:777)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1298)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:696)
+		at org.apache.commons.pool2.impl.GenericObjectPool.create(GenericObjectPool.java:565)
+		at org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:300)
+		at org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:231)
+		at ControlPoolReturnInvalidateTest.borrow(ControlPoolReturnInvalidateTest.kt:24)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addRequestEvent(EventStructure.kt:1068)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addReadRequest(EventStructure.kt:1412)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest(EventStructureStrategy.kt:723)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.addReadRequest$default(EventStructureStrategy.kt:721)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureMemoryTracker.beforeRead(EventStructureStrategy.kt:777)
+		at org.jetbrains.lincheck.strategy.managed.ManagedStrategy.beforeReadField(ManagedStrategy.kt:1298)
+		at sun.nio.ch.lincheck.Injections.beforeReadField(Injections.java:696)
+		at org.apache.commons.pool2.impl.GenericObjectPool.create(GenericObjectPool.java:568)
+		at org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:300)
+		at org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:231)
+		at ControlPoolReturnInvalidateTest.borrow(ControlPoolReturnInvalidateTest.kt:24)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addActorEndEvent(EventStructure.kt:1572)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onActorFinish(EventStructureStrategy.kt:576)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onActorFinish(ExecutionScenarioRunner.kt:477)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+[ERROR] Check failed.
+	java.lang.IllegalStateException: Check failed.
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+		at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+		at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+		at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+		at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+		at java.base/java.lang.Thread.run(Unknown Source)
+	
+= The execution failed with an unexpected exception =
+| ------------------------------------------------------ |
+|            Thread 1             |       Thread 2       |
+| ------------------------------------------------------ |
+| borrow(): IllegalStateException |                      |
+| ------------------------------------------------------ |
+| ret(): <hung>                   | invalidate(): <hung> |
+| ------------------------------------------------------ |
+
+---
+All operations above the horizontal line | ----- | happen before those below the line
+---
+
+java.lang.IllegalStateException: Check failed.
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.tryReplayEvent(EventStructure.kt:1815)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addEvent(EventStructure.kt:1050)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addSendEvent(EventStructure.kt:1063)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructure.addThreadFinishEvent(EventStructure.kt:1330)
+	at org.jetbrains.lincheck.strategy.managed.eventstructure.EventStructureStrategy.onThreadFinish(EventStructureStrategy.kt:546)
+	at org.jetbrains.lincheck.runner.ExecutionScenarioRunner.onThreadFinish(ExecutionScenarioRunner.kt:455)
+	at org.jetbrains.lincheck.runner.TestThreadExecution0.run(Unknown Source)
+	at org.jetbrains.lincheck.runner.ActiveThreadPoolExecutor.testThreadRunnable$lambda$11(ActiveThreadPoolExecutor.kt:187)
+	at java.base/java.lang.Thread.run(Unknown Source)
+
+
+Execution graph:
+Events in each thread are in program order; Tn:position identifies an event.
+rf = reads-from; hb = latest observed event in each other thread (happens-before frontier).
+Thread -1:
+  T-1:0: Init
+Thread 0:
+  T0:0: ThreadStart^req T0
+  T0:1: ThreadStart^rsp T0
+    senders: T-1:0
+    hb: T-1:0
+  T0:2: Alloc ControlPoolReturnInvalidateTest#1
+    hb: T-1:0
+  T0:3: Actor Start borrow()
+    hb: T-1:0
+  T0:4: Read^req Plain ControlPoolReturnInvalidateTest#1.pool final at ControlPoolReturnInvalidateTest.borrow(ControlPoolReturnInvalidateTest.kt:24)
+    hb: T-1:0
+  T0:5: Read^rsp Plain ControlPoolReturnInvalidateTest#1.pool final read=GenericObjectPool#2 at ControlPoolReturnInvalidateTest.borrow(ControlPoolReturnInvalidateTest.kt:24)
+    rf: T0:2
+    hb: T-1:0
+  T0:6: Read^req Volatile GenericObjectPool#2.BaseGenericObjectPool.maxWaitDuration at org/apache/commons/pool2/impl/BaseGenericObjectPool.getMaxWaitDuration(BaseGenericObjectPool.java:791)
+    hb: T-1:0
+  T0:7: Read^rsp Volatile GenericObjectPool#2.BaseGenericObjectPool.maxWaitDuration read=Duration#3 at org/apache/commons/pool2/impl/BaseGenericObjectPool.getMaxWaitDuration(BaseGenericObjectPool.java:791)
+    rf: T-1:0
+    hb: T-1:0
+  T0:8: Read^req Volatile GenericObjectPool#2.BaseGenericObjectPool.closed at org/apache/commons/pool2/impl/BaseGenericObjectPool.isClosed(BaseGenericObjectPool.java:1270)
+    hb: T-1:0
+  T0:9: Read^rsp Volatile GenericObjectPool#2.BaseGenericObjectPool.closed read=false at org/apache/commons/pool2/impl/BaseGenericObjectPool.isClosed(BaseGenericObjectPool.java:1270)
+    rf: T-1:0
+    hb: T-1:0
+  T0:10: Read^req Volatile GenericObjectPool#2.BaseGenericObjectPool.abandonedConfig at org/apache/commons/pool2/impl/GenericObjectPool.borrowObject(GenericObjectPool.java:286)
+    hb: T-1:0
+  T0:11: Read^rsp Volatile GenericObjectPool#2.BaseGenericObjectPool.abandonedConfig read=null at org/apache/commons/pool2/impl/GenericObjectPool.borrowObject(GenericObjectPool.java:286)
+    rf: T-1:0
+    hb: T-1:0
+  T0:12: Read^req Volatile GenericObjectPool#2.BaseGenericObjectPool.blockWhenExhausted at org/apache/commons/pool2/impl/BaseGenericObjectPool.getBlockWhenExhausted(BaseGenericObjectPool.java:538)
+    hb: T-1:0
+  T0:13: Read^rsp Volatile GenericObjectPool#2.BaseGenericObjectPool.blockWhenExhausted read=false at org/apache/commons/pool2/impl/BaseGenericObjectPool.getBlockWhenExhausted(BaseGenericObjectPool.java:538)
+    rf: T-1:0
+    hb: T-1:0
+  T0:14: Read^req Plain GenericObjectPool#2.idleObjects final at org/apache/commons/pool2/impl/GenericObjectPool.borrowObject(GenericObjectPool.java:298)
+    hb: T-1:0
+  T0:15: Read^rsp Plain GenericObjectPool#2.idleObjects final read=LinkedBlockingDeque#4 at org/apache/commons/pool2/impl/GenericObjectPool.borrowObject(GenericObjectPool.java:298)
+    rf: T-1:0
+    hb: T-1:0
+  T0:16: Read^req Plain LinkedBlockingDeque#4.lock final at org/apache/commons/pool2/impl/LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:908)
+    hb: T-1:0
+  T0:17: Read^rsp Plain LinkedBlockingDeque#4.lock final read=InterruptibleReentrantLock#5 at org/apache/commons/pool2/impl/LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:908)
+    rf: T-1:0
+    hb: T-1:0
+  T0:18: Read^req Plain InterruptibleReentrantLock#5.ReentrantLock.sync final at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    hb: T-1:0
+  T0:19: Read^rsp Plain InterruptibleReentrantLock#5.ReentrantLock.sync final read=NonfairSync#6 at java/util/concurrent/locks/ReentrantLock.lock(ReentrantLock.java:322)
+    rf: T-1:0
+    hb: T-1:0
+  T0:20: Read^req Plain AbstractQueuedSynchronizer.U final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:21: Read^rsp Plain AbstractQueuedSynchronizer.U final read=Unsafe#7 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:22: Read^req Plain AbstractQueuedSynchronizer.STATE final at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:23: Read^rsp Plain AbstractQueuedSynchronizer.STATE final read=16 at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:24: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.state compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:25: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.state read=0 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    rf: T-1:0
+    hb: T-1:0
+  T0:26: Write Volatile NonfairSync#6.AbstractQueuedSynchronizer.state write=1 compareAndSet(0, 1) at java/util/concurrent/locks/AbstractQueuedSynchronizer.compareAndSetState(AbstractQueuedSynchronizer.java:556)
+    hb: T-1:0
+  T0:27: Write Plain NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread write=TestThread#8 at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:28: Read^req Plain LinkedBlockingDeque#4.first at org/apache/commons/pool2/impl/LinkedBlockingDeque.unlinkFirst(LinkedBlockingDeque.java:1445)
+    hb: T-1:0
+  T0:29: Read^rsp Plain LinkedBlockingDeque#4.first read=null at org/apache/commons/pool2/impl/LinkedBlockingDeque.unlinkFirst(LinkedBlockingDeque.java:1445)
+    rf: T-1:0
+    hb: T-1:0
+  T0:30: Read^req Plain LinkedBlockingDeque#4.lock final at org/apache/commons/pool2/impl/LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:912)
+    hb: T-1:0
+  T0:31: Read^rsp Plain LinkedBlockingDeque#4.lock final read=InterruptibleReentrantLock#5 at org/apache/commons/pool2/impl/LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:912)
+    rf: T-1:0
+    hb: T-1:0
+  T0:32: Read^req Plain InterruptibleReentrantLock#5.ReentrantLock.sync final at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    hb: T-1:0
+  T0:33: Read^rsp Plain InterruptibleReentrantLock#5.ReentrantLock.sync final read=NonfairSync#6 at java/util/concurrent/locks/ReentrantLock.unlock(ReentrantLock.java:494)
+    rf: T-1:0
+    hb: T-1:0
+  T0:34: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.state at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    hb: T-1:0
+  T0:35: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.state read=1 at java/util/concurrent/locks/AbstractQueuedSynchronizer.getState(AbstractQueuedSynchronizer.java:532)
+    rf: T0:26
+    hb: T-1:0
+  T0:36: Read^req Plain NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    hb: T-1:0
+  T0:37: Read^rsp Plain NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread read=TestThread#8 at java/util/concurrent/locks/AbstractOwnableSynchronizer.getExclusiveOwnerThread(AbstractOwnableSynchronizer.java:84)
+    rf: T0:27
+    hb: T-1:0
+  T0:38: Write Plain NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread write=null at java/util/concurrent/locks/AbstractOwnableSynchronizer.setExclusiveOwnerThread(AbstractOwnableSynchronizer.java:74)
+    hb: T-1:0
+  T0:39: Write Volatile NonfairSync#6.AbstractQueuedSynchronizer.state write=0 at java/util/concurrent/locks/AbstractQueuedSynchronizer.setState(AbstractQueuedSynchronizer.java:541)
+    hb: T-1:0
+  T0:40: Read^req Volatile NonfairSync#6.AbstractQueuedSynchronizer.head at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    hb: T-1:0
+  T0:41: Read^rsp Volatile NonfairSync#6.AbstractQueuedSynchronizer.head read=null at java/util/concurrent/locks/AbstractQueuedSynchronizer.release(AbstractQueuedSynchronizer.java:1008)
+    rf: T-1:0
+    hb: T-1:0
+  T0:42: Read^req Plain Duration.ZERO final at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:502)
+    hb: T-1:0
+  T0:43: Read^rsp Plain Duration.ZERO final read=Duration#9 at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:502)
+    rf: T-1:0
+    hb: T-1:0
+  T0:44: Read^req Volatile GenericObjectPool#2.BaseGenericObjectPool.maxTotal at org/apache/commons/pool2/impl/BaseGenericObjectPool.getMaxTotal(BaseGenericObjectPool.java:773)
+    hb: T-1:0
+  T0:45: Read^rsp Volatile GenericObjectPool#2.BaseGenericObjectPool.maxTotal read=1 at org/apache/commons/pool2/impl/BaseGenericObjectPool.getMaxTotal(BaseGenericObjectPool.java:773)
+    rf: T-1:0
+    hb: T-1:0
+  T0:46: Read^req Plain GenericObjectPool#2.makeObjectCountLock final at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:518)
+    hb: T-1:0
+  T0:47: Read^rsp Plain GenericObjectPool#2.makeObjectCountLock final read=Object#10 at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:518)
+    rf: T-1:0
+    hb: T-1:0
+  T0:48: Lock^req Object#10
+    hb: T-1:0
+  T0:49: Lock^rsp Object#10
+    senders: T-1:0
+    hb: T-1:0
+  T0:50: Read^req Plain GenericObjectPool#2.createCount final at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:519)
+    hb: T-1:0
+  T0:51: Read^rsp Plain GenericObjectPool#2.createCount final read=AtomicLong#11 at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:519)
+    rf: T-1:0
+    hb: T-1:0
+  T0:52: Read^req Volatile AtomicLong#11.value fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:519)
+    hb: T-1:0
+  T0:53: Read^rsp Volatile AtomicLong#11.value read=0 fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:519)
+    rf: T-1:0
+    hb: T-1:0
+  T0:54: Write Volatile AtomicLong#11.value write=1 fetchAndAdd(1, Post) at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:519)
+    hb: T-1:0
+  T0:55: Read^req Plain GenericObjectPool#2.makeObjectCount at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:538)
+    hb: T-1:0
+  T0:56: Read^rsp Plain GenericObjectPool#2.makeObjectCount read=0 at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:538)
+    rf: T-1:0
+    hb: T-1:0
+  T0:57: Write Plain GenericObjectPool#2.makeObjectCount write=1 at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:538)
+    hb: T-1:0
+  T0:58: Read^req Plain Boolean.TRUE final at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:539)
+    hb: T-1:0
+  T0:59: Read^rsp Plain Boolean.TRUE final read=Boolean#12(true) at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:539)
+    rf: T-1:0
+    hb: T-1:0
+  T0:60: Unlock Object#10
+    hb: T-1:0
+  T0:61: Read^req Plain GenericObjectPool#2.factory final at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:555)
+    hb: T-1:0
+  T0:62: Read^rsp Plain GenericObjectPool#2.factory final read=ResFactory#13 at org/apache/commons/pool2/impl/GenericObjectPool.create(GenericObjectPool.java:555)
+    rf: T-1:0
+    hb: T-1:0
+  T0:63: Read^req Plain ResFactory#13.counter final at ResFactory.create(PoolFixtures.kt:48)
+    hb: T-1:0
+  T0:64: Read^rsp Plain ResFactory#13.counter final read=LiveCounter#14 at ResFactory.create(PoolFixtures.kt:48)
+    rf: T-1:0
+    hb: T-1:0
+  T0:65: Read^req Plain LiveCounter#14.live final at LiveCounter.made(PoolFixtures.kt:30)
+    hb: T-1:0
+  T0:66: Read^rsp Plain LiveCounter#14.live final read=AtomicInteger#15 at LiveCounter.made(PoolFixtures.kt:30)
+    rf: T-1:0
+    hb: T-1:0
+  T0:67: Read^req Volatile AtomicInteger#15.value fetchAndAdd(1, Post) at LiveCounter.made(PoolFixtures.kt:30)
+    hb: T-1:0
+  T0:68: Read^rsp Volatile AtomicInteger#15.value read=0 fetchAndAdd(1, Post) at LiveCounter.made(PoolFixtures.kt:30)
+    rf: T-1:0
+    hb: T-1:0
+  T0:69: Write Volatile AtomicInteger#15.value write=1 fetchAndAdd(1, Post) at LiveCounter.made(PoolFixtures.kt:30)
+    hb: T-1:0
+  T0:70: Read^req Plain LiveCounter#14.maxLive final at LiveCounter.made(PoolFixtures.kt:30)
+    hb: T-1:0
+  T0:71: Read^rsp Plain LiveCounter#14.maxLive final read=1 at LiveCounter.made(PoolFixtures.kt:30)
+    rf: T-1:0
+    hb: T-1:0
+  T0:72: Alloc Res#16
+    hb: T-1:0
+  T0:73: Alloc AtomicBoolean#17
+    hb: T-1:0
+  T0:74: Write Plain Res#16.destroyed final write=AtomicBoolean#17 at Res.<init>(PoolFixtures.kt:18)
+    hb: T-1:0
+  T0:75: Freeze Res#16.destroyed
+    hb: T-1:0
+  T0:76: Alloc BasePooledObjectFactory$$Lambda$208#18
+    hb: T-1:0
+  T0:77: Alloc DefaultPooledObject#19
+    hb: T-1:0
+  T0:78: Read^req Plain PooledObjectState.IDLE final at org/apache/commons/pool2/impl/DefaultPooledObject.<init>(DefaultPooledObject.java:42)
+    hb: T-1:0
+  T0:79: Read^rsp Plain PooledObjectState.IDLE final read=PooledObjectState#20 at org/apache/commons/pool2/impl/DefaultPooledObject.<init>(DefaultPooledObject.java:42)
+    rf: T-1:0
+    hb: T-1:0
+  T0:80: Write Plain DefaultPooledObject#19.state write=PooledObjectState#20 at org/apache/commons/pool2/impl/DefaultPooledObject.<init>(DefaultPooledObject.java:42)
+    hb: T-1:0
+  T0:81: Write Plain DefaultPooledObject#19.systemClock final write=SystemClock#21 at org/apache/commons/pool2/impl/DefaultPooledObject.<init>(DefaultPooledObject.java:43)
+    hb: T-1:0
+  T0:82: Read^req Plain DefaultPooledObject#19.systemClock final at org/apache/commons/pool2/impl/DefaultPooledObject.now(DefaultPooledObject.java:277)
+    hb: T-1:0
+  T0:83: Read^rsp Plain DefaultPooledObject#19.systemClock final read=SystemClock#21 at org/apache/commons/pool2/impl/DefaultPooledObject.now(DefaultPooledObject.java:277)
+    rf: T0:81
+    hb: T-1:0
+Coherence (adjacent atomic writes, including initialization):
+  AbstractQueuedSynchronizer.STATE: T-1:0
+  AbstractQueuedSynchronizer.U: T-1:0
+  AtomicInteger#15.value: T-1:0 -> T0:69
+  AtomicLong#11.value: T-1:0 -> T0:54
+  Boolean.TRUE: T-1:0
+  ControlPoolReturnInvalidateTest#1.pool: T0:2
+  DefaultPooledObject#19.state: T0:77
+  DefaultPooledObject#19.systemClock: T0:77
+  Duration.ZERO: T-1:0
+  GenericObjectPool#2.BaseGenericObjectPool.abandonedConfig: T-1:0
+  GenericObjectPool#2.BaseGenericObjectPool.blockWhenExhausted: T-1:0
+  GenericObjectPool#2.BaseGenericObjectPool.closed: T-1:0
+  GenericObjectPool#2.BaseGenericObjectPool.maxTotal: T-1:0
+  GenericObjectPool#2.BaseGenericObjectPool.maxWaitDuration: T-1:0
+  GenericObjectPool#2.createCount: T-1:0
+  GenericObjectPool#2.factory: T-1:0
+  GenericObjectPool#2.idleObjects: T-1:0
+  GenericObjectPool#2.makeObjectCount: T-1:0
+  GenericObjectPool#2.makeObjectCountLock: T-1:0
+  InterruptibleReentrantLock#5.ReentrantLock.sync: T-1:0
+  LinkedBlockingDeque#4.first: T-1:0
+  LinkedBlockingDeque#4.lock: T-1:0
+  LiveCounter#14.live: T-1:0
+  LiveCounter#14.maxLive: T-1:0
+  NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0
+  NonfairSync#6.AbstractQueuedSynchronizer.head: T-1:0
+  NonfairSync#6.AbstractQueuedSynchronizer.state: T-1:0 -> T0:26 -> T0:39
+  PooledObjectState.IDLE: T-1:0
+  Res#16.destroyed: T0:72
+  ResFactory#13.counter: T-1:0
+Additional coherence edges involving plain writes:
+  DefaultPooledObject#19.state: T0:77 -> T0:80
+  DefaultPooledObject#19.systemClock: T0:77 -> T0:81
+  GenericObjectPool#2.makeObjectCount: T-1:0 -> T0:57
+  NonfairSync#6.AbstractOwnableSynchronizer.exclusiveOwnerThread: T-1:0 -> T0:27, T-1:0 -> T0:38, T0:27 -> T0:38
+  Res#16.destroyed: T0:72 -> T0:74
+
+---- FAILURE: jmm(ControlPoolReturnInvalidateTest)
+java.lang.AssertionError: Lincheck found a failure, see the report above
+	at org.jetbrains.lincheck.jmmhunt.JmmHuntKt.checkOrFail(JmmHunt.kt:67)
+	at ControlPoolReturnInvalidateTest.jmm(Unknown Source)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.jetbrains.lincheck.jmmhunt.HuntRunnerKt.main(HuntRunner.kt:14)
+
+HUNT_RESULT class=ControlPoolReturnInvalidateTest method=jmm status=FAIL millis=26226
